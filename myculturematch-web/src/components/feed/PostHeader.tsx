@@ -115,7 +115,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
             t/{tribe.name}
           </span>
         )}
-        {tribe && (
+        {tribe && isAuthenticated && (
           <button
             type="button"
             onClick={handleJoin}

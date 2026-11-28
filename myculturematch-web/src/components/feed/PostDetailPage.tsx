@@ -539,7 +539,8 @@ export const PostDetailPage: React.FC = () => {
         </div>
       )}
 
-      {/* Composer un commentaire */}
+      {/* Composer un commentaire — masqué pour les visiteurs sans session. */}
+      {isAuthenticated && (
       <div className="mt-3 flex items-center gap-2.5">
         <ProfileAvatar src={currentUser.avatar} alt={currentUser.name} size="md" glow="none" />
         <div className="flex-1 bg-[#FCFCFC] dark:bg-zinc-900 rounded-full px-4 py-2.5 flex items-center gap-1 border border-app-border focus-within:ring-1 focus-within:ring-[#8B4A2B]/30 transition-all relative">
@@ -572,6 +573,7 @@ export const PostDetailPage: React.FC = () => {
           {addComment.isPending ? '...' : 'Publier'}
         </button>
       </div>
+      )}
     </motion.div>
   );
 };
