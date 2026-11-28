@@ -19,6 +19,9 @@ const MAX_RANKED_COMMENTS = 500;
 
 const POST_CACHE_TTL = 30 * 60; // 30 min
 const postCacheKey = (id: string) => `post:${id}`;
+/** Détail complet pour les visiteurs (sans relations personnelles), courte TTL. */
+const guestPostCacheKey = (id: string) => `post:guest:${id}`;
+const GUEST_POST_TTL = 60;
 
 export interface HydratedPost {
   id: string;
@@ -157,10 +160,14 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
 }
 
 async function postRelations(postId: string, userId: string): Promise<{ liked: boolean; saved: boolean; vote: number }> {
-  const [like] = await db.select().from(schema.postLikes).where(and(eq(schema.postLikes.postId, postId), eq(schema.postLikes.userId, userId))).limit(1);
-  const [save] = await db.select().from(schema.saves).where(and(eq(schema.saves.postId, postId), eq(schema.saves.userId, userId))).limit(1);
-  const [vote] = await db.select().from(schema.postVotes).where(and(eq(schema.postVotes.postId, postId), eq(schema.postVotes.userId, userId))).limit(1);
-  return { liked: Boolean(like), saved: Boolean(save), vote: vote?.value ?? 0 };
+  // Visiteur : aucune relation personnelle à interroger.
+  if (!userId) return { liked: false, saved: false, vote: 0 };
+  const [like, save, vote] = await Promise.all([
+    db.select().from(schema.postLikes).where(and(eq(schema.postLikes.postId, postId), eq(schema.postLikes.userId, userId))).limit(1),
+    db.select().from(schema.saves).where(and(eq(schema.saves.postId, postId), eq(schema.saves.userId, userId))).limit(1),
+    db.select().from(schema.postVotes).where(and(eq(schema.postVotes.postId, postId), eq(schema.postVotes.userId, userId))).limit(1),
+  ]);
+  return { liked: Boolean(like[0]), saved: Boolean(save[0]), vote: vote[0]?.value ?? 0 };
 }
 
 async function hydratePost(
@@ -170,14 +177,17 @@ async function hydratePost(
   /** Anti-récursion : on n'hydrate pas l'original d'un original. */
   isOriginal = false,
 ): Promise<HydratedPost> {
-  const [author] = await db.select().from(schema.users).where(eq(schema.users.id, post.authorId)).limit(1);
-  const tribe = post.tribeId
-    ? (await db.select().from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1))[0] ?? null
-    : null;
-  const flair = post.flairId
-    ? (await db.select({ id: schema.tribeFlairs.id, name: schema.tribeFlairs.name, color: schema.tribeFlairs.color }).from(schema.tribeFlairs).where(eq(schema.tribeFlairs.id, post.flairId)).limit(1))[0] ?? null
-    : null;
-  const deltas = await getCounterDeltas(post.id);
+  // Toutes ces lectures sont indépendantes : on les envoie en parallèle pour
+  // réduire le temps d'ouverture du détail (surtout sur une connexion froide).
+  const [authorRows, tribeRows, flairRows, deltas] = await Promise.all([
+    db.select().from(schema.users).where(eq(schema.users.id, post.authorId)).limit(1),
+    post.tribeId ? db.select().from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1) : Promise.resolve([]),
+    post.flairId ? db.select({ id: schema.tribeFlairs.id, name: schema.tribeFlairs.name, color: schema.tribeFlairs.color }).from(schema.tribeFlairs).where(eq(schema.tribeFlairs.id, post.flairId)).limit(1) : Promise.resolve([]),
+    getCounterDeltas(post.id),
+  ]);
+  const author = authorRows[0];
+  const tribe = tribeRows[0] ?? null;
+  const flair = flairRows[0] ?? null;
 
   // Repost : hydrate le post original (auteur + contenu complet) pour l'affichage.
   let originalPost: HydratedPost['originalPost'] = null;
@@ -232,33 +242,40 @@ function reviveDates(post: schema.Post): schema.Post {
   return { ...post, createdAt: revive(post.createdAt), updatedAt: revive(post.updatedAt), deletedAt: revive(post.deletedAt) } as schema.Post;
 }
 
-export async function getPostById(postId: string, viewerId: string): Promise<HydratedPost> {  const cached = await redis.get(postCacheKey(postId));
+export async function getPostById(postId: string, viewerId: string): Promise<HydratedPost> {
+  // Visiteur : le détail est identique pour tous, on sert la version hydratée en cache.
+  if (!viewerId) {
+    const hydratedCache = await redis.get(guestPostCacheKey(postId));
+    if (hydratedCache) return JSON.parse(hydratedCache) as HydratedPost;
+  }
+
+  const finish = async (post: schema.Post): Promise<HydratedPost> => {
+    if (post.status === 'flagged' && post.authorId !== viewerId) {
+      throw AppError.forbidden('Ce post est en attente de modération', 'POST_FLAGGED');
+    }
+    await assertCanReadTribePost(post.tribeId, viewerId);
+    const rel = await postRelations(postId, viewerId);
+    const hydrated = await hydratePost(post, viewerId, rel);
+    if (!viewerId && hydrated.status === 'published') {
+      await redis.set(guestPostCacheKey(postId), JSON.stringify(hydrated), 'EX', GUEST_POST_TTL);
+    }
+    return hydrated;
+  };
+
+  const cached = await redis.get(postCacheKey(postId));
   if (cached) {
     // JSON.parse rend les dates en chaînes : hydratePost appelle toISOString(), qui lèverait une exception (500) à chaque
     // lecture répétée d'un post dans la fenêtre du cache. On les reconstitue donc en Date.
     const post = reviveDates(JSON.parse(cached) as schema.Post);
-    if (post.status !== 'deleted') {
-      if (post.status === 'flagged' && post.authorId !== viewerId) {
-        throw AppError.forbidden('Ce post est en attente de modération', 'POST_FLAGGED');
-      }
-      await assertCanReadTribePost(post.tribeId, viewerId);
-      const rel = await postRelations(postId, viewerId);
-      return hydratePost(post, viewerId, rel);
-    }
+    if (post.status !== 'deleted') return finish(post);
   }
 
   const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
   if (!post) throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
   if (post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
-  if (post.status === 'flagged' && post.authorId !== viewerId) {
-    throw AppError.forbidden('Ce post est en attente de modération', 'POST_FLAGGED');
-  }
-  await assertCanReadTribePost(post.tribeId, viewerId);
-
   // Seul un post publié est mis en cache : une version « signalée » servie à tous pendant 30 minutes contournerait la modération.
   if (post.status === 'published') await redis.set(postCacheKey(postId), JSON.stringify(post), 'EX', POST_CACHE_TTL);
-  const rel = await postRelations(postId, viewerId);
-  return hydratePost(post, viewerId, rel);
+  return finish(post);
 }
 
 /** Hydratation groupée (feed) : exclut supprimés + flagged hors auteur. */
@@ -357,6 +374,14 @@ export async function addComment(userId: string, postId: string, input: CreateCo
  * Chaque commentaire porte `ups`, `downs`, `score` et le vote du lecteur (`myVote`).
  */
 export async function listComments(postId: string, cursor: string | undefined, limit: number, viewerId: string, sort: CommentSort = 'new'): Promise<{ comments: Array<Record<string, unknown>>; nextCursor: string | null }> {
+  const guestCacheKey = !viewerId
+    ? `comments:guest:${postId}:${sort}:${limit}:${cursor ?? ''}`
+    : null;
+  if (guestCacheKey) {
+    const cached = await redis.get(guestCacheKey);
+    if (cached) return JSON.parse(cached) as { comments: Array<Record<string, unknown>>; nextCursor: string | null };
+  }
+
   const [post] = await db.select({ status: schema.posts.status, tribeId: schema.posts.tribeId }).from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
   if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
   await assertCanReadTribePost(post.tribeId, viewerId);
@@ -404,12 +429,17 @@ export async function listComments(postId: string, cursor: string | undefined, l
     return { ...r, ups, downs, score: ups - downs, myVote: myVoteBy.get(r.id) ?? 0 };
   });
 
-  if (sort === 'new') return { comments: withVotes, nextCursor };
+  const result = sort === 'new'
+    ? { comments: withVotes, nextCursor }
+    : (() => {
+        const ordered = sortCommentTree(withVotes, sort);
+        const offset = cursor && /^\d+$/.test(cursor) ? Number(cursor) : 0;
+        const page = ordered.slice(offset, offset + limit);
+        return { comments: page, nextCursor: offset + limit < ordered.length ? String(offset + limit) : null };
+      })();
 
-  const ordered = sortCommentTree(withVotes, sort);
-  const offset = cursor && /^\d+$/.test(cursor) ? Number(cursor) : 0;
-  const page = ordered.slice(offset, offset + limit);
-  return { comments: page, nextCursor: offset + limit < ordered.length ? String(offset + limit) : null };
+  if (guestCacheKey) await redis.set(guestCacheKey, JSON.stringify(result), 'EX', 30);
+  return result;
 }
 
 /** POST /api/posts/:id/comments/:commentId/vote — bascule +1 / -1 (même valeur = retrait). */
