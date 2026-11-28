@@ -40,7 +40,7 @@ function mapProfileToConnectionUser(p: BackendProfile): ConnectionUser {
   return {
     id: p.id,
     name: p.name,
-    avatar: p.avatar ?? `https://api.dicebear.com/7.x/open-peeps/svg?seed=${p.id}`,
+    avatar: p.avatar ?? `https://api.dicebear.com/9.x/adventurer/svg?seed=${p.id}`,
     matchScore: p.matchScore,
     country: p.country ?? '',
     countryFlag: COUNTRY_FLAGS[countryKey] ?? '🌍',

@@ -23,7 +23,7 @@ export const messagesService = {
       name: c.name ?? 'Conversation',
       username: c.participant?.username ?? '',
       role: c.culture ?? '',
-      img: c.avatar ?? `https://api.dicebear.com/7.x/identicon/svg?seed=${c.id}`,
+      img: c.avatar ?? `https://api.dicebear.com/9.x/adventurer/svg?seed=${c.id}`,
       notificationsOn: c.notificationsEnabled ?? true,
       lastMessage: c.lastMessage ?? '',
       unreadCount: c.unreadCount ?? 0,
