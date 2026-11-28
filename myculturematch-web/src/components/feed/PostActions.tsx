@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/src/services/api';
 import { useQueryClient } from '@tanstack/react-query';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { useUIStore } from '@/src/stores/useUIStore';
 import { Avatar } from '@/src/components/ui/avatar';
 import { Button } from '@/src/components/ui/button';
 import { EmojiPicker } from '@/src/components/ui/EmojiPicker';
@@ -37,6 +38,7 @@ interface MyTribe {
  */
 export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onLike }: PostActionsProps) => {
   const { currentUser, isAuthenticated } = useAppStore();
+  const { openAuthModal } = useUIStore();
   const queryClient = useQueryClient();
   const { addComment } = useComments(postId);
   const [comment, setComment] = useState('');
@@ -89,6 +91,10 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
   };
 
   const handleSendComment = () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     const text = comment.trim();
     if (!text) return;
     addComment.mutate({ text });
@@ -114,7 +120,7 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
       {/* Rangée d'actions : like · commentaire · repost · share — tout à droite */}
       <div className="flex items-center justify-end gap-5 text-app-gray px-1">
         <button
-          onClick={onLike}
+          onClick={() => (isAuthenticated ? onLike() : openAuthModal())}
           className={`flex items-center gap-1.5 transition-colors text-sm cursor-pointer bg-transparent border-none ${
             liked
               ? 'text-[#8B4A2B] font-black'
@@ -135,7 +141,7 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
         </button>
         {/* Reposter (popup avec choix de la communauté) */}
         <button
-          onClick={() => setShowRepost(true)}
+          onClick={() => (isAuthenticated ? setShowRepost(true) : openAuthModal())}
           className="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors font-semibold text-sm cursor-pointer bg-transparent border-none text-app-gray"
           title="Reposter dans une communauté"
         >
@@ -143,7 +149,7 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
         </button>
         {/* Partager */}
         <button
-          onClick={() => setShowShare(true)}
+          onClick={() => (isAuthenticated ? setShowShare(true) : openAuthModal())}
           className="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors font-semibold text-sm cursor-pointer bg-transparent border-none text-app-gray"
           title="Partager"
         >
@@ -158,13 +164,15 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
             type="text"
             value={comment}
             onChange={(e) => setComment(e.target.value)}
+            onFocus={() => { if (!isAuthenticated) openAuthModal(); }}
+            readOnly={!isAuthenticated}
             onKeyDown={(e) => e.key === 'Enter' && handleSendComment()}
             placeholder="Write a comment..."
             className="bg-transparent border-none text-sm w-full focus:ring-0 outline-none placeholder-app-gray dark:text-zinc-300"
           />
           <Button
             variant="ghost"
-            onClick={() => setShowEmoji((v) => !v)}
+            onClick={() => (isAuthenticated ? setShowEmoji((v) => !v) : openAuthModal())}
             className="p-1.5 text-app-gray hover:text-yellow-500 hover:bg-transparent cursor-pointer rounded-full min-w-0"
             title="Emojis"
           >

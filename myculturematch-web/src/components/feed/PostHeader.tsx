@@ -27,12 +27,16 @@ function formatDate(value: string): string {
 }
 
 export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
-  const { setSelectedProfileUserId, currentUser, joinTribe } = useAppStore();
-  const { setActiveTab } = useUIStore();
+  const { setSelectedProfileUserId, currentUser, joinTribe, isAuthenticated } = useAppStore();
+  const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
 
   const handleJoin = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     if (tribe) {
       joinTribe(tribe.name);
     }
@@ -45,6 +49,10 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const handleClick = () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     setSelectedProfileUserId(author.id);
     setActiveTab('Profil');
   };
@@ -126,7 +134,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
         <Button 
           variant="ghost" 
           size="sm" 
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())}
           className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200"
         >
           <MoreHorizontal className="w-5 h-5" />

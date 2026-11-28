@@ -126,6 +126,7 @@ export const PostDetailPage: React.FC = () => {
   const currentUser = useAppStore((s) => s.currentUser);
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const setActiveTab = useUIStore((s) => s.setActiveTab);
+  const openAuthModal = useUIStore((s) => s.openAuthModal);
   const queryClient = useQueryClient();
   const [commentSort, setCommentSort] = useState<CommentSort>('best');
   const { comments, isLoading: loadingComments, hasMore, loadingMore, loadMore, addComment, voteComment } = useComments(postId, commentSort);
@@ -159,6 +160,10 @@ export const PostDetailPage: React.FC = () => {
 
   /** Like réel : POST /api/posts/:id/like puis refresh du post. */
   const toggleLike = async () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     if (!postId) return;
     try {
       await api.post<{ liked: boolean; likes: number }>(`/api/posts/${postId}/like`);
@@ -225,6 +230,10 @@ export const PostDetailPage: React.FC = () => {
   };
 
   const handleSend = () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     const t = text.trim();
     if (!t) return;
     addComment.mutate({ text: t, parentId: replyTo?.id });
@@ -312,7 +321,7 @@ export const PostDetailPage: React.FC = () => {
           {/* Reposter */}
           <button
             type="button"
-            onClick={() => setShowRepost(true)}
+            onClick={() => (isAuthenticated ? setShowRepost(true) : openAuthModal())}
             className="flex items-center gap-1.5 hover:text-[#8B4A2B] transition-colors font-semibold text-sm cursor-pointer bg-transparent border-none text-app-gray"
             title="Reposter"
           >
@@ -321,7 +330,7 @@ export const PostDetailPage: React.FC = () => {
           {/* Partager */}
           <button
             type="button"
-            onClick={() => setShowShare(true)}
+            onClick={() => (isAuthenticated ? setShowShare(true) : openAuthModal())}
             className="flex items-center gap-1.5 hover:text-[#8B4A2B] transition-colors font-semibold text-sm cursor-pointer bg-transparent border-none text-app-gray"
             title="Partager"
           >
@@ -538,13 +547,15 @@ export const PostDetailPage: React.FC = () => {
             type="text"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onFocus={() => { if (!isAuthenticated) openAuthModal(); }}
+            readOnly={!isAuthenticated}
             onKeyDown={(e) => e.key === 'Enter' && handleSend()}
             placeholder={replyTo ? `Répondre à ${replyTo.author.name}...` : 'Ajouter un commentaire...'}
             className="flex-1 bg-transparent text-sm outline-none placeholder-app-gray dark:text-zinc-200 border-none"
           />
           <button
             type="button"
-            onClick={() => setShowEmoji((v) => !v)}
+            onClick={() => (isAuthenticated ? setShowEmoji((v) => !v) : openAuthModal())}
             className="p-1 text-app-gray hover:text-yellow-500 cursor-pointer bg-transparent border-none"
             title="Emojis"
           >

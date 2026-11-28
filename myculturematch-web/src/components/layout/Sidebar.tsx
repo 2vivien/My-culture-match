@@ -26,7 +26,7 @@ export const Sidebar = () => {
       {/* Wrapper to allow the toggle button to overflow the right border without being clipped by overflow-hidden */}
       <div className={cn(
         "relative shrink-0 transition-all duration-300 ease-in-out z-50 md:h-full",
-        isCollapsed ? "md:w-20" : "md:w-64",
+        isCollapsed ? "md:w-20" : isAuthenticated ? "md:w-64" : "md:w-80",
         // Mobile drawer overlay behavior (keeps fixed styling)
         "fixed top-0 bottom-0 left-0 h-full w-64 md:relative md:translate-x-0 md:shadow-none",
         isSidebarOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"
