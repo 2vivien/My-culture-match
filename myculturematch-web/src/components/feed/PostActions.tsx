@@ -115,12 +115,12 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
       <div className="flex items-center justify-end gap-5 text-app-gray px-1">
         <button
           onClick={onLike}
-          className={`flex items-center gap-1.5 transition-colors font-semibold text-sm cursor-pointer bg-transparent border-none ${
+          className={`flex items-center gap-1.5 transition-colors text-sm cursor-pointer bg-transparent border-none ${
             liked
-              ? 'text-[#8B4A2B]'
-              : 'text-[#8B4A2B]/80 hover:text-[#8B4A2B] dark:text-[#8B4A2B]/70'
+              ? 'text-[#8B4A2B] font-black'
+              : 'font-semibold text-app-gray hover:text-[#8B4A2B]'
           }`}
-          title="J'aime"
+          title={liked ? "Retirer mon flag" : "Flagger ce texte"}
         >
           <FlagTriangleLeft className={`w-5 h-5 ${liked ? 'fill-current' : ''}`} />
           <span>{likes === 0 ? 'flag' : formatLikes(likes)}</span>
