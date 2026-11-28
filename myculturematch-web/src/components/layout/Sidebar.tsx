@@ -11,7 +11,8 @@ import { PanelRightOpen } from 'lucide-react';
 export const Sidebar = () => {
   const { activeTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, toggleSidebarCollapse } = useUIStore();
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
-  const isCollapsed = isSidebarCollapsed;
+  // Visiteur : sidebar toujours dépliée, aucun mode réduit.
+  const isCollapsed = isAuthenticated && isSidebarCollapsed;
 
   return (
     <>
@@ -52,14 +53,16 @@ export const Sidebar = () => {
           )}
         </aside>
 
-        {/* Circular resize/fold handle button positioned over the right border */}
-        <button
-          onClick={toggleSidebarCollapse}
-          className="hidden md:flex absolute top-6 -right-3.5 w-7 h-7 rounded-full bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 shadow-md items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white hover:scale-105 transition-all cursor-pointer z-50"
-          title={isCollapsed ? "Expand menu" : "Collapse menu"}
-        >
-          <PanelRightOpen className={cn("w-4 h-4 transition-transform duration-300", !isCollapsed && "rotate-180")} />
-        </button>
+        {/* Replier la sidebar : réservé aux membres connectés. */}
+        {isAuthenticated && (
+          <button
+            onClick={toggleSidebarCollapse}
+            className="hidden md:flex absolute top-6 -right-3.5 w-7 h-7 rounded-full bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 shadow-md items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white hover:scale-105 transition-all cursor-pointer z-50"
+            title={isCollapsed ? "Expand menu" : "Collapse menu"}
+          >
+            <PanelRightOpen className={cn("w-4 h-4 transition-transform duration-300", !isCollapsed && "rotate-180")} />
+          </button>
+        )}
       </div>
     </>
   );
