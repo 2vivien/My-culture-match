@@ -68,13 +68,14 @@ const auth = (token: string) => ({ 'content-type': 'application/json', Authoriza
 const call = (token: string, method: string, path: string, body?: unknown) =>
   app.request(path, { method, headers: auth(token), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
-// Cotonou : le demandeur n'a pas de position partagée, il fournit la sienne en paramètre de requête.
+// Cotonou : l'origine est la position stockée du demandeur (le partage doit être activé).
 const ORIGIN = { latitude: 6.37, longitude: 2.39 };
 const NEAR = { latitude: 6.4, longitude: 2.4 }; // ~3 km
 const FAR = { latitude: 7.1, longitude: 2.39 }; // ~80 km
 
-const nearbyIds = async (viewer: TestUser): Promise<string[]> => {
-  const res = await call(viewer.token, 'GET', `/api/location/nearby?lat=${ORIGIN.latitude}&lon=${ORIGIN.longitude}`);
+const nearbyIds = async (viewer: TestUser, query = ''): Promise<string[]> => {
+  expect((await call(viewer.token, 'PATCH', '/api/users/me/location', { ...ORIGIN, enabled: true, consent: true })).status).toBe(200);
+  const res = await call(viewer.token, 'GET', `/api/location/nearby${query}`);
   expect(res.status).toBe(200);
   const body = (await res.json()) as { people: Array<{ id: string }> };
   return body.people.map((p) => p.id);
@@ -202,6 +203,14 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
   it('le demandeur ne se voit jamais lui-même', async () => {
     const me = await sharer({ visibility: 'everyone' });
     expect(await nearbyIds(me)).not.toContain(me.userId);
+  });
+
+  it('ignore lat/lon de la requête : seule la position stockée du demandeur compte', async () => {
+    const viewer = await sharer({ visibility: 'everyone' });
+    const owner = await sharer({ visibility: 'everyone' });
+    // Une origine de requête à Paris ne doit pas vider la carte : owner est à Cotonou, proche de la position stockée.
+    const ids = await nearbyIds(viewer, '?lat=48.8566&lon=2.3522');
+    expect(ids).toContain(owner.userId);
   });
 
   it('sans authentification : 401', async () => {

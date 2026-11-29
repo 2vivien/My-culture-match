@@ -4,7 +4,7 @@
 
 ```
 [Utilisateur web] ──HTTPS──▶ My Culture Match  ──▶ PostgreSQL (Neon)
-[App mobile (futur)] ──REST/WS──▶                ──▶ Redis
+[App web (Vite)] ──REST/WS──▶                ──▶ Redis
                                                  ──▶ Meilisearch
                                                  ──▶ MinIO
                                                  ──▶ SMTP (Brevo/Mailpit)

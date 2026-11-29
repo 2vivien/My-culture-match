@@ -33,7 +33,7 @@ Le défaut principal n'était pas le manque d'information mais l'**absence de hi
 | F8 | `resolve-issues.md` pointe vers `file:///home/vivien/Workspace/...` et des composants disparus (`StepAvatar.tsx`, `StepsBasicInfo.tsx`) | `resolve-issues.md:11-39` |
 | F9 | Les trois gros fichiers `PROMPT_*` / `MASTER PROMPT` sont des instructions de génération (« Pour Kimi », « À exécuter »), non référencées par aucun autre document | en-têtes des fichiers + recherche de mentions |
 | F10 | 34 migrations Drizzle, dont mémoire relationnelle, chat V2, messages temporels, communauté, position, lieux et événements | `backend/drizzle/` |
-| F11 | Le web n'utilise pas React Router mais un routeur par hash maison | `myculturematch-web/src/lib/router.ts:1-100` |
+| F11 | Le web n'utilise pas React Router mais un routeur History API (pas de `#`) | `myculturematch-web/src/lib/router.ts:1-100` |
 | F12 | ~~Toolchain mobile Expo 54 / presets 55-56~~ | **Obsolète** (mobile retiré) |
 | F13 | Les corpus `RECOMMENDATION_*`, `love-algorithm/*`, `RELATIONSHIP_FUTURE_FEATURES` ne sont cités par aucun index et décrivent des cibles, pas des modules livrés | analyse des liens et mentions croisés |
 | F14 | ~~CI centrée sur `backend/**`~~ | **Corrigé** : `web-ci.yml` couvre le web ; la CI backend exécute désormais les tests d'intégration |
@@ -80,9 +80,9 @@ Corrections mineures au rapport d'exploration initial : `react-native-reanimated
 | `stack.md` | Référence d'infrastructure ; à lire avec les réserves de l'architecture (frontend) |
 | `SKILL-audit-fonctionnel-ultra-complet.md` | Contrat fonctionnel utile ; référencé par `stack.md` et l'audit 360 |
 | `SKILL_web.md`, `skill-refractory.md`, `loop/**` | Règles de travail d'agent — hors documentation d'architecture ; conservées |
-| `SKILL_react_native.md` | **À mettre à jour** : décrit une cible non implémentée par le prototype |
+| `SKILL_react_native.md`, `docs/F11_CONTENU_SUR_LA_CARTE.md`, `docs/frontend/03-AUTH-SECURITE.md`, `docs/frontend/07-PLAN-CORRECTIFS-FRONTEND.md`, `loop/experiments.md`, `backend/docs/decisions/adr-006-minio.md` | Supprimés lors de la consolidation du 29/11/2026 (obsolètes ou inutiles) |
 | `docs/RELATIONSHIP_*`, `docs/RECOMMENDATION_*`, `docs/love-algorithm/**`, `docs/CHAT_V2.md`, `docs/TEMPORAL_MESSAGES.md` | Spécifications cibles ; conservées et indexées, avec avertissement explicite |
-| `docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md`, `docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md` | Audits produit datés ; conservés comme registre de risques, non comme preuve d'implémentation |
+| `docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md`, `docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md`, `docs/PLAN_ISSUES_2026-11-27.md` | Supprimés lors de la consolidation du 29/11/2026 (audits datés) |
 | `.claude/worktrees/` | Non suivi par Git ; laissé intact (appartient à l'environnement de l'utilisateur) |
 
 ---
@@ -114,8 +114,8 @@ Corrections mineures au rapport d'exploration initial : `react-native-reanimated
 | P0 | Corriger les vulnérabilités de la revue de code du 28 novembre (position, XSS, Love) | **En cours** (voir §7) |
 | P0 | Choisir un stockage objet de production (l'image MinIO n'est plus publiée) | **À décider** |
 | P1 | Ré-authentification pour la suppression de compte | **À décider** (décision produit) |
-| P1 | Atteindre le seuil de couverture (76,9 % pour 80 %) ou le réviser explicitement | **À décider / en cours** |
-| P1 | Ajouter une CI web | **Fait** (`web-ci.yml`) |
+| P1 | Seuil de couverture | **Fait** : `statements: 80` dans `backend/vitest.unit.config.ts` ; un run complet de couverture reste à jouer pour confirmer le taux atteint |
+| P1 | Ajouter une CI web | **Fait** (`web-ci.yml` : typecheck, build et job E2E Playwright contre backend réel ; exécution runtime à confirmer sur GitHub) |
 | P2 | Rattacher les corpus de recommandation et `love-algorithm/` à une feuille de route datée | À faire |
 | P2 | Renommer `myculturematch-web/package.json` (`name: react-example`) | À faire |
 | P2 | Remplir `loop/program.md` ou archiver `loop/` | À faire |
@@ -140,4 +140,4 @@ Quatre relectures en lecture seule (position, contrôle d'accès, Love et compte
 - **Élevés** : événements WebSocket de proximité diffusés à des personnes ayant bloqué l'émetteur ; libellé d'adresse d'une story ; blocage à sens unique et âge non vérifié dans Love ; quota IA contournable ; cache de posts contournant la modération ; banni devenant membre par une demande d'adhésion en attente.
 - **Défauts de `main` corrigés au passage** : seconde lecture d'un post répondant 500 (dates du cache JSON) ; table `user_location_settings` absente d'une base montée par `migrate` ; dates brutes dans une requête SQL.
 
-État des corrections : contrôle d'accès corrigé (PR #110) ; front, position et Love/compte en cours dans des branches de correction (`fix/review-web`, `fix/review-location`, `fix/review-love-account`) ; la trilatération (C2) reste la priorité. Décisions en attente de l'utilisateur : ré-authentification pour supprimer un compte, stockage objet de production, seuil de couverture.
+État des corrections (29 novembre 2026) : contrôle d'accès corrigé (PR #110) ; les branches `fix/review-web`, `fix/review-location` et `fix/review-love-account` ont été fusionnées dans `main`. **Trilatération (C2) corrigée** : `GET /api/location/nearby` n'accepte plus d'origine en query et la distance affichée dérive de la position obfusquée, en paliers grossiers (9 tests unitaires dédiés, typecheck vert). Décisions en attente de l'utilisateur : ré-authentification pour supprimer un compte, stockage objet de production, seuil de couverture.

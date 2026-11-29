@@ -9,6 +9,9 @@ import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { exportUserData, deleteAccount } from './account.service';
 import { DELETE_CONFIRMATION, isDeleteConfirmed } from './account.export';
+import { verifyOtp } from '../auth/otp.service';
+import { db, schema } from '../../infrastructure/database';
+import { eq } from 'drizzle-orm';
 
 export const usersModule = new Hono();
 usersModule.use('*', requireAuth);
@@ -26,13 +29,31 @@ usersModule.get('/me/export', async (c) => {
   return c.json(await exportUserData(userId), 200);
 });
 
-/** Suppression définitive du compte : exige la phrase de confirmation (action irréversible). */
+/** Envoie un code OTP à l'email du compte pour autoriser la suppression (ré-authentification). */
+usersModule.post('/me/delete-otp', async (c) => {
+  const { userId } = c.get('auth');
+  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
+  const { createOtp } = await import('../auth/otp.service');
+  const { sendOtpEmail } = await import('../email/otp.templates');
+  const { code } = await createOtp(settings.email);
+  await sendOtpEmail(settings.email, code, 'fr');
+  return c.json({ success: true }, 200);
+});
+
+/** Suppression définitive du compte : exige la phrase de confirmation + un code OTP valide (ré-authentification). */
 usersModule.delete('/me', async (c) => {
   const { userId } = c.get('auth');
-  const body = await c.req.json().catch(() => ({})) as { confirm?: unknown };
+  const body = await c.req.json().catch(() => ({})) as { confirm?: unknown; otp?: unknown };
   if (!isDeleteConfirmed(body.confirm)) {
     throw AppError.badRequest(`Pour confirmer, envoie confirm: « ${DELETE_CONFIRMATION} »`, 'DELETE_CONFIRMATION_REQUIRED');
   }
+  const otp = typeof body.otp === 'string' ? body.otp.trim() : '';
+  if (!otp) throw AppError.badRequest('Code OTP requis (POST /api/users/me/delete-otp)', 'OTP_REQUIRED');
+  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
+  const verification = await verifyOtp(settings.email, otp);
+  if (!verification.ok) throw AppError.unauthorized('Code OTP invalide ou expiré', 'INVALID_OTP');
   const rate = await rateLimitHit(`delete-account:${userId}`, 3, 3600);
   if (!rate.allowed) throw AppError.tooMany('Trop de tentatives, réessaie plus tard', 'RATE_LIMITED');
   return c.json(await deleteAccount(userId), 200);

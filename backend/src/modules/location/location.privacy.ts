@@ -7,6 +7,18 @@ export const CELL_DEGREES: Record<LocationPrecision, number> = { approximate: 0.
 /** Le décalage reste dans ±OFFSET_RATIO × cellule autour du centre : jamais hors de la cellule. */
 const OFFSET_RATIO = 0.35;
 
+/**
+ * Durée d'une fenêtre de décalage. À l'intérieur d'une fenêtre, la position publiée est stable
+ * (moyenner des requêtes successives n'apprend rien) ; à chaque nouvelle fenêtre le décalage
+ * est renouvelé, ce qui empêche de suivre un utilisateur sur la durée par corrélation de marqueurs.
+ */
+export const JITTER_WINDOW_MS = 15 * 60 * 1000;
+
+/** Indice de la fenêtre courante : seule cette valeur (jamais l'horodatage exact) entre dans le HMAC. */
+function jitterWindow(now: number): number {
+  return Math.floor(now / JITTER_WINDOW_MS);
+}
+
 /** Secret du floutage : variable dédiée si elle est définie, sinon repli sur le secret d'authentification. */
 export function jitterSecret(config: { LOCATION_JITTER_SECRET?: string | undefined; BETTER_AUTH_SECRET: string }): string {
   return config.LOCATION_JITTER_SECRET ? config.LOCATION_JITTER_SECRET : config.BETTER_AUTH_SECRET;
@@ -25,8 +37,10 @@ function unit(secret: string, label: string): number {
  * - la position exacte n'est jamais révélée, seulement sa cellule ;
  * - le décalage dépend d'un secret : un tiers ne peut pas le recalculer à partir de l'id public
  *   (l'ancien jitter dépendait du seul id, donc était réversible) ;
- * - tant que l'utilisateur reste dans la même cellule, la position publiée est identique, donc
- *   moyenner ou recouper des requêtes successives n'apprend rien de plus.
+ * - tant que l'utilisateur reste dans la même cellule ET la même fenêtre temporelle, la position
+ *   publiée est identique, donc moyenner ou recouper des requêtes successives n'apprend rien de plus ;
+ * - la fenêtre temporelle (période fixe) renouvelle le décalage : impossible de suivre un marqueur
+ *   sur plusieurs fenêtres en le corrélant à la même cellule.
  */
 export function obfuscatePosition(
   latitude: number,
@@ -34,11 +48,12 @@ export function obfuscatePosition(
   userId: string,
   precision: LocationPrecision,
   secret: string,
+  now = Date.now(),
 ): { latitude: number; longitude: number } {
   const size = CELL_DEGREES[precision];
   const row = Math.floor(latitude / size);
   const col = Math.floor(longitude / size);
-  const cell = `${precision}:${row}:${col}`;
+  const cell = `${precision}:${row}:${col}:${jitterWindow(now)}`;
   const offsetLat = (unit(secret, `${userId}|${cell}|lat`) - 0.5) * 2 * OFFSET_RATIO * size;
   const offsetLon = (unit(secret, `${userId}|${cell}|lon`) - 0.5) * 2 * OFFSET_RATIO * size;
   return {

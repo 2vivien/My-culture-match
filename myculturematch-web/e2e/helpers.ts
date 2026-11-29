@@ -77,7 +77,7 @@ export async function loginByOtp(page: Page, email: string, expectApp: boolean) 
   await page.getByRole('button', { name: 'Connexion' }).click();
   await expect(page.getByLabel('Adresse Email')).toBeVisible();
   await page.getByLabel('Adresse Email').fill(email);
-  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: 'Continuer' }).first().click();
 
   await expect(page.getByLabel('Code de vérification')).toBeVisible({ timeout: 15_000 });
   const code = getLatestOtp(email);

@@ -8,7 +8,7 @@ import { readablePostCondition } from '../tribes/tribes.access';
 import { sortHot, HOME_WINDOW_MS } from './feed.home';
 import { scoreFeed, type FeedContext, type PostFeatures, type UserFeatures } from '../culture-engine/scoring';
 
-const FEED_CANDIDATES = 500;
+const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 async function blockedIds(userId: string): Promise<Set<string>> {

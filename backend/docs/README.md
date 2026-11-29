@@ -78,11 +78,12 @@ Voir [architecture/overview.md](architecture/overview.md) et [observability/moni
 
 ## Sommaire de la documentation
 
-- [Architecture](architecture/overview.md) — C4, modules, flux de données, WebSocket.
-- [API](api/endpoints.md) — liste exhaustive des endpoints REST.
-- [Base de données](database/schema.md) — schéma, migrations, indexation.
-- [Sécurité](security/auth.md) — auth, rate limiting, modèle de menace, RBAC.
-- [Algorithmes](algorithms/culture-engine.md) — Culture Engine, feed, love, amitié.
-- [Scalabilité](scalability/roadmap.md) — roadmap, feed push/pull, sharding.
+- [Architecture](architecture/overview.md) — C4, modules, flux de données, WebSocket. Voir aussi [modules.md](architecture/modules.md), [data-flow.md](architecture/data-flow.md), [websocket.md](architecture/websocket.md).
+- [API](api/endpoints.md) — endpoints REST (voir aussi [errors.md](api/errors.md), [websocket-events.md](api/websocket-events.md)).
+- [Base de données](database/schema.md) — schéma, migrations, indexation. Voir aussi [migrations.md](database/migrations.md), [indexing.md](database/indexing.md).
+- [Sécurité](security/auth.md) — auth, rate limiting, RBAC, modèle de menace. Voir aussi [rate-limiting.md](security/rate-limiting.md), [rbac.md](security/rbac.md), [threat-model.md](security/threat-model.md).
+- [Algorithmes](algorithms/culture-engine.md) — Culture Engine, feed, love, amitié. Voir aussi [feed.md](algorithms/feed.md), [friendship.md](algorithms/friendship.md), [love.md](algorithms/love.md).
+- [Scalabilité](scalability/roadmap.md) — roadmap, feed push/pull, sharding. Voir aussi [feed.md](scalability/feed.md), [sharding.md](scalability/sharding.md).
 - [Déploiement & Ops](operations/deploy.md) — image Docker, GHCR, CI/CD, runbook (MP20).
-- [ADR](decisions/adr-001-database.md) — décisions d'architecture.
+- [Observabilité](observability/monitoring.md) — Pino, Sentry, Prometheus, Grafana.
+- [ADR](decisions/adr-001-database.md) — décisions d'architecture (adr-001 à adr-006).

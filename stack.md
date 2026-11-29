@@ -112,19 +112,19 @@ Pour des millions d'utilisateurs actifs, planifier dès maintenant :
 
 ## 3. Authentification & Sécurité
 
-### ✅ Better Auth (choix confirmé)
+### ✅ Authentification maison (OTP + JWT)
 
-Framework d'authentification TypeScript, self-hosted.
+Le paquet `better-auth` n'est **pas** utilisé : l'authentification est implémentée dans `backend/src/modules/auth/`.
 
-- **Email + mot de passe** et **OTP** (connexion par code → correspond à l'écran Auth actuel)
-- **OAuth / SSO** : Google, Apple (boutons présents dans l'UI)
-- **Gestion des sessions** (cookies, révocables → stockées dans Redis)
-- **2FA** (setting `twoFactor` déjà présent dans les mocks)
+- **OTP par email** (connexion par code, `otp.service.ts`)
+- **OAuth** : Google et Apple (`oauth.service.ts`)
+- **Sessions** : jetons `jose`, révocation via blacklist Redis (`session.service.ts`)
+- **2FA TOTP** (`totp.ts`)
 - **RBAC** (rôles utilisateur / modérateur / admin)
-- **Rate limiting** intégré
-- **Passkeys / WebAuthn** (optionnel plus tard)
+- **Rate limiting** (middleware maison)
+- **Passkeys / WebAuthn** : non implémenté (option futur)
 
-**Endpoints :** `GET /api/auth/*` exposés par Better Auth ; sessions en Redis (invalidation au logout, blacklist).
+**Endpoints :** `/api/auth/*` exposés par le module Hono `auth` ; révocation des sessions en Redis.
 
 ### ✅ Arcjet
 
@@ -133,7 +133,7 @@ Protection anti-spam et anti-bot (jour 1 pour un réseau social grand public).
 - Détection bots (IA + patterns)
 - Rate limiting avancé
 - Blocage emails temporaires / jetables
-- Anti brute force (complémentaire au rate-limit Better Auth)
+- Anti brute force (complémentaire au rate limiting maison)
 
 ### ✅ Brevo (Transactional Email / OTP)
 
@@ -193,7 +193,7 @@ Upload → BullMQ → Sharp/FFmpeg → MinIO
 |---|---|
 | **Cache** | Réponses feed, profils, stats, tribus |
 | **Rate limiting OTP** | Tentatives OTP + cooldowns |
-| **Sessions** | Sessions Better Auth + blacklist JWT |
+| **Sessions** | Jetons JWT (`jose`) + blacklist Redis |
 | **Compteurs** | Likes, vues, plays (incrément atomique → flush PG asynchrone) |
 | **Présence en ligne** | Statut online/offline/typing |
 | **Feed** | Timelines mises en cache (voir §6) |
@@ -499,7 +499,7 @@ La précédente version incluait Stripe (wallet, tips, abonnements) pour "SuperF
 
 | Technologie | Usage | Priorité |
 |---|---|---|
-| ✅ Better Auth | Auth + OTP + OAuth Google/Apple + sessions + 2FA + RBAC | 🔴 Immédiat |
+| ✅ Auth maison (`jose`) | OTP + OAuth Google/Apple + sessions + 2FA + RBAC | ✅ En place |
 | ✅ Arcjet | Anti-spam, anti-bot, emails jetables, brute force | 🟡 Semaine 2 |
 | ✅ Brevo | Emails transactionnels + OTP | 🔴 Immédiat |
 
@@ -582,7 +582,7 @@ La précédente version incluait Stripe (wallet, tips, abonnements) pour "SuperF
 ### Roadmap
 
 ```
-Semaine 0  : schéma DB + migrations Drizzle + CI/CD + Better Auth (email+OTP+OAuth)
+Semaine 0  : schéma DB + migrations Drizzle + CI/CD + auth maison (OTP + OAuth) — ✅ en place
 Semaine 1  : onboarding + users + settings + uploads présignés + Sharp
 Semaine 2  : feed (fanout) + posts + Redis compteurs + WS + notifications in-app
 Semaine 3  : tribus + commentaires + likes + Meilisearch + BullMQ + k6 + modération auto

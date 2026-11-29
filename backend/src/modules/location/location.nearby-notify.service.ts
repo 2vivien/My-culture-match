@@ -6,6 +6,8 @@ import { haversineKm } from '../users/users.service';
 import { createNotification } from '../notifications/notifications.service';
 import { userLocationSettings, locationAudience } from './location.schema';
 import { blockedBetween, companionIds, friendsOfFriendsIds, getLocationSettings } from './location.service';
+import { jitterSecret, obfuscatePosition } from './location.privacy';
+import { env } from '../../config/env';
 import {
   decideNearbyNotification,
   nearbyDailyKey,
@@ -61,6 +63,10 @@ export async function notifyNearbyPeople(emitterId: string, latitude: number, lo
   const listedRows = await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, emitterId));
   const listed = new Set(listedRows.map((r) => r.memberId));
 
+  // Distance de décision calculée depuis la position PUBLIQUE de l'émetteur (même règle que le REST) :
+  // les coordonnées exactes de l'émetteur ne sont jamais utilisées pour ce calcul.
+  const emitterPublic = obfuscatePosition(latitude, longitude, emitterId, emitter.precision, jitterSecret(env));
+
   let sent = 0;
   for (const r of others) {
     const [pair, daily] = await Promise.all([redis.exists(nearbyPairKey(emitterId, r.id)), redis.get(nearbyDailyKey(r.id))]);
@@ -70,7 +76,7 @@ export async function notifyNearbyPeople(emitterId: string, latitude: number, lo
       emitter: { sharingEnabled: emitter.sharingEnabled, ghostMode: emitter.ghostMode, expiresAt: emitter.expiresAt ? new Date(emitter.expiresAt) : null, visibility: emitter.visibility, mode: emitter.audienceMode },
       relation: { blocked: blocked.has(r.id), isFriend: friends.has(r.id), isFriendOfFriend: fof.has(r.id), listed: listed.has(r.id) },
       recipient: { optIn: true, sharingEnabled: r.sharingEnabled, locationUpdatedAt: r.locationUpdatedAt },
-      distanceKm: haversineKm(latitude, longitude, r.latitude as number, r.longitude as number),
+      distanceKm: haversineKm(r.latitude as number, r.longitude as number, emitterPublic.latitude, emitterPublic.longitude),
       pairAlreadyNotified: pair === 1,
       recipientDailyCount: Number(daily ?? 0),
     });

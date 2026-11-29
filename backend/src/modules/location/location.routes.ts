@@ -7,6 +7,8 @@ import { updateLocationHeartbeat } from './location.heartbeat';
 import { getMapStories } from '../stories/stories.map.service';
 import { mapStoriesQuerySchema } from '../stories/stories.schemas';
 import { geocode } from './geocode.service';
+import { rateLimitHit } from '../../shared/utils/rate-limit';
+import { AppError } from '../../shared/utils/AppError';
 
 const locationRoutes = new Hono();
 locationRoutes.use('*', requireAuth);
@@ -66,6 +68,8 @@ locationRoutes.get('/location/geocode', async (c) => {
 
 locationRoutes.post('/location/heartbeat', async (c) => {
   const { userId } = c.get('auth');
+  const rate = await rateLimitHit(`location:heartbeat:${userId}`, 120, 60);
+  if (!rate.allowed) throw AppError.tooMany('Trop de mises à jour de position, réessaie dans un instant', 'RATE_LIMITED');
   const body = await c.req.json() as { latitude?: number; longitude?: number };
   if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
     return c.json({ error: { code: 'INVALID_COORDINATES', message: 'latitude et longitude sont requises' } }, 400);
@@ -75,10 +79,10 @@ locationRoutes.post('/location/heartbeat', async (c) => {
 
 locationRoutes.get('/location/nearby', async (c) => {
   const { userId } = c.get('auth');
-  const lat = Number(c.req.query('lat'));
-  const lon = Number(c.req.query('lon'));
-  const viewerLocation = Number.isFinite(lat) && Number.isFinite(lon) ? { latitude: lat, longitude: lon } : undefined;
-  return c.json({ success: true, ...(await getPeopleNearby(userId, viewerLocation)) });
+  const rate = await rateLimitHit(`location:nearby:${userId}`, 60, 60);
+  if (!rate.allowed) throw AppError.tooMany('Trop de consultations de la carte, réessaie dans un instant', 'RATE_LIMITED');
+  // Aucun `lat`/`lon` de requête n'est lu : l'origine est la position stockée du compte authentifié.
+  return c.json({ success: true, ...(await getPeopleNearby(userId)) });
 });
 
 export { locationRoutes };

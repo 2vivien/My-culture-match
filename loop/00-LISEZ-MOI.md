@@ -8,7 +8,7 @@ Ce kit applique la méthode Karpathy (générateur ≠ vérificateur, jamais le 
 |---|---|---|
 | `00-LISEZ-MOI.md` | ce fichier | toi seul, jamais l'agent |
 | `program.md` | tes consignes, à adapter par projet (baseline, limites) | toi une fois par projet, jamais l'agent |
-| `verificateur-01-audit-technique.md` | backend, frontend logique, tests, DB — condensé de `PROMPT_AUDIT.md` | jamais l'agent |
+| `verificateur-01-audit-technique.md` | backend, frontend logique, tests, DB — condensé de l'ancien prompt d'audit (fichier supprimé) | jamais l'agent |
 | `verificateur-02-securite.md` | les 20 failles + l'agent sécurité — condensé de `failles.pdf` | jamais l'agent |
 | `verificateur-03-frontend-qa.md` | clic réel dans un navigateur via Playwright MCP | jamais l'agent |
 | `LANCEMENT-BOUCLE.md` | le prompt maître que tu colles dans Claude Code | toi seul, jamais l'agent |

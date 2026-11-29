@@ -18,6 +18,17 @@
 | **Secret leak** | logs | Pino `redact` ; `.env` jamais commité ; secrets manager en prod |
 | **Abus de comptes** | onboarding | Age ≥ 18 serveur, username unique, max 5 tribus créées |
 
+## Localisation (People Nearby, stories sur la carte)
+
+- **Actifs protégés** : coordonnées exactes, présence en temps réel, appartenance à une audience restreinte.
+- **Adversaire** : utilisateur authentifié qui multiplie les requêtes ou crée plusieurs comptes pour trilatérer, suivre un marqueur dans le temps ou détecter une présence.
+- **`GET /location/nearby`** : aucune origine n'est acceptée en query ; l'origine est la position stockée du lecteur, qui doit avoir activé le partage. La distance renvoyée est calculée depuis la position publique obfusquée et regroupée en paliers grossiers (1 km sous 10 km, 5 km au-dessus). Limite : 60 requêtes/min/utilisateur.
+- **`POST /location/heartbeat`** : limite 120 requêtes/min/utilisateur ; les coordonnées reçues ne sont jamais renvoyées à un autre utilisateur.
+- **`location:nearby:update`** : émis uniquement après `evaluateNearbyCandidate` pour chaque destinataire. Blocage dans un sens ou dans l'autre, visibilité `nobody`, audience `selected`/`except`, fantôme et expiration sont vérifiés avant l'envoi.
+- **Notifications « près de toi »** : décision calculée sur la position publique de l'émetteur, jamais sur ses coordonnées exactes ; opt-in, plafonnées par paire et par jour.
+- **Floutage** : grille de cellules + décalage HMAC dérivé de `LOCATION_JITTER_SECRET` (ou `BETTER_AUTH_SECRET` en repli). La fenêtre de 15 minutes fait partie de la clé : le marqueur reste stable dans la fenêtre (recoupement inutile) et change à la suivante (impossible de suivre un utilisateur sur plusieurs fenêtres).
+- **Résidu assumé** : la position publiée révèle une cellule d'environ 1,1 km (`approximate`) ou 5,5 km (`area`) ; c'est le niveau de précision accepté par le produit, pas une preuve d'emplacement exact.
+
 ## Filtrage global (blocage)
 
 - Table `blocks` : si A bloque B, B disparaît de **tous** les canaux (feed, recherche, suggestions, love, messages).
