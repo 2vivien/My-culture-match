@@ -11,7 +11,7 @@ function mapRequest(c: BackendConnection): RequestItem {
   return {
     id: c.profile.id,
     name: c.profile.name,
-    avatar: c.profile.avatar ?? `https://api.dicebear.com/7.x/open-peeps/svg?seed=${c.profile.id}`,
+    avatar: c.profile.avatar ?? `https://api.dicebear.com/9.x/adventurer/svg?seed=${c.profile.id}`,
     actionText: 'veut se connecter avec vous',
     timeAgo: c.createdAt,
     badgeType: 'heart',

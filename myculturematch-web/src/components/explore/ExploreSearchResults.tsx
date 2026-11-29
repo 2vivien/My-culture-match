@@ -12,7 +12,7 @@ interface ExploreSearchResultsProps {
 }
 
 const fallbackAvatar = (seed: string) =>
-  `https://api.dicebear.com/7.x/thumbs/svg?seed=${encodeURIComponent(seed)}`;
+  `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}`;
 
 export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ query }) => {
   const { data, hasQuery, isLoading, error } = useSearch(query);

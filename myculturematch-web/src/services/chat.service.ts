@@ -7,7 +7,7 @@ interface BackendChatMessage { id: string; conversationId?: string; senderId: st
 
 function timeAgo(iso: string): string { const mins = Math.floor((Date.now() - new Date(iso).getTime()) / 60000); if (mins < 1) return 'now'; if (mins < 60) return `${mins}m`; const hours = Math.floor(mins / 60); if (hours < 24) return `${hours}h`; const days = Math.floor(hours / 24); if (days < 7) return `${days}d`; return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }); }
 function timeOf(iso: string): string { return new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-function fallbackAvatarFor(seed: string): string { return `https://api.dicebear.com/7.x/open-peeps/svg?seed=${encodeURIComponent(seed)}`; }
+function fallbackAvatarFor(seed: string): string { return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}`; }
 function mapMessage(m: BackendChatMessage): ChatMessage { return { id: m.id, conversationId: m.conversationId, senderId: m.senderId, senderName: m.senderName || 'Membre', type: m.type, text: m.text ?? undefined, img: m.mediaUrl ?? undefined, audioDur: m.audioDur ?? undefined, file: m.file ? { name: m.file.name, size: m.file.size } : undefined, time: timeOf(m.createdAt), createdAt: m.createdAt, isRead: m.isRead, editedAt: m.editedAt ?? null, replyToId: m.replyToId ?? null, reply: m.reply ?? null, reactions: m.reactions ?? [] }; }
 
 export const chatService = {

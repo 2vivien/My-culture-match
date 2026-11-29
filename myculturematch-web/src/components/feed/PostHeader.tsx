@@ -27,12 +27,16 @@ function formatDate(value: string): string {
 }
 
 export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
-  const { setSelectedProfileUserId, currentUser, joinTribe } = useAppStore();
-  const { setActiveTab } = useUIStore();
+  const { setSelectedProfileUserId, currentUser, joinTribe, isAuthenticated } = useAppStore();
+  const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
 
   const handleJoin = (e: React.MouseEvent) => {
     e.stopPropagation();
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     if (tribe) {
       joinTribe(tribe.name);
     }
@@ -45,6 +49,10 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
   const handleClick = () => {
+    if (!isAuthenticated) {
+      openAuthModal();
+      return;
+    }
     setSelectedProfileUserId(author.id);
     setActiveTab('Profil');
   };
@@ -107,7 +115,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
             t/{tribe.name}
           </span>
         )}
-        {tribe && (
+        {tribe && isAuthenticated && (
           <button
             type="button"
             onClick={handleJoin}
@@ -126,7 +134,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
         <Button 
           variant="ghost" 
           size="sm" 
-          onClick={() => setIsOpen(!isOpen)}
+          onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())}
           className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200"
         >
           <MoreHorizontal className="w-5 h-5" />
@@ -182,7 +190,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
                   alert('Thank you for making this community safe. The cultural guardians team will review this post.');
                   setIsOpen(false);
                 }}
-                className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#E27D60] hover:bg-[#E27D60]/10 dark:hover:bg-[#E27D60]/20 flex items-center gap-2 cursor-pointer transition-colors"
+                className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#8B4A2B] hover:bg-[#8B4A2B]/10 dark:hover:bg-[#8B4A2B]/20 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <AlertTriangle className="w-4 h-4" />
                 <span>Report Content</span>

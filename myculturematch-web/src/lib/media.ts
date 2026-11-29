@@ -12,5 +12,5 @@ export function mediaUrl(objectKey: string): string {
 export function fallbackAvatar(seed?: string | null): string | undefined {
   const s = (seed ?? '').trim();
   if (!s) return undefined;
-  return `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(s)}`;
+  return `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(s)}`;
 }

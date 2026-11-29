@@ -40,7 +40,7 @@ interface OwnedTribe {
 
 const iconMap: Record<string, any> = {
   Home, Popular: LandPlot, Love: CloudHeartIcon, New: LayersPlusIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
-  Friends: IconFriends, Admin: ShieldCheck,
+  Friends: IconFriends, Admin: ShieldCheck, Settings,
 };
 
 const navItems = [
@@ -52,6 +52,7 @@ const navItems = [
   { name: 'Love', label: 'Love', icon: 'Love' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
   { name: 'Profil', label: 'Profil', icon: 'Profil' },
+  { name: 'Settings', label: 'Paramètres', icon: 'Settings' },
 ];
 
 const adminItem = { name: 'Admin', icon: 'Admin' };
@@ -60,7 +61,7 @@ const isAdminRole = (role?: string) => role === 'admin' || role === 'superadmin'
 
 export const SidebarNav = () => {
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
-  const { setSelectedProfileUserId, setFeedSort, currentUser, setSelectedTribeId } = useAppStore();
+  const { setSelectedProfileUserId, setFeedSort, currentUser, setSelectedTribeId, isAuthenticated } = useAppStore();
   const { tribes } = useExplore();
   const queryClient = useQueryClient();
   const isCollapsed = isSidebarCollapsed;
@@ -75,6 +76,7 @@ export const SidebarNav = () => {
   const { data: myTribesData = [] } = useQuery<OwnedTribe[]>({
     queryKey: ['my-tribes'],
     queryFn: postService.getMyTribes,
+    enabled: isAuthenticated,
     staleTime: 1000 * 30,
   });
   const myTribes = myTribesData.slice(0, 4);
