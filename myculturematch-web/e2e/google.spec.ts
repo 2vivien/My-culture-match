@@ -95,7 +95,7 @@ test.describe('Connexion sociale', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Connexion' }).click();
 
-    const submit = page.getByRole('button', { name: /Continuer/ });
+    const submit = page.getByRole('button', { name: /Continuer/ }).first();
     await expect(submit).toBeVisible();
     await expect(submit).toBeEnabled();
 
