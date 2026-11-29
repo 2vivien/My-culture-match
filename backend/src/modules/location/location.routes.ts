@@ -75,10 +75,8 @@ locationRoutes.post('/location/heartbeat', async (c) => {
 
 locationRoutes.get('/location/nearby', async (c) => {
   const { userId } = c.get('auth');
-  const lat = Number(c.req.query('lat'));
-  const lon = Number(c.req.query('lon'));
-  const viewerLocation = Number.isFinite(lat) && Number.isFinite(lon) ? { latitude: lat, longitude: lon } : undefined;
-  return c.json({ success: true, ...(await getPeopleNearby(userId, viewerLocation)) });
+  // Aucun `lat`/`lon` de requête n'est lu : l'origine est la position stockée du compte authentifié.
+  return c.json({ success: true, ...(await getPeopleNearby(userId)) });
 });
 
 export { locationRoutes };
