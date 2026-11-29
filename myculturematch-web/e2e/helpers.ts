@@ -75,14 +75,15 @@ export async function loginByOtp(page: Page, email: string, expectApp: boolean) 
   await page.goto('/');
   // Le home est le feed réel en visiteur : la connexion s'ouvre en popup.
   await page.getByRole('button', { name: 'Connexion' }).click();
-  await expect(page.getByLabel('Adresse Email')).toBeVisible();
-  await page.getByLabel('Adresse Email').fill(email);
-  await page.getByRole('button', { name: 'Continuer' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Adresse Email')).toBeVisible();
+  await dialog.getByLabel('Adresse Email').fill(email);
+  await dialog.getByRole('button', { name: 'Continuer', exact: true }).click();
 
-  await expect(page.getByLabel('Code de vérification')).toBeVisible({ timeout: 15_000 });
+  await expect(dialog.getByLabel('Code de vérification')).toBeVisible({ timeout: 15_000 });
   const code = getLatestOtp(email);
-  await page.getByLabel('Code de vérification').fill(code);
-  await page.getByRole('button', { name: 'Vérifier' }).click();
+  await dialog.getByLabel('Code de vérification').fill(code);
+  await dialog.getByRole('button', { name: 'Vérifier', exact: true }).click();
 
   if (expectApp) {
     await expect(page.locator('nav').getByTitle('Home')).toBeVisible({ timeout: 15_000 });

@@ -54,9 +54,10 @@ test.describe('Connexion sociale', () => {
 
     await page.goto('/');
     await page.getByRole('button', { name: 'Connexion' }).click();
-    await expect(page.getByRole('button', { name: 'Google' })).toBeVisible();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.getByRole('button', { name: 'Google', exact: true })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Google' }).click();
+    await dialog.getByRole('button', { name: 'Google', exact: true }).click();
 
     await expect(page.getByTitle('Profile menu')).toBeVisible({ timeout: 15_000 });
     expect(payload).toEqual({ idToken: 'fake-google-id-token' });
@@ -70,8 +71,9 @@ test.describe('Connexion sociale', () => {
     await page.route(GSI_SCRIPT, (route) => route.abort('failed'));
     await page.goto('/');
     await page.getByRole('button', { name: 'Connexion' }).click();
+    const dialog = page.getByRole('dialog');
 
-    const btn = page.getByRole('button', { name: 'Google' });
+    const btn = dialog.getByRole('button', { name: 'Google', exact: true });
     await expect(btn).toBeVisible();
 
     await btn.click();
@@ -82,7 +84,8 @@ test.describe('Connexion sociale', () => {
   test('bouton Apple : message « pas encore disponible »', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Connexion' }).click();
-    const btn = page.getByRole('button', { name: 'Apple' });
+    const dialog = page.getByRole('dialog');
+    const btn = dialog.getByRole('button', { name: 'Apple', exact: true });
     await expect(btn).toBeVisible();
     await expect(btn).toBeEnabled();
 
@@ -94,13 +97,14 @@ test.describe('Connexion sociale', () => {
   test('tous les boutons/liens de la page de connexion sont visibles et cliquables', async ({ page }) => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Connexion' }).click();
+    const dialog = page.getByRole('dialog');
 
-    const submit = page.getByRole('button', { name: /Continuer/ }).first();
+    const submit = dialog.getByRole('button', { name: 'Continuer', exact: true });
     await expect(submit).toBeVisible();
     await expect(submit).toBeEnabled();
 
     for (const name of ['Google', 'Apple']) {
-      const b = page.getByRole('button', { name });
+      const b = dialog.getByRole('button', { name, exact: true });
       await expect(b).toBeVisible();
       await expect(b).toBeEnabled();
     }
