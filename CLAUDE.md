@@ -8,7 +8,6 @@ My Culture Match : réseau social interculturel (traditions, tribus, connexions,
 
 - `backend/` — API Hono + socket.io + workers BullMQ (Node ≥ 20, ESM, TypeScript)
 - `myculturematch-web/` — front Vite + React 19 + Tailwind 4 (export AI Studio ; alias `@` = racine du projet web, pas `src/`)
-- `mobile-app/` — Expo / React Native (embryonnaire, aucun lien avec l'API pour l'instant)
 - `docs/` (algos de reco, relationship memory, chat, audit 360) et `backend/docs/` (architecture, ADR, sécurité, API) — **source de vérité des specs**. `stack.md` et les `*PROMPT*.md` / `SKILL*.md` à la racine sont des prompts/specs de travail, pas du code ; `loop/` est un kit d'audit en boucle (ne pas modifier : lire `loop/00-LISEZ-MOI.md`). Docs rédigées en français.
 
 ## Commandes

@@ -44,13 +44,12 @@ Technologies/éléments documentés ou visibles dans le projet :
 - Meilisearch
 - BullMQ / workers
 - WebSocket
-- Better Auth
+- Auth maison (OTP + JWT `jose`, OAuth Google/Apple)
 - Brevo
 - i18next
 - Sentry / observabilité
 - Docker
 - application web
-- application mobile
 - administration
 
 ## Authentification
