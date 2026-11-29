@@ -138,14 +138,15 @@ Le champ `name` du `package.json` est encore `"react-example"` : résidu de temp
 
 ## 6. Écarts entre documentation et code
 
-| Document | Affirmation | Réalité vérifiée |
+| Document | Affirmation | État |
 |---|---|---|
-| `backend/docs/README.md:21` | « Better Auth (interne) » | Aucun paquet `better-auth` ; auth maison via `jose` |
-| `backend/docs/README.md:57` | script `npm run seed` | Script absent du `package.json` |
+| `backend/docs/README.md:21` | « Better Auth (interne) » | **Corrigé** : auth maison via `jose` |
+| `backend/docs/README.md:57` | script `npm run seed` | **Corrigé** : script absent, SQL `seed-*.sql` |
+| `stack.md:115,127,196,502,585` | « Better Auth, choix confirmé » | **Corrigé** : auth maison (OTP, OAuth, JWT `jose`, TOTP) |
 | `stack.md:7` | « le frontend existant est 100 % REST » | Vrai pour le web (le mobile a été retiré) |
-| `myculturematch-web/README.md` | « Run and deploy your AI Studio app », clé `GEMINI_API_KEY` | Template Google AI Studio sans rapport ; remplacé par le README du workspace |
-| `resolve-issues.md` | liens `file:///home/vivien/Workspace/...` et composants `StepAvatar`, `StepsBasicInfo`, … | Chemins morts et fichiers absents du dépôt actuel |
-| `loop/*` | références à `LANCEMENT-BOUCLE.md` | Fichier nommé `LANCEMENT-BOUCLE (1).md` ; renommé pour réparer les liens |
+| `myculturematch-web/README.md` | template Google AI Studio, clé `GEMINI_API_KEY` | **Remplacé** par le README du workspace |
+| `resolve-issues.md` | liens `file:///home/vivien/Workspace/...` morts | **Supprimé** |
+| `loop/*` | références à `LANCEMENT-BOUCLE.md` | **Réparé** par renommage depuis `LANCEMENT-BOUCLE (1).md` |
 
 ---
 
@@ -153,8 +154,8 @@ Le champ `name` du `package.json` est encore `"react-example"` : résidu de temp
 
 | Workflow | Rôle |
 |---|---|
-| `ci.yml` | lint, typecheck + build, tests unitaires, tests d'intégration, couverture (seuil 80 %, mesuré 76,9 %). Services : Postgres, Redis, Meilisearch et un serveur S3 de test (`adobe/s3mock`) : **MinIO ne publie plus d'image ni de binaire**. Variable `BREVO_API_KEY` requise par `config/env.ts` |
-| `web-ci.yml` | typecheck et build du web |
+| `ci.yml` | lint, typecheck + build, tests unitaires, tests d'intégration, couverture (seuil `statements: 80`, taux atteint à confirmer par un run complet). Services : Postgres, Redis, Meilisearch et un serveur S3 de test (`adobe/s3mock`) : **MinIO ne publie plus d'image ni de binaire**. Variable `BREVO_API_KEY` requise par `config/env.ts` |
+| `web-ci.yml` | typecheck + build du web ; job `e2e` avec backend réel (Postgres, Redis, Meili, S3 de test), migrations, fixture `test.flow@example.com`, Playwright/Chromium et traces en cas d'échec |
 | `people-nearby-validation.yml`, `trust-safety-validation.yml` | tests unitaires ciblés de politique (position, consentement) + typecheck |
 | `deploy.yml` | construit et publie l'image (GHCR), test de fumée ; **le déploiement de production est manuel** (`workflow_dispatch`), le staging (`develop`) est automatique |
 
