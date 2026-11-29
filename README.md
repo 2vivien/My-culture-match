@@ -39,7 +39,7 @@ La configuration d'environnement du backend est documentée dans [`backend/.env.
 
 Le backend expose une API REST `/api/*` et un canal WebSocket. Le web consomme l'API via des services (`src/services/*.ts`) avec un jeton Bearer .
 
-Cartographie complète, modules, flux et écarts documentaires : **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
+Cartographie complète, modules, flux et écarts documentaires : **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**. Index complet de la documentation : **[docs/INDEX.md](docs/INDEX.md)**.
 
 Points d'entrée utiles :
 
@@ -56,12 +56,10 @@ Points d'entrée utiles :
 
 | Document | Rôle |
 |---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture réelle du backend, du web et de l'infrastructure |
+| [docs/frontend/00-INDEX.md](docs/frontend/00-INDEX.md) | Index et audit de l'application web |
 | [docs/DOCUMENTATION_AUDIT.md](docs/DOCUMENTATION_AUDIT.md) | Audit documentaire, décisions de nettoyage et actions restantes |
 | [backend/docs/README.md](backend/docs/README.md) | Index de la documentation backend |
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | Convention des migrations Drizzle écrites à la main, contrôle de cohérence |
-| [docs/PLAN_ISSUES_2026-11-27.md](docs/PLAN_ISSUES_2026-11-27.md) | Plan et avancement des chantiers Communauté / Friend-Maps / Love |
-| [docs/F11_CONTENU_SUR_LA_CARTE.md](docs/F11_CONTENU_SUR_LA_CARTE.md) | Conception du contenu sur la carte (stories, lieux culturels, événements) |
 | [SKILL-audit-fonctionnel-ultra-complet.md](SKILL-audit-fonctionnel-ultra-complet.md) | Contrat fonctionnel / endpoints attendus par le front |
 | [stack.md](stack.md) | Référence d'infrastructure backend (à lire avec les correctifs de l'audit) |
 
@@ -71,14 +69,14 @@ Ces documents décrivent des **cibles de conception**, pas nécessairement de l'
 
 - Relation et mémoire : [`docs/RELATIONSHIP_MEMORY_MASTER.md`](docs/RELATIONSHIP_MEMORY_MASTER.md), [`docs/RELATIONSHIP_MEMORY_V2.md`](docs/RELATIONSHIP_MEMORY_V2.md), [`docs/RELATIONSHIP_MEMORY_API.md`](docs/RELATIONSHIP_MEMORY_API.md), [`docs/RELATIONSHIP_MEMORY_ALGORITHMS.md`](docs/RELATIONSHIP_MEMORY_ALGORITHMS.md), [`docs/RELATIONSHIP_MEMORY_ISSUES.md`](docs/RELATIONSHIP_MEMORY_ISSUES.md), [`docs/RELATIONSHIP_FUTURE_FEATURES.md`](docs/RELATIONSHIP_FUTURE_FEATURES.md)
 - Recommandation : [`docs/RECOMMENDATION_MASTER.md`](docs/RECOMMENDATION_MASTER.md) et ses cinq documents de spécification
-- Love : [`docs/LOVE_CONVERSATIONAL_MATCHMAKING.md`](docs/LOVE_CONVERSATIONAL_MATCHMAKING.md) et la série [`docs/love-algorithm/`](docs/love-algorithm/)
+- Love : [`docs/LOVE_CONVERSATIONAL_MATCHMAKING.md`](docs/LOVE_CONVERSATIONAL_MATCHMAKING.md) et la série [`docs/love-algorithm/`](docs/love-algorithm/) (index : [`docs/love-algorithm/00-README.md`](docs/love-algorithm/00-README.md))
 - Autres algorithmes : [`docs/FRIENDSHIP_ALGORITHM.md`](docs/FRIENDSHIP_ALGORITHM.md), [`docs/FEED_RANKING_ALGORITHM.md`](docs/FEED_RANKING_ALGORITHM.md), [`docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md`](docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md), [`ALGO-culture-engine.md`](ALGO-culture-engine.md)
 - Sécurité / chat : [`docs/CONSENT_TRUST_SAFETY.md`](docs/CONSENT_TRUST_SAFETY.md), [`docs/CHAT_V2.md`](docs/CHAT_V2.md), [`docs/TEMPORAL_MESSAGES.md`](docs/TEMPORAL_MESSAGES.md)
-- Audits produit : [`docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md`](docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md), [`docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md`](docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md)
+- Audits produit : [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) (consolidation documentaire)
 
 ### Règles de développement
 
-[`SKILL_web.md`](SKILL_web.md), [`SKILL_react_native.md`](SKILL_react_native.md), [`skill-refractory.md`](skill-refractory.md) et [`loop/`](loop/) décrivent des conventions de travail. `SKILL_react_native.md` décrit une cible mobile : le dossier `mobile-app/` a été retiré du dépôt, ce document est conservé comme référence de conception.
+[`SKILL_web.md`](SKILL_web.md), [`skill-refractory.md`](skill-refractory.md) et [`loop/`](loop/) décrivent des conventions de travail.
 
 ---
 
@@ -90,4 +88,4 @@ Ces documents décrivent des **cibles de conception**, pas nécessairement de l'
 - Le déploiement de **production est manuel** (`workflow_dispatch`) ; seul le staging est automatique. L'image MinIO référencée par `backend/docker-compose.prod.yml` n'est plus publiée : choisir un stockage objet de remplacement avant de reconstruire une pile de production.
 - Plusieurs spécifications algorithmiques ne sont pas implémentées et ne doivent pas être lues comme telles.
 
-Détails et priorisation dans [docs/DOCUMENTATION_AUDIT.md](docs/DOCUMENTATION_AUDIT.md) et [docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md](docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md).
+Détails et priorisation dans [docs/DOCUMENTATION_AUDIT.md](docs/DOCUMENTATION_AUDIT.md).

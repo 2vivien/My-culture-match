@@ -55,6 +55,6 @@ Pièges :
 ## Architecture web
 
 - `src/services/*.ts` = couche d'appel REST (un fichier par domaine, base `api.ts`, token dans `auth.token.ts`) ; `src/hooks/use*.ts` = React Query par-dessus ; état global Zustand dans `src/stores/` (`useAppStore`, `useUIStore`, `useConnectionsStore`).
-- **Pas de react-router** : mini-routeur par hash dans `src/lib/router.ts`, synchronisé avec les stores (`#/totem/:id`, `#/tribu/:id`, …). Nouvelle vue = ajouter l'onglet dans `TAB_SEGMENTS` + le rendu dans `App.tsx`.
+- **Pas de react-router** : mini-routeur History API dans `src/lib/router.ts`, synchronisé avec les stores (`/totem/:id`, `/tribu/:id`, …). Nouvelle vue = ajouter l'onglet dans `TAB_SEGMENTS` + le rendu dans `App.tsx`.
 - Les chemins attendus du contrat API sont dérivés des services front ; garder services front et routes backend alignés.
 - Temps réel via `socket.io-client` ; clé Gemini (`GEMINI_API_KEY`) exposée via `envPrefix` dans `vite.config.ts`.

@@ -33,7 +33,7 @@ Le défaut principal n'était pas le manque d'information mais l'**absence de hi
 | F8 | `resolve-issues.md` pointe vers `file:///home/vivien/Workspace/...` et des composants disparus (`StepAvatar.tsx`, `StepsBasicInfo.tsx`) | `resolve-issues.md:11-39` |
 | F9 | Les trois gros fichiers `PROMPT_*` / `MASTER PROMPT` sont des instructions de génération (« Pour Kimi », « À exécuter »), non référencées par aucun autre document | en-têtes des fichiers + recherche de mentions |
 | F10 | 34 migrations Drizzle, dont mémoire relationnelle, chat V2, messages temporels, communauté, position, lieux et événements | `backend/drizzle/` |
-| F11 | Le web n'utilise pas React Router mais un routeur par hash maison | `myculturematch-web/src/lib/router.ts:1-100` |
+| F11 | Le web n'utilise pas React Router mais un routeur History API (pas de `#`) | `myculturematch-web/src/lib/router.ts:1-100` |
 | F12 | ~~Toolchain mobile Expo 54 / presets 55-56~~ | **Obsolète** (mobile retiré) |
 | F13 | Les corpus `RECOMMENDATION_*`, `love-algorithm/*`, `RELATIONSHIP_FUTURE_FEATURES` ne sont cités par aucun index et décrivent des cibles, pas des modules livrés | analyse des liens et mentions croisés |
 | F14 | ~~CI centrée sur `backend/**`~~ | **Corrigé** : `web-ci.yml` couvre le web ; la CI backend exécute désormais les tests d'intégration |
@@ -80,9 +80,9 @@ Corrections mineures au rapport d'exploration initial : `react-native-reanimated
 | `stack.md` | Référence d'infrastructure ; à lire avec les réserves de l'architecture (frontend) |
 | `SKILL-audit-fonctionnel-ultra-complet.md` | Contrat fonctionnel utile ; référencé par `stack.md` et l'audit 360 |
 | `SKILL_web.md`, `skill-refractory.md`, `loop/**` | Règles de travail d'agent — hors documentation d'architecture ; conservées |
-| `SKILL_react_native.md` | Conservé comme référence de conception : plus aucun code mobile dans le dépôt (`mobile-app/` retiré) |
+| `SKILL_react_native.md`, `docs/F11_CONTENU_SUR_LA_CARTE.md`, `docs/frontend/03-AUTH-SECURITE.md`, `docs/frontend/07-PLAN-CORRECTIFS-FRONTEND.md`, `loop/experiments.md`, `backend/docs/decisions/adr-006-minio.md` | Supprimés lors de la consolidation du 29/11/2026 (obsolètes ou inutiles) |
 | `docs/RELATIONSHIP_*`, `docs/RECOMMENDATION_*`, `docs/love-algorithm/**`, `docs/CHAT_V2.md`, `docs/TEMPORAL_MESSAGES.md` | Spécifications cibles ; conservées et indexées, avec avertissement explicite |
-| `docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md`, `docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md` | Audits produit datés ; conservés comme registre de risques, non comme preuve d'implémentation |
+| `docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md`, `docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md`, `docs/PLAN_ISSUES_2026-11-27.md` | Supprimés lors de la consolidation du 29/11/2026 (audits datés) |
 | `.claude/worktrees/` | Non suivi par Git ; laissé intact (appartient à l'environnement de l'utilisateur) |
 
 ---

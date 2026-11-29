@@ -16,7 +16,7 @@
                        ┌───────────────▼──────────────┐
                        │        backend (Hono 4)       │  :3000
                        │  REST /api/* · /health · /metrics
-                       │  27 modules métier · middlewares
+                       │  31 modules métier · middlewares
                        └───┬──────┬──────┬──────┬──────┬───────┘
                            │      │      │      │      │
                      Postgres  Redis  Meili  MinIO  socket.io
@@ -92,14 +92,14 @@ Le backend **n'utilise pas le paquet `better-auth`** (absent de `backend/package
 
 Vite 6.2.3, React 19.0.1, TypeScript 5.8, Tailwind CSS 4, TanStack Query 5, Zustand 5, React Hook Form + Zod 4, Framer Motion / Motion, MapLibre GL, socket.io-client 4.8, Recharts, `@google/genai` (assistant IA), Playwright (E2E).
 
-Le champ `name` du `package.json` est encore `"react-example"` : résidu de template, sans effet fonctionnel mais à renommer.
+Le champ `name` du `package.json` est `"myculturematch-web"` (renommé depuis `react-example`).
 
 ### 3.2 Organisation
 
-- `src/pages/` : `AuthPage`, `OnboardingPage`, `ConnexionPage`, `SettingsPage`, `AdminPage`.
+- `src/pages/` : `AuthPage`, `OnboardingPage`, `ConnexionPage`, `SettingsPage`, `AdminPage` (et autres).
 - `src/components/` : composants par domaine (`feed`, `explore`, `connections`, `chat`, `tribu`, `totem`, `settings`, `admin`, …) et atomes `ui/`.
-- `src/hooks/` : 21 hooks de domaine (`useFeed`, `useLove`, `useMessages`, `useSettings`, …).
-- `src/services/` : 27 services d'accès aux données (`api.ts`, `authService.ts`, `feedService.ts`, `tribuService.ts`, …).
+- `src/hooks/` : 23 hooks de domaine (`useFeed`, `useLove`, `useMessages`, `useSettings`, …).
+- `src/services/` : 26 services d'accès aux données (`api.ts`, `authService.ts`, `feedService.ts`, `tribuService.ts`, …).
 - `src/stores/` : `useAppStore`, `useUIStore`, `useConnectionsStore` (Zustand).
 - `src/types/`, `src/lib/` : types métier et utilitaires.
 
@@ -142,7 +142,7 @@ Le champ `name` du `package.json` est encore `"react-example"` : résidu de temp
 |---|---|---|
 | `backend/docs/README.md:21` | « Better Auth (interne) » | **Corrigé** : auth maison via `jose` |
 | `backend/docs/README.md:57` | script `npm run seed` | **Corrigé** : script absent, SQL `seed-*.sql` |
-| `stack.md:115,127,196,502,585` | « Better Auth, choix confirmé » | **Corrigé** : auth maison (OTP, OAuth, JWT `jose`, TOTP) |
+| `stack.md:115,127,196,502,585` | « Better Auth, choix confirmé » | **Corrigé** : auth maison (OTP, OAuth, JWT `jose`, TOTP) — aucune mention restante |
 | `stack.md:7` | « le frontend existant est 100 % REST » | Vrai pour le web (le mobile a été retiré) |
 | `myculturematch-web/README.md` | template Google AI Studio, clé `GEMINI_API_KEY` | **Remplacé** par le README du workspace |
 | `resolve-issues.md` | liens `file:///home/vivien/Workspace/...` morts | **Supprimé** |

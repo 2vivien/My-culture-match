@@ -1,5 +1,9 @@
 # My Culture Match — Recommendation Intelligence Master Plan
 
+## Documents liés (spécifications détaillées)
+
+Les quatre spécifications détaillées (mathématiques, événements/feature store, évaluation, sécurité/équité) ont été supprimées lors de la consolidation documentaire du 29/11/2026 ; leur contenu est intégré à ce document maître.
+
 ## Objectif
 
 Construire un moteur de recommandation unifié pour **Friendship, People Nearby, Feed, Explore, Communities, Culture et Messages**, avec Love comme moteur réciproque spécialisé.
