@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   parseLoveQuery: vi.fn(),
   searchLove: vi.fn(),
-  getLoveSearchQuota: vi.fn(),
+  consumeLoveQuota: vi.fn(),
   getLoveProfileAnswers: vi.fn(),
   assertLoveAdultUser: vi.fn(),
 }));
 vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery }));
 vi.mock('../../../src/modules/love/love.service', () => ({
   searchLove: h.searchLove,
-  getLoveSearchQuota: h.getLoveSearchQuota,
   assertLoveAdultUser: h.assertLoveAdultUser,
 }));
+vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.getLoveProfileAnswers }));
 
 import { handleLoveConversation, loveConversationSchema } from '../../../src/modules/love/love.conversation';
@@ -27,7 +27,7 @@ const profile = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  h.getLoveSearchQuota.mockResolvedValue({ limit: 5, used: 2, remaining: 3, unlimited: false });
+  h.consumeLoveQuota.mockResolvedValue({ limit: 5, used: 2, remaining: 3, unlimited: false });
   h.getLoveProfileAnswers.mockResolvedValue(null);
   h.assertLoveAdultUser.mockResolvedValue(undefined);
 });
@@ -71,10 +71,28 @@ describe('handleLoveConversation', () => {
     h.parseLoveQuery.mockResolvedValue(criteria);
     h.searchLove.mockResolvedValue({ query: 'q', criteria, results: [{ id: 'c1' }], remainingSearches: 2 });
     const out = await handleLoveConversation('u1', ['un homme', 'sérieux', '30 ans']);
-    expect(h.searchLove).toHaveBeenCalledWith('u1', 'un homme\nsérieux\n30 ans');
-    expect(out).toMatchObject({ phase: 'results', missing: [], remainingSearches: 2, results: [{ id: 'c1' }], ignored: [] });
+    expect(h.searchLove).toHaveBeenCalledWith('u1', 'un homme\nsérieux\n30 ans', { skipQuota: true });
+    expect(out).toMatchObject({ phase: 'results', missing: [], remainingSearches: 3, results: [{ id: 'c1' }], ignored: [] });
     expect(out.reply).toContain('sélection');
-    expect(h.getLoveSearchQuota).not.toHaveBeenCalled();
+    expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);
+    expect(h.consumeLoveQuota).toHaveBeenCalledWith('search', 'u1');
+  });
+
+  it('consomme le quota avant tout appel LLM, y compris en phase de clarification', async () => {
+    h.parseLoveQuery.mockResolvedValue({});
+    const order: string[] = [];
+    h.consumeLoveQuota.mockImplementation(async () => { order.push('quota'); return { limit: 5, used: 1, remaining: 4, unlimited: false }; });
+    h.parseLoveQuery.mockImplementation(async () => { order.push('llm'); return {}; });
+    await handleLoveConversation('u1', ['x']);
+    expect(order).toEqual(['quota', 'llm']);
+    expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);
+  });
+
+  it('quand le quota est épuisé, n\'appelle jamais le modèle', async () => {
+    h.consumeLoveQuota.mockRejectedValue(Object.assign(new Error('quota'), { status: 429, code: 'LOVE_SEARCH_QUOTA' }));
+    await expect(handleLoveConversation('u1', ['x'])).rejects.toMatchObject({ status: 429 });
+    expect(h.parseLoveQuery).not.toHaveBeenCalled();
+    expect(h.searchLove).not.toHaveBeenCalled();
   });
 
   it('le profil Love complète le but relationnel manquant et la distance', async () => {

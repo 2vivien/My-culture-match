@@ -26,9 +26,49 @@ export function snapToGrid(point: PlacePoint, precision: PlacePrecision = 'appro
 const clampLat = (v: number) => Math.max(-90, Math.min(90, v));
 const clampLon = (v: number) => Math.max(-180, Math.min(180, v));
 
-/** Libellé de lieu : espaces normalisés, tronqué, jamais vide (renvoie null). */
+/** Nombre maximal de niveaux publics conservés (quartier + ville) : un libellé reste court et local. */
+const PLACE_LABEL_LEVELS = 2;
+
+/**
+ * Mots-clés signalant une voie. Un segment qui en contient est une adresse (numéro + voie), jamais un
+ * libellé public : on le supprime pour ne jamais exposer la rue exacte.
+ */
+const STREET_TOKENS = new Set([
+  'rue', 'ruelle', 'avenue', 'av', 'boulevard', 'bd', 'bld', 'blvd', 'place', 'chemin', 'route',
+  'impasse', 'allee', 'quai', 'cours', 'square', 'passage', 'lotissement', 'residence', 'villa',
+  'sentier', 'pont', 'carrefour', 'rond', 'autoroute', 'voie', 'promenade', 'esplanade', 'faubourg',
+  'street', 'road', 'lane', 'drive', 'court', 'way', 'highway', 'parkway', 'plaza', 'terrace',
+  'close', 'crescent',
+]);
+
+/** Un segment est une adresse s'il commence par un numéro/code postal ou contient un mot de voie. */
+function isAddressSegment(segment: string): boolean {
+  const trimmed = segment.trim();
+  if (!trimmed) return true;
+  if (/^\d/.test(trimmed)) return true;
+  const tokens = trimmed
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean);
+  return tokens.some((token) => STREET_TOKENS.has(token));
+}
+
+/**
+ * Libellé de lieu public : espaces normalisés, segments d'adresse (numéro, voie) supprimés, limité aux
+ * niveaux localité/quartier/ville, tronqué, jamais vide (renvoie null). L'adresse exacte n'est donc
+ * jamais stockée sur la story ni renvoyée par la carte, même si le libellé de géocodage en contenait une.
+ */
 export function cleanPlaceLabel(label: string | null | undefined): string | null {
-  const cleaned = (label ?? '').replace(/\s+/g, ' ').trim().slice(0, PLACE_LABEL_MAX);
+  const raw = (label ?? '').replace(/\s+/g, ' ').trim();
+  if (!raw) return null;
+  const publicParts = raw
+    .split(',')
+    .map((part) => part.trim())
+    .filter((part) => part.length > 0 && !isAddressSegment(part))
+    .slice(0, PLACE_LABEL_LEVELS);
+  const cleaned = (publicParts.length > 0 ? publicParts.join(', ') : '').slice(0, PLACE_LABEL_MAX).trim();
   return cleaned.length > 0 ? cleaned : null;
 }
 

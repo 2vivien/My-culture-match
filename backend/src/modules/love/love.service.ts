@@ -52,14 +52,15 @@ export async function getLoveCandidates(userId: string): Promise<{ candidates: L
 
 function overlap(a: string[] | null | undefined, b: string[]): number { const aa = new Set((a ?? []).map(normalized)); return b.filter((v) => aa.has(normalized(v))).length; }
 
-export async function searchLove(userId: string, query: string): Promise<{ query: string; criteria: Awaited<ReturnType<typeof parseLoveQuery>>; results: LoveSearchResult[]; remainingSearches: number }> {
+export async function searchLove(userId: string, query: string, options: { skipQuota?: boolean } = {}): Promise<{ query: string; criteria: Awaited<ReturnType<typeof parseLoveQuery>>; results: LoveSearchResult[]; remainingSearches: number }> {
   const clean = query.trim(); if (clean.length < 3) throw AppError.badRequest('Décris un peu la personne que tu recherches', 'LOVE_QUERY_TOO_SHORT');
   const [me] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1); if (!me) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   assertAdult(me.birthdate);
   const consent = await import('../consent/consent.service').then((m) => m.getConsentSettings(userId));
   if (!consent.loveEnabled) throw AppError.forbidden('Active Love dans tes préférences de consentement pour lancer une recherche', 'LOVE_DISABLED');
   // Quota quotidien configurable (LOVE_DAILY_SEARCH_LIMIT, 0 = illimité) : 429 explicite au-delà.
-  const quota = await consumeLoveQuota('search', userId);
+  // `skipQuota` est réservé au parcours conversationnel, qui consomme avant tout appel LLM.
+  const quota = options.skipQuota ? await getLoveQuota('search', userId) : await consumeLoveQuota('search', userId);
 
   loveAiSearchesTotal.inc();
   const criteria = await parseLoveQuery(clean);

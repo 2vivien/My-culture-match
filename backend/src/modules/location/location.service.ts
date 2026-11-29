@@ -6,10 +6,10 @@ import { userLocationSettings, locationAudience, audienceModes, locationPrecisio
 import { requiresConsent, computeReach, type Reach } from './location.policy';
 import { AppError } from '../../shared/utils/AppError';
 import { haversineKm } from '../users/users.service';
-import { evaluateNearbyCandidate, NEARBY_RADIUS_KM } from './location.nearby.filter';
+import { evaluateNearbyCandidate, NEARBY_RADIUS_KM, type NearbyCandidate, type NearbyRelations } from './location.nearby.filter';
 import { computeVisibleMatchScore } from '../users/match-score';
 import { viewableFieldsFor } from '../consent/consent.service';
-import { obfuscatePosition } from './location.privacy';
+import { jitterSecret, obfuscatePosition } from './location.privacy';
 import { env } from '../../config/env';
 
 const cacheKey = (id: string) => `location:settings:${id}`;
@@ -210,7 +210,7 @@ export async function getPeopleNearby(userId: string) {
     if (!decision.visible || distance === null || c.latitude === null || c.longitude === null) continue;
     const precision = validPrecision(c.precision) ? c.precision : 'approximate';
     // Distance affichable : calculée depuis la position PUBLIQUE (obfusquée), puis regroupée en paliers.
-    const position = obfuscatePosition(c.latitude, c.longitude, c.id, precision, env.BETTER_AUTH_SECRET);
+    const position = obfuscatePosition(c.latitude, c.longitude, c.id, precision, jitterSecret(env));
     const publicDistance = haversineKm(origin.latitude, origin.longitude, position.latitude, position.longitude);
     const distanceKm = c.showDistance ? coarseDistanceKm(publicDistance) : null;
     people.push({
@@ -225,18 +225,68 @@ export async function getPeopleNearby(userId: string) {
   return { people: people.slice(0, 200), total: people.length };
 }
 
+const NO_IDS: ReadonlySet<string> = new Set();
+
+/**
+ * Émet `location:nearby:update` uniquement vers les voisins qui peuvent réellement voir `emitter`.
+ *
+ * Mêmes règles que le REST (`evaluateNearbyCandidate`) : blocage dans un sens ou dans l'autre,
+ * visibilité (`nobody` compris), audience `selected`/`except`, mode fantôme, expiration et rayon.
+ * L'évaluation se fait du point de vue de chaque destinataire : l'émetteur est le « candidat ».
+ * Le graphe de compagnons et les blocages étant symétriques, les relations sont calculées une seule
+ * fois côté émetteur, puis projetées par destinataire.
+ */
+export async function emitNearbyUpdateToVisibleNeighbors(
+  emitterId: string,
+  emitter: NearbyCandidate,
+  excludeIds: ReadonlySet<string> = NO_IDS,
+): Promise<void> {
+  if (emitter.latitude === null || emitter.longitude === null) return;
+  const { minLat, maxLat, minLon, maxLon } = boundingBox(emitter.latitude, emitter.longitude, NEARBY_RADIUS_KM);
+  const recipients = await db.select({
+    id: schema.users.id, latitude: schema.users.latitude, longitude: schema.users.longitude,
+  }).from(schema.users).leftJoin(userLocationSettings, eq(userLocationSettings.userId, schema.users.id)).where(and(
+    eq(schema.users.profileCompleted, true), eq(schema.users.locationSharingEnabled, true), eq(userLocationSettings.ghostMode, false),
+    gte(schema.users.latitude, minLat), lte(schema.users.latitude, maxLat),
+    gte(schema.users.longitude, minLon), lte(schema.users.longitude, maxLon),
+  )).limit(300);
+  if (recipients.length === 0) return;
+
+  const [friends, blocked] = await Promise.all([companionIds(emitterId), blockedBetween(emitterId)]);
+  const fof = await friendsOfFriendsIds(friends, emitterId);
+  const listedRows = await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, emitterId));
+  const listed = new Set(listedRows.map((r) => r.memberId));
+
+  for (const recipient of recipients) {
+    if (recipient.id === emitterId || excludeIds.has(recipient.id)) continue;
+    if (recipient.latitude === null || recipient.longitude === null) continue;
+    // Distance exacte côté serveur uniquement : elle sert à la décision, jamais à la charge utile.
+    const distanceKm = haversineKm(emitter.latitude, emitter.longitude, recipient.latitude, recipient.longitude);
+    const relations: NearbyRelations = {
+      friendIds: friends.has(recipient.id) ? new Set([emitterId]) : NO_IDS,
+      friendOfFriendIds: fof.has(recipient.id) ? new Set([emitterId]) : NO_IDS,
+      blockedIds: blocked.has(recipient.id) ? new Set([emitterId]) : NO_IDS,
+      listedByIds: listed.has(recipient.id) ? new Set([emitterId]) : NO_IDS,
+    };
+    if (evaluateNearbyCandidate(recipient.id, emitter, relations, distanceKm).visible) {
+      emitToUser(recipient.id, LOCATION_EVENT, { userId: emitterId, action: 'refresh' });
+    }
+  }
+}
+
 async function notifyLocationChange(userId: string, settings: LocationSettingsDto) {
   if (!settings.sharingEnabled || settings.ghostMode) return;
-  const friends = await companionIds(userId);
-  for (const recipientId of friends) emitToUser(recipientId, LOCATION_EVENT, { userId, action: 'refresh' });
   const [user] = await db.select({ latitude: schema.users.latitude, longitude: schema.users.longitude }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (user?.latitude === null || user?.latitude === undefined || user.longitude === null || user.longitude === undefined) return;
-  const { minLat, maxLat, minLon, maxLon } = boundingBox(user.latitude, user.longitude, NEARBY_RADIUS_KM);
-  const nearby = await db.select({ id: schema.users.id }).from(schema.users).leftJoin(userLocationSettings, eq(userLocationSettings.userId, schema.users.id)).where(and(
-    eq(schema.users.profileCompleted, true), eq(schema.users.locationSharingEnabled, true),
-    gte(schema.users.latitude, minLat), lte(schema.users.latitude, maxLat), gte(schema.users.longitude, minLon), lte(schema.users.longitude, maxLon),
-  )).limit(300);
-  for (const recipient of nearby) if (recipient.id !== userId && !friends.has(recipient.id)) emitToUser(recipient.id, LOCATION_EVENT, { userId, action: 'refresh' });
+  await emitNearbyUpdateToVisibleNeighbors(userId, {
+    id: userId,
+    latitude: user.latitude,
+    longitude: user.longitude,
+    visibility: settings.visibility,
+    audienceMode: settings.audienceMode,
+    ghost: settings.ghostMode,
+    expiresAt: settings.expiresAt ? new Date(settings.expiresAt) : null,
+  });
 }
 
 /** Liste d'audience : lecture (profils minimaux des compagnons choisis). */

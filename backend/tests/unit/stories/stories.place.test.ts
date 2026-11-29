@@ -54,6 +54,47 @@ describe('cleanPlaceLabel', () => {
   });
 });
 
+describe('cleanPlaceLabel — désadressage', () => {
+  it('supprime numéro et voie, ne garde que quartier/ville', () => {
+    expect(cleanPlaceLabel('12, Rue de la Paix, Quartier Latin, Cotonou, Littoral, Bénin')).toBe('Quartier Latin, Cotonou');
+  });
+
+  it('gère un numéro et une voie dans le même segment', () => {
+    expect(cleanPlaceLabel('12 Rue de la Paix, Cotonou')).toBe('Cotonou');
+  });
+
+  it('reconnaît aussi une adresse anglaise', () => {
+    expect(cleanPlaceLabel('221B Baker Street, London, England')).toBe('London, England');
+  });
+
+  it('un cas sans quartier reste lisible (ville seule)', () => {
+    expect(cleanPlaceLabel('Avenue de la Paix, Cotonou, Bénin')).toBe('Cotonou, Bénin');
+    expect(cleanPlaceLabel('Rue de la Paix, Cotonou')).toBe('Cotonou');
+  });
+
+  it('une adresse seule ne produit aucun libellé', () => {
+    expect(cleanPlaceLabel('12, Rue de la Paix')).toBeNull();
+    expect(cleanPlaceLabel('Rue de la Paix')).toBeNull();
+    expect(cleanPlaceLabel('12 Rue de la Paix')).toBeNull();
+  });
+
+  it('le libellé stocké (donc la réponse de carte) ne contient jamais l’adresse', () => {
+    const stored = cleanPlaceLabel('12, Rue de la Paix, Quartier Latin, Cotonou, Littoral, Bénin');
+    // La carte renvoie le libellé déjà stocké, désadressé à la publication.
+    const mapResponse = { placeLabel: stored };
+    expect(stored).not.toBeNull();
+    expect(stored).not.toMatch(/\d/);
+    expect(stored?.toLowerCase()).not.toContain('rue de la paix');
+    expect(JSON.stringify(mapResponse)).not.toContain('Rue de la Paix');
+    expect(JSON.stringify(mapResponse)).not.toContain('12');
+  });
+
+  it('est idempotent : ré-appliquer la règle ne change pas un libellé déjà public', () => {
+    const once = cleanPlaceLabel('Quartier Latin, Cotonou');
+    expect(cleanPlaceLabel(once)).toBe(once);
+  });
+});
+
 const future = new Date(Date.now() + 3600_000);
 const base = (over: Partial<StoryMarkerInput> = {}, authorOver: Partial<StoryMarkerInput['author']> = {}, storyOver: Partial<StoryMarkerInput['story']> = {}): StoryMarkerInput => ({
   viewerId: 'viewer',

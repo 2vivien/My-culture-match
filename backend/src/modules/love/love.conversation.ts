@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { parseLoveQuery, type LoveSearchCriteria } from './love.ai';
 import { searchLove, assertLoveAdultUser } from './love.service';
+import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice, type SensitiveCategory } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
@@ -38,6 +39,9 @@ function replyFor(missing: string[], hasResults: boolean): string {
 
 export async function handleLoveConversation(userId: string, messages: string[]): Promise<LoveConversationResult> {
   await assertLoveAdultUser(userId);
+  // Le quota est consommé AVANT tout appel au modèle : sans cela, les tours de clarification
+  // permettent d'appeler le LLM autant de fois que voulu (#116).
+  const quota = await consumeLoveQuota('search', userId);
   const combined = messages.join('\n');
   const ignored = detectSensitiveCategories(combined);
   const notice = sensitiveNotice(ignored);
@@ -48,9 +52,9 @@ export async function handleLoveConversation(userId: string, messages: string[])
   const criteria: LoveSearchCriteria = { ...defaults, ...Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined)) };
   const missing = missingCriteria(criteria);
   if (missing.length > 0) {
-    const quota = await import('./love.service').then((m) => m.getLoveSearchQuota(userId));
-    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining, ignored };
+    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
-  const result = await searchLove(userId, combined);
-  return { reply: replyFor([], true) + notice, phase: 'results', criteria, missing: [], remainingSearches: result.remainingSearches, results: result.results, ignored };
+  // Le quota a déjà été consommé ci-dessus : éviter un second décompte sur la recherche finale.
+  const result = await searchLove(userId, combined, { skipQuota: true });
+  return { reply: replyFor([], true) + notice, phase: 'results', criteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored };
 }
