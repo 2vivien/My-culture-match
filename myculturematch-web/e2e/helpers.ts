@@ -96,12 +96,8 @@ export async function loginByOtp(page: Page, email: string, expectApp: boolean) 
  * le cookie HttpOnly, donc on simule la réponse API plutôt que localStorage.
  */
 export async function forceAdminRole(page: Page): Promise<void> {
-  await page.route('**/api/users/me', async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as Record<string, unknown>;
-    await route.fulfill({ response, json: { ...body, role: 'admin' } });
-  });
-  // Le store persiste le rôle : on l'injecte aussi pour éviter une course avec restoreSession().
+  // On injecte le rôle directement dans le store persisté : pas de route en volant
+  // après la fin du test (route.fetch() pouvait planter le test suivant).
   await page.evaluate(() => {
     const raw = localStorage.getItem('app-store');
     const s = raw ? JSON.parse(raw) : { state: {} };
