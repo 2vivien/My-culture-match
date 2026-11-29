@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { loginByOtp, uniqueEmail } from './helpers';
+import { apiOtpLogin, loginByOtp, uniqueEmail } from './helpers';
 
 test.describe('Authentification (flux réel OTP)', () => {
   test('inscription : un nouvel email atterrit sur l’onboarding', async ({ page }) => {
@@ -11,6 +11,8 @@ test.describe('Authentification (flux réel OTP)', () => {
   });
 
   test('connexion : un email existant atterrit sur l’app après vérification OTP', async ({ page }) => {
+    // Compte créé via l’API pour ne pas dépendre d’un seed ou d’un run précédent.
+    await apiOtpLogin('test.flow@example.com');
     await loginByOtp(page, 'test.flow@example.com', true);
 
     await expect(page.getByTitle('Profile menu')).toBeVisible({ timeout: 15_000 });
