@@ -68,6 +68,20 @@ describe('fanout — push vers les feeds following', () => {
     expect(result.skipped).toBe(true);
   });
 
+  it('rogne chaque fil aux 1 000 posts les plus récents dans le même pipeline (#173)', async () => {
+    const author = authorId();
+    const f = followerId();
+    await addFollower(author, f);
+    const old = Array.from({ length: 1000 }, (_, i) => [i + 1, `unit-old-${i}`]).flat();
+    await redis.zadd(followingKey(f), ...(old as Array<string | number>));
+    const p = postId();
+    await fanoutPostToFollowers(p, author);
+    expect(await redis.zcard(followingKey(f))).toBe(1000);
+    expect(await redis.zscore(followingKey(f), p)).not.toBeNull();
+    expect(await redis.zscore(followingKey(f), 'unit-old-0')).toBeNull();
+    await redis.del(followingKey(f));
+  });
+
   it('removeFromFeeds marque le post comme supprimé (cache)', async () => {
     const p = postId();
     await removeFromFeeds(p);

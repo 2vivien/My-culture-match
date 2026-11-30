@@ -1,9 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 
 export const CELEBRITY_FOLLOWER_THRESHOLD = 10_000;
 const FEED_TRIM = 1_000;
+const FANOUT_CHUNK = 500;
 
 const followersKey = (authorId: string) => `followers:${authorId}`;
 export const followingKey = (userId: string) => `feed:following:${userId}`;
@@ -16,7 +17,8 @@ export async function getFollowers(authorId: string): Promise<string[]> {
   const rows = await db
     .select({ followerId: schema.follows.followerId })
     .from(schema.follows)
-    .where(eq(schema.follows.followingId, authorId));
+    // Seuls les abonnements acceptés : une demande en attente (compte privé) ne doit pas recevoir les posts.
+    .where(and(eq(schema.follows.followingId, authorId), eq(schema.follows.status, 'ACCEPTED')));
   const ids = rows.map((r) => r.followerId);
   if (ids.length > 0) {
     await redis.sadd(followersKey(authorId), ...ids);
@@ -35,7 +37,8 @@ export async function removeFollower(authorId: string, followerId: string): Prom
 
 /**
  * FANOUT PUSH : pousse un post dans le feed following de chaque follower.
- * Mode PULL (skip) si l'auteur dépasse le seuil célébrité.
+ * Au-delà du seuil « célébrité », le push est sauté : ces posts sont lus à la demande par `getFeed`
+ * (fil hybride, voir `following.merge.ts`).
  */
 export async function fanoutPostToFollowers(postId: string, authorId: string): Promise<{ pushed: number; skipped: boolean }> {
   const followers = await getFollowers(authorId);
@@ -45,15 +48,15 @@ export async function fanoutPostToFollowers(postId: string, authorId: string): P
   }
 
   const score = Date.now();
-  const pipe = redis.multi();
-  for (const followerId of followers) {
-    pipe.zadd(followingKey(followerId), score, postId);
-  }
-  await pipe.exec();
-
-  // Trim à 1000 posts (fenêtre glissante)
-  for (const followerId of followers) {
-    await redis.zremrangebyrank(followingKey(followerId), 0, -FEED_TRIM - 1);
+  // Ajout + rognage (1 000 derniers posts) dans le même pipeline, par blocs : quelques allers-retours au lieu
+  // d'un ZREMRANGEBYRANK séquentiel par abonné (#173).
+  for (let i = 0; i < followers.length; i += FANOUT_CHUNK) {
+    const pipe = redis.multi();
+    for (const followerId of followers.slice(i, i + FANOUT_CHUNK)) {
+      pipe.zadd(followingKey(followerId), score, postId);
+      pipe.zremrangebyrank(followingKey(followerId), 0, -FEED_TRIM - 1);
+    }
+    await pipe.exec();
   }
 
   return { pushed: followers.length, skipped: false };
@@ -70,6 +73,7 @@ export async function getFollowersFromDb(authorId: string): Promise<string[]> {
   const rows = await db
     .select({ followerId: schema.follows.followerId })
     .from(schema.follows)
-    .where(eq(schema.follows.followingId, authorId));
+    // Seuls les abonnements acceptés : une demande en attente (compte privé) ne doit pas recevoir les posts.
+    .where(and(eq(schema.follows.followingId, authorId), eq(schema.follows.status, 'ACCEPTED')));
   return rows.map((r) => r.followerId);
 }
