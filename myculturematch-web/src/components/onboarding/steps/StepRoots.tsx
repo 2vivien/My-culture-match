@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
+import { getEthnicities } from '@/src/lib/ethnic';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
 
 interface StepRootsProps {
@@ -25,22 +26,26 @@ export const StepRoots: React.FC<StepRootsProps> = ({
 }) => {
   const { data: countries, isLoading: countriesLoading } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
-  const { data: states, isLoading: statesLoading } = useStates(selectedCountry?.id ?? null);
+  const { data: states, isLoading: statesLoading } = useStates(selectedCountry?.iso2 ?? null);
   const selectedState = states?.find((s) => s.name === region);
   const { data: cities, isLoading: citiesLoading } = useCities(
-    selectedCountry?.id ?? null,
-    selectedState?.id ?? null
+    selectedCountry?.iso2 ?? null,
+    selectedState?.state_code ?? null,
+  );
+
+  const ethnicOptions = useMemo(
+    () => getEthnicities(selectedCountry?.iso2 ?? null).map((value) => ({ value, label: value })),
+    [selectedCountry?.iso2],
   );
 
   const countryOptions = (countries ?? []).map((c) => ({
-    value: c.name,
+    value: c.iso2,
     label: c.name,
     flag: c.emoji,
     meta: `+${c.phone_code}`,
   }));
 
-  const stateOptions = (states ?? []).map((s) => ({ value: s.name, label: s.name }));
-
+  const stateOptions = (states ?? []).map((s) => ({ value: s.state_code, label: s.name }));
   const cityOptions = (cities ?? []).map((c) => ({ value: c.name, label: c.name }));
 
   const hasStates = selectedCountry?.hasStates ?? true;
@@ -66,8 +71,16 @@ export const StepRoots: React.FC<StepRootsProps> = ({
           <label className={labelClass}>Pays d'origine</label>
           <SearchableSelect
             options={countryOptions}
-            value={country}
-            onChange={(value) => updateRoots({ country: value as string, region: '', ethnicity, village: '' })}
+            value={selectedCountry?.iso2 ?? ''}
+            onChange={(value) => {
+              const picked = countries?.find((c) => c.iso2 === value);
+              updateRoots({
+                country: picked?.name ?? (value as string),
+                region: '',
+                ethnicity: '',
+                village: '',
+              });
+            }}
             placeholder="Sélectionnez votre pays..."
             showFlag
             showMeta
@@ -80,7 +93,7 @@ export const StepRoots: React.FC<StepRootsProps> = ({
           <div className="space-y-2">
             <label className={labelClass}>Région d'origine</label>
             <p className="text-xs text-zinc-400 font-bold px-1">
-              {selectedCountry ? 'Ce pays n\'a pas de région administrative.' : 'Choisissez d\'abord un pays'}
+              {selectedCountry ? "Ce pays n'a pas de région administrative." : "Choisissez d'abord un pays"}
             </p>
           </div>
         ) : (
@@ -88,9 +101,12 @@ export const StepRoots: React.FC<StepRootsProps> = ({
             <label className={labelClass}>Région d'origine</label>
             <SearchableSelect
               options={stateOptions}
-              value={region}
-              onChange={(value) => updateRoots({ country, region: value as string, ethnicity, village: '' })}
-              placeholder={selectedCountry ? 'Sélectionnez votre région...' : 'Choisissez d\'abord un pays'}
+              value={selectedState?.state_code ?? ''}
+              onChange={(value) => {
+                const picked = states?.find((s) => s.state_code === value);
+                updateRoots({ country, region: picked?.name ?? (value as string), ethnicity, village: '' });
+              }}
+              placeholder={selectedCountry ? 'Sélectionnez votre région...' : "Choisissez d'abord un pays"}
               loading={statesLoading}
               disabled={!selectedCountry}
               inputClassName="p-5"
@@ -116,12 +132,18 @@ export const StepRoots: React.FC<StepRootsProps> = ({
                 type="text"
                 value={village}
                 onChange={(e) => updateRoots({ country, region, ethnicity, village: e.target.value })}
-                placeholder={hasStates && !selectedState ? 'Choisissez d\'abord un pays et une région' : 'Tapez votre ville ou village natal...'}
+                placeholder={
+                  hasStates && !selectedState
+                    ? "Choisissez d'abord un pays et une région"
+                    : 'Tapez votre ville ou village natal...'
+                }
                 className={inputClass}
                 disabled={!selectedCountry || (hasStates && !selectedState)}
               />
               {selectedCountry && !useCitySelect && (hasStates ? selectedState != null : true) && (
-                <p className="text-xs text-zinc-400 font-bold px-1">Saisie libre : votre ville ou village n'apparaît pas dans les listes.</p>
+                <p className="text-xs text-zinc-400 font-bold px-1">
+                  Saisie libre : votre ville ou village n'apparaît pas dans les listes.
+                </p>
               )}
             </>
           )}
@@ -129,14 +151,29 @@ export const StepRoots: React.FC<StepRootsProps> = ({
 
         <div className="space-y-2">
           <label className={labelClass}>Ethnie d'origine</label>
-          <input
-            type="text"
-            value={ethnicity}
-            onChange={(e) => updateRoots({ country, region, ethnicity: e.target.value, village })}
-            placeholder="Ex: Française, Américaine, Métisse, Fon, Yoruba, Baoulé..."
-            className={inputClass}
-            required
-          />
+          {ethnicOptions.length > 0 ? (
+            <SearchableSelect
+              options={ethnicOptions}
+              value={ethnicity}
+              onChange={(value) => updateRoots({ country, region, ethnicity: value as string, village })}
+              placeholder={
+                selectedCountry ? 'Sélectionnez votre ethnie...' : "Choisissez d'abord un pays"
+              }
+              disabled={!selectedCountry}
+              inputClassName="p-5"
+            />
+          ) : (
+            <input
+              type="text"
+              value={ethnicity}
+              onChange={(e) => updateRoots({ country, region, ethnicity: e.target.value, village })}
+              placeholder={
+                selectedCountry ? 'Tapez votre ethnie...' : "Choisissez d'abord un pays"
+              }
+              className={inputClass}
+              disabled={!selectedCountry}
+            />
+          )}
         </div>
       </div>
     </div>
