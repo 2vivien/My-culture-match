@@ -11,9 +11,6 @@ interface StepRootsProps {
   updateRoots: (roots: { country: string; region: string; ethnicity: string; village: string }) => void;
 }
 
-const inputClass =
-  'w-full p-5 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-primary dark:focus:border-primary rounded-2xl outline-none text-zinc-900 dark:text-white text-base transition-colors';
-
 const labelClass =
   'text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider block';
 
@@ -50,7 +47,6 @@ export const StepRoots: React.FC<StepRootsProps> = ({
 
   const hasStates = selectedCountry?.hasStates ?? true;
   const stateReady = hasStates ? selectedState != null : selectedCountry != null;
-  const useCitySelect = stateReady && cityOptions.length > 0;
 
   return (
     <div className="space-y-6">
@@ -116,64 +112,31 @@ export const StepRoots: React.FC<StepRootsProps> = ({
 
         <div className="space-y-2">
           <label className={labelClass}>Ville ou Village natal</label>
-          {useCitySelect ? (
-            <SearchableSelect
-              options={cityOptions}
-              value={village}
-              onChange={(value) => updateRoots({ country, region, ethnicity, village: value as string })}
-              placeholder="Sélectionnez votre ville..."
-              loading={citiesLoading}
-              disabled={!stateReady}
-              inputClassName="p-5"
-            />
-          ) : (
-            <>
-              <input
-                type="text"
-                value={village}
-                onChange={(e) => updateRoots({ country, region, ethnicity, village: e.target.value })}
-                placeholder={
-                  hasStates && !selectedState
-                    ? "Choisissez d'abord un pays et une région"
-                    : 'Tapez votre ville ou village natal...'
-                }
-                className={inputClass}
-                disabled={!selectedCountry || (hasStates && !selectedState)}
-              />
-              {selectedCountry && !useCitySelect && (hasStates ? selectedState != null : true) && (
-                <p className="text-xs text-zinc-400 font-bold px-1">
-                  Saisie libre : votre ville ou village n'apparaît pas dans les listes.
-                </p>
-              )}
-            </>
-          )}
+          <SearchableSelect
+            options={cityOptions}
+            value={village}
+            onChange={(value) => updateRoots({ country, region, ethnicity, village: value as string })}
+            placeholder={
+              stateReady ? 'Sélectionnez votre ville...' : "Choisissez d'abord un pays et une région"
+            }
+            loading={citiesLoading}
+            disabled={!stateReady}
+            emptyLabel="Aucune ville répertoriée pour cette région"
+            inputClassName="p-5"
+          />
         </div>
 
         <div className="space-y-2">
           <label className={labelClass}>Ethnie d'origine</label>
-          {ethnicOptions.length > 0 ? (
-            <SearchableSelect
-              options={ethnicOptions}
-              value={ethnicity}
-              onChange={(value) => updateRoots({ country, region, ethnicity: value as string, village })}
-              placeholder={
-                selectedCountry ? 'Sélectionnez votre ethnie...' : "Choisissez d'abord un pays"
-              }
-              disabled={!selectedCountry}
-              inputClassName="p-5"
-            />
-          ) : (
-            <input
-              type="text"
-              value={ethnicity}
-              onChange={(e) => updateRoots({ country, region, ethnicity: e.target.value, village })}
-              placeholder={
-                selectedCountry ? 'Tapez votre ethnie...' : "Choisissez d'abord un pays"
-              }
-              className={inputClass}
-              disabled={!selectedCountry}
-            />
-          )}
+          <SearchableSelect
+            options={ethnicOptions}
+            value={ethnicity}
+            onChange={(value) => updateRoots({ country, region, ethnicity: value as string, village })}
+            placeholder={selectedCountry ? 'Sélectionnez votre ethnie...' : "Choisissez d'abord un pays"}
+            disabled={!selectedCountry}
+            emptyLabel="Aucune ethnie répertoriée pour ce pays"
+            inputClassName="p-5"
+          />
         </div>
       </div>
     </div>
