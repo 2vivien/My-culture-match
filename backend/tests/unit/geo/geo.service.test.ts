@@ -14,7 +14,9 @@ describe('géographie hors-ligne', () => {
     expect(states.some((s) => s.name === 'Alibori Department')).toBe(true);
     const cities = listCities('BJ', 'AL');
     expect(cities.map((c) => c.name)).toContain('Kandi');
-    expect(listCities('BJ').length).toBeGreaterThan(0);
+    const all = listCities('BJ');
+    expect(all.length).toBeGreaterThan(40);
+    expect(all.map((c) => c.name)).toContain('Zagnanado');
   });
 
   it('renvoie une liste vide pour un pays inconnu', () => {
