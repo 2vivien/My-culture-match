@@ -16,7 +16,12 @@ vi.mock('../../../src/infrastructure/database', () => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: vi.fn().mockResolvedValue(new Map()) }));
-vi.mock('../../../src/config/env', () => ({ env: { BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } }));
+vi.mock('../../../src/config/env', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/config/env')>(
+    '../../../src/config/env',
+  );
+  return { env: { ...actual.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } };
+});
 
 import { emitNearbyUpdateToVisibleNeighbors } from '../../../src/modules/location/location.service';
 
