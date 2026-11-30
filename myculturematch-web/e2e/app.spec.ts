@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { forceAdminRole, loginByOtp, createRemoteUserAndPost, uniqueEmail } from './helpers';
+import { forceAdminRole, setUserRole, loginByOtp, createRemoteUserAndPost, uniqueEmail } from './helpers';
 
 async function loginAsApp(page: Page): Promise<void> {
   await loginByOtp(page, 'test.flow@example.com', true);
@@ -99,18 +99,22 @@ test.describe('Application connectée', () => {
   });
 
   test('onglet Admin accessible pour un role admin — routes réelles', async ({ page }) => {
+    // Le compte partagé redevient « user » après le test, même en cas d'échec.
     await forceAdminRole(page);
+    try {
+      await expect(page.getByTitle('Admin')).toBeVisible({ timeout: 15_000 });
+      await page.getByTitle('Admin').click();
 
-    await expect(page.getByTitle('Admin')).toBeVisible({ timeout: 15_000 });
-    await page.getByTitle('Admin').click();
+      await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
 
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
+      await page.getByRole('button', { name: 'Activity Logs' }).click();
+      await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Activity Logs' }).click();
-    await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Système' }).click();
-    await expect(page.getByRole('heading', { name: 'Système', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Système' }).click();
+      await expect(page.getByRole('heading', { name: 'Système', exact: true })).toBeVisible();
+    } finally {
+      setUserRole('test.flow@example.com', 'user');
+    }
   });
 });

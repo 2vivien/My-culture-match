@@ -110,6 +110,9 @@ jobs:
       # Le proxy Vite ne gère pas le websocket : socket.io doit viser le backend directement.
       VITE_API_URL: http://localhost:3000
       VITE_MAP_TILES_URL: https://tiles.example.invalid/{z}/{x}/{y}.png
+      # Valeur factice : les tests Google bouchonnent Google Identity Services et /api/auth/google ;
+      # sans identifiant, le bouton s'arrête sur « Google Sign-In non configuré » avant tout appel.
+      VITE_GOOGLE_CLIENT_ID: e2e-fake-client-id.apps.googleusercontent.com
     defaults:
       run:
         working-directory: myculturematch-web

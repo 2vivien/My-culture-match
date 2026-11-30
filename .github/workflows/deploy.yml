@@ -61,7 +61,9 @@ jobs:
 
       - name: Expose image tag (sha)
         id: sha-tag
-        run: echo "image=${{ env.IMAGE }}:sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
+        # Docker exige un nom d'image en minuscules ; docker/metadata-action le met déjà en minuscules pour le push,
+        # mais le nom du dépôt (2vivien/My-culture-match) contient des majuscules : même conversion ici.
+        run: echo "image=$(echo '${{ env.IMAGE }}' | tr '[:upper:]' '[:lower:]'):sha-${{ github.sha }}" >> "$GITHUB_OUTPUT"
 
   smoke:
     name: Smoke test (image + stack)
