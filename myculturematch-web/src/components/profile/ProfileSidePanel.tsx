@@ -119,7 +119,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
           <motion.aside
             initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-            className="fixed right-0 top-0 z-30 h-full w-[400px] max-w-[92vw] overflow-y-auto bg-[#f6f7f8] dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl pb-16 select-none"
+            className="fixed right-0 top-0 z-30 h-full w-[400px] max-w-[92vw] overflow-y-auto bg-[#f6f7f8] dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl pt-[92px] pb-16 select-none"
           >
             {/* En-tête clair : aucun fond noir derrière l'avatar */}
             <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
