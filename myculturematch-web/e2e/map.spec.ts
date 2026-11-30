@@ -29,6 +29,12 @@ test('carte : fond chargé, hauteur correcte et marqueur cliquable', async ({ br
   await expect(page.locator('.maplibregl-marker').first()).toBeVisible({ timeout: 20_000 });
   await page.locator('.maplibregl-marker').first().click();
   await expect(page.getByRole('heading', { name: 'Kofi Mensah' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer' }).first().click();
+  await page.getByRole('button', { name: 'Ajouter une note' }).click();
+  await page.getByPlaceholder('Quelque chose à partager ici…').fill('Note de test');
+  await page.getByRole('button', { name: 'Publier la note' }).click();
+  await expect(page.getByText('Note de test').first()).toBeVisible();
+
   expect(cspErrors).toEqual([]);
   await context.close();
 });

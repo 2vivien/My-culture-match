@@ -295,6 +295,12 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       if (is('PATCH', /^\/api\/users\/me\/location$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/reach$/)) return json(world.reachOf(me));
       if (is('GET', /^\/api\/location\/stories/)) return json({ stories: [] });
+      if (is('GET', /^\/api\/location\/notes/)) return json({ notes: [] });
+      if (is('POST', /^\/api\/location\/notes$/)) {
+        const note = body as { text: string; latitude: number; longitude: number };
+        return json({ id: 'note-e2e', userId: me, author: { id: me, name: self.name, username: self.username, avatar: null }, text: note.text, latitude: note.latitude, longitude: note.longitude, createdAt: '2026-01-01T10:00:00.000Z', expiresAt: '2026-01-02T10:00:00.000Z' }, 201);
+      }
+      if (is('DELETE', /^\/api\/location\/notes\/([^/]+)$/)) return json({ success: true });
       if (is('GET', /^\/api\/places/)) return json({ places: [] });
       if (is('GET', /^\/api\/events/)) return json({ events: [] });
       if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
