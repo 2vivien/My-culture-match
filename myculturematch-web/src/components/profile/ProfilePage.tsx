@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, MessageCircle, Bookmark } from 'lucide-react';
 import { useProfile } from '@/src/hooks/useProfile';
@@ -7,12 +7,15 @@ import { useFeed } from '@/src/hooks/useFeed';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileCompletionPanel } from './ProfileCompletionPanel';
+import { ProfileSidePanel } from './ProfileSidePanel';
 import { PostsTab } from './tabs/PostsTab';
 import { CommentsTab } from './tabs/CommentsTab';
 import { SavesTab } from './tabs/SavesTab';
 
 export const ProfilePage: React.FC = () => {
   const { openChat } = useUIStore();
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [panelEditing, setPanelEditing] = useState(false);
   const { posts } = useFeed();
   const {
     user,
@@ -25,6 +28,7 @@ export const ProfilePage: React.FC = () => {
     isPrivateProfile,
     getCountryCode,
     isOwnProfile,
+    refetchUser,
   } = useProfile();
 
   const profileTabs = [
@@ -49,6 +53,8 @@ export const ProfilePage: React.FC = () => {
         isFollowingMe={isFollowingMe}
         isPrivateProfile={isPrivateProfile}
         onSendMessage={openChat}
+        onTogglePanel={() => setPanelOpen((v) => !v)}
+        onEdit={() => { setPanelOpen(true); setPanelEditing(true); }}
         getCountryCode={getCountryCode}
       />
 
@@ -71,6 +77,15 @@ export const ProfilePage: React.FC = () => {
             ))}
         </AnimatePresence>
       </div>
+      <ProfileSidePanel
+        open={panelOpen}
+        onToggle={() => setPanelOpen((v) => !v)}
+        initialEditing={panelEditing}
+        user={user}
+        isOwn={isOwnProfile}
+        onEditHandled={() => setPanelEditing(false)}
+        onUpdated={() => void refetchUser()}
+      />
     </motion.div>
   );
 };

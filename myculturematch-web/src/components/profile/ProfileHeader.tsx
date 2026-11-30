@@ -4,7 +4,6 @@ import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from '@/src/components/follows/FollowButton';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { ProfileEditModal } from './ProfileEditModal';
 import type { FollowStatus } from '@/src/services/followService';
 
 const asFollowStatus = (value: string | FollowStatus): FollowStatus =>
@@ -18,6 +17,8 @@ interface ProfileHeaderProps {
   isFollowingMe?: boolean;
   isPrivateProfile?: boolean;
   onSendMessage: () => void;
+  onTogglePanel: () => void;
+  onEdit: () => void;
   getCountryCode: (location: string) => string;
 }
 
@@ -36,11 +37,12 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   isFollowingMe = false,
   isPrivateProfile = false,
   onSendMessage,
+  onTogglePanel,
+  onEdit,
   getCountryCode: _getCountryCode,
 }) => {
   const { currentUser } = useAppStore();
   const { setActiveTab, notificationsCount } = useUIStore();
-  const [showEdit, setShowEdit] = useState(false);
   const [copied, setCopied] = useState(false);
   const isOwn = user.id === currentUser.id;
 
@@ -80,8 +82,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             <Plus className="w-6 h-6" />
           </button>
           <button
-            onClick={() => setActiveTab('Notifications')}
-            title="Notifications"
+            onClick={onTogglePanel}
+            title="Ouvrir/fermer le panneau profil"
             className="relative cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
           >
             <Menu className="w-6 h-6" />
@@ -130,9 +132,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <div className="mt-5 flex items-center gap-2">
         {isOwn ? (
           <>
-            <button onClick={() => setShowEdit(true)} className={`${greyButton} flex-1 flex items-center justify-center gap-2`}>
+            <button onClick={onEdit} className={`${greyButton} flex-1 flex items-center justify-center gap-2`}>
               <Pencil className="w-4 h-4" />
-              Edit Profile
+              Edit profile
             </button>
             <button onClick={shareProfile} className={`${greyButton} flex-1 flex items-center justify-center gap-2`}>
               {copied ? <Check className="w-4 h-4" /> : null}
@@ -156,7 +158,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         )}
       </div>
 
-      {showEdit && <ProfileEditModal user={user} onClose={() => setShowEdit(false)} />}
     </div>
   );
 };
