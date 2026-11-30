@@ -15,6 +15,10 @@ test('carte : fond chargé, hauteur correcte et marqueur cliquable', async ({ br
   const height = await page.locator('.maplibregl-map').evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeGreaterThan(600);
 
+  const searchButton = page.getByRole('button', { name: 'Rechercher' });
+  await searchButton.hover();
+  await expect(page.getByText('Rechercher', { exact: true }).last()).toBeVisible();
+
   const search = page.getByPlaceholder('Search for friends...');
   await expect(search).toBeVisible();
   await page.getByRole('button', { name: 'Masquer la liste' }).click();

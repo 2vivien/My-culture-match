@@ -36,6 +36,13 @@ type MapPlace={id:string;name:string;category:string;description:string|null;cou
 type Sheet=null|{kind:'person';person:Person}|{kind:'place';place:MapPlace}|{kind:'event';event:MapEvent}|{kind:'story';story:StoryMarker}|{kind:'settings'};
 type Reach={count:number;scope:string;openToStrangers:boolean};
 type Settings={sharingEnabled:boolean;visibility:'nobody'|'friends'|'friends_of_friends'|'nearby'|'everyone';precision:'approximate'|'area';ghostMode:boolean;audienceMode?:'default'|'selected'|'except';showDistance:boolean;showActiveStatus:boolean;nearbyNotify?:boolean;expiresAt:string|null};
+const TopIconButton: React.FC<{ label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }> = ({ label, onClick, disabled, children }) => (
+  <div className="pointer-events-auto group relative">
+    <button type="button" onClick={onClick} disabled={disabled} aria-label={label} title={label} className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg transition-colors hover:bg-white dark:bg-zinc-950/95 dark:text-white dark:hover:bg-zinc-900 disabled:opacity-50">{children}</button>
+    <span className="pointer-events-none absolute left-1/2 top-full z-10 mt-2 -translate-x-1/2 whitespace-nowrap rounded-full bg-zinc-950 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 dark:bg-white dark:text-black">{label}</span>
+  </div>
+);
+
 const locate=()=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:10000,maximumAge:15000}));
 
 export const PeopleNearbyMapV2:React.FC=()=>{
@@ -92,15 +99,15 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
    {/* Barre supérieure façon Instagram */}
    <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-4">
-    <button type="button" onClick={() => setActiveTab('Home')} aria-label="Retour" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><ChevronLeft className="h-6 w-6" /></button>
+    <TopIconButton label="Retour" onClick={() => setActiveTab('Home')}><ChevronLeft className="h-6 w-6" /></TopIconButton>
     <button type="button" onClick={() => { if (query.trim()) void searchPlace(); else void refresh(); }} className="pointer-events-auto rounded-full bg-white/95 px-5 py-2.5 text-xs font-black text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white">Search this area</button>
     <div className="pointer-events-auto flex gap-2">
-<button type="button" onClick={() => { setSheetOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 60); }} aria-label="Rechercher" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Search className="h-5 w-5" /></button>
-<button type="button" onClick={() => setOpen(true)} aria-label="Paramètres de localisation" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Settings className="h-5 w-5" /></button>
-<button type="button" onClick={() => setShowSaved(true)} aria-label="Lieux enregistrés" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Bookmark className="h-5 w-5" /></button>
-<button type="button" onClick={() => setShowActions(true)} aria-label="Plus d’actions sur la carte" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><MoreHorizontal className="h-5 w-5" /></button>
-     <button type="button" onClick={() => void refresh()} aria-label="Actualiser la carte" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><RefreshCw className="h-5 w-5" /></button>
-     <button type="button" onClick={locateMe} disabled={locating} aria-label="Me localiser" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><LocateFixed className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} /></button>
+     <TopIconButton label="Rechercher" onClick={() => { setSheetOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
+     <TopIconButton label="Paramètres de localisation" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
+     <TopIconButton label="Lieux enregistrés" onClick={() => setShowSaved(true)}><Bookmark className="h-5 w-5" /></TopIconButton>
+     <TopIconButton label="Plus d’actions sur la carte" onClick={() => setShowActions(true)}><MoreHorizontal className="h-5 w-5" /></TopIconButton>
+     <TopIconButton label="Actualiser la carte" onClick={() => void refresh()}><RefreshCw className="h-5 w-5" /></TopIconButton>
+     <TopIconButton label="Me localiser" onClick={locateMe} disabled={locating}><LocateFixed className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} /></TopIconButton>
     </div>
    </div>
 
