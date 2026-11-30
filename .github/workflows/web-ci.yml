@@ -1,4 +1,4 @@
-name: CI — My Culture Match Web
+name: CI — Web
 
 on:
   push:
@@ -6,10 +6,12 @@ on:
     paths:
       - 'myculturematch-web/**'
       - '.github/workflows/web-ci.yml'
+      - '.github/actions/**'
   pull_request:
     paths:
       - 'myculturematch-web/**'
       - '.github/workflows/web-ci.yml'
+      - '.github/actions/**'
 
 concurrency:
   group: ci-web-${{ github.ref }}
@@ -19,188 +21,86 @@ jobs:
   typecheck-and-build:
     name: Typecheck + Build (Vite)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: myculturematch-web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-node-deps
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: myculturematch-web/package-lock.json
-      - run: npm ci
-      - name: Typecheck
+          working-directory: myculturematch-web
+          lockfile: myculturematch-web/package-lock.json
+      - working-directory: myculturematch-web
         run: npm run lint
-      - name: Build
+      - working-directory: myculturematch-web
         run: npm run build
         env:
           VITE_API_URL: http://localhost:3000
           VITE_MAP_TILES_URL: https://tiles.example.invalid/{z}/{x}/{y}.png
 
-  # Les specs e2e/ (app, auth, friend-flow, google) tournent contre un vrai backend :
-  # helpers.ts ouvre des sessions OTP via l'API et lit les codes dans Redis, puis crée
-  # des utilisateurs/posts. Il faut donc toute l'infrastructure + les migrations.
-  # playwright.config.ts n'a pas de `webServer` (hors périmètre) : le job démarre lui-même
-  # le backend (port 3000) et Vite (port 5173), puis attend leurs endpoints de santé.
-  # Le S3 de test est le même substitut que dans ci.yml (l'image MinIO n'est plus publiée).
   e2e:
-    name: E2E (Playwright, backend réel)
+    name: E2E (Playwright)
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: mcm
-          POSTGRES_PASSWORD: mcm_secret
-          POSTGRES_DB: mcm
-        ports: ['5432:5432']
-        options: >-
-          --health-cmd "pg_isready -U mcm -d mcm"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-      redis:
-        image: redis:7-alpine
-        ports: ['6379:6379']
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-      meilisearch:
-        image: getmeili/meilisearch:v1.11
-        ports: ['7700:7700']
-        env:
-          MEILI_MASTER_KEY: masterKey
-        options: >-
-          --health-cmd "curl -sf http://localhost:7700/health"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-      s3:
-        # MinIO ne publie plus ni image ni binaire : on utilise un serveur S3 de test,
-        # exposé sur le port 9000 attendu par la configuration (MINIO_PORT).
-        image: adobe/s3mock:latest
-        ports: ['9000:9090']
-        env:
-          COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS: mcm-media
-    env:
-      NODE_ENV: test
-      PORT: 3000
-      DATABASE_URL: postgresql://mcm:mcm_secret@localhost:5432/mcm?sslmode=disable
-      DATABASE_POOL_SIZE: 5
-      REDIS_URL: redis://localhost:6379
-      REDIS_POOL_SIZE: 5
-      BETTER_AUTH_SECRET: ci-secret-ci-secret-ci-secret-32chars
-      BETTER_AUTH_URL: http://localhost:3000
-      FRONTEND_URL: http://localhost:5173
-      BREVO_API_KEY: ci-brevo-api-key
-      MINIO_ENDPOINT: localhost
-      MINIO_PORT: 9000
-      MINIO_USE_SSL: 'false'
-      MINIO_ACCESS_KEY: minioadmin
-      MINIO_SECRET_KEY: minioadmin
-      MINIO_BUCKET_NAME: mcm-media
-      MEILISEARCH_HOST: http://localhost:7700
-      MEILISEARCH_API_KEY: masterKey
-      LOG_LEVEL: silent
-      VITE_MEDIA_URL: http://localhost:9000/mcm-media
-      # Le proxy Vite ne gère pas le websocket : socket.io doit viser le backend directement.
-      VITE_API_URL: http://localhost:3000
-      VITE_MAP_TILES_URL: https://tiles.example.invalid/{z}/{x}/{y}.png
-      # Valeur factice : les tests Google bouchonnent Google Identity Services et /api/auth/google ;
-      # sans identifiant, le bouton s'arrête sur « Google Sign-In non configuré » avant tout appel.
-      VITE_GOOGLE_CLIENT_ID: e2e-fake-client-id.apps.googleusercontent.com
-    defaults:
-      run:
-        working-directory: myculturematch-web
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: ./.github/actions/setup-node-deps
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: |
-            myculturematch-web/package-lock.json
-            backend/package-lock.json
-      - name: Install web dependencies
-        run: npm ci
-      # helpers.ts exécute `node -e require('ioredis')` depuis backend/ : ses
-      # node_modules sont donc nécessaires au runner Playwright.
-      - name: Install backend dependencies
-        working-directory: backend
-        run: npm ci
-      - name: Install Playwright browsers (chromium)
+          working-directory: myculturematch-web
+          lockfile: myculturematch-web/package-lock.json
+      - name: Install backend deps (helpers.ts)
+        uses: ./.github/actions/setup-node-deps
+        with:
+          working-directory: backend
+          lockfile: backend/package-lock.json
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('myculturematch-web/package-lock.json') }}
+      - working-directory: myculturematch-web
         run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/start-services
       - name: Apply DB migrations
         working-directory: backend
         run: npm run migrate
-      # app.spec.ts et auth.spec.ts se connectent avec le compte fixe
-      # test.flow@example.com : il n'existe pas dans les seeds du dépôt, on le crée.
-      # setOnboarded(!isNewUser) côté web : un utilisateur existant entre directement
-      # dans l'app, profile_completed n'est pas strictement requis mais le rend réaliste.
       - name: Seed E2E fixture user
         working-directory: backend
         run: |
           node --input-type=module - <<'NODE'
           import postgres from 'postgres';
-
           const sql = postgres(process.env.DATABASE_URL, { max: 1 });
           try {
-            await sql`
-              INSERT INTO users (
-                id, email, email_verified, name, username, country, region, location,
-                languages, roots, intention, profile_completed, level, glow
-              ) VALUES (
-                md5('e2e-test-flow'), 'test.flow@example.com', true, 'Test Flow', 'test-flow-e2e',
-                'BJ', 'Atlantique', 'Cotonou, Bénin',
-                '["Français"]'::jsonb, '["Bénin"]'::jsonb, 'Cultural Exchange', true, 1, 'orange'
-              )
-              ON CONFLICT (email) DO UPDATE SET
-                profile_completed = true,
-                updated_at = now();
-            `;
-          } finally {
-            await sql.end();
-          }
+            await sql`INSERT INTO users (id, email, email_verified, name, username, country, region, location, languages, roots, intention, profile_completed, level, glow) VALUES (md5('e2e-test-flow'), 'test.flow@example.com', true, 'Test Flow', 'test-flow-e2e', 'BJ', 'Atlantique', 'Cotonou, Bénin', '["Français"]'::jsonb, '["Bénin"]'::jsonb, 'Cultural Exchange', true, 1, 'orange') ON CONFLICT (email) DO UPDATE SET profile_completed = true, updated_at = now();`;
+          } finally { await sql.end(); }
           NODE
+      - name: Build backend
+        working-directory: backend
+        run: npm run build
       - name: Start backend
         working-directory: backend
         run: |
-          nohup npm run dev > "$RUNNER_TEMP/backend.log" 2>&1 &
+          nohup node dist/index.js > "$RUNNER_TEMP/backend.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/backend.pid"
-      - name: Wait for backend (dépendances incluses)
+      - name: Wait for backend
         run: |
           for i in $(seq 1 90); do
-            if curl -sf http://localhost:3000/health/ready > /dev/null; then
-              echo "Backend prêt après ${i} tentative(s)"
-              exit 0
-            fi
+            if curl -sf http://localhost:3000/health/ready > /dev/null; then echo "Backend prêt"; exit 0; fi
             sleep 2
           done
-          echo "Backend indisponible — log :" >&2
-          cat "$RUNNER_TEMP/backend.log" >&2
-          exit 1
+          cat "$RUNNER_TEMP/backend.log" >&2; exit 1
       - name: Start web dev server
+        working-directory: myculturematch-web
         run: |
           nohup npm run dev > "$RUNNER_TEMP/web.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/web.pid"
       - name: Wait for web
         run: |
           for i in $(seq 1 60); do
-            if curl -sf http://localhost:5173/ > /dev/null; then
-              echo "Web prêt après ${i} tentative(s)"
-              exit 0
-            fi
+            if curl -sf http://localhost:5173/ > /dev/null; then echo "Web prêt"; exit 0; fi
             sleep 2
           done
-          echo "Web indisponible — log :" >&2
-          cat "$RUNNER_TEMP/web.log" >&2
-          exit 1
+          cat "$RUNNER_TEMP/web.log" >&2; exit 1
       - name: Run Playwright E2E
+        working-directory: myculturematch-web
         run: npm run test:e2e
+        env:
+          VITE_GOOGLE_CLIENT_ID: ci-google-client-id
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v4
@@ -211,9 +111,8 @@ jobs:
             myculturematch-web/playwright-report
           if-no-files-found: ignore
           retention-days: 7
-      - name: Dump backend log
+      - name: Dump logs
         if: failure()
-        run: cat "$RUNNER_TEMP/backend.log"
-      - name: Dump web log
-        if: failure()
-        run: cat "$RUNNER_TEMP/web.log"
+        run: |
+          cat "$RUNNER_TEMP/backend.log" || true
+          cat "$RUNNER_TEMP/web.log" || true
