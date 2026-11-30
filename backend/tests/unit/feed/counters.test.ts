@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => {
   const redis = {
     incr: vi.fn(), decr: vi.fn(), zadd: vi.fn(), mget: vi.fn(), zrange: vi.fn(),
-    zrem: vi.fn(), del: vi.fn(), get: vi.fn(),
+    zrem: vi.fn(), del: vi.fn(), get: vi.fn(), eval: vi.fn(),
   };
   const where = vi.fn();
   const set = vi.fn(() => ({ where }));
@@ -59,32 +59,46 @@ describe('compteurs temps réel', () => {
   });
 });
 
+const KEYS_P1 = ['post:p1:d:likes', 'post:p1:d:comments', 'post:p1:d:views', 'post:p1:d:saves', 'post:p1:d:shares'];
+
 describe('flushCounters', () => {
-  it('retire un post sans delta de l’ensemble sale sans écrire en base', async () => {
+  it('sans delta : aucune écriture en base, le script retire le post de l’ensemble sale', async () => {
     h.redis.mget.mockResolvedValue([null, null, null, null, null]);
     await expect(flushCounters(['p1'])).resolves.toBe(0);
     expect(h.update).not.toHaveBeenCalled();
-    expect(h.redis.zrem).toHaveBeenCalledWith(dirtySetKey, 'p1');
+    expect(h.redis.eval).toHaveBeenCalledWith(expect.stringContaining('DECRBY'), 6, dirtySetKey, ...KEYS_P1, 'p1', '0', '0', '0', '0', '0');
   });
 
-  it('applique un seul UPDATE par post avec uniquement les compteurs modifiés, puis nettoie Redis', async () => {
+  it('écrit en base d’abord, puis soustrait EXACTEMENT les montants écrits (jamais de DEL aveugle)', async () => {
     h.redis.mget.mockResolvedValue(['4', null, '0', '-2', null]);
+    const order: string[] = [];
+    h.where.mockImplementation(async () => { order.push('update'); });
+    h.redis.eval.mockImplementation(async () => { order.push('commit'); return 1; });
+
     await expect(flushCounters(['p1'])).resolves.toBe(1);
-    expect(h.update).toHaveBeenCalledTimes(1);
+    expect(order).toEqual(['update', 'commit']);
     const payload = (h.set.mock.calls[0] as unknown as [Record<string, unknown>])[0];
     expect(Object.keys(payload).sort()).toEqual(['likes', 'saves', 'updatedAt']);
-    expect(h.redis.del).toHaveBeenCalledWith(
-      'post:p1:d:likes', 'post:p1:d:comments', 'post:p1:d:views', 'post:p1:d:saves', 'post:p1:d:shares',
-    );
-    expect(h.redis.zrem).toHaveBeenCalledWith(dirtySetKey, 'p1');
+    expect(h.redis.eval).toHaveBeenCalledWith(expect.any(String), 6, dirtySetKey, ...KEYS_P1, 'p1', '4', '0', '0', '-2', '0');
+    expect(h.redis.del).not.toHaveBeenCalled();
+    expect(h.redis.zrem).not.toHaveBeenCalled();
   });
 
-  it('compte uniquement les posts réellement flushés', async () => {
+  it('un échec de l’UPDATE ne touche pas aux deltas Redis (rien n’est perdu)', async () => {
+    h.redis.mget.mockResolvedValue(['1', null, null, null, null]);
+    h.where.mockRejectedValueOnce(new Error('db down'));
+    await expect(flushCounters(['p1'])).rejects.toThrow('db down');
+    expect(h.redis.eval).not.toHaveBeenCalled();
+  });
+
+  it('compte uniquement les posts réellement écrits en base', async () => {
     h.redis.mget
       .mockResolvedValueOnce(['1', null, null, null, null])
       .mockResolvedValueOnce([null, null, null, null, null])
       .mockResolvedValueOnce([null, '2', null, null, null]);
     await expect(flushCounters(['a', 'b', 'c'])).resolves.toBe(2);
+    expect(h.update).toHaveBeenCalledTimes(2);
+    expect(h.redis.eval).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -95,13 +109,13 @@ describe('flushTribeVisitors', () => {
     expect(h.update).not.toHaveBeenCalled();
   });
 
-  it('applique les deltas non nuls et ignore les deltas nuls', async () => {
+  it('applique les deltas non nuls, puis valide chaque tribu par le script atomique', async () => {
     h.redis.zrange.mockResolvedValue(['t1', 't2']);
     h.redis.get.mockResolvedValueOnce('7').mockResolvedValueOnce('0');
     await expect(flushTribeVisitors()).resolves.toBe(1);
     expect(h.update).toHaveBeenCalledTimes(1);
-    expect(h.redis.del).toHaveBeenCalledWith('tribe:t1:visitors');
-    expect(h.redis.zrem).toHaveBeenCalledWith(tribeVisitorsDirtyKey, 't1');
-    expect(h.redis.zrem).toHaveBeenCalledWith(tribeVisitorsDirtyKey, 't2');
+    expect(h.redis.eval).toHaveBeenCalledWith(expect.any(String), 2, tribeVisitorsDirtyKey, 'tribe:t1:visitors', 't1', '7');
+    expect(h.redis.eval).toHaveBeenCalledWith(expect.any(String), 2, tribeVisitorsDirtyKey, 'tribe:t2:visitors', 't2', '0');
+    expect(h.redis.del).not.toHaveBeenCalled();
   });
 });
