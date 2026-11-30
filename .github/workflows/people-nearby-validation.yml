@@ -41,6 +41,9 @@ jobs:
           working-directory: myculturematch-web
           lockfile: myculturematch-web/package-lock.json
       - working-directory: myculturematch-web
-        run: |
-          npm run lint
-          npm run build
+        run: npm run lint
+      - working-directory: myculturematch-web
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:3000
+          VITE_MAP_TILES_URL: https://tiles.example.invalid/{z}/{x}/{y}.png

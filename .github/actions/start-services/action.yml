@@ -8,5 +8,6 @@ runs:
       shell: bash
       run: docker compose -f docker-compose.ci.yml up -d --wait
     - name: Load env
+      working-directory: ${{ github.workspace }}
       shell: bash
       run: cat backend/.env.ci >> "$GITHUB_ENV"
