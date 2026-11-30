@@ -216,6 +216,38 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ id: self.id, name: self.name, username: self.username, avatar: null, location: '', country: self.country, level: 1, tribes: [], role: 'user' });
       }
 
+      // --- Follows (onglet Friends) ---
+      const followUser = (u: FakeUser) => ({
+        id: u.id, name: u.name, username: u.username, avatar: null,
+        isPrivate: false, myFollowStatus: 'NONE' as const,
+        mutualCount: 0, mutualUsername: null, reason: 'Valeurs communes',
+        createdAt: '2026-01-01T10:00:00.000Z',
+      });
+      if (is('GET', /^\/api\/follows\/suggestions$/)) {
+        return json({ suggestions: world.suggestionsFor(me).map(followUser) });
+      }
+      if (is('GET', /^\/api\/follows\/requests$/)) {
+        const requests = world.incomingFor(me).map(followUser);
+        return json({ requests, count: requests.length, avatars: [] });
+      }
+      if (is('POST', /^\/api\/follows\/requests\/([^/]+)\/accept$/)) {
+        const ok = world.respond(me, idIn(/^\/api\/follows\/requests\/([^/]+)\/accept$/), 'accepted');
+        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
+      }
+      if (is('DELETE', /^\/api\/follows\/requests\/([^/]+)$/)) {
+        const ok = world.respond(me, idIn(/^\/api\/follows\/requests\/([^/]+)$/), 'declined');
+        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
+      }
+      if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) {
+        return json({ status: world.between(me, idIn(/^\/api\/follows\/status\/([^/]+)$/)) ? 'ACCEPTED' : 'NONE', isFollowingMe: false, isPrivate: false });
+      }
+      if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) {
+        const target = idIn(/^\/api\/users\/([^/]+)\/follow$/);
+        world.link(me, target, 'pending');
+        return json({ status: 'PENDING', following: false });
+      }
+      if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
+
       // --- Connexions ---
       if (is('GET', /^\/api\/connections\/suggestions$/)) {
         return json({ suggestions: world.suggestionsFor(me).map((u) => ({ profile: profileOf(u), reason: 'Valeurs communes', sharedTraits: ['Musique'] })), remaining: 0 });
