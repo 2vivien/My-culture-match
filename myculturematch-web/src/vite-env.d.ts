@@ -18,12 +18,17 @@ declare module '*.svg' {
   export default content;
 }
 
+declare module '*?url' {
+  const url: string;
+  export default url;
+}
+
 interface ImportMetaEnv {
   readonly DEV: boolean;
   readonly VITE_API_URL?: string;
   readonly VITE_MEDIA_URL?: string;
   readonly VITE_GOOGLE_CLIENT_ID?: string;
-  /** Modèle d'URL de tuiles raster (https://…/{z}/{x}/{y}.png), obligatoire en production. */
+  /** Style MapLibre (https://…/style.json) ou modèle de tuiles raster (https://…/{z}/{x}/{y}.png). */
   readonly VITE_MAP_TILES_URL?: string;
   readonly VITE_MAP_ATTRIBUTION?: string;
   /** Clé Gemini (lue depuis .env sans préfixe — voir envPrefix dans vite.config). */

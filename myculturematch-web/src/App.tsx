@@ -16,6 +16,7 @@ import { PostDetailPage } from './components/feed/PostDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FollowsPage } from './pages/FollowsPage';
+import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
 import { useAppStore } from './stores/useAppStore';
@@ -116,8 +117,10 @@ export default function App() {
                   <FollowsPage />
                 ) : activeTab === 'Settings' ? (
                   <SettingsPage />
-                ) : activeTab === 'Friends' || activeTab === 'Connexion' || activeTab === 'Connections' ? (
+                ) : activeTab === 'Friends' || activeTab === 'Follows' ? (
                   <FollowsPage />
+                ) : activeTab === 'Connexion' || activeTab === 'Connections' ? (
+                  <ConnexionPage />
                 ) : activeTab === 'Admin' ? (
                   <AdminPage />
                 ) : (

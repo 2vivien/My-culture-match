@@ -17,7 +17,7 @@ interface MarkerPerson {
  * Marqueur d'une personne, construit uniquement avec des nœuds DOM (jamais de innerHTML) :
  * un avatar venant du serveur ne peut pas sortir de l'attribut `src`.
  */
-export function buildPersonMarker(person: MarkerPerson, onClick: () => void): HTMLButtonElement {
+export function buildPersonMarker(person: MarkerPerson): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'relative w-14 h-14 rounded-full bg-white p-1 border-2 border-white shadow-2xl hover:scale-110 transition';
@@ -40,7 +40,6 @@ export function buildPersonMarker(person: MarkerPerson, onClick: () => void): HT
     dot.className = 'absolute right-0 bottom-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white';
     button.appendChild(dot);
   }
-  button.onclick = onClick;
   return button;
 }
 
@@ -48,6 +47,8 @@ export interface WantedMarker {
   key: string;
   lngLat: [number, number];
   build: () => HTMLElement;
+  /** Branché via l'API MapLibre `marker.on('click')`, pas via un onclick DOM. */
+  onClick: () => void;
 }
 
 /** Aligne les marqueurs affichés sur la liste voulue : retire les disparus, crée les nouveaux, garde les autres. */
@@ -60,7 +61,9 @@ export function syncMarkers(map: MapLibreMap, store: Map<string, Marker>, wanted
   const toAdd = new Set(add);
   for (const w of wanted) {
     if (!toAdd.has(w.key)) continue;
-    store.set(w.key, new maplibregl.Marker({ element: w.build() }).setLngLat(w.lngLat).addTo(map));
+    const marker = new maplibregl.Marker({ element: w.build() }).setLngLat(w.lngLat).addTo(map);
+    marker.on('click', w.onClick);
+    store.set(w.key, marker);
   }
 }
 
@@ -69,7 +72,7 @@ export function clearMarkers(store: Map<string, Marker>): void {
   store.clear();
 }
 
-export function buildClusterMarker(count: number, onClick: () => void): HTMLButtonElement {
+export function buildClusterMarker(count: number): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'w-12 h-12 rounded-full bg-zinc-950 text-white font-black text-xs border-2 border-white shadow-2xl hover:scale-110 transition';
