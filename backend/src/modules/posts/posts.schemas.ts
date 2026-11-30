@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const POST_TYPES = ['Text', 'Images', 'Link', 'Repost'] as const;
+export const POST_TYPES = ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll'] as const;
 export type PostType = (typeof POST_TYPES)[number];
 
 const TAG_REGEX = /^[a-z0-9-]+$/;
