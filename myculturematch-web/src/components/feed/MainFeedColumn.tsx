@@ -26,7 +26,7 @@ export const MainFeedColumn = () => {
         >
           {posts.map((post) => (
             <motion.div key={post.id} variants={fadeInUp} layout>
-              <PostCard post={post} flat />
+              <PostCard post={post} flat communityOnly />
             </motion.div>
           ))}
           {posts.length === 0 && (
