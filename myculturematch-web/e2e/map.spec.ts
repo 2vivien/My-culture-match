@@ -1,0 +1,23 @@
+import { expect, test } from '@playwright/test';
+import { FakeWorld, installFakeApi, KOFI, LEA } from './support/fakeFriendApi';
+
+test('carte : fond chargé, hauteur correcte et marqueur cliquable', async ({ browser }) => {
+  const world = new FakeWorld([LEA, KOFI]);
+  world.link(LEA.id, KOFI.id, 'accepted');
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  await installFakeApi(context, world, LEA.id);
+  const page = await context.newPage();
+  const cspErrors: string[] = [];
+  page.on('console', (m) => { if (m.type() === 'error' && m.text().includes('Content Security Policy')) cspErrors.push(m.text()); });
+
+  await page.goto('/maps');
+  await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible({ timeout: 20_000 });
+  const height = await page.locator('.maplibregl-map').evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeGreaterThan(600);
+
+  await expect(page.locator('.maplibregl-marker').first()).toBeVisible({ timeout: 20_000 });
+  await page.locator('.maplibregl-marker').first().click();
+  await expect(page.getByRole('heading', { name: 'Kofi Mensah' })).toBeVisible();
+  expect(cspErrors).toEqual([]);
+  await context.close();
+});

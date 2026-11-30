@@ -194,6 +194,14 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
   await context.route(/(dicebear\.com|tile\.openstreetmap\.org)/, (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG }),
   );
+  // Fond de carte open source (OpenFreeMap) : style minimal sans réseau dans les tests.
+  await context.route(/https:\/\/tiles\.openfreemap\.org\//, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e5e7eb' } }] }),
+    }),
+  );
   // Temps réel : sans serveur Socket.IO, on coupe proprement les tentatives de connexion.
   await context.route('**/socket.io/**', (route) => route.abort());
 
@@ -286,6 +294,10 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       }
       if (is('PATCH', /^\/api\/users\/me\/location$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/reach$/)) return json(world.reachOf(me));
+      if (is('GET', /^\/api\/location\/stories/)) return json({ stories: [] });
+      if (is('GET', /^\/api\/places/)) return json({ places: [] });
+      if (is('GET', /^\/api\/events/)) return json({ events: [] });
+      if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
         if (world.nearbyFails) return json({ error: { code: 'INTERNAL', message: 'Erreur serveur simulée' } }, 500);
         return json({ success: true, people: world.companionsOf(me).map(personOf) });
@@ -321,7 +333,7 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
 export async function openConnexion(page: Page): Promise<void> {
   // Ancien onglet Connexion : route interne conservée pour les parcours simulés.
   await page.goto('/connexion');
-  await page.getByText('People Nearby', { exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByRole('button', { name: 'People Nearby' }).waitFor({ timeout: 20_000 });
 }
 
 /** Change le résultat de la géolocalisation simulée (effet immédiat au prochain getCurrentPosition). */
