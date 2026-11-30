@@ -103,6 +103,10 @@ export class FakeWorld {
     return this.links.find((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
   }
 
+  statusFor(a: string, b: string): LinkStatus | null {
+    return this.between(a, b)?.status ?? null;
+  }
+
   suggestionsFor(me: string): FakeUser[] {
     return [...this.users.values()].filter((u) => u.id !== me && !this.between(me, u.id));
   }
@@ -239,7 +243,7 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
       }
       if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) {
-        return json({ status: world.between(me, idIn(/^\/api\/follows\/status\/([^/]+)$/)) ? 'ACCEPTED' : 'NONE', isFollowingMe: false, isPrivate: false });
+        return json({ status: world.statusFor(me, idIn(/^\/api\/follows\/status\/([^/]+)$/)) === 'accepted' ? 'ACCEPTED' : 'NONE', isFollowingMe: false, isPrivate: false });
       }
       if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) {
         const target = idIn(/^\/api\/users\/([^/]+)\/follow$/);
