@@ -73,16 +73,22 @@ test.describe('Application connectée', () => {
       // celui de la communauté (navigation), pas le menu. On cible le bouton icône
       // par son libellé accessible (aria-label="Options du post").
       const menuBtn = post.getByRole('button', { name: 'Options du post' });
+      // Le menu se referme seul via setTimeout (800 ms après Save, 1200 ms après
+      // Copy). On attend sa disparition comme barrière de synchronisation au lieu
+      // d'un waitForTimeout arbitraire, sinon le clic suivant le referme au lieu
+      // de l'ouvrir et « Report Content » reste introuvable.
+      const menuClosed = () => expect(post.getByText('Report Content')).toBeHidden();
+
       await menuBtn.click();
       await post.getByText('Save this Post').click();
       await expect(post.getByText('Post Saved!')).toBeVisible();
-      await page.waitForTimeout(900);
+      await menuClosed();
 
       // Le menu du flux communautaire propose Copy Link au lieu de Mute Notifications.
       await menuBtn.click();
       await post.getByText('Copy Link').click();
       await expect(post.getByText('Copied Link!')).toBeVisible();
-      await page.waitForTimeout(900);
+      await menuClosed();
 
       page.once('dialog', (d) => d.accept());
       await menuBtn.click();
