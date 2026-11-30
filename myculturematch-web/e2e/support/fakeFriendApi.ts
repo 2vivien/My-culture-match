@@ -264,6 +264,17 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ success: true, mode: world.settingsOf(me).audienceMode, members: memberIds.map((id) => profileOf(world.users.get(id)!)) });
       }
 
+      // --- Follow / Following (demandes, suggestions, statut du bouton) ---
+      if (is('GET', /^\/api\/follows\/requests$/)) return json({ requests: [], count: 0, avatars: [] });
+      if (is('GET', /^\/api\/follows\/suggestions$/)) return json({ suggestions: [] });
+      if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) return json({ status: 'NONE', isFollowingMe: false, isPrivate: false });
+      if (is('POST', /^\/api\/follows\/requests\/([^/]+)\/accept$/)) return json({ success: true });
+      if (is('DELETE', /^\/api\/follows\/requests\/([^/]+)$/)) return json({ success: true });
+      if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
+      if (is('PATCH', /^\/api\/follows\/me\/privacy$/)) return json({ isPrivate: (body as { isPrivate?: boolean })?.isPrivate ?? false, promoted: 0 });
+      if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'ACCEPTED', following: true });
+      if (is('DELETE', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'NONE', following: false });
+
       world.unmocked.push(`${method} ${path}`);
       return json({ error: { code: 'NOT_MOCKED', message: `${method} ${path} non simulé` } }, 404);
     },
