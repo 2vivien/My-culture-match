@@ -3,6 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
+import { computeAge } from '../love/love.rules';
 import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
@@ -201,9 +202,17 @@ export async function getPublicUser(userId: string, viewerId?: string): Promise<
 
 /** PATCH /api/users/me — met à jour les champs ProfileDetails fournis. */
 export async function updateProfile(userId: string, patch: ProfilePatchInput): Promise<PublicUser> {
+  const { birthdate, ...rest } = patch;
+  const values: Record<string, unknown> = { ...rest, updatedAt: new Date() };
+  if (birthdate) {
+    const date = new Date(birthdate);
+    if (Number.isNaN(date.getTime())) throw AppError.badRequest('Date de naissance invalide', 'INVALID_BIRTHDATE');
+    values.birthdate = date;
+    values.age = computeAge(date);
+  }
   const [updated] = await db
     .update(schema.users)
-    .set({ ...patch, updatedAt: new Date() })
+    .set(values)
     .where(eq(schema.users.id, userId))
     .returning();
 

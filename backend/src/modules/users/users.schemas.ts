@@ -16,6 +16,12 @@ const occupationSchema = z
 export const profilePatchSchema = z
   .object({
     name: z.string().trim().min(2, 'Nom : 2 caractères minimum').max(50).optional(),
+    username: z.string().trim().min(3, 'Pseudo : 3 caractères minimum').max(30).regex(/^[a-zA-Z0-9._]+$/, 'Pseudo invalide').optional(),
+    gender: z.string().trim().max(40).optional(),
+    seeking: z.string().trim().max(40).optional(),
+    birthdate: z.string().datetime({ offset: true }).or(z.string().date()).optional(),
+    languages: z.array(z.string().trim().min(1).max(60)).min(1).max(5).optional(),
+    socialLinks: z.record(z.string().trim().max(200)).optional(),
     /** Photo de profil / bannière : URL publique (MinIO) produite par /api/uploads. */
     avatar: z.string().trim().url('URL avatar invalide').max(2048).optional(),
     banner: z.string().trim().url('URL bannière invalide').max(2048).optional(),
