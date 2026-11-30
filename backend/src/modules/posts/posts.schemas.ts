@@ -14,6 +14,10 @@ const basePostFields = {
   /** Flair de la tribu (nécessite tribeId). */
   flairId: z.string().trim().min(1).optional(),
   tags: z.array(z.string().regex(TAG_REGEX, 'Tag : lettres minuscules, chiffres ou tirets uniquement')).max(5, '5 tags maximum').optional(),
+  /** Champs spécifiques au type `poll`. */
+  pollQuestion: z.string().trim().min(3, 'Question du sondage : 3 caractères minimum').max(300, 'Question du sondage : 300 caractères maximum').optional(),
+  pollOptions: z.array(z.string().trim().min(1, 'Option vide').max(100, 'Option : 100 caractères maximum')).min(2, 'Au moins 2 options').max(6, '6 options maximum').optional(),
+  pollClosesAt: z.string().datetime({ offset: true }).optional(),
 };
 
 /** POST /api/posts — création d'une post (ou d'un repost). */
@@ -28,6 +32,23 @@ export const createPostSchema = z
   .superRefine((val, ctx) => {
     if (val.type === 'Repost' && !val.originalPostId) {
       ctx.addIssue({ code: 'custom', path: ['originalPostId'], message: "originalPostId est requis pour un repost" });
+    }
+    if (val.type === 'poll') {
+      if (!val.pollQuestion?.trim()) {
+        ctx.addIssue({ code: 'custom', path: ['pollQuestion'], message: "pollQuestion est requis pour un sondage" });
+      }
+      if (!val.pollOptions || val.pollOptions.length < 2 || val.pollOptions.length > 6) {
+        ctx.addIssue({ code: 'custom', path: ['pollOptions'], message: "Un sondage nécessite entre 2 et 6 options" });
+      }
+    }
+    if (val.type === 'question' && !val.body?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['body'], message: "Un post question nécessite un contenu" });
+    }
+    if (val.type === 'announcement' && !val.title?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['title'], message: "Un post annonce nécessite un titre" });
+    }
+    if (val.type === 'resource' && !val.linkUrl && !val.body?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['linkUrl'], message: "Un post ressource nécessite une URL ou un contenu" });
     }
   });
 

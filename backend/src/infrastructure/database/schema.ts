@@ -4,7 +4,7 @@ import { generateId } from '../../shared/utils/ids';
 
 // ── Enums ──────────────────────────────────────────────────
 export const connectionStatusEnum = pgEnum('connection_status', ['suggestion', 'interested', 'request', 'companion', 'blocked']);
-export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost']);
+export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll']);
 export const glowEnum = pgEnum('glow', ['turquoise', 'violet', 'amber', 'emerald', 'orange', 'red', 'blue', 'none']);
 export const swipeActionEnum = pgEnum('swipe_action', ['like', 'pass']);
 export const notificationTypeEnum = pgEnum('notification_type', ['comment', 'like', 'invite', 'request', 'match', 'message', 'system']);

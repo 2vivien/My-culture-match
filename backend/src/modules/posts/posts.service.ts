@@ -72,6 +72,21 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
   if (input.type === 'Text' && !input.body?.trim()) {
     throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
   }
+  if (input.type === 'question' && !input.body?.trim()) {
+    throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
+  }
+  if (input.type === 'announcement' && !input.title?.trim()) {
+    throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
+  }
+  if (input.type === 'resource' && !input.linkUrl && !input.body?.trim()) {
+    throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
+  }
+  if (input.type === 'poll') {
+    if (!input.pollQuestion?.trim()) throw AppError.badRequest('Un sondage nécessite une question', 'POLL_QUESTION_REQUIRED');
+    if (!input.pollOptions || input.pollOptions.length < 2 || input.pollOptions.length > 6) {
+      throw AppError.badRequest('Un sondage nécessite entre 2 et 6 options', 'POLL_OPTIONS_REQUIRED');
+    }
+  }
   if (input.type === 'Repost') {
     if (!input.tribeId) throw AppError.badRequest('Choisissez une communauté pour reposter', 'TRIBE_REQUIRED');
     if (!input.originalPostId) throw AppError.badRequest('Post original manquant', 'ORIGINAL_POST_REQUIRED');
