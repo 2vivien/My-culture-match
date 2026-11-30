@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -178,7 +178,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
                   <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 hover:bg-zinc-300 py-2.5 text-xs font-black text-zinc-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Update
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Update
                   </button>
                 </section>
 

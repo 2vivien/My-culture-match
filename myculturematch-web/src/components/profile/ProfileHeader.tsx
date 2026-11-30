@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
-import { Plus, Menu, UserPlus, Check, Pencil } from 'lucide-react';
+import { Plus, Menu, UserPlus, Pencil } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from '@/src/components/follows/FollowButton';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import type { FollowStatus } from '@/src/services/followService';
+import { ProfileShareModal } from './ProfileShareModal';
+import { FollowListModal } from './FollowListModal';
 
 const asFollowStatus = (value: string | FollowStatus): FollowStatus =>
   value === 'PENDING' || value === 'ACCEPTED' || value === 'NONE' ? value : 'NONE';
@@ -43,27 +45,18 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 }) => {
   const { currentUser } = useAppStore();
   const { setActiveTab } = useUIStore();
-  const [copied, setCopied] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [followTab, setFollowTab] = useState<'followers' | 'following' | null>(null);
   const isOwn = user.id === currentUser.id;
 
-  const shareProfile = async () => {
-    const url = `${window.location.origin}/profil/${user.id}`;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1600);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   const stats = [
-    { label: 'Posts', value: user.postsCount ?? 0 },
-    { label: 'Followers', value: user.followersCount ?? 0 },
-    { label: 'Following', value: user.followingCount ?? 0 },
+    { label: 'Posts', value: user.postsCount ?? 0, tab: null as 'followers' | 'following' | null },
+    { label: 'Followers', value: user.followersCount ?? 0, tab: 'followers' as const },
+    { label: 'Following', value: user.followingCount ?? 0, tab: 'following' as const },
   ];
 
   return (
+    <>
     <div className="bg-white dark:bg-zinc-950 rounded-xl border border-zinc-200 dark:border-zinc-800 px-5 py-5">
       {/* Ligne supérieure : username + actions */}
       <div className="flex items-center justify-between gap-4 mb-6">
@@ -105,10 +98,16 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         />
         <div className="flex flex-wrap items-center gap-6 text-center md:text-left">
           {stats.map((stat) => (
-            <div key={stat.label}>
+            <button
+              key={stat.label}
+              type="button"
+              disabled={!stat.tab}
+              onClick={() => stat.tab && setFollowTab(stat.tab)}
+              className={`text-center md:text-left bg-transparent border-none p-0 ${stat.tab ? 'cursor-pointer hover:opacity-70' : 'cursor-default'}`}
+            >
               <p className="text-lg font-black text-app-black dark:text-zinc-100">{stat.value}</p>
               <p className="text-xs text-zinc-500">{stat.label}</p>
-            </div>
+            </button>
           ))}
         </div>
       </div>
@@ -133,9 +132,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               <Pencil className="w-4 h-4" />
               Edit profile
             </button>
-            <button onClick={shareProfile} className={`${greyButton} flex-1 flex items-center justify-center gap-2`}>
-              {copied ? <Check className="w-4 h-4" /> : null}
-              {copied ? 'Copied!' : 'Share Profile'}
+            <button onClick={() => setShareOpen(true)} className={`${greyButton} flex-1 flex items-center justify-center gap-2`}>
+              Share Profile
             </button>
             <button
               onClick={() => setActiveTab('Friends')}
@@ -156,5 +154,19 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       </div>
 
     </div>
+
+      <ProfileShareModal
+        open={shareOpen}
+        profileId={user.id}
+        profileName={user.name}
+        onClose={() => setShareOpen(false)}
+      />
+      <FollowListModal
+        open={followTab !== null}
+        userId={user.id}
+        initialTab={followTab ?? 'followers'}
+        onClose={() => setFollowTab(null)}
+      />
+    </>
   );
 };
