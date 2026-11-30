@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { GetLanguages } from 'react-country-state-city';
+import { getAllLanguageOptions } from '@/src/lib/languages';
 import { api } from './api';
 
 export interface GeoCountry {
@@ -61,11 +61,11 @@ export function useCities(countryCode: string | null, stateCode: string | null) 
   });
 }
 
-/** Langues (liste statique locale, country-state-city ne fournit pas de/langues par pays). */
+/** Langues vivantes ISO 639-3 (7 000+), traduites en français via Intl.DisplayNames. */
 export function useLanguages() {
   return useQuery({
     queryKey: ['geo', 'languages'],
-    queryFn: async () => (await GetLanguages()) as GeoLanguage[],
+    queryFn: async () => getAllLanguageOptions() as GeoLanguage[],
     staleTime: Infinity,
   });
 }
