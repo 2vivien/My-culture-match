@@ -68,16 +68,20 @@ test.describe('Application connectée', () => {
       await post.getByRole('button', { name: '1', exact: true }).click();
       await expect(post.getByRole('button', { name: 'flag', exact: true })).toBeVisible({ timeout: 10_000 });
 
-      // Menu "..." du post : Save / Mute / Report sont cliquables (terrain réel)
-      const menuBtn = post.getByRole('button').nth(0);
+      // Menu "..." du post : Save / Copy / Report sont cliquables (terrain réel).
+      // Le flux général est en mode `communityOnly` : le 1er bouton de l'article est
+      // celui de la communauté (navigation), pas le menu. On cible le bouton icône
+      // par son libellé accessible (aria-label="Options du post").
+      const menuBtn = post.getByRole('button', { name: 'Options du post' });
       await menuBtn.click();
       await post.getByText('Save this Post').click();
       await expect(post.getByText('Post Saved!')).toBeVisible();
       await page.waitForTimeout(900);
 
+      // Le menu du flux communautaire propose Copy Link au lieu de Mute Notifications.
       await menuBtn.click();
-      await post.getByText('Mute Notifications').click();
-      await expect(post.getByText('Muted Author')).toBeVisible();
+      await post.getByText('Copy Link').click();
+      await expect(post.getByText('Copied Link!')).toBeVisible();
       await page.waitForTimeout(900);
 
       page.once('dialog', (d) => d.accept());
