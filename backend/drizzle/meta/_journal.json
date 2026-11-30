@@ -239,6 +239,13 @@
       "when": 1790000019000,
       "tag": "0033_posts_vocabulary",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1790000020000,
+      "tag": "0034_map_notes",
+      "breakpoints": true
     }
   ]
 }

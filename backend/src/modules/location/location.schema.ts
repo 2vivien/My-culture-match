@@ -1,4 +1,5 @@
-import { boolean, pgTable, text, timestamp, index, primaryKey } from 'drizzle-orm/pg-core';
+import { randomUUID } from 'node:crypto';
+import { boolean, doublePrecision, pgTable, text, timestamp, index, primaryKey } from 'drizzle-orm/pg-core';
 import { users } from '../../infrastructure/database/schema';
 
 export const locationVisibility = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
@@ -38,4 +39,19 @@ export const locationAudience = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.ownerId, t.memberId] }), index('location_audience_member_idx').on(t.memberId)],
+);
+
+/** Notes éphémères (24h) affichées sur la carte, dans le style Instagram Map. */
+export const mapNotes = pgTable(
+  'map_notes',
+  {
+    id: text('id').primaryKey().$defaultFn(() => randomUUID()),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('map_notes_author_idx').on(t.userId), index('map_notes_expires_idx').on(t.expiresAt)],
 );
