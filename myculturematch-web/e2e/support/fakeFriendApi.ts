@@ -321,7 +321,8 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
 export async function openConnexion(page: Page): Promise<void> {
   // Ancien onglet Connexion : route interne conservée pour les parcours simulés.
   await page.goto('/connexion');
-  await page.getByText('People Nearby', { exact: true }).waitFor({ timeout: 20_000 });
+  // « People Nearby » apparaît deux fois (onglet + en-tête de carte) : on attend le premier.
+  await page.getByText('People Nearby', { exact: true }).first().waitFor({ timeout: 20_000 });
 }
 
 /** Change le résultat de la géolocalisation simulée (effet immédiat au prochain getCurrentPosition). */

@@ -47,8 +47,11 @@ export interface WantedMarker {
   key: string;
   lngLat: [number, number];
   build: () => HTMLElement;
-  /** Branché via l'API MapLibre `marker.on('click')`, pas via un onclick DOM. */
-  onClick: () => void;
+  /**
+   * Branché via l'API MapLibre `marker.on('click')`, pas via un onclick DOM (personnes, groupes).
+   * Optionnel : les marqueurs de story, lieu et événement gèrent encore le clic sur leur bouton.
+   */
+  onClick?: () => void;
 }
 
 /** Aligne les marqueurs affichés sur la liste voulue : retire les disparus, crée les nouveaux, garde les autres. */
@@ -62,7 +65,7 @@ export function syncMarkers(map: MapLibreMap, store: Map<string, Marker>, wanted
   for (const w of wanted) {
     if (!toAdd.has(w.key)) continue;
     const marker = new maplibregl.Marker({ element: w.build() }).setLngLat(w.lngLat).addTo(map);
-    marker.on('click', w.onClick);
+    if (w.onClick) marker.on('click', w.onClick);
     store.set(w.key, marker);
   }
 }
@@ -78,7 +81,6 @@ export function buildClusterMarker(count: number): HTMLButtonElement {
   button.className = 'w-12 h-12 rounded-full bg-zinc-950 text-white font-black text-xs border-2 border-white shadow-2xl hover:scale-110 transition';
   button.textContent = count > 99 ? '99+' : String(count);
   button.setAttribute('aria-label', `${count} personnes : zoomer sur ce groupe`);
-  button.onclick = onClick;
   return button;
 }
 
