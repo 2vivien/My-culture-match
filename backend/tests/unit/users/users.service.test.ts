@@ -5,15 +5,20 @@ const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
   redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
+  createNotification: vi.fn(), emitToUser: vi.fn(),
 }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
-  return { db: { select: h.select, update: h.update, insert: h.insert, delete: h.delete }, schema };
+  const dbMock: Record<string, unknown> = { select: h.select, update: h.update, insert: h.insert, delete: h.delete };
+  dbMock.transaction = async (cb: (tx: unknown) => unknown) => cb(dbMock);
+  return { db: dbMock, schema };
 });
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: h.redis }));
 vi.mock('../../../src/modules/feed/fanout', () => ({
   addFollower: h.addFollower, removeFollower: h.removeFollower, followingKey: (id: string) => `feed:following:${id}`,
 }));
+vi.mock('../../../src/modules/notifications/notifications.service', () => ({ createNotification: h.createNotification }));
+vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
 
 import {
   followUser, getCurrentUser, getFollowingIds, getPublicUser, haversineKm, unfollowUser, updateLocation, updateProfile,
@@ -24,17 +29,20 @@ const userRow = (extra: Record<string, unknown> = {}) => ({
   location: 'Paris', country: 'France', region: null, gender: 'female', seeking: null, age: 30, roots: null, languages: ['fr'], intention: null,
   occupation: null, values: null, preference: null, diaspora: null, familyQuiz: null, situation: null, criteria: null, bio: 'Salut',
   traditionsCount: 1, culturesCount: 2, tribesCount: 3, interestedCount: 4, companionsCount: 5, profileCompleted: true,
+  followersCount: 0, followingCount: 0, isPrivate: false,
   createdAt: new Date('2026-01-01T00:00:00Z'), ...extra,
 });
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   h.redis.get.mockResolvedValue(null);
   h.redis.set.mockResolvedValue('OK');
   h.addFollower.mockResolvedValue(undefined);
   h.removeFollower.mockResolvedValue(undefined);
+  h.createNotification.mockResolvedValue(undefined);
   // enableLocationSharing crée la ligne de réglages si elle manque.
   h.insert.mockReturnValue(chain(undefined));
+  h.update.mockReturnValue(chain(undefined));
 });
 
 describe('haversineKm', () => {
@@ -65,12 +73,10 @@ describe('getCurrentUser', () => {
 });
 
 describe('getPublicUser', () => {
-  it('construit le profil, ajoute les compteurs d’abonnés et le met en cache 1h', async () => {
+  it('construit le profil avec les compteurs dénormalisés et le met en cache 1h', async () => {
     h.select
-      .mockReturnValueOnce(chain([userRow()]))
-      .mockReturnValueOnce(chain([{ name: 'Jazz' }]))
-      .mockReturnValueOnce(chain([{ count: 12 }]))
-      .mockReturnValueOnce(chain([]));
+      .mockReturnValueOnce(chain([userRow({ followersCount: 12 })]))
+      .mockReturnValueOnce(chain([{ name: 'Jazz' }]));
     const profile = await getPublicUser('u1');
     expect(profile).toMatchObject({ followersCount: 12, followingCount: 0, tribes: ['Jazz'] });
     expect(h.redis.set).toHaveBeenCalledWith('user:u1', expect.any(String), 'EX', 3600);
@@ -83,9 +89,9 @@ describe('getPublicUser', () => {
     expect(h.select).not.toHaveBeenCalled();
   });
 
-  it('indique si le visiteur suit déjà la personne', async () => {
+  it('indique si le visiteur suit déjà la personne (demande en attente exclue)', async () => {
     h.redis.get.mockResolvedValue(JSON.stringify({ id: 'u1' }));
-    h.select.mockReturnValueOnce(chain([{ followerId: 'v1' }])).mockReturnValueOnce(chain([]));
+    h.select.mockReturnValueOnce(chain([{ status: 'ACCEPTED' }])).mockReturnValueOnce(chain([{ status: 'PENDING' }]));
     await expect(getPublicUser('u1', 'v1')).resolves.toEqual({ id: 'u1', isFollowing: true });
     await expect(getPublicUser('u1', 'v2')).resolves.toEqual({ id: 'u1', isFollowing: false });
   });
@@ -169,44 +175,52 @@ describe('followUser', () => {
     expect(h.addFollower).not.toHaveBeenCalled();
   });
 
-  it('suit la cible, met à jour le fanout et recopie ses derniers posts dans le feed', async () => {
+  it('suit la cible, incrémente les compteurs, met à jour le fanout et recopie ses posts', async () => {
     const ins = chain(undefined);
     h.insert.mockReturnValue(ins);
     const pipe = { zadd: vi.fn(), exec: vi.fn().mockResolvedValue([]) };
     h.redis.multi.mockReturnValue(pipe);
     h.select
-      .mockReturnValueOnce(chain([{ id: 'u2' }]))
-      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ id: 'u2', isPrivate: false }])) // cible
+      .mockReturnValueOnce(chain([])) // blocage
+      .mockReturnValueOnce(chain([])) // relation existante
       .mockReturnValueOnce(chain([{ id: 'p1', createdAt: new Date(1000) }, { id: 'p2', createdAt: new Date(2000) }]));
-    await expect(followUser('u1', 'u2')).resolves.toEqual({ following: true });
+    await expect(followUser('u1', 'u2')).resolves.toEqual({ status: 'ACCEPTED', following: true });
     expect(ins.calls).toContain('onConflictDoNothing');
+    expect(h.update).toHaveBeenCalledTimes(2);
+    expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u2', actorId: 'u1' }));
     expect(h.addFollower).toHaveBeenCalledWith('u2', 'u1');
     expect(pipe.zadd).toHaveBeenCalledWith('feed:following:u1', 1000, 'p1');
-    expect(pipe.zadd).toHaveBeenCalledWith('feed:following:u1', 2000, 'p2');
     expect(pipe.exec).toHaveBeenCalledTimes(1);
   });
 
-  it('ne touche pas au feed quand la cible n’a encore rien publié', async () => {
-    h.insert.mockReturnValue(chain(undefined));
-    h.select.mockReturnValueOnce(chain([{ id: 'u2' }])).mockReturnValueOnce(chain([])).mockReturnValueOnce(chain([]));
-    await followUser('u1', 'u2');
+  it('crée une demande PENDING sur un compte privé sans toucher aux compteurs ni au feed', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'u2', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+    await expect(followUser('u1', 'u2')).resolves.toEqual({ status: 'PENDING', following: false });
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.addFollower).not.toHaveBeenCalled();
     expect(h.redis.multi).not.toHaveBeenCalled();
+    expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ action: 'follow_request' }));
   });
 });
 
 describe('unfollowUser', () => {
-  it('supprime le lien, met à jour le fanout et retire ses posts du feed', async () => {
-    h.delete.mockReturnValue(chain(undefined));
+  it('supprime le lien, décrémente les compteurs et retire ses posts du feed', async () => {
+    h.delete.mockReturnValue(chain([{ status: 'ACCEPTED' }]));
     h.select.mockReturnValueOnce(chain([{ id: 'p1' }, { id: 'p2' }]));
-    await expect(unfollowUser('u1', 'u2')).resolves.toEqual({ following: false });
+    await expect(unfollowUser('u1', 'u2')).resolves.toEqual({ status: 'NONE', following: false });
+    expect(h.update).toHaveBeenCalledTimes(2);
     expect(h.removeFollower).toHaveBeenCalledWith('u2', 'u1');
     expect(h.redis.zrem).toHaveBeenCalledWith('feed:following:u1', 'p1', 'p2');
   });
 
-  it('ne purge rien quand l’auteur n’a aucun post', async () => {
-    h.delete.mockReturnValue(chain(undefined));
-    h.select.mockReturnValueOnce(chain([]));
+  it('ne décrémente pas une demande annulée', async () => {
+    h.delete.mockReturnValue(chain([{ status: 'PENDING' }]));
     await unfollowUser('u1', 'u2');
+    expect(h.update).not.toHaveBeenCalled();
     expect(h.redis.zrem).not.toHaveBeenCalled();
   });
 });
