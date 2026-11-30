@@ -3,7 +3,7 @@ import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import Supercluster from'supercluster';
 import{AnimatePresence,motion}from'framer-motion';
-import{Bookmark,ChevronLeft,Crosshair,EyeOff,Globe2,Heart,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,ShieldCheck,SlidersHorizontal,X}from'lucide-react';
+import{Bookmark,ChevronLeft,Crosshair,EyeOff,Globe2,Heart,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{apiErrorMessage}from'@/src/lib/apiErrors';
 import{useActionState}from'@/src/hooks/useActionState';
@@ -40,13 +40,13 @@ const locate=()=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.ge
 
 export const PeopleNearbyMapV2:React.FC=()=>{
  const{busy,errors,run,setError}=useActionState();
- const el=useRef<HTMLDivElement>(null),map=useRef<MapLibreMap|null>(null),markers=useRef(new Map<string,Marker>()),index=useRef<Supercluster<Person>|null>(null),indexGen=useRef(0);
+ const el=useRef<HTMLDivElement>(null),searchInputRef=useRef<HTMLInputElement>(null),map=useRef<MapLibreMap|null>(null),markers=useRef(new Map<string,Marker>()),index=useRef<Supercluster<Person>|null>(null),indexGen=useRef(0);
  const[people,setPeople]=useState<Person[]>([]),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[filter,setFilter]=useState<'all'|'friends'|'fof'>('all'),[searching,setSearching]=useState(false);
  /* Une seule fiche à la fois (personne, lieu, événement, story ou réglages) : jamais de fiches superposées. */
  const selected=sheet?.kind==='person'?sheet.person:null,placeSel=sheet?.kind==='place'?sheet.place:null,eventSel=sheet?.kind==='event'?sheet.event:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
  const closeSheet=()=>setSheet(null),setSelected=(p:Person|null)=>setSheet(p?{kind:'person',person:p}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setEventSel=(ev:MapEvent|null)=>setSheet(ev?{kind:'event',event:ev}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
  const visible=useMemo(()=>people.filter(p=>filter==='all'||(filter==='friends'&&p.isCompanion)||(filter==='fof'&&p.isFriendOfFriend)),[people,filter]);
- const[reach,setReach]=useState<Reach|null>(null),[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),storyMarkers=useRef(new Map<string,Marker>()),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placeMarkers=useRef(new Map<string,Marker>()),[events,setEvents]=useState<MapEvent[]>([]),[showEvents,setShowEvents]=useState(true),[creatingEvent,setCreatingEvent]=useState(false),eventMarkers=useRef(new Map<string,Marker>()),[geoProblem,setGeoProblem]=useState<GeoProblem|null>(null),[enableError,setEnableError]=useState<string|null>(null),indexFor=useRef<Person[]|null>(null),placesGuard=useRef(createLatestGuard()).current,eventsGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<Set<string>>(new Set()),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false);
+ const[reach,setReach]=useState<Reach|null>(null),[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),storyMarkers=useRef(new Map<string,Marker>()),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placeMarkers=useRef(new Map<string,Marker>()),[events,setEvents]=useState<MapEvent[]>([]),[showEvents,setShowEvents]=useState(true),[creatingEvent,setCreatingEvent]=useState(false),eventMarkers=useRef(new Map<string,Marker>()),[geoProblem,setGeoProblem]=useState<GeoProblem|null>(null),[enableError,setEnableError]=useState<string|null>(null),indexFor=useRef<Person[]|null>(null),placesGuard=useRef(createLatestGuard()).current,eventsGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<Set<string>>(new Set()),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true);
  const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId);
  const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
  const refresh=async(pos?:GeolocationPosition)=>{setLoading(true);try{const q=coarsePositionQuery(pos?.coords);const[r,s,rc,st]=await Promise.all([api.get<{people:Person[]}>('/api/location/nearby'+q),api.get<{settings:Settings}>('/api/location/settings'),api.get<Reach>('/api/location/reach').catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+q).catch(()=>({stories:[] as StoryMarker[]}))]);setPeople(r.people??[]);setStories(st.stories??[]);setSettings(s.settings);setReach(rc);setFailed(false)}catch{setFailed(true)}finally{setLoading(false)}};
@@ -95,6 +95,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     <button type="button" onClick={() => setActiveTab('Home')} aria-label="Retour" className="pointer-events-auto grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><ChevronLeft className="h-6 w-6" /></button>
     <button type="button" onClick={() => { if (query.trim()) void searchPlace(); else void refresh(); }} className="pointer-events-auto rounded-full bg-white/95 px-5 py-2.5 text-xs font-black text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white">Search this area</button>
     <div className="pointer-events-auto flex gap-2">
+<button type="button" onClick={() => { setSheetOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 60); }} aria-label="Rechercher" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Search className="h-5 w-5" /></button>
+<button type="button" onClick={() => setOpen(true)} aria-label="Paramètres de localisation" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Settings className="h-5 w-5" /></button>
 <button type="button" onClick={() => setShowSaved(true)} aria-label="Lieux enregistrés" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><Bookmark className="h-5 w-5" /></button>
 <button type="button" onClick={() => setShowActions(true)} aria-label="Plus d’actions sur la carte" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><MoreHorizontal className="h-5 w-5" /></button>
      <button type="button" onClick={() => void refresh()} aria-label="Actualiser la carte" className="grid h-11 w-11 place-items-center rounded-full bg-white/95 text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white"><RefreshCw className="h-5 w-5" /></button>
@@ -111,12 +113,15 @@ export const PeopleNearbyMapV2:React.FC=()=>{
    {enableError && <p role="alert" className="absolute inset-x-4 bottom-[300px] z-30 mx-auto max-w-lg rounded-xl bg-red-50 px-4 py-2 text-center text-xs font-bold text-red-700">{enableError}</p>}
 
    {/* Feuille inférieure façon Instagram */}
-   <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
+   {sheetOpen && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
     <div className="pointer-events-auto mx-auto max-w-3xl max-h-[46%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white px-4 pb-5 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] dark:bg-zinc-950">
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+     <div className="relative mb-3 flex h-3 items-center justify-center">
+      <button type="button" onClick={() => setSheetOpen(false)} aria-label="Masquer la liste" className="absolute right-0 grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"><X className="h-4 w-4" /></button>
+      <span className="h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+     </div>
      <div className="flex items-center gap-2 rounded-full bg-zinc-100 px-4 py-2.5 dark:bg-zinc-900">
       <Search className="h-4 w-4 shrink-0 text-zinc-500" />
-      <input value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchPlace(); } }} placeholder="Search for friends..." className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />
+      <input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchPlace(); } }} placeholder="Search for friends..." className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />
       <button type="button" onClick={() => setOpen(true)} aria-label="Position et confidentialité" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-app-black shadow-sm dark:bg-zinc-800 dark:text-white"><SlidersHorizontal className="h-4 w-4" /></button>
      </div>
 
@@ -150,7 +155,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       </button>
      )}
     </div>
-   </div>
+   </div>}
 
    <AnimatePresence>{viewing && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 p-4" label={`Story de ${viewing.name}`}><div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-zinc-950 text-white shadow-2xl"><button onClick={() => setViewing(null)} aria-label="Fermer la story" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/50"><X className="h-4 w-4" /></button>{viewing.type === 'video' ? <video src={viewing.img} controls autoPlay playsInline className="max-h-[70vh] w-full bg-black object-contain" /> : <img src={viewing.img} alt={viewing.caption ?? `Story de ${viewing.name}`} className="max-h-[70vh] w-full bg-black object-contain" />}<div className="p-4"><div className="font-black">{viewing.name}</div>{viewing.placeLabel && <div className="mt-0.5 text-xs text-white/60">{viewing.placeLabel} · zone approximative</div>}{viewing.caption && <p className="mt-2 text-sm text-white/85">{viewing.caption}</p>}</div></div></Dialog>}</AnimatePresence>
 

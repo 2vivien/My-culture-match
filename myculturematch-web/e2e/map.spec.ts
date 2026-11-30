@@ -15,6 +15,13 @@ test('carte : fond chargé, hauteur correcte et marqueur cliquable', async ({ br
   const height = await page.locator('.maplibregl-map').evaluate((el) => el.getBoundingClientRect().height);
   expect(height).toBeGreaterThan(600);
 
+  const search = page.getByPlaceholder('Search for friends...');
+  await expect(search).toBeVisible();
+  await page.getByRole('button', { name: 'Masquer la liste' }).click();
+  await expect(search).toBeHidden();
+  await page.getByRole('button', { name: 'Rechercher' }).click();
+  await expect(search).toBeVisible();
+
   await expect(page.locator('.maplibregl-marker').first()).toBeVisible({ timeout: 20_000 });
   await page.locator('.maplibregl-marker').first().click();
   await expect(page.getByRole('heading', { name: 'Kofi Mensah' })).toBeVisible();
