@@ -127,9 +127,32 @@ export function useProfile() {
     staleTime: 1000 * 30,
   });
 
-  const user = hydrateCurrentUser(targetId, apiUser, currentUser);
-
   const isOwnProfile = targetId === currentUser.id;
+  // Un profil public ne doit JAMAIS hériter des données du profil connecté :
+  // si l'API échoue ou renvoie un profil partiel, on reste neutre.
+  const publicFallback = {
+    id: targetId,
+    name: 'Utilisateur',
+    username: 'user',
+    avatar: '',
+    locale: 'fr',
+    level: 1,
+    glow: 'orange',
+    tribes: [],
+    postsCount: 0,
+    culturesCount: 0,
+    tribesCount: 0,
+    location: '',
+    country: '',
+    bio: null,
+    age: null,
+    interestedCount: 0,
+    companionsCount: 0,
+    followersCount: 0,
+    followingCount: 0,
+    role: 'user',
+  } as CurrentUser;
+  const user = hydrateCurrentUser(targetId, apiUser, isOwnProfile ? currentUser : publicFallback);
 
   const { connectionState, connect } = useConnectionState(targetId, isOwnProfile);
   const followState = useFollowState(isOwnProfile ? null : targetId);
