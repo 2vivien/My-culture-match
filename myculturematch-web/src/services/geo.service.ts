@@ -65,7 +65,12 @@ export function useCities(countryCode: string | null, stateCode: string | null) 
 export function useLanguages() {
   return useQuery({
     queryKey: ['geo', 'languages'],
-    queryFn: async () => getAllLanguageOptions() as GeoLanguage[],
+    queryFn: async () =>
+      getAllLanguageOptions().map((l) => ({
+        code: l.value,
+        name: l.label,
+        native: l.native ?? l.label,
+      })),
     staleTime: Infinity,
   });
 }
