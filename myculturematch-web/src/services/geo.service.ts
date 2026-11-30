@@ -1,34 +1,25 @@
 import { useQuery } from '@tanstack/react-query';
-import {
-  GetCountries,
-  GetState,
-  GetCity,
-  GetLanguages,
-} from 'react-country-state-city';
+import { GetLanguages } from 'react-country-state-city';
+import { api } from './api';
 
 export interface GeoCountry {
-  id: number;
+  id: string;
   name: string;
   iso2: string;
-  iso3: string;
   phone_code: string;
-  capital: string;
-  native: string;
-  region: string;
-  subregion: string;
   emoji: string;
   hasStates: boolean;
 }
 
 export interface GeoState {
-  id: number;
+  id: string;
   name: string;
   state_code: string;
   hasCities: boolean;
 }
 
 export interface GeoCity {
-  id: number;
+  id: string;
   name: string;
 }
 
@@ -38,32 +29,39 @@ export interface GeoLanguage {
   native: string;
 }
 
+/** Pays depuis le référentiel backend `country-state-city` (hors-ligne, ISO 3166). */
 export function useCountries() {
   return useQuery({
     queryKey: ['geo', 'countries'],
-    queryFn: async () => (await GetCountries()) as GeoCountry[],
+    queryFn: () => api.get<GeoCountry[]>('/api/geo/countries'),
     staleTime: Infinity,
   });
 }
 
-export function useStates(countryId: number | null) {
+/** Régions d'un pays, identifiées par son code ISO2. */
+export function useStates(countryCode: string | null) {
   return useQuery({
-    queryKey: ['geo', 'states', countryId],
-    queryFn: async () => (await GetState(countryId)) as GeoState[],
-    enabled: countryId != null,
+    queryKey: ['geo', 'states', countryCode],
+    queryFn: () => api.get<GeoState[]>(`/api/geo/states/${countryCode}`),
+    enabled: countryCode != null,
     staleTime: Infinity,
   });
 }
 
-export function useCities(countryId: number | null, stateId: number | null) {
+/** Villes d'une région, ou du pays entier pour les pays sans région. */
+export function useCities(countryCode: string | null, stateCode: string | null) {
   return useQuery({
-    queryKey: ['geo', 'cities', countryId, stateId],
-    queryFn: async () => (await GetCity(countryId, stateId)) as GeoCity[],
-    enabled: countryId != null && stateId != null,
+    queryKey: ['geo', 'cities', countryCode, stateCode],
+    queryFn: () =>
+      api.get<GeoCity[]>(
+        stateCode ? `/api/geo/cities/${countryCode}/${stateCode}` : `/api/geo/cities/${countryCode}`,
+      ),
+    enabled: countryCode != null,
     staleTime: Infinity,
   });
 }
 
+/** Langues (liste statique locale, country-state-city ne fournit pas de/langues par pays). */
 export function useLanguages() {
   return useQuery({
     queryKey: ['geo', 'languages'],
