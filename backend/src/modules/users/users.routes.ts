@@ -32,7 +32,8 @@ usersModule.get('/me/export', async (c) => {
 /** Envoie un code OTP à l'email du compte pour autoriser la suppression (ré-authentification). */
 usersModule.post('/me/delete-otp', async (c) => {
   const { userId } = c.get('auth');
-  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  // Email de connexion du compte (users.email) : user_settings.email n'est renseigné que pour certains comptes.
+  const [settings] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
   const { createOtp } = await import('../auth/otp.service');
   const { sendOtpEmail } = await import('../email/otp.templates');
@@ -50,7 +51,8 @@ usersModule.delete('/me', async (c) => {
   }
   const otp = typeof body.otp === 'string' ? body.otp.trim() : '';
   if (!otp) throw AppError.badRequest('Code OTP requis (POST /api/users/me/delete-otp)', 'OTP_REQUIRED');
-  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  // Email de connexion du compte (users.email) : user_settings.email n'est renseigné que pour certains comptes.
+  const [settings] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
   const verification = await verifyOtp(settings.email, otp);
   if (!verification.ok) throw AppError.unauthorized('Code OTP invalide ou expiré', 'INVALID_OTP');
