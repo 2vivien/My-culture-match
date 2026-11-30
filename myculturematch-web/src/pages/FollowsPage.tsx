@@ -20,6 +20,7 @@ export const FollowsPage = () => {
   const ownState = useFollowState(currentUser.id);
   const { acceptAsync, decline, dismiss, setPrivacy } = useFollowActions();
   const [accepted, setAccepted] = useState<FollowUser[]>([]);
+  const [view, setView] = useState<'requests' | 'suggestions'>('requests');
 
   const requests = requestsQuery.data?.requests ?? [];
   const suggestions = suggestionsQuery.data?.suggestions ?? [];
@@ -36,7 +37,7 @@ export const FollowsPage = () => {
           <ChevronLeft className="h-5 w-5 text-app-black dark:text-zinc-100" />
         </button>
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-app-black dark:text-zinc-100">Abonnements</h1>
+          <h1 className="text-2xl font-black tracking-tight text-app-black dark:text-zinc-100">Friends</h1>
           <p className="text-xs text-zinc-500">Demandes d’abonnement et suggestions</p>
         </div>
       </div>
@@ -54,7 +55,17 @@ export const FollowsPage = () => {
         />
       </label>
 
-      <section className="mb-7">
+      <div className="mb-6 flex items-center border-b border-zinc-200 dark:border-zinc-800">
+        <button type="button" onClick={() => setView('requests')} className={`px-4 py-3 text-sm font-black transition-colors ${view === 'requests' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
+          Demandes{requests.length > 0 ? ` (${requests.length})` : ''}
+        </button>
+        <span className="h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />
+        <button type="button" onClick={() => setView('suggestions')} className={`px-4 py-3 text-sm font-black transition-colors ${view === 'suggestions' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
+          Suggestions
+        </button>
+      </div>
+
+      {view === 'requests' && <section className="mb-7">
         <h2 className="mb-2 px-1 text-sm font-black text-app-black dark:text-zinc-100">
           Demandes d’abonnement {requests.length > 0 && <span className="text-zinc-400">({requests.length})</span>}
         </h2>
@@ -99,7 +110,8 @@ export const FollowsPage = () => {
         )}
       </section>
 
-      <section>
+      }
+      {view === 'suggestions' && <section>
         <h2 className="mb-2 px-1 text-sm font-black text-app-black dark:text-zinc-100">Suggestions pour vous</h2>
         {suggestions.length === 0 ? (
           <p className="rounded-xl bg-zinc-50 dark:bg-zinc-900/50 px-5 py-8 text-center text-sm text-zinc-500">Aucune suggestion pour le moment.</p>
@@ -120,7 +132,7 @@ export const FollowsPage = () => {
             ))}
           </div>
         )}
-      </section>
+      </section>}
     </main>
   );
 };
