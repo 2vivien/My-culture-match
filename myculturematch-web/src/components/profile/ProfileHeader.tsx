@@ -42,7 +42,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   getCountryCode: _getCountryCode,
 }) => {
   const { currentUser } = useAppStore();
-  const { setActiveTab, notificationsCount } = useUIStore();
+  const { setActiveTab } = useUIStore();
   const [copied, setCopied] = useState(false);
   const isOwn = user.id === currentUser.id;
 
@@ -73,27 +73,24 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </h1>
           <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
         </div>
-        <div className="flex items-center gap-5 shrink-0">
-          <button
-            onClick={() => setActiveTab('Create')}
-            title="Create a post"
-            className="cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
-          >
-            <Plus className="w-6 h-6" />
-          </button>
-          <button
-            onClick={onTogglePanel}
-            title="Ouvrir/fermer le panneau profil"
-            className="relative cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
-          >
-            <Menu className="w-6 h-6" />
-            {notificationsCount > 0 && (
-              <span className="absolute -top-1.5 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-black flex items-center justify-center">
-                {notificationsCount}
-              </span>
-            )}
-          </button>
-        </div>
+        {isOwn && (
+          <div className="flex items-center gap-5 shrink-0">
+            <button
+              onClick={() => setActiveTab('Create')}
+              title="Create a post"
+              className="cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
+            >
+              <Plus className="w-6 h-6" />
+            </button>
+            <button
+              onClick={onTogglePanel}
+              title="Ouvrir/fermer le panneau profil"
+              className="cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Avatar + statistiques */}

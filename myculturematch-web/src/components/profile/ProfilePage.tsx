@@ -14,7 +14,8 @@ import { SavesTab } from './tabs/SavesTab';
 
 export const ProfilePage: React.FC = () => {
   const { openChat } = useUIStore();
-  const [panelOpen, setPanelOpen] = useState(false);
+  // Le panneau est présent à l'entrée sur son propre profil ; le hamburger le ferme/réouvre.
+  const [panelOpen, setPanelOpen] = useState(true);
   const [panelEditing, setPanelEditing] = useState(false);
   const { posts } = useFeed();
   const {
@@ -31,10 +32,11 @@ export const ProfilePage: React.FC = () => {
     refetchUser,
   } = useProfile();
 
+  // Saved est privé : on ne l'affiche que sur son propre profil.
   const profileTabs = [
     { id: 'Posts', icon: FileText, label: 'Posts' },
     { id: 'Comments', icon: MessageCircle, label: 'Comments' },
-    { id: 'Saved', icon: Bookmark, label: 'Saved' },
+    ...(isOwnProfile ? [{ id: 'Saved', icon: Bookmark, label: 'Saved' }] : []),
   ];
 
   return (
@@ -66,15 +68,7 @@ export const ProfilePage: React.FC = () => {
         <AnimatePresence mode="wait">
           {activeTab === 'Posts' && <PostsTab key="posts" user={user} posts={posts} />}
           {activeTab === 'Comments' && <CommentsTab key="comments" user={user} posts={posts} />}
-          {activeTab === 'Saved' &&
-            (isOwnProfile ? (
-              <SavesTab key="saved" />
-            ) : (
-              <div key="saved-private" className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12 text-center">
-                <Bookmark className="w-7 h-7 mx-auto mb-3 text-zinc-400" />
-                <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200">Saved posts are private.</p>
-              </div>
-            ))}
+          {activeTab === 'Saved' && isOwnProfile && <SavesTab key="saved" />}
         </AnimatePresence>
       </div>
       <ProfileSidePanel
