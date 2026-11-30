@@ -88,7 +88,7 @@ export const onboardingDataSchema = z.object({
     ethnicity: z.string().trim().min(1, 'Indiquez votre ethnie'),
     village: z.string(),
   }),
-  languages: z.array(z.string()).min(1, 'Sélectionnez au moins une langue'),
+  languages: z.array(z.string()).min(1, 'Sélectionnez au moins une langue').max(5, 'Choisissez au maximum 5 langues'),
   intention: z.string().min(1, 'Choisissez une intention pour commencer'),
   // Champs déplacés dans le profil (complétion) : optionnels à l'onboarding
   occupation: z.object({ domain: z.string(), title: z.string() }).optional(),
