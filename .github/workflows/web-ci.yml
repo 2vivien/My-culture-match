@@ -102,8 +102,6 @@ jobs:
       - name: Run Playwright E2E
         working-directory: myculturematch-web
         run: npm run test:e2e
-        env:
-          VITE_GOOGLE_CLIENT_ID: ci-google-client-id
       - name: Upload Playwright traces
         if: failure()
         uses: actions/upload-artifact@v4
