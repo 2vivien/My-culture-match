@@ -190,7 +190,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
                   alert('Thank you for making this community safe. The cultural guardians team will review this post.');
                   setIsOpen(false);
                 }}
-                className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#8B4A2B] hover:bg-[#8B4A2B]/10 dark:hover:bg-[#8B4A2B]/20 flex items-center gap-2 cursor-pointer transition-colors"
+                className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 dark:hover:bg-[#e77259]/20 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <AlertTriangle className="w-4 h-4" />
                 <span>Report Content</span>

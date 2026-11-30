@@ -53,17 +53,17 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
             onClick={onFlagClick}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-black transition-colors cursor-pointer ${
               post.hasUpvoted
-                ? 'bg-[#8B4A2B]/10 border-[#8B4A2B]/30 text-[#8B4A2B] dark:bg-[#8B4A2B]/10 dark:text-[#8B4A2B] dark:border-[#8B4A2B]/30'
+                ? 'bg-[#e77259]/10 border-[#e77259]/30 text-[#e77259] dark:bg-[#e77259]/10 dark:text-[#e77259] dark:border-[#e77259]/30'
                 : 'bg-zinc-50 dark:bg-zinc-800 border-app-border dark:border-zinc-800 text-app-gray hover:text-app-black dark:hover:text-zinc-200'
             }`}
             title="Add match flag"
           >
-            <FlagTriangleLeft className={`w-4 h-4 fill-current ${post.hasUpvoted ? 'text-[#8B4A2B]' : 'text-app-gray'}`} />
+            <FlagTriangleLeft className={`w-4 h-4 fill-current ${post.hasUpvoted ? 'text-[#e77259]' : 'text-app-gray'}`} />
             <span>{post.upvotes}</span>
           </button>
 
           <div className="flex items-center gap-1.5 text-xs text-app-gray dark:text-zinc-400 font-medium">
-            <span className="font-black text-[#8B4A2B] dark:text-[#8B4A2B]">
+            <span className="font-black text-[#e77259] dark:text-[#e77259]">
               t/{tribeName ?? 'Communauté'}
             </span>
             <span>•</span>
@@ -100,7 +100,7 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                     <Bookmark className="w-4 h-4 text-app-gray" />
                     {isSaved ? 'Post Saved!' : 'Save this Post'}
                   </span>
-                  {isSaved && <Check className="w-3.5 h-3.5 text-[#8B4A2B]" />}
+                  {isSaved && <Check className="w-3.5 h-3.5 text-[#e77259]" />}
                 </button>
 
                 <button
@@ -111,7 +111,7 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                     <Share2 className="w-4 h-4 text-app-gray" />
                     {isCopied ? 'Copied Link!' : 'Copy Link'}
                   </span>
-                  {isCopied && <Check className="w-3.5 h-3.5 text-[#8B4A2B]" />}
+                  {isCopied && <Check className="w-3.5 h-3.5 text-[#e77259]" />}
                 </button>
 
                 <button
@@ -119,10 +119,10 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                   className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"
                 >
                   <span className="flex items-center gap-2">
-                    <BellOff className={`w-4 h-4 ${isMuted ? 'text-[#8B4A2B]' : 'text-app-gray'}`} />
+                    <BellOff className={`w-4 h-4 ${isMuted ? 'text-[#e77259]' : 'text-app-gray'}`} />
                     {isMuted ? 'Muted Author' : 'Mute Notifications'}
                   </span>
-                  {isMuted && <Check className="w-3.5 h-3.5 text-[#8B4A2B]" />}
+                  {isMuted && <Check className="w-3.5 h-3.5 text-[#e77259]" />}
                 </button>
 
                 {onSetFlair && flairs && flairs.length > 0 && (
@@ -147,7 +147,7 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
 
                 <button
                   onClick={onReport}
-                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#8B4A2B] dark:text-[#8B4A2B] hover:bg-[#8B4A2B]/10 dark:hover:bg-[#8B4A2B]/20 flex items-center gap-2 cursor-pointer transition-colors"
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] dark:text-[#e77259] hover:bg-[#e77259]/10 dark:hover:bg-[#e77259]/20 flex items-center gap-2 cursor-pointer transition-colors"
                 >
                   <AlertTriangle className="w-4 h-4" />
                   <span>Report Content</span>
@@ -193,11 +193,11 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
               onKeyDown={(e) => {
                 if (e.key === 'Enter') onCommentSubmit();
               }}
-              className="flex-1 px-4 py-2 text-xs rounded-xl border border-app-border dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-app-black dark:text-zinc-300 focus:outline-none focus:border-[#8B4A2B] focus:ring-1 focus:ring-[#8B4A2B]"
+              className="flex-1 px-4 py-2 text-xs rounded-xl border border-app-border dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 text-app-black dark:text-zinc-300 focus:outline-none focus:border-[#e77259] focus:ring-1 focus:ring-[#e77259]"
             />
             <button
               onClick={onCommentSubmit}
-              className="p-2 bg-[#8B4A2B] hover:bg-[#6F3A22] text-white rounded-xl cursor-pointer transition-colors flex items-center justify-center shrink-0 w-8.5 h-8.5"
+              className="p-2 bg-[#e77259] hover:bg-[#cf6349] text-white rounded-xl cursor-pointer transition-colors flex items-center justify-center shrink-0 w-8.5 h-8.5"
               title="Send comment"
             >
               <MessageCircle className="w-4.5 h-4.5 fill-current text-white" />

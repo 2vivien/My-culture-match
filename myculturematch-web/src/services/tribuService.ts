@@ -49,7 +49,7 @@ export interface JoinResult {
 }
 
 const TAG_COLORS = [
-  'bg-[#8B4A2B]/10 text-[#8B4A2B]',
+  'bg-[#e77259]/10 text-[#e77259]',
   'bg-violet-500/10 text-violet-500',
   'bg-emerald-500/10 text-emerald-600',
   'bg-sky-500/10 text-sky-600',

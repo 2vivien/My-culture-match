@@ -123,8 +123,8 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
           onClick={() => (isAuthenticated ? onLike() : openAuthModal())}
           className={`flex items-center gap-1.5 transition-colors text-sm cursor-pointer bg-transparent border-none ${
             liked
-              ? 'text-[#8B4A2B] font-black'
-              : 'font-semibold text-app-gray hover:text-[#8B4A2B]'
+              ? 'text-[#e77259] font-black'
+              : 'font-semibold text-app-gray hover:text-[#e77259]'
           }`}
           title={liked ? "Retirer mon flag" : "Flagger ce texte"}
         >

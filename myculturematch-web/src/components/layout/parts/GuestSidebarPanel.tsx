@@ -107,7 +107,7 @@ export const GuestSidebarPanel = () => {
             type="button"
             onClick={() => setIndex(dot)}
             aria-label={`Voir l'écran ${dot + 1}`}
-            className={`h-2.5 rounded-full cursor-pointer transition-all ${dot === index ? 'w-5 bg-[#8B4A2B]' : 'w-2.5 bg-zinc-300 hover:bg-zinc-400'}`}
+            className={`h-2.5 rounded-full cursor-pointer transition-all ${dot === index ? 'w-5 bg-[#e77259]' : 'w-2.5 bg-zinc-300 hover:bg-zinc-400'}`}
           />
         ))}
       </div>
