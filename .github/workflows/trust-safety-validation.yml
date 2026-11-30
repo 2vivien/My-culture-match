@@ -28,6 +28,7 @@ jobs:
   backend:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
         with:
           working-directory: backend
@@ -40,6 +41,7 @@ jobs:
   frontend:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-node-deps
         with:
           working-directory: myculturematch-web
