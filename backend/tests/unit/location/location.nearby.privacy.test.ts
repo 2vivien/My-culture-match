@@ -22,7 +22,11 @@ vi.mock('../../../src/infrastructure/database', () => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: vi.fn() }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: h.viewableFieldsFor }));
-vi.mock('../../../src/config/env', () => ({ env: { BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } }));
+// Environnement réel (logger, Meilisearch… en ont besoin à l'import) + secret fixe pour un floutage déterministe.
+vi.mock('../../../src/config/env', async (importOriginal) => {
+  const real = await importOriginal<typeof import('../../../src/config/env')>();
+  return { ...real, env: { ...real.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32', LOCATION_JITTER_SECRET: undefined } };
+});
 
 import { coarseDistanceKm, getPeopleNearby } from '../../../src/modules/location/location.service';
 import { haversineKm } from '../../../src/modules/users/users.service';
