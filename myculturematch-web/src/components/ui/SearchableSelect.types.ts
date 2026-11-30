@@ -20,4 +20,8 @@ export interface SearchableSelectProps {
   containerClassName?: string;
   inputClassName?: string;
   disabled?: boolean;
+  /** Nombre minimum de caractères avant d'afficher la liste complète. */
+  minQueryLength?: number;
+  /** Options affichées tant que la recherche est trop courte. */
+  defaultOptions?: SelectOption[];
 }

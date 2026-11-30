@@ -20,6 +20,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   containerClassName,
   inputClassName,
   disabled = false,
+  minQueryLength = 0,
+  defaultOptions,
 }) => {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -33,6 +35,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    if (q.length < minQueryLength) return defaultOptions ?? options;
     if (!q) return options;
     return options.filter(
       (o) =>
@@ -40,7 +43,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
         (o.native ?? '').toLowerCase().includes(q) ||
         (o.meta ?? '').toLowerCase().includes(q)
     );
-  }, [options, query]);
+  }, [options, query, minQueryLength, defaultOptions]);
 
   useEffect(() => {
     const onClickOutside = (e: MouseEvent) => {
