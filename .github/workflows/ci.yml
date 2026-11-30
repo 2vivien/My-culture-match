@@ -74,7 +74,6 @@ jobs:
       - uses: ./.github/actions/start-services
       - working-directory: backend
         run: |
-          npm run migrate:generate -- --name ci-check
           npm run migrate
           npm run test:integration
 
