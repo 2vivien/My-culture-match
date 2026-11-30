@@ -4,6 +4,7 @@ import { SettingsHeader } from '@/src/components/settings/SettingsHeader';
 import { SettingsTabs } from '@/src/components/settings/SettingsTabs';
 import { AccountGeneral } from '@/src/components/settings/sections/AccountGeneral';
 import { AccountAuth } from '@/src/components/settings/sections/AccountAuth';
+import { AccountData } from '@/src/components/settings/sections/AccountData';
 import { ProfileSection } from '@/src/components/settings/sections/ProfileSection';
 import { PrivacySection } from '@/src/components/settings/sections/PrivacySection';
 import { TrustSafetySection } from '@/src/components/settings/sections/TrustSafetySection';
@@ -19,7 +20,7 @@ export const SettingsPage: React.FC = () => {
       <SettingsHeader />
       <SettingsTabs activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="max-w-3xl">
-        {activeTab === 'Account' && <div className="space-y-8 animate-fade-in"><AccountGeneral {...settings} /><AccountAuth {...settings} /></div>}
+        {activeTab === 'Account' && <div className="space-y-8 animate-fade-in"><AccountGeneral {...settings} /><AccountAuth {...settings} /><AccountData /></div>}
         {activeTab === 'Profile' && <ProfileSection />}
         {activeTab === 'Privacy' && <PrivacySection />}
         {activeTab === 'Trust & Safety' && <TrustSafetySection />}
