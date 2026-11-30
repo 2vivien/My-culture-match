@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, LandPlot, Layers, FerrisWheel, Landmark, DiamondPlus, ChevronDown, Settings, ShieldCheck } from 'lucide-react';
+import { Home, LandPlot, Layers, FerrisWheel, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck } from 'lucide-react';
 import { IconFriends, IconId } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -40,7 +40,7 @@ interface OwnedTribe {
 
 const iconMap: Record<string, any> = {
   Home, Popular: LandPlot, Love: CloudHeartIcon, New: LayersPlusIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
-  Friends: IconFriends, Admin: ShieldCheck, Settings,
+  Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings,
 };
 
 const navItems = [
@@ -50,6 +50,7 @@ const navItems = [
   { name: 'Explore', label: 'Explore', icon: 'Explore' },
   { name: 'Friends', label: 'Friends', icon: 'Friends' },
   { name: 'Love', label: 'Love', icon: 'Love' },
+  { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
   { name: 'Profil', label: 'Profil', icon: 'Profil' },
   { name: 'Settings', label: 'Paramètres', icon: 'Settings' },

@@ -25,6 +25,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { AuthModal } from './components/auth/AuthModal';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { ConnexionPage } from './pages/ConnexionPage';
+import { PeopleNearbyMapV2 } from './components/connections/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
 
@@ -93,6 +94,8 @@ export default function App() {
               )}>
                 {activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New' ? (
                   <MainFeedColumn />
+                ) : activeTab === 'Maps' ? (
+                  <div className="min-w-0 flex-1 h-full"><PeopleNearbyMapV2 /></div>
                 ) : activeTab === 'Love' ? (
                   <LoveColumn />
                 ) : activeTab === 'Profil' ? (

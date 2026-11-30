@@ -16,6 +16,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   Friends: 'friends',
   Connexion: 'friends',
   Love: 'love',
+  Maps: 'maps',
   Tribu: 'tribu',
   TribuSettings: 'tribu/settings',
   Profil: 'profil',
