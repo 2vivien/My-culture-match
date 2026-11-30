@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy, X } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -32,9 +32,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
 }) => {
   const { loginUser } = useAppStore();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [editing, setEditing] = useState(false);
   const [linksOpen, setLinksOpen] = useState(false);
-  useEffect(() => { if (initialEditing) { setEditing(true); onEditHandled(); } }, [initialEditing, onEditHandled]);
+  useEffect(() => { if (initialEditing) onEditHandled(); }, [initialEditing, onEditHandled]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,6 +47,20 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [languages, setLanguages] = useState<string[]>(Array.isArray(user.languages) ? user.languages : []);
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
   const [socials, setSocials] = useState<Record<string, string>>(user.socialLinks ?? {});
+
+  // Resynchronise le formulaire quand les données réelles du profil arrivent.
+  useEffect(() => {
+    setUsername(user.username ?? '');
+    setName(user.name ?? '');
+    setBio(user.bio ?? '');
+    setCountry(user.country ?? '');
+    setRegion(user.region ?? '');
+    setVillage(user.village ?? '');
+    setEthnicity(user.ethnicity ?? '');
+    setLanguages(Array.isArray(user.languages) ? user.languages : []);
+    setAvatar(user.avatar ?? '');
+    setSocials(user.socialLinks ?? {});
+  }, [user.id, user.username, user.name, user.bio, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
 
   const { data: countries } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
@@ -95,7 +108,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
         name: updated.name, username: updated.username,
         avatar: updated.avatar ?? undefined, country: updated.country ?? '',
       });
-      setEditing(false);
       onUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Sauvegarde impossible.');
@@ -152,10 +164,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
               </section>
 
-              {/* Édition en ligne (pas de popup) */}
-              {isOwn && editing && (
+              {/* Édition en ligne, toujours visible, avant Social Links (pas de popup) */}
                 <section className="py-5 border-b border-zinc-200 space-y-3">
-                  <div className="flex items-center justify-between"><h3 className="text-sm font-black">Customize your profile</h3><button onClick={() => setEditing(false)} aria-label="Fermer l'édition" className="cursor-pointer"><X className="w-4 h-4" /></button></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Nom public</label><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pseudo</label><input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Bio</label><textarea className={`${inputClass} h-20 resize-none`} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
@@ -167,11 +177,10 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   </div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
-                  <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-900 py-2.5 text-xs font-black text-white cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Save
+                  <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 hover:bg-zinc-300 py-2.5 text-xs font-black text-zinc-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Update
                   </button>
                 </section>
-              )}
 
               {/* Social links */}
               <section className="py-5 border-b border-zinc-200">
@@ -180,7 +189,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   {Object.entries(socials).filter(([, v]) => v).map(([key, value]) => (
                     <span key={key} className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-700">{key}: {value}</span>
                   ))}
-                  {isOwn && <button className="flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-700 cursor-pointer" onClick={() => setLinksOpen(true)}><Plus className="w-3.5 h-3.5" /> Add Social Link</button>}
+                  <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>
                 </div>
               </section>
 

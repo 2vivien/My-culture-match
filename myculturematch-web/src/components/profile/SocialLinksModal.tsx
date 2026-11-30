@@ -145,9 +145,9 @@ export const SocialLinksModal: React.FC<SocialLinksModalProps> = ({ open, social
                   <button onClick={close} className="rounded-full bg-zinc-100 hover:bg-zinc-200 px-6 py-2.5 text-sm font-bold cursor-pointer">Cancel</button>
                   <button
                     disabled
-                    className="rounded-full bg-zinc-900 px-6 py-2.5 text-sm font-bold text-white cursor-pointer"
+                    className="rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-6 py-2.5 text-sm font-bold text-zinc-800 cursor-pointer"
                   >
-                    Save
+                    Update
                   </button>
                 </div>
               </>
@@ -171,9 +171,9 @@ export const SocialLinksModal: React.FC<SocialLinksModalProps> = ({ open, social
                   <button
                     onClick={confirm}
                     disabled={!value.trim()}
-                    className="rounded-full bg-zinc-900 px-6 py-2.5 text-sm font-bold text-white cursor-pointer disabled:bg-zinc-200 disabled:text-zinc-400 disabled:cursor-not-allowed"
+                    className="rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-6 py-2.5 text-sm font-bold text-zinc-800 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    Save
+                    Update
                   </button>
                 </div>
               </>
