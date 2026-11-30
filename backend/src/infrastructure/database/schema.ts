@@ -48,6 +48,7 @@ export const users = pgTable(
     occupation: jsonb('occupation'),
     values: jsonb('values').$type<string[]>(),
     languages: jsonb('languages').$type<string[]>(),
+    socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
     intention: text('intention'),
     preference: text('preference'),
     diaspora: text('diaspora'),

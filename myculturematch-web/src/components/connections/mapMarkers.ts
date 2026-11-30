@@ -17,30 +17,48 @@ interface MarkerPerson {
  * Marqueur d'une personne, construit uniquement avec des nœuds DOM (jamais de innerHTML) :
  * un avatar venant du serveur ne peut pas sortir de l'attribut `src`.
  */
-export function buildPersonMarker(person: MarkerPerson): HTMLButtonElement {
+/** Dégradé d'anneau « story » Instagram. */
+export const STORY_RING = 'conic-gradient(from 180deg, #f9ce34, #ee2a7b, #6228d7, #f9ce34)';
+
+/** Marqueur Instagram : avatar cerclé, pastille d'activité et étiquette avec le nom. */
+export function buildPersonMarker(person: MarkerPerson): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative flex flex-col items-center';
+
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'relative w-14 h-14 rounded-full bg-white p-1 border-2 border-white shadow-2xl hover:scale-110 transition';
+  button.className = 'relative h-14 w-14 shrink-0 rounded-full p-[2.5px] shadow-xl hover:brightness-95';
+  button.style.background = STORY_RING;
   button.setAttribute('aria-label', `${person.name}${person.isActive ? ' (actif·ve)' : ''}`);
+
+  const inner = document.createElement('span');
+  inner.className = 'block h-full w-full rounded-full bg-white p-[2px] dark:bg-zinc-950';
   const avatar = safeImageUrl(person.avatar);
   if (avatar) {
     const img = document.createElement('img');
     img.src = avatar;
     img.alt = '';
-    img.className = 'w-full h-full rounded-full object-cover';
-    button.appendChild(img);
+    img.className = 'h-full w-full rounded-full object-cover';
+    inner.appendChild(img);
   } else {
     const span = document.createElement('span');
-    span.className = 'w-full h-full rounded-full flex items-center justify-center bg-zinc-950 text-white text-xs font-black';
+    span.className = 'grid h-full w-full place-items-center rounded-full bg-zinc-900 text-xs font-black text-white';
     span.textContent = initials(person.name);
-    button.appendChild(span);
+    inner.appendChild(span);
   }
+  button.appendChild(inner);
   if (person.isActive) {
     const dot = document.createElement('i');
-    dot.className = 'absolute right-0 bottom-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-white';
+    dot.className = 'absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-500';
     button.appendChild(dot);
   }
-  return button;
+  wrap.appendChild(button);
+
+  const label = document.createElement('span');
+  label.className = 'mt-1 max-w-[110px] truncate rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-zinc-900 shadow dark:bg-zinc-950/95 dark:text-white';
+  label.textContent = `${person.name.split(' ')[0]} · ${person.isActive ? 'maintenant' : 'à proximité'}`;
+  wrap.appendChild(label);
+  return wrap;
 }
 
 export interface WantedMarker {
@@ -78,7 +96,7 @@ export function clearMarkers(store: Map<string, Marker>): void {
 export function buildClusterMarker(count: number): HTMLButtonElement {
   const button = document.createElement('button');
   button.type = 'button';
-  button.className = 'w-12 h-12 rounded-full bg-zinc-950 text-white font-black text-xs border-2 border-white shadow-2xl hover:scale-110 transition';
+  button.className = 'w-12 h-12 rounded-full bg-zinc-950 text-white font-black text-xs border-2 border-white shadow-2xl hover:brightness-95';
   button.textContent = count > 99 ? '99+' : String(count);
   button.setAttribute('aria-label', `${count} personnes : zoomer sur ce groupe`);
   return button;
@@ -91,11 +109,12 @@ interface MarkerStory {
   viewed: boolean;
 }
 
-export function buildStoryMarker(story: MarkerStory, onClick: () => void): HTMLButtonElement {
+export function buildStoryMarker(story: MarkerStory): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.setAttribute('aria-label', `Story de ${story.name}${story.placeLabel ? ' · ' + story.placeLabel : ''}`);
-  b.className = `relative w-12 h-12 rounded-full p-[3px] shadow-2xl hover:scale-110 transition ${story.viewed ? 'bg-zinc-300' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`;
+  b.className = `relative h-12 w-12 rounded-full p-[3px] shadow-2xl hover:brightness-95 ${story.viewed ? '' : 'bg-gradient-to-tr from-amber-400 via-rose-500 to-fuchsia-600'}`;
+  if (!story.viewed) b.style.background = STORY_RING;
   const inner = document.createElement('span');
   inner.className = 'block w-full h-full rounded-full overflow-hidden bg-white border-2 border-white flex items-center justify-center text-[10px] font-black';
   const avatar = safeImageUrl(story.avatar);
@@ -109,26 +128,37 @@ export function buildStoryMarker(story: MarkerStory, onClick: () => void): HTMLB
     inner.textContent = initials(story.name);
   }
   b.appendChild(inner);
-  b.onclick = onClick;
   return b;
 }
 
-export function buildPlaceMarker(label: string, icon: string, onClick: () => void): HTMLButtonElement {
+export function buildPlaceMarker(label: string, icon: string): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative flex max-w-[130px] flex-col items-center';
   const b = document.createElement('button');
   b.type = 'button';
   b.setAttribute('aria-label', label);
-  b.className = 'w-9 h-9 rounded-full bg-white border-2 border-zinc-900 shadow-xl text-base leading-none flex items-center justify-center hover:scale-110 transition';
+  b.className = 'grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-zinc-900 bg-white text-base leading-none shadow-xl hover:brightness-95';
   b.textContent = icon;
-  b.onclick = onClick;
-  return b;
+  wrap.appendChild(b);
+  const text = document.createElement('span');
+  text.className = 'mt-0.5 w-full truncate rounded-full bg-white/90 px-1.5 text-center text-[10px] font-bold text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100';
+  text.textContent = label;
+  wrap.appendChild(text);
+  return wrap;
 }
 
-export function buildEventMarker(label: string, onClick: () => void): HTMLButtonElement {
+export function buildEventMarker(label: string): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative flex max-w-[130px] flex-col items-center';
   const b = document.createElement('button');
   b.type = 'button';
   b.setAttribute('aria-label', label);
-  b.className = 'w-10 h-10 rounded-xl bg-indigo-600 text-white border-2 border-white shadow-xl text-base leading-none flex items-center justify-center hover:scale-110 transition';
+  b.className = 'grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-white bg-indigo-600 text-base leading-none text-white shadow-xl hover:brightness-95';
   b.textContent = '📅';
-  b.onclick = onClick;
-  return b;
+  wrap.appendChild(b);
+  const text = document.createElement('span');
+  text.className = 'mt-0.5 w-full truncate rounded-full bg-white/90 px-1.5 text-center text-[10px] font-bold text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100';
+  text.textContent = label.replace(/^Événement : /, '').split(',')[0] ?? label;
+  wrap.appendChild(text);
+  return wrap;
 }
