@@ -5,6 +5,8 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Variables d'environnement partagées à la racine du monorepo.
+    envDir: path.resolve(__dirname, '..'),
     plugins: [react(), tailwindcss()],
     // Seules les variables explicitement publiques sont exposées au navigateur.
     // Les clés d'IA restent côté backend (jamais dans le bundle).

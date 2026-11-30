@@ -1,43 +1,36 @@
 import type { StyleSpecification } from 'maplibre-gl';
 
 /**
- * Style de carte unique pour toute l'app (issue #37 / F1).
+ * Fond de carte par défaut : OpenFreeMap (open source, sans clé ni inscription).
+ * https://tiles.openfreemap.org/styles/liberty est un style MapLibre complet
+ * (tuiles vectorielles, sprite et glyphes) utilisable en dev comme en prod.
  *
- * Les tuiles de tile.openstreetmap.org sont réservées au développement : leur
- * politique d'usage interdit une utilisation applicative en production.
- * En production, définir VITE_MAP_TILES_URL (ex. https://…/{z}/{x}/{y}.png)
- * et VITE_MAP_ATTRIBUTION auprès d'un fournisseur de tuiles autorisé.
+ * VITE_MAP_TILES_URL permet de remplacer ce fond :
+ *  - URL de style JSON (https://…/style.json) ;
+ *  - ou modèle de tuiles raster (https://…/{z}/{x}/{y}.png), avec
+ *    VITE_MAP_ATTRIBUTION obligatoire pour le crédit du fournisseur.
  */
-const DEV_FALLBACK_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+const DEFAULT_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 
-export function getMapStyle(): StyleSpecification {
+export function getMapStyle(): StyleSpecification | string {
   const configured = import.meta.env.VITE_MAP_TILES_URL?.trim();
-  const tiles = configured || (import.meta.env.DEV ? DEV_FALLBACK_TILES : '');
+  if (!configured) return DEFAULT_STYLE_URL;
 
-  if (!tiles) {
-    console.error('[map] VITE_MAP_TILES_URL est requis en production : aucun fond de carte chargé.');
-    return {
-      version: 8,
-      sources: {},
-      layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#e5e7eb' } }],
-    };
-  }
+  // Une URL contenant {z} est un modèle de tuiles raster : on construit le style.
+  if (!configured.includes('{z}')) return configured;
 
-  // L'attribution OSM n'est valable que pour les tuiles OSM de repli : un fournisseur configuré
-  // doit fournir la sienne (VITE_MAP_ATTRIBUTION), sinon on n'en invente pas.
-  const attribution = configured ? import.meta.env.VITE_MAP_ATTRIBUTION?.trim() ?? '' : '© OpenStreetMap contributors';
-  if (configured && !attribution) {
+  const attribution = import.meta.env.VITE_MAP_ATTRIBUTION?.trim();
+  if (!attribution) {
     console.warn('[map] VITE_MAP_ATTRIBUTION est vide : renseigner le crédit exigé par le fournisseur de tuiles.');
   }
-
   return {
     version: 8,
     sources: {
       basemap: {
         type: 'raster',
-        tiles: [tiles],
+        tiles: [configured],
         tileSize: 256,
-        attribution,
+        attribution: attribution ?? '',
       },
     },
     layers: [{ id: 'basemap', type: 'raster', source: 'basemap' }],

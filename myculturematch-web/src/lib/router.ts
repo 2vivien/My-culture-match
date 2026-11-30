@@ -14,7 +14,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   New: 'new',
   Explore: 'explore',
   Friends: 'friends',
-  Connexion: 'friends',
+  Connexion: 'connexion',
   Love: 'love',
   Maps: 'maps',
   Tribu: 'tribu',
@@ -25,6 +25,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   PostDetail: 'post',
   Settings: 'settings',
   Notifications: 'notifications',
+  Follows: 'follows',
   About: 'about',
   Admin: 'admin',
 };

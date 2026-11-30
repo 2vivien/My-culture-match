@@ -1,7 +1,15 @@
 import { config as loadDotenv } from 'dotenv';
 import { z } from 'zod';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-loadDotenv();
+// Charge d'abord l'environnement partagé à la racine du monorepo, puis
+// d'éventuels surcharges locales dans backend/.env (priorité au fichier local).
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const backendRoot = path.resolve(__dirname, '..', '..');
+const projectRoot = path.resolve(backendRoot, '..');
+loadDotenv({ path: path.join(projectRoot, '.env') });
+loadDotenv({ path: path.join(backendRoot, '.env'), override: true });
 
 const portNumber = z.coerce.number().int().positive();
 const booleanFlag = z.preprocess((v) => {

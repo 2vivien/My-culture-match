@@ -48,6 +48,7 @@ export const users = pgTable(
     occupation: jsonb('occupation'),
     values: jsonb('values').$type<string[]>(),
     languages: jsonb('languages').$type<string[]>(),
+    socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
     intention: text('intention'),
     preference: text('preference'),
     diaspora: text('diaspora'),
@@ -57,6 +58,10 @@ export const users = pgTable(
     postsCount: integer('posts_count').notNull().default(0),
     culturesCount: integer('cultures_count').notNull().default(0),
     tribesCount: integer('tribes_count').notNull().default(0),
+    // ── Follow / Following (compteurs dénormalisés, jamais de COUNT(*) à l'affichage) ──
+    isPrivate: boolean('is_private').notNull().default(false),
+    followersCount: integer('followers_count').notNull().default(0),
+    followingCount: integer('following_count').notNull().default(0),
     interestedCount: integer('interested_count').notNull().default(0),
     companionsCount: integer('companions_count').notNull().default(0),
     xp: integer('xp').notNull().default(0),
@@ -154,6 +159,7 @@ export const userSettings = pgTable('user_settings', {
 });
 
 // ── Follows / Blocks ───────────────────────────────────────
+/** 'ACCEPTED' = abonnement actif, 'PENDING' = demande en attente (compte privé). */
 export const follows = pgTable(
   'follows',
   {
@@ -163,12 +169,31 @@ export const follows = pgTable(
     followingId: text('following_id')
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
+    status: text('status').notNull().default('ACCEPTED'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     primaryKey({ columns: [t.followerId, t.followingId] }),
     index('follows_following_idx').on(t.followingId),
+    index('follows_following_status_idx').on(t.followingId, t.status),
+    index('follows_follower_status_idx').on(t.followerId, t.status),
   ],
+);
+
+/** Suggestions masquées définitivement via la croix « × ». */
+export const dismissedSuggestions = pgTable(
+  'dismissed_suggestions',
+  {
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    dismissedUserId: text('dismissed_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.dismissedUserId] })],
 );
 
 export const blocks = pgTable(

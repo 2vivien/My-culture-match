@@ -10,6 +10,7 @@ import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { exportUserData, deleteAccount } from './account.service';
 import { DELETE_CONFIRMATION, isDeleteConfirmed } from './account.export';
 import { verifyOtp } from '../auth/otp.service';
+import { enforceFollowRateLimit } from '../follows/follows.rate';
 import { db, schema } from '../../infrastructure/database';
 import { eq } from 'drizzle-orm';
 
@@ -83,5 +84,5 @@ usersModule.get('/:id', async (c) => {
   return c.json(safe, 200);
 });
 
-usersModule.post('/:id/follow', async (c) => { const { userId } = c.get('auth'); return c.json(await followUser(userId, c.req.param('id')), 200); });
-usersModule.delete('/:id/follow', async (c) => { const { userId } = c.get('auth'); return c.json(await unfollowUser(userId, c.req.param('id')), 200); });
+usersModule.post('/:id/follow', async (c) => { const { userId } = c.get('auth'); await enforceFollowRateLimit(userId); return c.json(await followUser(userId, c.req.param('id')), 200); });
+usersModule.delete('/:id/follow', async (c) => { const { userId } = c.get('auth'); await enforceFollowRateLimit(userId); return c.json(await unfollowUser(userId, c.req.param('id')), 200); });

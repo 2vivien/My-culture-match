@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { userService } from '@/src/services/userService';
 import { connectionsService } from '@/src/services/connectionsService';
+import { useFollowState } from '@/src/hooks/useFollows';
+import type { FollowStatus } from '@/src/services/followService';
 import type { CurrentUser } from '@/src/types/user';
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -125,11 +127,36 @@ export function useProfile() {
     staleTime: 1000 * 30,
   });
 
-  const user = hydrateCurrentUser(targetId, apiUser, currentUser);
-
   const isOwnProfile = targetId === currentUser.id;
+  // Un profil public ne doit JAMAIS hériter des données du profil connecté :
+  // si l'API échoue ou renvoie un profil partiel, on reste neutre.
+  const publicFallback = {
+    id: targetId,
+    name: 'Utilisateur',
+    username: 'user',
+    avatar: '',
+    locale: 'fr',
+    level: 1,
+    glow: 'orange',
+    tribes: [],
+    postsCount: 0,
+    culturesCount: 0,
+    tribesCount: 0,
+    location: '',
+    country: '',
+    bio: null,
+    age: null,
+    interestedCount: 0,
+    companionsCount: 0,
+    followersCount: 0,
+    followingCount: 0,
+    role: 'user',
+  } as CurrentUser;
+  const user = hydrateCurrentUser(targetId, apiUser, isOwnProfile ? currentUser : publicFallback);
 
   const { connectionState, connect } = useConnectionState(targetId, isOwnProfile);
+  const followState = useFollowState(isOwnProfile ? null : targetId);
+  const followStatus: FollowStatus = followState.data?.status ?? 'NONE';
 
   const toggleConnection = () => {
     if (isOwnProfile || connectionState === 'connected') return;
@@ -143,6 +170,9 @@ export function useProfile() {
     setActiveTab,
     connectionState,
     toggleConnection,
+    followStatus,
+    isFollowingMe: followState.data?.isFollowingMe ?? false,
+    isPrivateProfile: followState.data?.isPrivate ?? false,
     refetchUser,
     getCountryCode,
     getCityAndCountry,

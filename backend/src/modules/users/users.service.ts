@@ -1,14 +1,24 @@
-import { and, desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
+import { computeAge } from '../love/love.rules';
 import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
+import { createNotification } from '../notifications/notifications.service';
+import { emitToUser } from '../../infrastructure/websocket';
 
 const USER_CACHE_TTL = 60 * 60; // 1h
 const userCacheKey = (id: string) => `user:${id}`;
+type FollowTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+export type FollowStatus = 'NONE' | 'PENDING' | 'ACCEPTED';
+
+/** Invalide le profil mis en cache après une modification de relation. */
+export function invalidateUserProfileCache(userId: string): Promise<number> {
+  return redis.del(userCacheKey(userId));
+}
 
 /**
  * Profil public d'un utilisateur (jamais l'email). Forme alignée sur le
@@ -42,6 +52,7 @@ export interface PublicUser {
   situation: string | null;
   criteria: string[] | null;
   bio: string | null;
+  isPrivate?: boolean;
   postsCount: number;
   culturesCount: number;
   tribesCount: number;
@@ -84,6 +95,7 @@ function serializePublic(row: schema.User, tribeNames: string[], extra?: Partial
     situation: row.situation,
     criteria: row.criteria ?? null,
     bio: row.bio,
+    isPrivate: row.isPrivate,
     postsCount: row.postsCount,
     culturesCount: row.culturesCount,
     tribesCount: row.tribesCount,
@@ -120,19 +132,11 @@ async function cachedPublicUser(userId: string): Promise<PublicUser> {
 
   const user = await findUser(userId);
   const tribes = await fetchUserTribes(userId);
-  const [followersCount, followingCount] = await Promise.all([
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(schema.follows)
-      .where(eq(schema.follows.followingId, userId))
-      .then((r) => r[0]?.count ?? 0),
-    db
-      .select({ count: sql<number>`count(*)::int` })
-      .from(schema.follows)
-      .where(eq(schema.follows.followerId, userId))
-      .then((r) => r[0]?.count ?? 0),
-  ]);
-  const profile = serializePublic(user, tribes, { followersCount, followingCount });
+  // Compteurs dénormalisés : aucun COUNT(*) à l'affichage d'un profil.
+  const profile = serializePublic(user, tribes, {
+    followersCount: user.followersCount,
+    followingCount: user.followingCount,
+  });
   await redis.set(userCacheKey(userId), JSON.stringify(profile), 'EX', USER_CACHE_TTL);
   return profile;
 }
@@ -191,18 +195,26 @@ export async function getPublicUser(userId: string, viewerId?: string): Promise<
   if (!viewerId || viewerId === userId) return profile;
 
   const [followRow] = await db
-    .select({ followerId: schema.follows.followerId })
+    .select({ status: schema.follows.status })
     .from(schema.follows)
     .where(and(eq(schema.follows.followerId, viewerId), eq(schema.follows.followingId, userId)))
     .limit(1);
-  return { ...profile, isFollowing: Boolean(followRow) };
+  return { ...profile, isFollowing: followRow?.status === 'ACCEPTED' };
 }
 
 /** PATCH /api/users/me — met à jour les champs ProfileDetails fournis. */
 export async function updateProfile(userId: string, patch: ProfilePatchInput): Promise<PublicUser> {
+  const { birthdate, ...rest } = patch;
+  const values: Record<string, unknown> = { ...rest, updatedAt: new Date() };
+  if (birthdate) {
+    const date = new Date(birthdate);
+    if (Number.isNaN(date.getTime())) throw AppError.badRequest('Date de naissance invalide', 'INVALID_BIRTHDATE');
+    values.birthdate = date;
+    values.age = computeAge(date);
+  }
   const [updated] = await db
     .update(schema.users)
-    .set({ ...patch, updatedAt: new Date() })
+    .set(values)
     .where(eq(schema.users.id, userId))
     .returning();
 
@@ -215,21 +227,6 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
 }
 
 // ── Follow / Unfollow ──────────────────────────────────────
-
-/** Vérifie qu'une relation de follow n'est pas bloquée (ni dans un sens, ni dans l'autre). */
-async function isBlockedBetween(a: string, b: string): Promise<boolean> {
-  const rows = await db
-    .select({ blockerId: schema.blocks.blockerId })
-    .from(schema.blocks)
-    .where(
-      or(
-        and(eq(schema.blocks.blockerId, a), eq(schema.blocks.blockedId, b)),
-        and(eq(schema.blocks.blockerId, b), eq(schema.blocks.blockedId, a)),
-      ),
-    )
-    .limit(1);
-  return rows.length > 0;
-}
 
 /** Rafraîchit le feed suivant avec les derniers posts publiés de l'auteur. */
 async function backfillFollowingFeed(followerId: string, authorId: string): Promise<void> {
@@ -248,50 +245,318 @@ async function backfillFollowingFeed(followerId: string, authorId: string): Prom
   await pipe.exec();
 }
 
-/** POST /api/users/:id/follow — suit un utilisateur et backfill son feed. */
-export async function followUser(followerId: string, targetId: string): Promise<{ following: boolean }> {
-  if (followerId === targetId) throw AppError.badRequest('Impossible de se suivre soi-même', 'SELF_FOLLOW');
-
-  const [target] = await db
-    .select({ id: schema.users.id, profileCompleted: schema.users.profileCompleted })
-    .from(schema.users)
-    .where(eq(schema.users.id, targetId))
-    .limit(1);
-  if (!target) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
-
-  if (await isBlockedBetween(followerId, targetId)) {
-    throw AppError.forbidden('Action impossible avec ce compte', 'BLOCKED');
+/** Incrémente/décrémente les compteurs de façon atomique, dans la transaction. */
+async function moveCounters(tx: FollowTx, followerId: string, targetId: string, delta: 1 | -1): Promise<void> {
+  if (delta === 1) {
+    await tx.update(schema.users).set({ followingCount: sql`${schema.users.followingCount} + 1` }).where(eq(schema.users.id, followerId));
+    await tx.update(schema.users).set({ followersCount: sql`${schema.users.followersCount} + 1` }).where(eq(schema.users.id, targetId));
+  } else {
+    await tx.update(schema.users).set({ followingCount: sql`greatest(${schema.users.followingCount} - 1, 0)` }).where(eq(schema.users.id, followerId));
+    await tx.update(schema.users).set({ followersCount: sql`greatest(${schema.users.followersCount} - 1, 0)` }).where(eq(schema.users.id, targetId));
   }
-
-  await db
-    .insert(schema.follows)
-    .values({ followerId, followingId: targetId })
-    .onConflictDoNothing();
-
-  await addFollower(targetId, followerId);
-  await backfillFollowingFeed(followerId, targetId);
-  return { following: true };
 }
 
-/** DELETE /api/users/:id/follow — cesse de suivre. */
-export async function unfollowUser(followerId: string, targetId: string): Promise<{ following: boolean }> {
-  await db
-    .delete(schema.follows)
-    .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId)));
+/** Effets de bord post-commit : fanout du feed, notifications et cache. */
+async function afterAccepted(followerId: string, targetId: string, notify: boolean): Promise<void> {
+  await addFollower(targetId, followerId);
+  await backfillFollowingFeed(followerId, targetId);
+  if (notify) {
+    await createNotification({ userId: targetId, actorId: followerId, type: 'request', action: 'follow', target: followerId });
+    emitToUser(targetId, 'follow:new', { userId: followerId });
+  }
+  await invalidateUserProfileCache(followerId);
+  await invalidateUserProfileCache(targetId);
+}
 
+async function afterRemoved(followerId: string, targetId: string): Promise<void> {
   await removeFollower(targetId, followerId);
+  const rows = await db.select({ id: schema.posts.id }).from(schema.posts).where(eq(schema.posts.authorId, targetId)).limit(200);
+  if (rows.length > 0) await redis.zrem(followingKey(followerId), ...rows.map((r) => r.id));
+  await invalidateUserProfileCache(followerId);
+  await invalidateUserProfileCache(targetId);
+}
 
-  // Retire les posts de l'auteur du feed suivant du follower
-  const rows = await db
-    .select({ id: schema.posts.id })
-    .from(schema.posts)
-    .where(eq(schema.posts.authorId, targetId))
-    .limit(200);
-  if (rows.length > 0) {
-    await redis.zrem(followingKey(followerId), ...rows.map((r) => r.id));
+/** POST /api/users/:id/follow — suit (public) ou demande (privé) et backfill son feed. */
+export async function followUser(followerId: string, targetId: string): Promise<{ status: FollowStatus; following: boolean }> {
+  if (followerId === targetId) throw AppError.badRequest('Impossible de se suivre soi-même', 'SELF_FOLLOW');
+
+  let created: FollowStatus | null = null;
+  await db.transaction(async (tx) => {
+    const [target] = await tx.select({ id: schema.users.id, isPrivate: schema.users.isPrivate }).from(schema.users).where(eq(schema.users.id, targetId)).limit(1);
+    if (!target) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
+
+    const [blocked] = await tx.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks).where(
+      or(and(eq(schema.blocks.blockerId, followerId), eq(schema.blocks.blockedId, targetId)),
+         and(eq(schema.blocks.blockerId, targetId), eq(schema.blocks.blockedId, followerId))),
+    ).limit(1);
+    if (blocked) throw AppError.forbidden('Action impossible avec ce compte', 'BLOCKED');
+
+    const [existing] = await tx.select({ status: schema.follows.status }).from(schema.follows)
+      .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId))).limit(1);
+    if (existing) { created = existing.status as FollowStatus; return; }
+
+    const status: FollowStatus = target.isPrivate ? 'PENDING' : 'ACCEPTED';
+    await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() }).onConflictDoNothing();
+    if (status === 'ACCEPTED') await moveCounters(tx, followerId, targetId, 1);
+    created = status;
+  });
+
+  if (created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
+  if (created === 'PENDING') {
+    await createNotification({ userId: targetId, actorId: followerId, type: 'request', action: 'follow_request', target: followerId });
+    emitToUser(targetId, 'follow:request', { userId: followerId });
+    await invalidateUserProfileCache(followerId);
+    await invalidateUserProfileCache(targetId);
+  }
+  return { status: created ?? 'NONE', following: created === 'ACCEPTED' };
+}
+
+/** DELETE /api/users/:id/follow — se désabonner ou annuler une demande. */
+export async function unfollowUser(followerId: string, targetId: string): Promise<{ status: FollowStatus; following: boolean }> {
+  let removed: FollowStatus | null = null;
+  await db.transaction(async (tx) => {
+    const rows = await tx.delete(schema.follows)
+      .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId)))
+      .returning({ status: schema.follows.status });
+    if (rows[0]) {
+      removed = rows[0].status as FollowStatus;
+      if (removed === 'ACCEPTED') await moveCounters(tx, followerId, targetId, -1);
+    }
+  });
+  if (removed === 'ACCEPTED') await afterRemoved(followerId, targetId);
+  else if (removed === 'PENDING') {
+    await invalidateUserProfileCache(followerId);
+    await invalidateUserProfileCache(targetId);
+  }
+  return { status: 'NONE', following: false };
+}
+
+/** POST /api/follows/requests/:id/accept — accepte une demande reçue. */
+export async function acceptFollowRequest(currentUserId: string, requesterId: string): Promise<{ success: true }> {
+  let accepted = false;
+  await db.transaction(async (tx) => {
+    const rows = await tx.update(schema.follows)
+      .set({ status: 'ACCEPTED', updatedAt: new Date() })
+      .where(and(eq(schema.follows.followerId, requesterId), eq(schema.follows.followingId, currentUserId), eq(schema.follows.status, 'PENDING')))
+      .returning({ followerId: schema.follows.followerId });
+    if (rows.length > 0) { accepted = true; await moveCounters(tx, requesterId, currentUserId, 1); }
+  });
+  if (!accepted) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
+  await afterAccepted(requesterId, currentUserId, false);
+  await createNotification({ userId: requesterId, actorId: currentUserId, type: 'request', action: 'accept', target: currentUserId });
+  emitToUser(requesterId, 'follow:accepted', { userId: currentUserId });
+  return { success: true };
+}
+
+/** DELETE /api/follows/requests/:id — refuse silencieusement une demande. */
+export async function declineFollowRequest(currentUserId: string, requesterId: string): Promise<{ success: true }> {
+  const rows = await db.delete(schema.follows).where(and(
+    eq(schema.follows.followerId, requesterId), eq(schema.follows.followingId, currentUserId), eq(schema.follows.status, 'PENDING'),
+  )).returning({ followerId: schema.follows.followerId });
+  if (rows.length === 0) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
+  await invalidateUserProfileCache(requesterId);
+  await invalidateUserProfileCache(currentUserId);
+  return { success: true };
+}
+
+/** GET /api/follows/status/:id — état de la relation pour un bouton intelligent. */
+export async function getFollowState(viewerId: string, targetId: string): Promise<{ status: FollowStatus; isFollowingMe: boolean; isPrivate: boolean }> {
+  const [target] = await db.select({ isPrivate: schema.users.isPrivate }).from(schema.users).where(eq(schema.users.id, targetId)).limit(1);
+  if (!target) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
+  const rows = await db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId, status: schema.follows.status })
+    .from(schema.follows)
+    .where(or(
+      and(eq(schema.follows.followerId, viewerId), eq(schema.follows.followingId, targetId)),
+      and(eq(schema.follows.followerId, targetId), eq(schema.follows.followingId, viewerId)),
+    ));
+  const mine = rows.find((r) => r.followerId === viewerId && r.followingId === targetId);
+  const theirs = rows.find((r) => r.followerId === targetId && r.followingId === viewerId);
+  return { status: (mine?.status ?? 'NONE') as FollowStatus, isFollowingMe: theirs?.status === 'ACCEPTED', isPrivate: target.isPrivate };
+}
+
+export interface FollowRequestDto {
+  id: string; name: string; username: string; avatar: string | null;
+  isPrivate: boolean; myFollowStatus: FollowStatus; mutualCount: number;
+  mutualUsername: string | null; createdAt: string;
+}
+
+/** GET /api/follows/requests — demandes en attente (+ 2 avatars pour la bannière). */
+export async function getFollowRequests(currentUserId: string): Promise<{ requests: FollowRequestDto[]; count: number; avatars: string[] }> {
+  const pending = await db.select({ requesterId: schema.follows.followerId, createdAt: schema.follows.createdAt })
+    .from(schema.follows)
+    .where(and(eq(schema.follows.followingId, currentUserId), eq(schema.follows.status, 'PENDING')))
+    .orderBy(desc(schema.follows.createdAt)).limit(50);
+  if (pending.length === 0) return { requests: [], count: 0, avatars: [] };
+
+  const ids = pending.map((r) => r.requesterId);
+  const [profiles, myFollows, myFollowing] = await Promise.all([
+    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate })
+      .from(schema.users).where(inArray(schema.users.id, ids)),
+    db.select({ followingId: schema.follows.followingId, status: schema.follows.status }).from(schema.follows)
+      .where(and(eq(schema.follows.followerId, currentUserId), inArray(schema.follows.followingId, ids))),
+    db.select({ followingId: schema.follows.followingId }).from(schema.follows)
+      .where(and(eq(schema.follows.followerId, currentUserId), eq(schema.follows.status, 'ACCEPTED'))).limit(100),
+  ]);
+  const myFollowingIds = myFollowing.map((r) => r.followingId);
+  const mutuals = new Map<string, { count: number; username: string }>();
+  if (myFollowingIds.length > 0) {
+    const rows = await db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId })
+      .from(schema.follows)
+      .where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, myFollowingIds), inArray(schema.follows.followingId, ids)));
+    const names = new Map<string, string>();
+    if (rows.length > 0) {
+      const known = await db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, myFollowingIds));
+      known.forEach((u) => names.set(u.id, u.username));
+    }
+    for (const row of rows) {
+      const entry = mutuals.get(row.followingId) ?? { count: 0, username: '' };
+      entry.count += 1;
+      if (!entry.username) entry.username = names.get(row.followerId) ?? '';
+      mutuals.set(row.followingId, entry);
+    }
   }
 
-  return { following: false };
+  const requests = profiles.map((p) => {
+    const mutual = mutuals.get(p.id);
+    return {
+      id: p.id, name: p.name, username: p.username, avatar: p.avatar, isPrivate: p.isPrivate,
+      myFollowStatus: (myFollows.find((f) => f.followingId === p.id)?.status ?? 'NONE') as FollowStatus,
+      mutualCount: mutual?.count ?? 0,
+      mutualUsername: mutual?.username || null,
+      createdAt: pending.find((r) => r.requesterId === p.id)!.createdAt.toISOString(),
+    };
+  });
+  return { requests, count: requests.length, avatars: requests.slice(0, 2).map((r) => r.avatar ?? '') };
+}
+
+export interface FollowSuggestionDto {
+  id: string; name: string; username: string; avatar: string | null;
+  isPrivate: boolean; mutualCount: number; mutualUsername: string | null; reason: string;
+}
+
+/** Libellé de suggestion aligné sur le front (ams d'amis / nouveau sur l'app). */
+export function formatSuggestionReason(username: string | null, mutualCount: number): string {
+  if (!username || mutualCount <= 0) return 'Nouveau sur l’app';
+  return `Suivi(e) par @${username}${mutualCount > 1 ? ` et ${mutualCount - 1} autres` : ''}`;
+}
+
+/** Score de pertinence : amis en commun d'abord, popularité ensuite. */
+export function suggestionScore(mutualCount: number, followersCount: number): number {
+  return mutualCount * 1_000_000 + Math.min(followersCount, 999_999);
+}
+
+/** GET /api/follows/suggestions — amis d'amis (2e degré) + nouveaux profils. */
+export async function getFollowSuggestions(currentUserId: string): Promise<{ suggestions: FollowSuggestionDto[] }> {
+  const myFollows = await db.select({ followingId: schema.follows.followingId, status: schema.follows.status })
+    .from(schema.follows).where(eq(schema.follows.followerId, currentUserId)).limit(200);
+  const acceptedIds = myFollows.filter((f) => f.status === 'ACCEPTED').map((f) => f.followingId);
+  const excluded = new Set<string>([currentUserId, ...myFollows.map((f) => f.followingId)]);
+
+  const [blockedByMe, blockedMe, dismissed] = await Promise.all([
+    db.select({ blockedId: schema.blocks.blockedId }).from(schema.blocks).where(eq(schema.blocks.blockerId, currentUserId)),
+    db.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks).where(eq(schema.blocks.blockedId, currentUserId)),
+    db.select({ dismissedUserId: schema.dismissedSuggestions.dismissedUserId }).from(schema.dismissedSuggestions).where(eq(schema.dismissedSuggestions.userId, currentUserId)),
+  ]);
+  blockedByMe.forEach((b) => excluded.add(b.blockedId));
+  blockedMe.forEach((b) => excluded.add(b.blockerId));
+  dismissed.forEach((d) => excluded.add(d.dismissedUserId));
+
+  const mutualCount = new Map<string, number>();
+  const firstMutual = new Map<string, string>();
+  if (acceptedIds.length > 0) {
+    const secondDegree = await db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId })
+      .from(schema.follows)
+      .where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, acceptedIds))).limit(500);
+    for (const row of secondDegree) {
+      mutualCount.set(row.followingId, (mutualCount.get(row.followingId) ?? 0) + 1);
+      if (!firstMutual.has(row.followingId)) firstMutual.set(row.followingId, row.followerId);
+    }
+  }
+  const newcomerIds = (await db.select({ id: schema.users.id }).from(schema.users)
+    .where(eq(schema.users.profileCompleted, true)).orderBy(desc(schema.users.createdAt)).limit(30)).map((u) => u.id);
+  const candidateIds = [...new Set([...mutualCount.keys(), ...newcomerIds])].filter((id) => !excluded.has(id)).slice(0, 30);
+  if (candidateIds.length === 0) return { suggestions: [] };
+
+  const [candidates, known] = await Promise.all([
+    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, followersCount: schema.users.followersCount, createdAt: schema.users.createdAt })
+      .from(schema.users).where(inArray(schema.users.id, candidateIds)),
+    firstMutual.size > 0
+      ? db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, [...firstMutual.values()]))
+      : Promise.resolve([] as Array<{ id: string; username: string }>),
+  ]);
+  const names = new Map(known.map((u) => [u.id, u.username]));
+  const rank = (c: typeof candidates[number]) => suggestionScore(mutualCount.get(c.id) ?? 0, c.followersCount ?? 0);
+  const suggestions = candidates.sort((a, b) => rank(b) - rank(a)).slice(0, 20).map((c) => {
+    const count = mutualCount.get(c.id) ?? 0;
+    const username = names.get(firstMutual.get(c.id) ?? '') ?? null;
+    return {
+      id: c.id, name: c.name, username: c.username, avatar: c.avatar, isPrivate: c.isPrivate,
+      mutualCount: count, mutualUsername: username,
+      reason: formatSuggestionReason(username, count),
+    };
+  });
+  return { suggestions };
+}
+
+/** POST /api/follows/suggestions/:id/dismiss — masque définitivement la suggestion. */
+export async function dismissFollowSuggestion(userId: string, targetId: string): Promise<{ success: true }> {
+  await db.insert(schema.dismissedSuggestions).values({ userId, dismissedUserId: targetId }).onConflictDoNothing();
+  return { success: true };
+}
+
+/** PATCH /api/follows/me/privacy — passer en public approuve toutes les demandes en attente. */
+export async function setAccountPrivacy(userId: string, isPrivate: boolean): Promise<{ isPrivate: boolean; promoted: number }> {
+  let promotedIds: string[] = [];
+  await db.transaction(async (tx) => {
+    await tx.update(schema.users).set({ isPrivate, updatedAt: new Date() }).where(eq(schema.users.id, userId));
+    if (isPrivate) return;
+    const pending = await tx.select({ followerId: schema.follows.followerId }).from(schema.follows)
+      .where(and(eq(schema.follows.followingId, userId), eq(schema.follows.status, 'PENDING')));
+    if (pending.length === 0) return;
+    await tx.update(schema.follows).set({ status: 'ACCEPTED', updatedAt: new Date() })
+      .where(and(eq(schema.follows.followingId, userId), eq(schema.follows.status, 'PENDING')));
+    for (const row of pending) await moveCounters(tx, row.followerId, userId, 1);
+    promotedIds = pending.map((row) => row.followerId);
+  });
+  for (const followerId of promotedIds) {
+    await afterAccepted(followerId, userId, false);
+    await createNotification({ userId: followerId, actorId: userId, type: 'request', action: 'accept', target: userId });
+  }
+  await invalidateUserProfileCache(userId);
+  return { isPrivate, promoted: promotedIds.length };
+}
+
+/** POST /api/follows/:id/block — bloque et supprime les relations dans les deux sens. */
+export async function blockFollowUser(blockerId: string, blockedId: string): Promise<{ success: true }> {
+  if (blockerId === blockedId) throw AppError.badRequest('Action impossible sur soi-même', 'SELF_BLOCK');
+  let removed = false;
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.blocks).values({ blockerId, blockedId }).onConflictDoNothing();
+    const outgoing = await tx.delete(schema.follows).where(and(eq(schema.follows.followerId, blockerId), eq(schema.follows.followingId, blockedId))).returning({ status: schema.follows.status });
+    const incoming = await tx.delete(schema.follows).where(and(eq(schema.follows.followerId, blockedId), eq(schema.follows.followingId, blockerId))).returning({ status: schema.follows.status });
+    if (outgoing[0]?.status === 'ACCEPTED') await moveCounters(tx, blockerId, blockedId, -1);
+    if (incoming[0]?.status === 'ACCEPTED') await moveCounters(tx, blockedId, blockerId, -1);
+    removed = outgoing.length > 0 || incoming.length > 0;
+  });
+  if (removed) { await afterRemoved(blockerId, blockedId); await afterRemoved(blockedId, blockerId); }
+  await invalidateUserProfileCache(blockerId);
+  await invalidateUserProfileCache(blockedId);
+  return { success: true };
+}
+
+export interface FollowListDto { id: string; name: string; username: string; avatar: string | null; createdAt: string }
+
+/** GET /api/follows/(followers|following)/:id — pagination par curseur (created_at). */
+export async function listFollows(userId: string, direction: 'followers' | 'following', cursor?: string, limit = 30): Promise<{ items: FollowListDto[]; nextCursor: string | null }> {
+  const targetCol = direction === 'followers' ? schema.follows.followingId : schema.follows.followerId;
+  const otherCol = direction === 'followers' ? schema.follows.followerId : schema.follows.followingId;
+  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, createdAt: schema.follows.createdAt })
+    .from(schema.follows)
+    .innerJoin(schema.users, eq(schema.users.id, otherCol))
+    .where(and(eq(targetCol, userId), eq(schema.follows.status, 'ACCEPTED'), cursor ? sql`${schema.follows.createdAt} < ${new Date(cursor)}` : undefined))
+    .orderBy(desc(schema.follows.createdAt)).limit(limit + 1);
+  const page = rows.slice(0, limit);
+  return { items: page.map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString() })), nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
 }
 
 /** Récupère les IDs des utilisateurs suivis (pour tri de feed éventuel). */

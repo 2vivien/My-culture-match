@@ -3,10 +3,23 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -n backend,web -c blue,green \"npm:dev:backend\" \"npm:dev:web\"",
+    "dev": "concurrently -n backend,web -c blue,green --kill-others \"npm:dev:backend\" \"npm:dev:web\"",
     "dev:backend": "npm run dev --prefix backend",
     "dev:web": "npm run dev --prefix myculturematch-web",
+    "dev:full": "docker compose up -d && concurrently -n backend,web -c blue,green --kill-others \"npm:dev:backend\" \"npm:dev:web\"",
+    "build": "npm run build --prefix backend && npm run build --prefix myculturematch-web",
+    "typecheck": "npm run typecheck --prefix backend && npm run lint --prefix myculturematch-web",
+    "lint": "npm run lint --prefix backend && npm run lint --prefix myculturematch-web",
+    "test": "npm run test --prefix backend",
+    "test:web:e2e": "npm run test:e2e --prefix myculturematch-web",
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix myculturematch-web",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "audit:security": "npm audit --audit-level=high && npm audit --prefix backend --audit-level=high && npm audit --prefix myculturematch-web --audit-level=high",
     "docs:check": "node scripts/check-doc-links.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

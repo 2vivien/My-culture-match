@@ -1,0 +1,161 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  followService,
+  type FollowRequestsResponse,
+  type FollowStateResponse,
+  type FollowSuggestionsResponse,
+  type FollowStatus,
+} from '@/src/services/followService';
+
+export const followKeys = {
+  all: ['follows'] as const,
+  status: (id: string) => ['follows', 'status', id] as const,
+  requests: () => ['follows', 'requests'] as const,
+  suggestions: () => ['follows', 'suggestions'] as const,
+};
+
+export function useFollowState(targetId?: string | null) {
+  return useQuery<FollowStateResponse>({
+    queryKey: followKeys.status(targetId ?? ''),
+    queryFn: () => followService.getState(targetId as string),
+    enabled: Boolean(targetId),
+    staleTime: 30_000,
+  });
+}
+
+export function useFollowRequests() {
+  return useQuery<FollowRequestsResponse>({
+    queryKey: followKeys.requests(),
+    queryFn: followService.getRequests,
+    staleTime: 1000 * 60,
+  });
+}
+
+export function useFollowSuggestions() {
+  return useQuery<FollowSuggestionsResponse>({
+    queryKey: followKeys.suggestions(),
+    queryFn: followService.getSuggestions,
+    staleTime: 1000 * 60 * 5,
+  });
+}
+
+/** Mutations avec mise à jour optimiste : l'UI change avant la réponse réseau. */
+export function useFollowActions() {
+  const queryClient = useQueryClient();
+
+  const writeStatus = (targetId: string, status: FollowStatus) => {
+    queryClient.setQueryData<FollowStateResponse>(followKeys.status(targetId), (old) =>
+      old ? { ...old, status } : old,
+    );
+  };
+
+  const follow = useMutation({
+    mutationFn: ({ targetId }: { targetId: string; isPrivate: boolean }) => followService.follow(targetId),
+    onMutate: async ({ targetId, isPrivate }) => {
+      await queryClient.cancelQueries({ queryKey: followKeys.status(targetId) });
+      const previous = queryClient.getQueryData<FollowStateResponse>(followKeys.status(targetId));
+      writeStatus(targetId, isPrivate ? 'PENDING' : 'ACCEPTED');
+      return { previous, targetId };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previous) queryClient.setQueryData(followKeys.status(context.targetId), context.previous);
+    },
+    onSettled: (_data, _error, variables) => {
+      void queryClient.invalidateQueries({ queryKey: followKeys.status(variables.targetId) });
+      void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
+      void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
+    },
+  });
+
+  const unfollow = useMutation({
+    mutationFn: (targetId: string) => followService.unfollow(targetId),
+    onMutate: async (targetId) => {
+      await queryClient.cancelQueries({ queryKey: followKeys.status(targetId) });
+      const previous = queryClient.getQueryData<FollowStateResponse>(followKeys.status(targetId));
+      writeStatus(targetId, 'NONE');
+      return { previous, targetId };
+    },
+    onError: (_error, _targetId, context) => {
+      if (context?.previous) queryClient.setQueryData(followKeys.status(context.targetId), context.previous);
+    },
+    onSettled: (_data, _error, targetId) => {
+      void queryClient.invalidateQueries({ queryKey: followKeys.status(targetId) });
+      void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
+    },
+  });
+
+  const accept = useMutation({
+    mutationFn: (requesterId: string) => followService.acceptRequest(requesterId),
+    onMutate: async (requesterId) => {
+      await queryClient.cancelQueries({ queryKey: followKeys.requests() });
+      const previous = queryClient.getQueryData<FollowRequestsResponse>(followKeys.requests());
+      queryClient.setQueryData<FollowRequestsResponse>(followKeys.requests(), (old) => old && ({
+        ...old,
+        requests: old.requests.filter((r) => r.id !== requesterId),
+        count: Math.max(0, old.count - 1),
+      }));
+      return { previous };
+    },
+    onError: (_error, _requesterId, context) => {
+      if (context?.previous) queryClient.setQueryData(followKeys.requests(), context.previous);
+    },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
+      void queryClient.invalidateQueries({ queryKey: followKeys.all });
+    },
+  });
+
+  const decline = useMutation({
+    mutationFn: (requesterId: string) => followService.declineRequest(requesterId),
+    onMutate: async (requesterId) => {
+      await queryClient.cancelQueries({ queryKey: followKeys.requests() });
+      const previous = queryClient.getQueryData<FollowRequestsResponse>(followKeys.requests());
+      queryClient.setQueryData<FollowRequestsResponse>(followKeys.requests(), (old) => old && ({
+        ...old,
+        requests: old.requests.filter((r) => r.id !== requesterId),
+        count: Math.max(0, old.count - 1),
+      }));
+      return { previous };
+    },
+    onError: (_error, _requesterId, context) => {
+      if (context?.previous) queryClient.setQueryData(followKeys.requests(), context.previous);
+    },
+    onSettled: () => { void queryClient.invalidateQueries({ queryKey: followKeys.requests() }); },
+  });
+
+  const dismiss = useMutation({
+    mutationFn: (targetId: string) => followService.dismissSuggestion(targetId),
+    onMutate: async (targetId) => {
+      await queryClient.cancelQueries({ queryKey: followKeys.suggestions() });
+      const previous = queryClient.getQueryData<FollowSuggestionsResponse>(followKeys.suggestions());
+      queryClient.setQueryData<FollowSuggestionsResponse>(followKeys.suggestions(), (old) => old && ({
+        ...old, suggestions: old.suggestions.filter((s) => s.id !== targetId),
+      }));
+      return { previous };
+    },
+    onError: (_error, _targetId, context) => {
+      if (context?.previous) queryClient.setQueryData(followKeys.suggestions(), context.previous);
+    },
+  });
+
+  const setPrivacy = useMutation({
+    mutationFn: (isPrivate: boolean) => followService.setPrivacy(isPrivate),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: followKeys.all });
+    },
+  });
+
+  return {
+    follow: (targetId: string, isPrivate = false) => follow.mutate({ targetId, isPrivate }),
+    followAsync: (targetId: string, isPrivate = false) => follow.mutateAsync({ targetId, isPrivate }),
+    unfollow: (targetId: string) => unfollow.mutate(targetId),
+    unfollowAsync: (targetId: string) => unfollow.mutateAsync(targetId),
+    accept: (requesterId: string) => accept.mutate(requesterId),
+    acceptAsync: (requesterId: string) => accept.mutateAsync(requesterId),
+    decline: (requesterId: string) => decline.mutate(requesterId),
+    dismiss: (targetId: string) => dismiss.mutate(targetId),
+    setPrivacy: (isPrivate: boolean) => setPrivacy.mutate(isPrivate),
+    isFollowing: follow.isPending,
+    isAccepting: accept.isPending,
+  };
+}

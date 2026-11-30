@@ -103,6 +103,10 @@ export class FakeWorld {
     return this.links.find((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
   }
 
+  statusFor(a: string, b: string): LinkStatus | null {
+    return this.between(a, b)?.status ?? null;
+  }
+
   suggestionsFor(me: string): FakeUser[] {
     return [...this.users.values()].filter((u) => u.id !== me && !this.between(me, u.id));
   }
@@ -190,6 +194,14 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
   await context.route(/(dicebear\.com|tile\.openstreetmap\.org)/, (route) =>
     route.fulfill({ status: 200, contentType: 'image/png', body: PIXEL_PNG }),
   );
+  // Fond de carte open source (OpenFreeMap) : style minimal sans réseau dans les tests.
+  await context.route(/https:\/\/tiles\.openfreemap\.org\//, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ version: 8, sources: {}, layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#e5e7eb' } }] }),
+    }),
+  );
   // Temps réel : sans serveur Socket.IO, on coupe proprement les tentatives de connexion.
   await context.route('**/socket.io/**', (route) => route.abort());
 
@@ -215,6 +227,38 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       if (is('GET', /^\/api\/users\/me$/)) {
         return json({ id: self.id, name: self.name, username: self.username, avatar: null, location: '', country: self.country, level: 1, tribes: [], role: 'user' });
       }
+
+      // --- Follows (onglet Friends) ---
+      const followUser = (u: FakeUser) => ({
+        id: u.id, name: u.name, username: u.username, avatar: null,
+        isPrivate: false, myFollowStatus: 'NONE' as const,
+        mutualCount: 0, mutualUsername: null, reason: 'Valeurs communes',
+        createdAt: '2026-01-01T10:00:00.000Z',
+      });
+      if (is('GET', /^\/api\/follows\/suggestions$/)) {
+        return json({ suggestions: world.suggestionsFor(me).map(followUser) });
+      }
+      if (is('GET', /^\/api\/follows\/requests$/)) {
+        const requests = world.incomingFor(me).map(followUser);
+        return json({ requests, count: requests.length, avatars: [] });
+      }
+      if (is('POST', /^\/api\/follows\/requests\/([^/]+)\/accept$/)) {
+        const ok = world.respond(me, idIn(/^\/api\/follows\/requests\/([^/]+)\/accept$/), 'accepted');
+        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
+      }
+      if (is('DELETE', /^\/api\/follows\/requests\/([^/]+)$/)) {
+        const ok = world.respond(me, idIn(/^\/api\/follows\/requests\/([^/]+)$/), 'declined');
+        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
+      }
+      if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) {
+        return json({ status: world.statusFor(me, idIn(/^\/api\/follows\/status\/([^/]+)$/)) === 'accepted' ? 'ACCEPTED' : 'NONE', isFollowingMe: false, isPrivate: false });
+      }
+      if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) {
+        const target = idIn(/^\/api\/users\/([^/]+)\/follow$/);
+        world.link(me, target, 'pending');
+        return json({ status: 'PENDING', following: false });
+      }
+      if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
 
       // --- Connexions ---
       if (is('GET', /^\/api\/connections\/suggestions$/)) {
@@ -250,6 +294,10 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       }
       if (is('PATCH', /^\/api\/users\/me\/location$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/reach$/)) return json(world.reachOf(me));
+      if (is('GET', /^\/api\/location\/stories/)) return json({ stories: [] });
+      if (is('GET', /^\/api\/places/)) return json({ places: [] });
+      if (is('GET', /^\/api\/events/)) return json({ events: [] });
+      if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
         if (world.nearbyFails) return json({ error: { code: 'INTERNAL', message: 'Erreur serveur simulée' } }, 500);
         return json({ success: true, people: world.companionsOf(me).map(personOf) });
@@ -264,6 +312,17 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ success: true, mode: world.settingsOf(me).audienceMode, members: memberIds.map((id) => profileOf(world.users.get(id)!)) });
       }
 
+      // --- Follow / Following (demandes, suggestions, statut du bouton) ---
+      if (is('GET', /^\/api\/follows\/requests$/)) return json({ requests: [], count: 0, avatars: [] });
+      if (is('GET', /^\/api\/follows\/suggestions$/)) return json({ suggestions: [] });
+      if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) return json({ status: 'NONE', isFollowingMe: false, isPrivate: false });
+      if (is('POST', /^\/api\/follows\/requests\/([^/]+)\/accept$/)) return json({ success: true });
+      if (is('DELETE', /^\/api\/follows\/requests\/([^/]+)$/)) return json({ success: true });
+      if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
+      if (is('PATCH', /^\/api\/follows\/me\/privacy$/)) return json({ isPrivate: (body as { isPrivate?: boolean })?.isPrivate ?? false, promoted: 0 });
+      if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'ACCEPTED', following: true });
+      if (is('DELETE', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'NONE', following: false });
+
       world.unmocked.push(`${method} ${path}`);
       return json({ error: { code: 'NOT_MOCKED', message: `${method} ${path} non simulé` } }, 404);
     },
@@ -272,10 +331,9 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
 
 /** Ouvre l'app en tant que `me` (contexte déjà équipé par installFakeApi) et va sur la page Friends (onglet « Connexion »). */
 export async function openConnexion(page: Page): Promise<void> {
-  await page.goto('/');
-  const nav = page.locator('nav').getByTitle('Friends', { exact: true });
-  await nav.waitFor({ state: 'visible', timeout: 20_000 });
-  await nav.click();
+  // Ancien onglet Connexion : route interne conservée pour les parcours simulés.
+  await page.goto('/connexion');
+  await page.getByRole('button', { name: 'People Nearby' }).waitFor({ timeout: 20_000 });
 }
 
 /** Change le résultat de la géolocalisation simulée (effet immédiat au prochain getCurrentPosition). */

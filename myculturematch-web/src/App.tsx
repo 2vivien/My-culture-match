@@ -15,6 +15,8 @@ import { CreatePostView } from './components/feed/CreatePostView';
 import { PostDetailPage } from './components/feed/PostDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { FollowsPage } from './pages/FollowsPage';
+import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
 import { useAppStore } from './stores/useAppStore';
@@ -24,7 +26,6 @@ import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AuthModal } from './components/auth/AuthModal';
 import { OnboardingPage } from './pages/OnboardingPage';
-import { ConnexionPage } from './pages/ConnexionPage';
 import { PeopleNearbyMapV2 } from './components/connections/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
@@ -112,9 +113,13 @@ export default function App() {
                   <PostDetailPage />
                 ) : activeTab === 'Notifications' ? (
                   <NotificationsPage />
+                ) : activeTab === 'Follows' ? (
+                  <FollowsPage />
                 ) : activeTab === 'Settings' ? (
                   <SettingsPage />
-                ) : activeTab === 'Friends' || activeTab === 'Connexion' || activeTab === 'Connections' ? (
+                ) : activeTab === 'Friends' || activeTab === 'Follows' ? (
+                  <FollowsPage />
+                ) : activeTab === 'Connexion' || activeTab === 'Connections' ? (
                   <ConnexionPage />
                 ) : activeTab === 'Admin' ? (
                   <AdminPage />
