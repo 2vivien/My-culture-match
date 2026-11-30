@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { userService } from '@/src/services/userService';
 import { connectionsService } from '@/src/services/connectionsService';
+import { useFollowState } from '@/src/hooks/useFollows';
+import type { FollowStatus } from '@/src/services/followService';
 import type { CurrentUser } from '@/src/types/user';
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -130,6 +132,8 @@ export function useProfile() {
   const isOwnProfile = targetId === currentUser.id;
 
   const { connectionState, connect } = useConnectionState(targetId, isOwnProfile);
+  const followState = useFollowState(isOwnProfile ? null : targetId);
+  const followStatus: FollowStatus = followState.data?.status ?? 'NONE';
 
   const toggleConnection = () => {
     if (isOwnProfile || connectionState === 'connected') return;
@@ -143,6 +147,9 @@ export function useProfile() {
     setActiveTab,
     connectionState,
     toggleConnection,
+    followStatus,
+    isFollowingMe: followState.data?.isFollowingMe ?? false,
+    isPrivateProfile: followState.data?.isPrivate ?? false,
     refetchUser,
     getCountryCode,
     getCityAndCountry,

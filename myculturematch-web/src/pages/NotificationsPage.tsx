@@ -3,6 +3,9 @@ import { Award, Heart, MessageCircle, UserPlus, Sparkles, CheckCheck, Trash2, Se
 import { useNotifications } from '@/src/hooks/useNotifications';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { FollowRequestsBanner } from '@/src/components/follows/FollowRequestsBanner';
+import { useFollowRequests } from '@/src/hooks/useFollows';
+import { navigate } from '@/src/lib/router';
 import type { NotificationItem } from '@/src/types/notification';
 
 const ICONS: Record<NotificationItem['type'], typeof Award> = {
@@ -14,6 +17,7 @@ const ICONS: Record<NotificationItem['type'], typeof Award> = {
 
 export const NotificationsPage = () => {
   const { displayedNotifications, markAllRead, toggleReadState } = useNotifications();
+  const { data: followRequests } = useFollowRequests();
   const { setActiveTab } = useUIStore();
   const [cleared, setCleared] = useState(false);
 
@@ -21,6 +25,11 @@ export const NotificationsPage = () => {
 
   return (
     <main className="flex-1 max-w-3xl mx-auto w-full h-full overflow-y-auto hide-scrollbar px-1 pb-10 select-none">
+      <FollowRequestsBanner
+        count={followRequests?.count ?? 0}
+        avatars={followRequests?.avatars ?? []}
+        onPress={() => navigate('Follows')}
+      />
       <div className="flex items-start justify-between gap-4 mb-6">
         <h1 className="text-2xl font-black tracking-tight text-app-black dark:text-zinc-100">
           Notifications

@@ -3,6 +3,7 @@ import { useFeed } from '@/src/hooks/useFeed';
 import { FeedFilterToggle } from './FeedFilterToggle';
 import { PostCard } from './PostCard';
 import { fadeInUp, staggerChildren } from '@/src/lib/animations';
+import { SuggestionsCarousel } from '@/src/components/follows/SuggestionsCarousel';
 
 export const MainFeedColumn = () => {
   const { posts, isLoading } = useFeed();
@@ -10,6 +11,7 @@ export const MainFeedColumn = () => {
   return (
     <main className="flex-1 max-w-2xl mx-auto w-full flex flex-col min-h-0 pb-6">
       <FeedFilterToggle />
+      <SuggestionsCarousel />
 
       {isLoading ? (
         <div className="flex justify-center py-10">

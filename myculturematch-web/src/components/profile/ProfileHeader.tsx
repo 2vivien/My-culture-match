@@ -1,14 +1,22 @@
 import React, { useState } from 'react';
 import { Plus, Menu, UserPlus, Check, Pencil } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { FollowButton } from '@/src/components/follows/FollowButton';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { ProfileEditModal } from './ProfileEditModal';
+import type { FollowStatus } from '@/src/services/followService';
+
+const asFollowStatus = (value: string | FollowStatus): FollowStatus =>
+  value === 'PENDING' || value === 'ACCEPTED' || value === 'NONE' ? value : 'NONE';
 
 interface ProfileHeaderProps {
   user: any;
   connectionState: 'none' | 'pending' | 'connected';
   onToggleConnection: () => void;
+  followStatus?: FollowStatus;
+  isFollowingMe?: boolean;
+  isPrivateProfile?: boolean;
   onSendMessage: () => void;
   getCountryCode: (location: string) => string;
 }
@@ -22,8 +30,11 @@ const greyButton =
  */
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   user,
-  connectionState,
-  onToggleConnection,
+  connectionState: _connectionState,
+  onToggleConnection: _onToggleConnection,
+  followStatus = 'NONE',
+  isFollowingMe = false,
+  isPrivateProfile = false,
   onSendMessage,
   getCountryCode: _getCountryCode,
 }) => {
@@ -46,8 +57,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
   const stats = [
     { label: 'Posts', value: user.postsCount ?? 0 },
-    { label: 'Followers', value: user.followersCount ?? user.companionsCount ?? 0 },
-    { label: 'Following', value: user.followingCount ?? user.interestedCount ?? 0 },
+    { label: 'Followers', value: user.followersCount ?? 0 },
+    { label: 'Following', value: user.followingCount ?? 0 },
   ];
 
   return (
@@ -137,9 +148,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </>
         ) : (
           <>
-            <button onClick={onToggleConnection} className={`${greyButton} flex-1`}>
-              {connectionState === 'connected' ? 'Connected' : connectionState === 'pending' ? 'Requested' : 'Connect'}
-            </button>
+            <div className="flex-1"><FollowButton targetId={user.id} status={asFollowStatus(followStatus)} isFollowingMe={isFollowingMe} isPrivate={isPrivateProfile} className="w-full" /></div>
             <button onClick={onSendMessage} className={`${greyButton} flex-1`}>
               Message
             </button>

@@ -20,6 +20,9 @@ export const ProfilePage: React.FC = () => {
     setActiveTab,
     connectionState,
     toggleConnection,
+    followStatus,
+    isFollowingMe,
+    isPrivateProfile,
     getCountryCode,
     isOwnProfile,
   } = useProfile();
@@ -42,6 +45,9 @@ export const ProfilePage: React.FC = () => {
         user={user}
         connectionState={connectionState}
         onToggleConnection={toggleConnection}
+        followStatus={followStatus}
+        isFollowingMe={isFollowingMe}
+        isPrivateProfile={isPrivateProfile}
         onSendMessage={openChat}
         getCountryCode={getCountryCode}
       />
