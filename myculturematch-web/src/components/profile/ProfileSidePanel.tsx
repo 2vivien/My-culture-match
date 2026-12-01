@@ -150,7 +150,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             {isOwn ? (
               <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
                 <button type="button" onClick={() => fileRef.current?.click()} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
-                  <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" countryFlag={user.country || user.roots?.country || user.location} />
+                  <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" />
                   <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
                     <ImageIcon className="w-3 h-3 text-zinc-600" />
                   </span>
@@ -161,7 +161,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             ) : (
               <div className="bg-white dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
                 <div className="flex justify-center">
-                  <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" countryFlag={user.country || user.roots?.country || user.location} />
+                  <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" />
                 </div>
                 <h2 className="mt-3 text-lg font-black text-zinc-900 dark:text-white">{user.name}</h2>
                 <p className="text-xs text-zinc-500">@{user.username}</p>
