@@ -49,9 +49,16 @@ npm run migrate        # une 2e fois : doit rester sans effet (idempotence)
 docker rm -f mcm-migr
 ```
 
-Tester aussi le **chemin de mise à jour** : appliquer le journal de `main`, puis celui de la branche (les migrations nouvelles doivent s'appliquer par-dessus, ce qui valide la règle sur `when`). La CI d'intégration (`.github/workflows/ci.yml`) applique déjà `npm run migrate` sur un Postgres 16 neuf.
+Tester aussi le **chemin de mise à jour** : appliquer le journal de `main`, puis celui de la branche (les migrations nouvelles doivent s'appliquer par-dessus, ce qui valide la règle sur `when`).
 
-> Point d'attention : cette étape CI exécute aussi `npm run migrate:generate -- --name ci-check` avant `migrate`. Faute de snapshots après 0010, `generate` calcule l'écart depuis 0010 ; ce qu'il produit (et applique ensuite) n'est pas contrôlé ici. Le sujet est à traiter avec la régénération des snapshots ci-dessous (non modifié par cette PR).
+## Garde-fou en CI
+
+`.github/workflows/ci.yml` exécute :
+
+- `npm run check:migrations` dans le job « Tests unitaires » — **c'est le garde-fou** : il échoue si un `.sql` n'est pas référencé dans le journal, si les `idx`/`when` sont incohérents, etc. (détail plus haut) ;
+- `npm run migrate` sur un Postgres 16 neuf dans les jobs « Tests unitaires », « Tests d'intégration » et « Couverture ».
+
+> Le dry-run `npm run migrate:generate -- --name ci-check` a été **retiré** de la CI : faute de snapshots après 0010, `drizzle-kit generate` part d'un snapshot obsolète et échoue (`snapshot data is malformed`, parent invalide). Le réintroduire n'a de sens qu'après la régénération des snapshots décrite plus bas. En attendant, la cohérence journal/fichiers est garantie par `check:migrations`.
 
 ## Collisions de numéros entre branches
 
