@@ -239,7 +239,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   {Object.entries(socials).filter(([, v]) => v).map(([key, value]) => (
                     <span key={key} className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-700">{key}: {value}</span>
                   ))}
-                  <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>
+                  {isOwn && <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>}
                 </div>
               </section>
 
