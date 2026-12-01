@@ -12,14 +12,24 @@ BASE_URL="${BASE_URL:-http://localhost:3000}"
 TRIES="${SMOKE_TRIES:-3}"
 SLEEP="${SMOKE_SLEEP:-5}"
 
+# Un en-tête passé non quoté (`wget $header $url`) est découpé par le shell en
+# plusieurs mots : `Bearer` et le token deviennent des URL, wget sort en erreur
+# alors que l'API répond 200. On construit donc la commande sans découpage.
+fetch() {
+  url="$1"
+  if [ -n "$SMOKE_METRICS_TOKEN" ]; then
+    wget -q --spider --header="Authorization: Bearer $SMOKE_METRICS_TOKEN" "$url" 2>/dev/null
+  else
+    wget -q --spider "$url" 2>/dev/null
+  fi
+}
+
 check() {
   url="$1"
   label="$2"
-  header=""
-  [ -n "$SMOKE_METRICS_TOKEN" ] && header="--header=Authorization: Bearer $SMOKE_METRICS_TOKEN"
   n=1
   while [ "$n" -le "$TRIES" ]; do
-    if wget -q --spider $header "$url" 2>/dev/null; then
+    if fetch "$url"; then
       echo "OK  $label ($url)"
       return 0
     fi
