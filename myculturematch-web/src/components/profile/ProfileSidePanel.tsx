@@ -23,6 +23,17 @@ interface ProfileSidePanelProps {
   onUpdated: () => void;
 }
 
+/** « JP » -> « Japon » pour afficher le nom entier du pays. */
+const countryName = (value?: string | null): string | null => {
+  if (!value) return null;
+  if (value.length !== 2) return value;
+  try {
+    return new Intl.DisplayNames(['fr'], { type: 'region' }).of(value.toUpperCase()) ?? value;
+  } catch {
+    return value;
+  }
+};
+
 const inputClass =
   'w-full px-3 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-900 outline-none focus:border-zinc-400';
 
@@ -164,12 +175,12 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             {!isOwn && (
               <section className="border-b border-zinc-200 bg-white/60 px-5 py-5 dark:border-zinc-800 dark:bg-zinc-950/40">
                 <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-zinc-500">À propos</h3>
-                {user.bio && <p className="mb-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">“{user.bio}”</p>}
+                {user.bio && <p className="mb-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{user.bio}</p>}
                 <div className="grid grid-cols-2 gap-2">
                   {([
+                    ['Date de naissance', user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : user.age ? `${user.age} ans` : null],
                     ['Genre', user.gender],
-                    ['Âge', user.age ? `${user.age} ans` : user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : null],
-                    ['Pays', user.country],
+                    ['Pays', countryName(user.country)],
                     ['Région', user.region],
                     ['Ville', user.village ?? user.location],
                     ['Ethnie', user.ethnicity],
