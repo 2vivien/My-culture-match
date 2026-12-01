@@ -29,7 +29,7 @@ export const ExploreColumn: React.FC = () => {
   const showSearchResults = searchQuery.trim().length >= 2;
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden select-none px-1">
+    <div className="flex-1 flex flex-col h-full overflow-hidden px-1">
       {/* Header with Title & Search bar */}
       <ExploreHeader />
 
@@ -43,7 +43,7 @@ export const ExploreColumn: React.FC = () => {
           />
 
           {/* Main scrollable contents window */}
-          <div className="flex-1 overflow-y-auto pr-1 select-none hide-scrollbar">
+          <div className="flex-1 overflow-y-auto pr-1 hide-scrollbar">
             <AnimatePresence mode="wait">
               {activeSubTab === 'Tribu' && (
                 <ExploreTribesTab
@@ -71,7 +71,7 @@ export const ExploreColumn: React.FC = () => {
           </div>
         </>
       ) : (
-        <div className="flex-1 overflow-y-auto pr-1 select-none hide-scrollbar">
+        <div className="flex-1 overflow-y-auto pr-1 hide-scrollbar">
           <ExploreSearchResults query={searchQuery} />
         </div>
       )}

@@ -13,7 +13,7 @@ export const FiltersButton: React.FC<FiltersButtonProps> = ({ onClick, active = 
     <button
       onClick={onClick}
       className={cn(
-        "p-3 md:px-3.5 md:py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 text-app-gray hover:text-app-black dark:hover:text-white border border-transparent dark:border-zinc-800 select-none shrink-0",
+        "p-3 md:px-3.5 md:py-2.5 rounded-2xl text-xs font-black transition-all cursor-pointer flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-900 text-app-gray hover:text-app-black dark:hover:text-white border border-transparent dark:border-zinc-800 shrink-0",
         className
       )}
     >

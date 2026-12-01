@@ -49,7 +49,7 @@ export const PostTagPicker: React.FC<PostTagPickerProps> = ({
   };
 
   return (
-    <div className={cn('flex flex-col gap-2 select-none', className)}>
+    <div className={cn('flex flex-col gap-2', className)}>
       <label
         htmlFor={inputId}
         className="text-[10px] font-black uppercase tracking-wider text-app-gray dark:text-zinc-500"

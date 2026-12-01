@@ -57,7 +57,7 @@ export const OnboardingStepTerms: React.FC<OnboardingStepTermsProps> = ({
               </div>
             </div>
 
-            <label className="flex items-start gap-3 cursor-pointer select-none">
+            <label className="flex items-start gap-3 cursor-pointer">
               <input
                 type="checkbox"
                 checked={checkedTermsCheckbox}
@@ -73,7 +73,7 @@ export const OnboardingStepTerms: React.FC<OnboardingStepTermsProps> = ({
               type="button"
               onClick={() => setAcceptedTerms(true)}
               disabled={!checkedTermsCheckbox}
-              className={`w-full py-4 text-white font-extrabold text-sm rounded-2xl shadow-lg transition-all active:scale-[0.98] select-none flex items-center justify-center gap-2 ${
+              className={`w-full py-4 text-white font-extrabold text-sm rounded-2xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 ${
                 checkedTermsCheckbox 
                   ? 'bg-primary cursor-pointer hover:bg-opacity-95 shadow-primary/20' 
                   : 'bg-zinc-300 dark:bg-zinc-800 opacity-60 pointer-events-none'

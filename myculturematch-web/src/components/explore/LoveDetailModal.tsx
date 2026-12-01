@@ -54,7 +54,7 @@ export const LoveDetailModal: React.FC<LoveDetailModalProps> = ({
           <img
             src={match.avatar}
             alt={match.name}
-            className="w-full h-full object-cover select-none"
+            className="w-full h-full object-cover"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-white/85 dark:from-[#161b22]/85 via-transparent to-transparent" />
 
@@ -85,7 +85,7 @@ export const LoveDetailModal: React.FC<LoveDetailModalProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-col gap-2.5 w-full mt-6 select-none">
+          <div className="flex flex-col gap-2.5 w-full mt-6">
             {/* I'm Interested — appel réel à l'API like */}
             <button
               onClick={onLoveClick}

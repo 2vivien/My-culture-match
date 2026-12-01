@@ -25,7 +25,7 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
       }`}
     >
       {/* Avatar + badge type superposé */}
-      <div className="relative shrink-0 select-none">
+      <div className="relative shrink-0">
         <ProfileAvatar
           src={item.user.avatar}
           alt={item.user.name}

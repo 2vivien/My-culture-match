@@ -16,7 +16,7 @@ export const StoryAvatar: React.FC<StoryAvatarProps> = ({ story, onAddClick }) =
 
   if (story.isAdd) {
     return (
-      <div onClick={onAddClick} className="flex flex-col items-center gap-1.5 cursor-pointer group shrink-0 select-none">
+      <div onClick={onAddClick} className="flex flex-col items-center gap-1.5 cursor-pointer group shrink-0">
         <div className="w-12 h-12 rounded-full border border-dashed border-app-border dark:border-zinc-700 flex items-center justify-center group-hover:border-app-black dark:group-hover:border-zinc-300 transition-colors bg-white dark:bg-zinc-900">
           <Plus className="w-5 h-5 text-app-gray group-hover:text-app-black dark:group-hover:text-white transition-colors" />
         </div>
@@ -31,7 +31,7 @@ export const StoryAvatar: React.FC<StoryAvatarProps> = ({ story, onAddClick }) =
   };
 
   return (
-    <div className="flex flex-col items-center gap-1.5 shrink-0 select-none">
+    <div className="flex flex-col items-center gap-1.5 shrink-0">
       <ProfileAvatar
         size="md"
         src={story.img}

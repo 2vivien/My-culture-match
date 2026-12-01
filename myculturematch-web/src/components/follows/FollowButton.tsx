@@ -16,7 +16,7 @@ interface FollowButtonProps {
 }
 
 const base =
-  'inline-flex items-center justify-center gap-1 rounded-lg font-bold transition-all cursor-pointer select-none active:scale-[0.97] disabled:opacity-60';
+  'inline-flex items-center justify-center gap-1 rounded-lg font-bold transition-all cursor-pointer active:scale-[0.97] disabled:opacity-60';
 
 /** Bouton intelligent : Suivre / Suivre en retour / Demandé / Abonné(e). */
 export const FollowButton = ({

@@ -30,7 +30,7 @@ export const CreateTribeModal: React.FC = () => {
   return (
     <AnimatePresence>
       {showCreateTribeModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4 cursor-default select-none">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4 cursor-default">
           <motion.div
             initial={{ scale: 0.95, opacity: 0, y: 15 }}
             animate={{ scale: 1, opacity: 1, y: 0 }}

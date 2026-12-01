@@ -26,7 +26,7 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
 
   if (!hasQuery) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-app-gray select-none">
+      <div className="flex flex-col items-center justify-center py-16 text-app-gray">
         <Search className="w-8 h-8 mb-3 opacity-60" />
         <p className="text-sm font-bold">Type at least 2 characters to search</p>
       </div>
@@ -43,7 +43,7 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
 
   if (error) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-app-gray select-none">
+      <div className="flex flex-col items-center justify-center py-16 text-app-gray">
         <p className="text-sm font-bold text-red-500">{error.message}</p>
       </div>
     );
@@ -53,7 +53,7 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
 
   if (!hasResults) {
     return (
-      <div className="flex flex-col items-center justify-center py-16 text-app-gray select-none">
+      <div className="flex flex-col items-center justify-center py-16 text-app-gray">
         <Search className="w-8 h-8 mb-3 opacity-60" />
         <p className="text-sm font-bold">No results for “{query}”</p>
       </div>

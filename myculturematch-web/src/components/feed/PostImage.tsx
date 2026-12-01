@@ -13,7 +13,7 @@ export const PostImage = ({ image, likes, liked, onLike, views }: PostImageProps
   if (!image) return null;
 
   return (
-    <div className="relative rounded-[24px] overflow-hidden mb-5 select-none w-full h-[320px] md:h-[400px]">
+    <div className="relative rounded-[24px] overflow-hidden mb-5 w-full h-[320px] md:h-[400px]">
       <motion.img
         src={image}
         className="w-full h-full object-cover"

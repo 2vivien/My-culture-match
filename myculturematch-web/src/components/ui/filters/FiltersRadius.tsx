@@ -22,7 +22,7 @@ export const FiltersRadius: React.FC<FiltersRadiusProps> = ({
             type="button"
             onClick={() => setDistance(d)}
             className={cn(
-              'py-2 rounded-xl text-[10px] font-black transition-all cursor-pointer border select-none text-center',
+              'py-2 rounded-xl text-[10px] font-black transition-all cursor-pointer border text-center',
               distance === d
                 ? 'bg-[#e77259] border-[#e77259] text-white'
                 : 'bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 text-app-gray hover:text-app-black dark:hover:text-white'

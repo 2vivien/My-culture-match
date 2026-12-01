@@ -62,7 +62,7 @@ export const StoriesPanel = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-5 shadow-soft border border-app-border select-none">
+    <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-5 shadow-soft border border-app-border">
       <div className="flex items-center justify-between mb-4">
         <h2 className="font-bold text-lg flex items-center gap-2 text-app-black dark:text-zinc-100">
           <ImageIcon className="w-5 h-5 text-app-black dark:text-zinc-100" /> Stories

@@ -72,7 +72,7 @@ const CommentItem: React.FC<{
           </span>
           {node.text}
         </p>
-        <div className="flex items-center gap-4 mt-1 text-[11px] font-bold text-app-gray dark:text-zinc-500 select-none">
+        <div className="flex items-center gap-4 mt-1 text-[11px] font-bold text-app-gray dark:text-zinc-500">
           <span className="font-medium">{timeAgo(node.createdAt)}</span>
           <span className="flex items-center gap-0.5" aria-label={`Score ${node.score}`}>
             <button

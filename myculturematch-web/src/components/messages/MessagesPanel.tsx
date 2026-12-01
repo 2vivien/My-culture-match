@@ -19,7 +19,7 @@ export const MessagesPanel = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-5 shadow-soft border border-app-border flex-1 flex flex-col select-none">
+    <div className="bg-white dark:bg-zinc-900 rounded-[24px] p-5 shadow-soft border border-app-border flex-1 flex flex-col">
       <div className="flex items-center justify-between mb-6">
         <div onClick={handleActiveClick} className="flex items-center gap-2 border border-app-black dark:border-zinc-700 rounded-full px-4 py-1.5 cursor-pointer hover:bg-[#FCFCFC] dark:hover:bg-zinc-800 transition-colors">
           <SandboxIcon className="w-4 h-4 text-app-black dark:text-zinc-200" />

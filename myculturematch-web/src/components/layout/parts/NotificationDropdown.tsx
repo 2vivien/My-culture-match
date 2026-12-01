@@ -36,7 +36,7 @@ export const NotificationDropdown: React.FC = () => {
             />
           ))
         ) : (
-          <div className="text-center py-12 text-xs text-app-gray select-none">
+          <div className="text-center py-12 text-xs text-app-gray">
             No active notifications in this category.
           </div>
         )}

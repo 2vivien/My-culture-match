@@ -89,7 +89,7 @@ export const ActiveChatColumn: React.FC<ActiveChatProps> = ({ partner, messages,
     void chatService.setTyping(partner.id, false);
   };
 
-  return <div className="flex-1 border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-[24px] flex flex-col h-full select-none shadow-soft overflow-hidden">
+  return <div className="flex-1 border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-[24px] flex flex-col h-full shadow-soft overflow-hidden">
     <div className="p-4 border-b border-app-border dark:border-zinc-800 flex items-center justify-between bg-white dark:bg-zinc-950 shrink-0">
       <div className="flex items-center gap-2 sm:gap-3">
         {onBack && <button onClick={onBack} className="w-8 h-8 rounded-full border border-app-border dark:border-zinc-800/80 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white transition-colors"><ArrowLeft className="w-4 h-4" /></button>}

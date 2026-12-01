@@ -68,7 +68,7 @@ export const OtpForm: React.FC<OtpFormProps> = ({
       <button
         type="submit"
         disabled={code.length !== 6 || isLoading}
-        className="w-full py-4 px-6 bg-primary text-white rounded-2xl font-bold hover:bg-opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:bg-opacity-50 select-none shadow-md shadow-primary/10 cursor-pointer"
+        className="w-full py-4 px-6 bg-primary text-white rounded-2xl font-bold hover:bg-opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:bg-opacity-50 shadow-md shadow-primary/10 cursor-pointer"
       >
         {isLoading ? (
           <div className="w-6 h-6 border-2 border-white border-t-transparent rounded-full animate-spin" />

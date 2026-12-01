@@ -152,10 +152,10 @@ export default function App() {
                     <div className="w-16 h-16 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-4">
                       <div className="w-3 h-3 bg-app-black dark:bg-white rounded-full animate-bounce" />
                     </div>
-                    <h2 className="font-bold text-lg select-none text-app-black dark:text-white">
+                    <h2 className="font-bold text-lg text-app-black dark:text-white">
                       {activeTab} module is loading
                     </h2>
-                    <p className="text-sm text-app-gray max-w-md mt-1 select-none">
+                    <p className="text-sm text-app-gray max-w-md mt-1">
                       We are preparing intercultural insights and matchmaking resources for your community. Check back shortly!
                     </p>
                   </motion.div>

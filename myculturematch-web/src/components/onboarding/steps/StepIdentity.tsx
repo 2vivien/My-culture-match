@@ -61,7 +61,7 @@ export const StepIdentity: React.FC<StepIdentityProps> = ({
         </div>
 
         {usernameSuggestions.length > 0 && (
-          <div className="space-y-2 select-none">
+          <div className="space-y-2">
             <span className="text-xs text-zinc-400 font-bold uppercase tracking-wider block">Suggestions de nom d'utilisateur :</span>
             <div className="flex flex-wrap gap-2">
               {usernameSuggestions.map((sug) => (

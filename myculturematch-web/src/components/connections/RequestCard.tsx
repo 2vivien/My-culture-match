@@ -13,7 +13,7 @@ export const RequestCard: React.FC<RequestCardProps> = ({ user, onAccept, onDecl
   return (
     <div className="bg-white dark:bg-zinc-900 rounded-3xl p-5 border border-app-border dark:border-zinc-800 shadow-sm flex flex-col justify-between hover:shadow-md transition-all relative w-full">
       <div className="flex flex-col items-center text-center">
-        <div className="relative mb-3 select-none">
+        <div className="relative mb-3">
           <ProfileAvatar src={user.avatar} alt={user.name} size="lg" glow="orange" />
           <span className="absolute -bottom-1 -right-1 bg-white dark:bg-zinc-800 text-xs shadow-md rounded-full w-7 h-7 flex items-center justify-center border border-app-border dark:border-zinc-700">{user.countryFlag}</span>
         </div>
@@ -23,7 +23,7 @@ export const RequestCard: React.FC<RequestCardProps> = ({ user, onAccept, onDecl
         <p className="text-[10px] text-app-gray dark:text-zinc-400 font-bold uppercase tracking-wider mt-1">{user.mode === 'love' ? 'Demande Love' : 'souhaite se connecter'}</p>
         
         {/* Companion & Interests stats using MousePointerClick and Unplug icons */}
-        <div className="flex flex-col items-center gap-1.5 text-[10px] text-app-gray dark:text-zinc-400 font-bold mt-4 mb-3.5 select-none">
+        <div className="flex flex-col items-center gap-1.5 text-[10px] text-app-gray dark:text-zinc-400 font-bold mt-4 mb-3.5">
           <div className="flex items-center gap-1.5">
             <MousePointerClick className="w-3.5 h-3.5 text-[#e77259] shrink-0" />
             <span>{user.interestedCount} Interested</span>

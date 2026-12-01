@@ -28,7 +28,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
           }}
           onClick={() => onTypeChange('public')}
           className={cn(
-            "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer select-none",
+            "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
             tribeType === 'public'
               ? "bg-[#e77259]/5 border-[#e77259] dark:bg-[#e77259]/10"
               : "bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 hover:bg-zinc-100/50"
@@ -64,7 +64,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
           }}
           onClick={() => onTypeChange('private')}
           className={cn(
-            "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer select-none",
+            "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
             tribeType === 'private'
               ? "bg-[#e77259]/5 border-[#e77259] dark:bg-[#e77259]/10"
               : "bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 hover:bg-zinc-100/50"

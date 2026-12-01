@@ -62,7 +62,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
       </div>
 
       {/* Card Preview */}
-      <div className="flex flex-col gap-3 select-none">
+      <div className="flex flex-col gap-3">
         <span className="text-[10px] font-bold text-app-gray dark:text-zinc-400 uppercase tracking-widest">
           Live Preview
         </span>

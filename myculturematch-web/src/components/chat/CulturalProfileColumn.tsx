@@ -10,7 +10,7 @@ interface ProfileColumnProps {
 
 export const CulturalProfileColumn: React.FC<ProfileColumnProps> = ({ partner, onClose }) => {
   return (
-    <div className="w-full md:w-80 border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-[24px] flex flex-col h-full select-none shadow-soft shrink-0 overflow-hidden relative animate-slide-in">
+    <div className="w-full md:w-80 border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 rounded-[24px] flex flex-col h-full shadow-soft shrink-0 overflow-hidden relative animate-slide-in">
       {/* Cover Banner */}
       <div className="h-24 bg-[#e77259] dark:bg-[#cf6349] relative shrink-0">
         <button

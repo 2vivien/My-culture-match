@@ -16,7 +16,7 @@ export const SettingsPage: React.FC = () => {
   const settings = useSettings();
   const { activeTab, setActiveTab } = settings;
   return (
-    <div className="flex-1 w-full h-full overflow-y-auto px-4 md:px-10 pb-12 select-none bg-[#FEFEFE] dark:bg-zinc-950/20">
+    <div className="flex-1 w-full h-full overflow-y-auto px-4 md:px-10 pb-12 bg-[#FEFEFE] dark:bg-zinc-950/20">
       <SettingsHeader />
       <SettingsTabs activeTab={activeTab} setActiveTab={setActiveTab} />
       <div className="max-w-3xl">

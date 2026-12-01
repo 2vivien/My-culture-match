@@ -102,7 +102,7 @@ export const TribuSettingsView: React.FC = () => {
   );
 
   return (
-    <div className="flex-1 max-w-4xl mx-auto w-full flex flex-col gap-6 overflow-y-auto pb-12 pt-4 hide-scrollbar select-none text-app-black dark:text-zinc-300">
+    <div className="flex-1 max-w-4xl mx-auto w-full flex flex-col gap-6 overflow-y-auto pb-12 pt-4 hide-scrollbar text-app-black dark:text-zinc-300">
       {/* Settings Header */}
       <div className="flex items-center justify-between px-1">
         <div>
@@ -294,7 +294,7 @@ export const TribuSettingsView: React.FC = () => {
       {/* Confirmation Modal */}
       {memberToMute && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 rounded-[28px] max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 animate-fade-in select-none text-app-black dark:text-zinc-100">
+          <div className="bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 rounded-[28px] max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 animate-fade-in text-app-black dark:text-zinc-100">
             <h3 className="font-extrabold text-base text-app-black dark:text-white flex items-center gap-2">
               <Lock className="w-5 h-5 text-red-500" />
               <span>Forbid Publishing?</span>
@@ -326,7 +326,7 @@ export const TribuSettingsView: React.FC = () => {
       {/* Permissions Modal */}
       {permissionsMember && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-[100] flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 rounded-[28px] max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 animate-fade-in select-none text-app-black dark:text-zinc-100">
+          <div className="bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 rounded-[28px] max-w-md w-full p-6 shadow-2xl flex flex-col gap-5 animate-fade-in text-app-black dark:text-zinc-100">
             <div className="flex items-center justify-between border-b border-app-border dark:border-zinc-800 pb-2">
               <h3 className="font-extrabold text-sm uppercase tracking-wider text-app-black dark:text-white">
                 Permissions: {permissionsMember.name}

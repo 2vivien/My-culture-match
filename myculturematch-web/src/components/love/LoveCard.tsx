@@ -34,7 +34,7 @@ export const LoveCard: React.FC<LoveCardProps> = ({
       <img
         src={match.avatar}
         alt={match.name}
-        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105 select-none"
+        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
         loading="lazy"
       />
 
@@ -49,7 +49,7 @@ export const LoveCard: React.FC<LoveCardProps> = ({
       <div className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/70 via-black/30 to-transparent pointer-events-none" />
 
       {/* Ligne du bas : photo de profil dentelée (cloud) + nom */}
-      <div className="absolute bottom-4 inset-x-4 flex items-center gap-2.5 select-none">
+      <div className="absolute bottom-4 inset-x-4 flex items-center gap-2.5">
         <ProfileAvatar
           src={match.avatar}
           alt={match.name}

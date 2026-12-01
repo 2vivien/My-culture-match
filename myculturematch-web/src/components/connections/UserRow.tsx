@@ -21,7 +21,7 @@ export const UserRow: React.FC<UserRowProps> = ({ user, onConnect, isInterested 
   return (
     <div className="bg-zinc-50/50 dark:bg-zinc-900/60 p-4.5 rounded-[22px] border border-app-border dark:border-zinc-800 flex items-center justify-between hover:shadow-md transition-shadow relative w-full">
       <div className="flex items-center gap-4 flex-1 min-w-0">
-        <div className="relative shrink-0 select-none">
+        <div className="relative shrink-0">
           <ProfileAvatar src={user.avatar} alt={user.name} size="md" glow="turquoise" />
           <div className="absolute -bottom-1 -right-1 bg-white dark:bg-zinc-800 text-app-black dark:text-white text-[8px] font-black w-5.5 h-5.5 rounded-full flex items-center justify-center border border-white dark:border-zinc-900 uppercase shadow-sm">
             {user.countryCode}

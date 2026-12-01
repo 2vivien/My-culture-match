@@ -19,7 +19,7 @@ export const FiltersAgeRange: React.FC<FiltersAgeRangeProps> = ({
           {ageRange[0]} - {ageRange[1]}+
         </span>
       </div>
-      <div className="flex items-center gap-3 mt-1 select-none">
+      <div className="flex items-center gap-3 mt-1">
         <input
           type="range"
           min="18"

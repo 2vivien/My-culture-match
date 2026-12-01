@@ -17,7 +17,7 @@ export const MessageItem: React.FC<MessageItemProps> = ({ message, onToggleNotif
   };
 
   return (
-    <div onClick={handleClick} className="flex items-center justify-between group cursor-pointer p-2 -mx-2 rounded-xl hover:bg-[#FCFCFC] dark:hover:bg-zinc-800 transition-colors select-none">
+    <div onClick={handleClick} className="flex items-center justify-between group cursor-pointer p-2 -mx-2 rounded-xl hover:bg-[#FCFCFC] dark:hover:bg-zinc-800 transition-colors">
       <div className="flex items-center gap-3 min-w-0 flex-1">
         <ProfileAvatar src={message.img} alt={message.name} size="sm" glow="none" />
         <div className="min-w-0 flex-1">

@@ -34,7 +34,7 @@ export const ManageCommunitiesPage: React.FC = () => {
   const open = (id: string) => { setSelectedTribeId(id); navigate('Tribu'); };
 
   return (
-    <main className="flex-1 mx-auto w-full max-w-4xl h-full overflow-y-auto hide-scrollbar px-4 sm:px-8 py-6 pb-10 select-none">
+    <main className="flex-1 mx-auto w-full max-w-4xl h-full overflow-y-auto hide-scrollbar px-4 sm:px-8 py-6 pb-10">
       <div className="mb-5 flex items-center gap-3">
         <button type="button" onClick={() => navigate('Home')} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
           <ChevronLeft className="h-5 w-5" />

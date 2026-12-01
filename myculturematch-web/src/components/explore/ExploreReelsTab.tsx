@@ -85,7 +85,7 @@ export const ExploreReelsTab: React.FC<{ onBack?: () => void }> = ({ onBack }) =
               <img
                 src={reel.image}
                 alt={reel.title ?? ''}
-                className="absolute inset-0 w-full h-full object-cover select-none"
+                className="absolute inset-0 w-full h-full object-cover"
                 loading={idx <= 1 ? 'eager' : 'lazy'}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30 pointer-events-none" />

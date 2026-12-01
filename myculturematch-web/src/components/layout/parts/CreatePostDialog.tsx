@@ -39,7 +39,7 @@ export const CreatePostDialog: React.FC<CreatePostDialogProps> = ({ onClose }) =
   };
 
   return (
-    <div className="fixed inset-0 bg-zinc-950/45 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4 select-none">
+    <div className="fixed inset-0 bg-zinc-950/45 dark:bg-black/70 backdrop-blur-sm flex items-center justify-center z-50 p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.9, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -98,7 +98,7 @@ export const CreatePostDialog: React.FC<CreatePostDialogProps> = ({ onClose }) =
               Post Nom / Ceremony Name
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-3.5 text-lg select-none">{symbol}</span>
+              <span className="absolute left-3.5 top-3.5 text-lg">{symbol}</span>
               <input
                 type="text"
                 required

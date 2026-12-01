@@ -13,7 +13,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       <motion.button
         whileTap={{ scale: 0.96 }}
         className={cn(
-          'inline-flex items-center justify-center font-medium rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 select-none',
+          'inline-flex items-center justify-center font-medium rounded-full cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
           {
             'bg-[#e77259] text-white hover:bg-[#cf6349] shadow-sm': variant === 'primary',
             'bg-[#FCFCFC] dark:bg-zinc-800 border border-app-border text-app-black dark:text-zinc-100 hover:bg-white dark:hover:bg-zinc-700': variant === 'secondary',

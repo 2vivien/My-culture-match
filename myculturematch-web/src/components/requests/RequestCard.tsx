@@ -37,7 +37,7 @@ export const RequestCard = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-950 rounded-[24px] p-5 shadow-float border border-app-border dark:border-zinc-800 relative select-none" ref={notifRef}>
+    <div className="bg-white dark:bg-zinc-950 rounded-[24px] p-5 shadow-float border border-app-border dark:border-zinc-800 relative" ref={notifRef}>
       <button 
         onClick={() => setShowNotif(!showNotif)}
         className="absolute -top-3 left-6 bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-zinc-800 rounded-full px-3 py-1 text-xs font-bold shadow-sm z-30 flex items-center gap-1 text-app-black dark:text-zinc-200 cursor-pointer"
@@ -64,7 +64,7 @@ export const RequestCard = () => {
       <div className="flex items-center gap-3 bg-[#FCFCFC] dark:bg-zinc-900/50 p-3 rounded-2xl mb-4 text-app-black dark:text-zinc-200 border border-app-border dark:border-zinc-800">
         <div className="relative">
           <ProfileAvatar src={current.avatar} alt={current.name} size="md" glow="turquoise" onClick={handleClick} />
-          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center border border-white dark:border-zinc-950 bg-white dark:bg-zinc-950 shadow-sm select-none z-20">
+          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full flex items-center justify-center border border-white dark:border-zinc-950 bg-white dark:bg-zinc-950 shadow-sm z-20">
             <span className="w-3.5 h-3.5 rounded-full flex items-center justify-center bg-[#e77259]/10 dark:bg-[#e77259]/20">
               <Heart className="w-2 h-2 text-[#e77259] dark:text-[#e77259] fill-[#e77259] dark:fill-[#e77259]" />
             </span>

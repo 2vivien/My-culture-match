@@ -126,7 +126,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   }));
 
   return (
-    <div className={`${embedded ? 'flex min-w-0 flex-1 flex-col' : 'flex-1 mx-auto w-full max-w-4xl h-full'} overflow-y-auto hide-scrollbar pb-10 select-none`}>
+    <div className={`${embedded ? 'flex min-w-0 flex-1 flex-col' : 'flex-1 mx-auto w-full max-w-4xl h-full'} overflow-y-auto hide-scrollbar pb-10`}>
       <div className="mb-5 flex items-center gap-3">
         {!embedded && <button type="button" onClick={() => navigate('Love')} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"><ChevronLeft className="h-5 w-5" /></button>}
         <div>

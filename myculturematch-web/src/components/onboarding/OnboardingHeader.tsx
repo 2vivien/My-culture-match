@@ -7,7 +7,7 @@ interface OnboardingHeaderProps {
 
 export const OnboardingHeader: React.FC<OnboardingHeaderProps> = ({ step }) => {
   return (
-    <div className="w-full max-w-xl mx-auto flex justify-between items-center z-10 mb-8 select-none">
+    <div className="w-full max-w-xl mx-auto flex justify-between items-center z-10 mb-8">
       <div className="flex items-center gap-2">
         <img src={logoMyCultureMatch} alt="MyCultureMatch Logo" className="w-6 h-6 object-contain rounded-md" />
         <span className="font-extrabold text-sm dark:text-white text-zinc-800">MyCultureMatch</span>

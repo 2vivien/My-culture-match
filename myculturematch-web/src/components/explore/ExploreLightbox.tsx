@@ -15,7 +15,7 @@ export const ExploreLightbox: React.FC<ExploreLightboxProps> = ({
   return (
     <AnimatePresence>
       {lightboxImage && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md">
           {/* Modal Container */}
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}

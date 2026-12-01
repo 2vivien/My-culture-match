@@ -27,7 +27,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
 }) => {
   const tribeCreateError = useUIStore((s) => s.tribeCreateError);
   return (
-    <div className="flex flex-col gap-2.5 pt-3 border-t border-app-border/40 dark:border-zinc-800/40 select-none">
+    <div className="flex flex-col gap-2.5 pt-3 border-t border-app-border/40 dark:border-zinc-800/40">
       {tribeCreateError && (
         <p className="text-[11px] font-bold text-[#e77259] bg-[#e77259]/10 border border-[#e77259]/25 rounded-xl px-3 py-2">
           {tribeCreateError}
@@ -76,7 +76,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             onClick={onNext}
             disabled={selectedTopicsCount === 0}
             className={cn(
-              "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all select-none",
+              "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all",
               selectedTopicsCount > 0
                 ? "bg-[#e77259] text-white hover:brightness-105"
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
@@ -90,7 +90,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
           <button
             type="button"
             onClick={onNext}
-            className="px-6 py-2.5 bg-[#e77259] text-white hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all select-none"
+            className="px-6 py-2.5 bg-[#e77259] text-white hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
           >
             Next
           </button>
@@ -102,7 +102,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             onClick={onSubmit}
             disabled={!tribeName.trim() || !tribeDescription.trim()}
             className={cn(
-              "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all select-none",
+              "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all",
               tribeName.trim() && tribeDescription.trim()
                 ? "bg-[#e77259] text-white hover:brightness-105"
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
@@ -116,7 +116,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
           <button
             type="button"
             onClick={onDone}
-            className="px-6 py-2.5 bg-[#e77259] text-white hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all select-none"
+            className="px-6 py-2.5 bg-[#e77259] text-white hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
           >
             Done
           </button>

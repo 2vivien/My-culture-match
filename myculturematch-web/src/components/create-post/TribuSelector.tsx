@@ -86,7 +86,7 @@ export const TribuSelector: React.FC<TribuSelectorProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: 'spring', duration: 0.4 }}
-              className="relative bg-white dark:bg-zinc-950 border border-app-border dark:border-zinc-800 rounded-[32px] shadow-2xl w-full max-w-md max-h-[75vh] flex flex-col overflow-hidden z-50 p-6 select-none"
+              className="relative bg-white dark:bg-zinc-950 border border-app-border dark:border-zinc-800 rounded-[32px] shadow-2xl w-full max-w-md max-h-[75vh] flex flex-col overflow-hidden z-50 p-6"
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-5">

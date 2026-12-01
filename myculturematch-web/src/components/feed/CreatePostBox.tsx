@@ -60,7 +60,7 @@ export const CreatePostBox = () => {
   };
 
   return (
-    <div className="bg-white dark:bg-zinc-950 rounded-3xl p-5 shadow-soft border border-app-border dark:border-zinc-800 flex flex-col gap-4 select-none">
+    <div className="bg-white dark:bg-zinc-950 rounded-3xl p-5 shadow-soft border border-app-border dark:border-zinc-800 flex flex-col gap-4">
       <div className="flex items-center gap-4">
         <ProfileAvatar size="md" src={currentUser.avatar} alt={currentUser.name} glow={currentUser.glow} level={currentUser.level} onClick={handleAvatarClick} />
         <input

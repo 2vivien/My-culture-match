@@ -19,7 +19,7 @@ export const OnboardingFooter: React.FC<OnboardingFooterProps> = ({
   const isValid = isStepValid() && !isSubmitting;
   
   return (
-    <div className="w-full max-w-xl mx-auto flex justify-between gap-4 z-10 select-none">
+    <div className="w-full max-w-xl mx-auto flex justify-between gap-4 z-10">
       <button
         type="button"
         onClick={handleBack}

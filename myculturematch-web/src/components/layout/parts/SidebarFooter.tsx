@@ -8,7 +8,7 @@ export const SidebarFooter = () => {
   if (isCollapsed) return null;
 
   return (
-    <div className="flex flex-col gap-2 select-none w-full text-sm">
+    <div className="flex flex-col gap-2 w-full text-sm">
       <hr className="border-app-border mb-2 mx-4" />
       <div className="px-4 py-2 flex flex-col gap-2 text-xs text-app-gray font-medium">
         <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">

@@ -11,7 +11,7 @@ export const Badge = ({ children, variant = 'default', className }: BadgeProps) 
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold select-none',
+        'inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold',
         {
           'bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100': variant === 'default',
           'border border-app-border bg-white dark:bg-zinc-900 text-app-black dark:text-zinc-100': variant === 'outline',

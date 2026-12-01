@@ -55,7 +55,7 @@ export const CreatePostView: React.FC = () => {
       initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -15 }}
-      className="flex-1 max-w-3xl w-full h-full mx-auto pb-12 pt-4 select-none overflow-y-auto hide-scrollbar pr-2"
+      className="flex-1 max-w-3xl w-full h-full mx-auto pb-12 pt-4 overflow-y-auto hide-scrollbar pr-2"
     >
       <CreatePostHeader />
 

@@ -95,7 +95,7 @@ export const GuestSidebarPanel = () => {
         <img
           src={slide.image}
           alt={slide.title}
-          className="h-full w-full object-cover object-center rounded-2xl select-none"
+          className="h-full w-full object-cover object-center rounded-2xl"
         />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-2xl bg-gradient-to-b from-[#FAF8F4] to-transparent" />
       </div>

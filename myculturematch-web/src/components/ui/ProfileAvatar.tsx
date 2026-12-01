@@ -149,7 +149,7 @@ export const ProfileAvatar = ({
       onClick={onClick}
       style={{ width: sizePx, height: sizePx }}
       className={cn(
-        'relative select-none shrink-0 group',
+        'relative shrink-0 group',
         onClick && 'cursor-pointer',
         className
       )}
@@ -278,7 +278,7 @@ export const ProfileAvatar = ({
             <img
               src={resolvedSrc}
               alt={alt}
-              className="w-full h-full object-cover select-none"
+              className="w-full h-full object-cover"
               referrerPolicy="no-referrer"
             />
           ) : null}
@@ -302,7 +302,7 @@ export const ProfileAvatar = ({
             justifyContent: 'center',
             border: '1.5px solid rgba(255, 255, 255, 0.15)',
           }}
-          className="shadow-md z-10 text-white select-none font-black leading-none"
+          className="shadow-md z-10 text-white font-black leading-none"
         >
           {resolvedFlag ? (
             <span style={{ fontSize: `${Math.max(sizePx * 0.16, 11)}px`, lineHeight: 1 }}>

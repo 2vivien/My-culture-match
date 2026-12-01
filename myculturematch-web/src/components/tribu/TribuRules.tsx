@@ -21,7 +21,7 @@ export const TribuRules: React.FC<TribuRulesProps> = ({
         t/{tribeName ?? 'Communauté'} Rules
       </h3>
       {rules.length === 0 && (
-        <p className="text-[11px] text-app-gray dark:text-zinc-500 py-2 select-none">Aucune règle définie pour cette communauté.</p>
+        <p className="text-[11px] text-app-gray dark:text-zinc-500 py-2">Aucune règle définie pour cette communauté.</p>
       )}
       <div className="flex flex-col gap-3">
         {rules.map((rule) => {

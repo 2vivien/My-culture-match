@@ -11,7 +11,7 @@ export const AuthIllustration: React.FC = () => {
       <img
         src={loginIllustration}
         alt="Portraits de personnes de la communauté MyCultureMatch"
-        className="w-full h-full object-cover object-center select-none"
+        className="w-full h-full object-cover object-center"
       />
     </div>
   );

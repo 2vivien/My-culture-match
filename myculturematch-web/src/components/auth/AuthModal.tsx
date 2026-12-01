@@ -106,7 +106,7 @@ export const AuthModal = () => {
               <img
                 src={loginIllustration}
                 alt="Portraits de la communauté MyCultureMatch"
-                className="block w-full h-auto object-contain select-none"
+                className="block w-full h-auto object-contain"
               />
             </div>
 

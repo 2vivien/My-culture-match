@@ -5,7 +5,7 @@ export const AuthHeader: React.FC = () => {
   return (
     <>
       {/* Logo or Icon */}
-      <div className="flex items-center gap-3 mb-8 select-none">
+      <div className="flex items-center gap-3 mb-8">
         <img src={logoMyCultureMatch} alt="MyCultureMatch Logo" className="w-10 h-10 object-contain rounded-xl" />
         <span className="font-extrabold text-xl dark:text-white">MyCultureMatch</span>
       </div>

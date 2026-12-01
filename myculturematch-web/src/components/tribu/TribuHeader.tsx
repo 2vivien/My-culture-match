@@ -31,7 +31,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
     <>
       {/* 1. Header Banner Image */}
       <div className="relative h-36 md:h-48 rounded-[24px] overflow-hidden bg-[#e77259] dark:bg-[#cf6349] mt-4 shadow-sm shrink-0">
-        <div className="absolute inset-0 flex items-center justify-between px-10 select-none pointer-events-none">
+        <div className="absolute inset-0 flex items-center justify-between px-10 pointer-events-none">
           <Landmark className="w-24 h-24 text-white opacity-20 transform -rotate-12" />
           <Compass className="w-20 h-20 text-white opacity-15 transform rotate-45" />
           <Sparkles className="w-28 h-28 text-white opacity-10" />
@@ -73,7 +73,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
           </div>
 
           {/* Buttons Controls */}
-          <div className="flex items-center gap-2 select-none">
+          <div className="flex items-center gap-2">
             <Button variant="outline" className="text-xs font-black rounded-full px-4.5 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 dark:border-zinc-800 dark:text-zinc-200">
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               Create Tradition

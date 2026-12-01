@@ -78,7 +78,7 @@ export const SidebarNav = () => {
 
   return (
     <>
-    <nav className="flex flex-col gap-1.5 select-none w-full">
+    <nav className="flex flex-col gap-1.5 w-full">
       {navItems.map((item) => {
         const IconComponent = iconMap[item.icon] || Home;
         const isActive = activeTab === item.name;

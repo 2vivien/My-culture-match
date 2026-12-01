@@ -17,7 +17,7 @@ interface ProfileTabsProps {
 
 export const ProfileTabs: React.FC<ProfileTabsProps> = ({ tabs, activeTab, setActiveTab }) => {
   return (
-    <div className="flex items-stretch gap-6 border-b border-zinc-200 dark:border-zinc-800 w-full mb-4 select-none">
+    <div className="flex items-stretch gap-6 border-b border-zinc-200 dark:border-zinc-800 w-full mb-4">
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         return (

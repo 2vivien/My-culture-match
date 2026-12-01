@@ -24,7 +24,7 @@ export const NotificationsPage = () => {
   const items = cleared ? [] : displayedNotifications;
 
   return (
-    <main className="flex-1 max-w-3xl mx-auto w-full h-full overflow-y-auto hide-scrollbar px-1 pb-10 select-none">
+    <main className="flex-1 max-w-3xl mx-auto w-full h-full overflow-y-auto hide-scrollbar px-1 pb-10">
       <FollowRequestsBanner
         count={followRequests?.count ?? 0}
         avatars={followRequests?.avatars ?? []}

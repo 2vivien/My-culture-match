@@ -31,7 +31,7 @@ export const FollowsPage = () => {
   };
 
   return (
-    <main className="flex-1 max-w-3xl mx-auto w-full h-full overflow-y-auto hide-scrollbar pb-10 select-none">
+    <main className="flex-1 max-w-3xl mx-auto w-full h-full overflow-y-auto hide-scrollbar pb-10">
       <div className="mb-5 flex items-center gap-3">
         <button type="button" onClick={() => navigate('Notifications')} className="rounded-full p-2 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer" title="Retour">
           <ChevronLeft className="h-5 w-5 text-app-black dark:text-zinc-100" />

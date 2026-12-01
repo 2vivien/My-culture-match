@@ -15,7 +15,7 @@ export const SearchBar = () => {
   };
 
   return (
-    <div className="hidden md:block absolute left-1/2 -translate-x-1/2 w-full max-w-xl relative group select-none">
+    <div className="hidden md:block absolute left-1/2 -translate-x-1/2 w-full max-w-xl relative group">
       <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
         <Search className="w-5.5 h-5.5 text-app-gray group-focus-within:text-app-black dark:group-focus-within:text-white transition-colors" />
       </div>
@@ -30,7 +30,7 @@ export const SearchBar = () => {
       <div className="absolute inset-y-1 right-1">
         <button
           onClick={handleSearchClick}
-          className="bg-white dark:bg-zinc-800 text-app-black dark:text-white border border-app-border dark:border-zinc-700 px-6 py-2.5 rounded-full text-sm font-black hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer select-none"
+          className="bg-white dark:bg-zinc-800 text-app-black dark:text-white border border-app-border dark:border-zinc-700 px-6 py-2.5 rounded-full text-sm font-black hover:bg-zinc-50 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
         >
           Search
         </button>
