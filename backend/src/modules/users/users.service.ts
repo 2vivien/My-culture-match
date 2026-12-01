@@ -41,6 +41,8 @@ export interface PublicUser {
   gender: string | null;
   seeking: string | null;
   age: number | null;
+  /** Date de naissance uniquement sur le profil courant (jamais exposée aux autres). */
+  birthdate?: string | null;
   roots: Record<string, unknown> | null;
   languages: string[] | null;
   intention: string | null;
@@ -147,7 +149,7 @@ export async function getCurrentUser(userId: string): Promise<PublicUser & { rol
   const tribes = await fetchUserTribes(userId);
   // Le rôle n'est renvoyé qu'à la personne elle-même (pas dans le profil public) : sans lui, le front
   // écrasait le rôle de la session par « undefined » au chargement et l'entrée Admin disparaissait.
-  return { ...serializePublic(user, tribes), role: user.role };
+  return { ...serializePublic(user, tribes, { birthdate: user.birthdate?.toISOString().slice(0, 10) ?? null }), role: user.role };
 }
 
 /**

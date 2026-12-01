@@ -42,6 +42,9 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [username, setUsername] = useState(user.username ?? '');
   const [name, setName] = useState(user.name ?? '');
   const [bio, setBio] = useState(user.bio ?? '');
+  const [gender, setGender] = useState(user.gender ?? '');
+  const [birthdate, setBirthdate] = useState(user.birthdate ?? '');
+  const [seeking, setSeeking] = useState(user.seeking ?? '');
   const [country, setCountry] = useState(user.country ?? '');
   const [region, setRegion] = useState(user.region ?? '');
   const [village, setVillage] = useState(user.village ?? '');
@@ -55,6 +58,9 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setUsername(user.username ?? '');
     setName(user.name ?? '');
     setBio(user.bio ?? '');
+    setGender(user.gender ?? '');
+    setBirthdate(user.birthdate ?? '');
+    setSeeking(user.seeking ?? '');
     setCountry(user.country ?? '');
     setRegion(user.region ?? '');
     setVillage(user.village ?? '');
@@ -62,7 +68,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setLanguages(Array.isArray(user.languages) ? user.languages : []);
     setAvatar(user.avatar ?? '');
     setSocials(user.socialLinks ?? {});
-  }, [user.id, user.username, user.name, user.bio, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
+  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.seeking, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
 
   const { data: countries } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
@@ -91,6 +97,10 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     try {
       const patch: Record<string, unknown> = {
         username: username.trim(), name: name.trim(), socialLinks: socials,
+        ...(bio.trim() ? { bio: bio.trim() } : {}),
+        ...(gender ? { gender } : {}),
+        ...(seeking ? { seeking } : {}),
+        ...(birthdate ? { birthdate } : {}),
       };
       if (bio.trim().length >= 10) patch.bio = bio.trim();
       if (avatar) patch.avatar = avatar;
@@ -165,6 +175,11 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Nom public</label><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pseudo</label><input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Bio</label><textarea className={`${inputClass} h-20 resize-none`} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Genre</label><input className={inputClass} value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Homme / Femme / Autre" /></div>
+                    <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Date de naissance</label><input type="date" className={inputClass} value={birthdate} onChange={(e) => setBirthdate(e.target.value)} /></div>
+                    <div className="space-y-1.5 col-span-2"><label className="text-[11px] font-bold text-zinc-500 uppercase">Je cherche</label><input className={inputClass} value={seeking} onChange={(e) => setSeeking(e.target.value)} placeholder="Hommes / Femmes / Les deux" /></div>
+                  </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pays</label><SearchableSelect options={(countries ?? []).map((c) => ({ value: c.name, label: c.name, flag: c.emoji }))} value={country} onChange={(v) => { setCountry(v as string); setRegion(''); setVillage(''); setEthnicity(''); }} placeholder="Pays…" showFlag /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région</label><SearchableSelect options={(states ?? []).map((s) => ({ value: s.name, label: s.name }))} value={region} onChange={(v) => { setRegion(v as string); setVillage(''); }} placeholder="Région…" disabled={!selectedCountry} /></div>

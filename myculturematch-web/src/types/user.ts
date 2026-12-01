@@ -16,6 +16,7 @@ export interface CurrentUser {
   country: string;
   bio?: string | null;
   age?: number | null;
+  birthdate?: string | null;
   /** Données déjà renseignées à l'onboarding : jamais perdues à l'affichage. */
   gender?: string | null;
   region?: string | null;
