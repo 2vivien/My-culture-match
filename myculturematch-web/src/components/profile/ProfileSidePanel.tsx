@@ -130,7 +130,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       </button>
 
       <AnimatePresence>
-        {isOwn && open && (
+        {open && (
           <motion.aside
             initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
