@@ -102,8 +102,9 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
     navigate('Tribu', tribe.id);
   };
 
-  if (communityOnly) {
-    const communityName = tribe?.name ?? 'myculturematch';
+  // Sans communauté, il n'y a rien à mettre en avant : on affiche l'auteur (u/pseudo).
+  if (communityOnly && tribe) {
+    const communityName = tribe.name;
     return (
       <div className="flex items-center justify-between mb-4 relative">
         <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">

@@ -62,7 +62,7 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
           className="rounded-2xl border border-app-border dark:border-zinc-800 p-4 mb-3 cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-900/50 transition-colors"
         >
           <div className="flex items-center gap-2.5 mb-2">
-            {communityOnly ? (
+            {communityOnly && original.tribe ? (
               <>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-[10px] font-black uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{(original.tribe?.name ?? 'mc').slice(0, 2)}</span>
                 <p className="min-w-0 truncate text-xs font-black text-app-black dark:text-zinc-100">t/{original.tribe?.name ?? 'myculturematch'}</p>
