@@ -217,7 +217,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </section>
               )}
 
-              {/* Aperçu des demandes Love */}
+              {/* Aperçu des demandes Love, propre profil uniquement */}
+              {isOwn && (
               <section className="py-5 border-b border-zinc-200">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Demandes Love</h3>
                 <div className="mt-3 space-y-2">
@@ -232,6 +233,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </div>
               </section>
 
+              )}
               {/* Social links */}
               <section className="py-5 border-b border-zinc-200">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Social Links</h3>
