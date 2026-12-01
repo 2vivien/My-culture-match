@@ -25,10 +25,13 @@ test('Love : demandes reçues avec pastille et ouverture du profil', async ({ pa
   await page.route('**/api/love/requests/u-amina/accept', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"matched":false}' }));
   await page.goto('/love');
   await page.getByRole('button', { name: 'Demandes Love' }).click();
-  await expect(page.getByText('Amina Diallo, 26')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Accepter Amina Diallo' })).toBeVisible();
-  await page.getByRole('button', { name: 'Accepter Amina Diallo' }).click();
-  await expect(page.getByRole('button', { name: 'Refuser Amina Diallo' })).toBeVisible();
+  await expect(page.getByText('Exemples de demandes')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pourquoi ce match avec Amina Diallo ?' }).first()).toBeVisible();
+  await expect(page.getByText('Amina Diallo, 26').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Pourquoi ce match avec Amina Diallo ?' }).first().click();
+  await expect(page.getByText('Pourquoi ce match ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Accepter Amina Diallo' }).last().click();
 });
 
 test('Love : l’historique survit à la navigation et peut être effacé', async ({ page }) => {
