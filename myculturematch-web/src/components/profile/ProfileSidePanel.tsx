@@ -288,7 +288,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
               )}
 
 
-              <p className="pb-6 text-[11px] text-zinc-500">Reddit Rules · Privacy Policy · User Agreement · Accessibility</p>
+              <p className="pb-6 text-[11px] text-zinc-500">MyCultureMatch Rules · Privacy Policy · User Agreement · Accessibility</p>
             </div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void uploadAvatar(e.target.files?.[0])} />
           </motion.aside>
