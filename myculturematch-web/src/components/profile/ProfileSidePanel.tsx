@@ -137,14 +137,21 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             className="fixed right-0 top-0 z-30 h-full w-[400px] max-w-[92vw] overflow-y-auto bg-[#f6f7f8] dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl pt-[92px] pb-16"
           >
             {/* En-tête clair : aucun fond noir derrière l'avatar */}
-            <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={!isOwn} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
-                <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
-                <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
-                  <ImageIcon className="w-3 h-3 text-zinc-600" />
-                </span>
-              </button>
-              {isOwn && <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>}
+            <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800">
+              <div className="flex items-center gap-4">
+                {isOwn ? (
+                  <button type="button" onClick={() => fileRef.current?.click()} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
+                    <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
+                    <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
+                      <ImageIcon className="w-3 h-3 text-zinc-600" />
+                    </span>
+                  </button>
+                ) : (
+                  <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
+                )}
+                {isOwn && <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>}
+              </div>
+              {!isOwn && <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>}
             </div>
 
             {!isOwn && (
@@ -180,7 +187,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <Share2 className="w-4 h-4" /> Share
                 </button>
               </div>
-              <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>
+              {isOwn && <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>}
 
               {/* Achievements : propre profil uniquement */}
               {isOwn && (
