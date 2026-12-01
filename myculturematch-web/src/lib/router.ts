@@ -19,6 +19,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   LoveRequests: 'love/requests',
   Maps: 'maps',
   Tribu: 'tribu',
+  CommunitiesManage: 'communities/manage',
   TribuSettings: 'tribu/settings',
   Profil: 'profil',
   Messages: 'messages',
