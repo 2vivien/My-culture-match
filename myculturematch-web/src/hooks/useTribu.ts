@@ -182,6 +182,13 @@ export function useTribu() {
     onError: (err) => showError(err, 'Changement de flair impossible'),
   });
 
+  const pinPostMutation = useMutation({
+    mutationFn: ({ postId, pinned }: { postId: string; pinned: boolean }) =>
+      tribuService.pinPost(tribeId as string, postId, pinned),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['tribu-posts', tribeId] }),
+    onError: (err) => showError(err, 'Épinglage de l’annonce impossible'),
+  });
+
   // Changer de tribu réinitialise filtre et message.
   useEffect(() => {
     setFlairFilter(null);
@@ -293,6 +300,7 @@ export function useTribu() {
     deleteFlair: (id: string) => deleteFlairMutation.mutate(id),
     deletingFlairId: deleteFlairMutation.isPending ? (deleteFlairMutation.variables ?? null) : null,
     setPostFlair: (postId: string, flairId: string | null) => setPostFlairMutation.mutate({ postId, flairId }),
+    pinPost: (postId: string, pinned: boolean) => pinPostMutation.mutate({ postId, pinned }),
     // Demandes d'adhésion (modérateurs)
     joinRequests: joinRequestsQuery.data ?? [],
     joinRequestsLoading: joinRequestsQuery.isLoading,

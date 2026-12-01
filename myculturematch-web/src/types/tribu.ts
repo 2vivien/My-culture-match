@@ -21,6 +21,8 @@ export interface PostItem {
   pollClosesAt?: string;
   /** Flair de la tribu (couleur déjà validée #RRGGBB). */
   flair?: { id: string; name: string; color: string } | null;
+  /** Annonce épinglée par un modérateur (triée en tête). */
+  pinned?: boolean;
 }
 
 export interface TribeRule {

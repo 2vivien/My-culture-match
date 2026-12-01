@@ -37,6 +37,7 @@ interface BackendHydratedPost {
   pollOptions?: string[] | null;
   pollClosesAt?: string | null;
   flair?: { id: string; name: string; color: string } | null;
+  pinned?: boolean;
 }
 
 export interface JoinRequest {
@@ -82,6 +83,7 @@ function mapPost(p: BackendHydratedPost): PostItem {
     pollOptions: p.pollOptions?.filter(Boolean) ?? undefined,
     pollClosesAt: p.pollClosesAt ?? undefined,
     flair: normalizeFlair(p.flair),
+    pinned: Boolean(p.pinned),
   };
 }
 
@@ -225,5 +227,11 @@ export const tribuService = {
       `/api/tribes/${enc(tribeId)}/posts/${enc(postId)}/flair`,
       { flairId },
     );
+  },
+
+  /** POST/DELETE /api/tribes/:id/posts/:postId/pin — modérateur+ ; réservé aux annonces. */
+  async pinPost(tribeId: string, postId: string, pinned: boolean): Promise<{ pinned: boolean }> {
+    const url = `/api/tribes/${enc(tribeId)}/posts/${enc(postId)}/pin`;
+    return pinned ? api.post<{ pinned: boolean }>(url, {}) : api.delete<{ pinned: boolean }>(url);
   },
 };

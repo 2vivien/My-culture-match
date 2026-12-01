@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle } from 'lucide-react';
+import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin } from 'lucide-react';
 import type { PostItem } from '@/src/types/tribu';
 import type { Flair } from '@/src/lib/tribeAccess';
 import { isStructuredPost } from '@/src/lib/postTypeMeta';
@@ -12,6 +12,9 @@ interface TribuPostCardProps {
   /** Flairs de la tribu + callback : fournis seulement aux modérateurs (changer le flair d'un post). */
   flairs?: Flair[];
   onSetFlair?: (flairId: string | null) => void;
+  /** Modérateur : affiche l'action Épingler pour les annonces. */
+  canModerate?: boolean;
+  onTogglePin?: () => void;
   tribeName?: string;
   commentInput: string;
   isMenuOpen: boolean;
@@ -32,6 +35,8 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
   post,
   flairs,
   onSetFlair,
+  canModerate,
+  onTogglePin,
   tribeName,
   commentInput,
   isMenuOpen,
@@ -145,6 +150,19 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                   </label>
                 )}
 
+                {canModerate && onTogglePin && post.type === 'announcement' && (
+                  <button
+                    onClick={onTogglePin}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Pin className={`w-4 h-4 ${post.pinned ? 'text-amber-500' : 'text-app-gray'}`} />
+                      {post.pinned ? 'Unpin announcement' : 'Pin announcement'}
+                    </span>
+                    {post.pinned && <Check className="w-3.5 h-3.5 text-amber-500" />}
+                  </button>
+                )}
+
                 <div className="border-t border-app-border/60 dark:border-zinc-800/60 my-1" />
 
                 <button
@@ -179,6 +197,11 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
           </h3>
         )}
         <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
+          {post.pinned && (
+            <span className="inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              Épinglé
+            </span>
+          )}
           {post.flair && <FlairBadge name={post.flair.name} color={post.flair.color} />}
           <span className={`inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${post.tagColor}`}>
             {post.tagText}
