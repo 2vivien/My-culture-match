@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Landmark, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
+import { Home, Landmark, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus, Shapes } from 'lucide-react';
 import { IconFriends, IconId, IconCompass } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -34,7 +34,7 @@ const navItems = [
   { name: 'Love', label: 'Love', icon: 'Love' },
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
-  { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
+  { name: 'Tribu', label: '', icon: 'Tribu' },
 ];
 
 const adminItem = { name: 'Admin', icon: 'Admin' };
@@ -97,7 +97,7 @@ export const SidebarNav = () => {
 
             <button
               onClick={() => isCommunity ? setIsCommunityOpen((open) => !open) : handleNav(item.name)}
-              title={item.label}
+              title={item.label || 'Communautés'}
               className={cn(
                 'relative flex items-center rounded-2xl transition-all cursor-pointer group w-full',
                 isCollapsed ? 'justify-center p-3 w-12 mx-auto' : 'gap-4 px-4 py-3 text-left font-medium text-sm',
@@ -138,11 +138,11 @@ export const SidebarNav = () => {
                     setActiveTab('CommunitiesManage');
                     if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar();
                   }}
-                  title="Communauté manager"
+                  title="Manager"
                   className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-app-gray hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-app-black dark:hover:text-white cursor-pointer bg-transparent border-none"
                 >
-                  <Settings className="h-4 w-4 shrink-0" />
-                  Communauté manager
+                  <Shapes className="h-4 w-4 shrink-0" />
+                  Manager
                 </button>
               </div>
             )}
