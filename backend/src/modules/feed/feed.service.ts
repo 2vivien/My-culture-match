@@ -1,8 +1,9 @@
-import { and, desc, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { followingKey } from './fanout';
+import { CELEBRITY_FOLLOWER_THRESHOLD, followingKey } from './fanout';
+import { mergeFollowingCandidates, pairsFromWithScores } from './following.merge';
 import { getPostsByIds, type HydratedPost } from '../posts/posts.service';
 import { readablePostCondition } from '../tribes/tribes.access';
 import { sortHot, HOME_WINDOW_MS } from './feed.home';
@@ -96,6 +97,44 @@ export async function getGuestFeed(
  * `tribes` = accueil des tribus rejointes (Hot) ; sans tribu rejointe, repli sur « for-you » pour ne pas
  * afficher un fil vide à un nouveau compte. Les autres filtres sont rankés par le Culture Engine.
  */
+/**
+ * Candidats du fil « Abonnements » (#173) : posts poussés dans le ZSET Redis + posts récents des comptes
+ * populaires suivis, dont la publication n'est pas poussée (au-delà de CELEBRITY_FOLLOWER_THRESHOLD abonnés).
+ * Sans cette lecture à la demande, les abonnés d'un compte populaire ne voyaient jamais ses posts.
+ */
+async function followingCandidates(userId: string): Promise<string[]> {
+  const [pushedFlat, popular] = await Promise.all([
+    redis.zrevrange(followingKey(userId), 0, FEED_CANDIDATES - 1, 'WITHSCORES'),
+    db
+      .select({ id: schema.users.id })
+      .from(schema.follows)
+      .innerJoin(schema.users, eq(schema.users.id, schema.follows.followingId))
+      .where(and(
+        eq(schema.follows.followerId, userId),
+        eq(schema.follows.status, 'ACCEPTED'),
+        gte(schema.users.followersCount, CELEBRITY_FOLLOWER_THRESHOLD),
+      ))
+      .limit(200),
+  ]);
+  let pulled: Array<[string, number]> = [];
+  if (popular.length > 0) {
+    const rows = await db
+      .select({ id: schema.posts.id, createdAt: schema.posts.createdAt })
+      .from(schema.posts)
+      .where(and(
+        inArray(schema.posts.authorId, popular.map((p) => p.id)),
+        eq(schema.posts.status, 'published'),
+        isNull(schema.posts.deletedAt),
+        readablePostCondition(userId),
+        gt(schema.posts.createdAt, new Date(Date.now() - FOR_YOU_WINDOW_MS)),
+      ))
+      .orderBy(desc(schema.posts.createdAt))
+      .limit(FEED_CANDIDATES);
+    pulled = rows.map((r) => [r.id, new Date(r.createdAt).getTime()]);
+  }
+  return mergeFollowingCandidates(pairsFromWithScores(pushedFlat), pulled, FEED_CANDIDATES);
+}
+
 export async function getFeed(
   userId: string,
   requested: FeedFilter = 'following',
@@ -118,7 +157,7 @@ export async function getFeed(
 
   let postIds: string[];
   if (filter === 'following') {
-    postIds = await redis.zrevrange(followingKey(userId), 0, FEED_CANDIDATES - 1);
+    postIds = await followingCandidates(userId);
   } else {
     const rows = await db
       .select({ id: schema.posts.id, authorId: schema.posts.authorId })

@@ -6,6 +6,7 @@ import { env } from '../../config/env';
 import { logger } from '../../middleware/logger';
 import { getSession } from '../../modules/auth/auth.service';
 import { isConversationParticipant } from '../../modules/messages/conversation-access';
+import { getPresenceAudience } from '../../modules/messages/presence-audience';
 
 const PRESENCE_TTL = 120; // secondes (heartbeat 30s, 2min de latence max)
 
@@ -72,7 +73,8 @@ export function initSocketServer(httpServer: HttpServer, redisClient: Redis): Se
     socket.join(`user:${userId}`);
 
     await markOnline(userId);
-    io?.emit('presence:online', { userId });
+    // Premier onglet ouvert seulement : la présence n'est annoncée qu'aux interlocuteurs autorisés (#172).
+    if ((await countUserSockets(userId)) === 1) await emitPresence(userId, 'presence:online');
 
     // Heartbeat : rafraîchit la présence toutes les 30s
     const heartbeat = setInterval(() => {
@@ -113,13 +115,37 @@ export function initSocketServer(httpServer: HttpServer, redisClient: Redis): Se
 
     socket.on('disconnect', async () => {
       clearInterval(heartbeat);
+      // Un autre onglet reste ouvert : la personne est toujours en ligne.
+      if ((await countUserSockets(userId)) > 0) return;
       await markOffline(userId);
-      io?.emit('presence:offline', { userId });
+      await emitPresence(userId, 'presence:offline');
     });
   });
 
   logger.info('socket.io prêt (adaptateur Redis)');
   return io;
+}
+
+/** Nombre de sockets ouverts par un utilisateur, toutes instances confondues (adaptateur Redis). */
+async function countUserSockets(userId: string): Promise<number> {
+  if (!io) return 0;
+  return (await io.in(`user:${userId}`).fetchSockets()).length;
+}
+
+/**
+ * Annonce un changement de présence UNIQUEMENT aux interlocuteurs de la personne, hors blocages (#172).
+ * Avant : `io.emit` vers tous les sockets connectés — n'importe qui apprenait quand chacun se connectait
+ * (y compris une personne bloquée), et chaque connexion coûtait O(nombre de connectés) messages.
+ */
+async function emitPresence(userId: string, event: 'presence:online' | 'presence:offline'): Promise<void> {
+  if (!io) return;
+  try {
+    const audience = await getPresenceAudience(userId);
+    if (audience.length === 0) return;
+    io.to(audience.map((id) => `user:${id}`)).emit(event, { userId });
+  } catch (err) {
+    logger.warn({ err: { message: (err as Error).message }, userId }, 'présence : diffusion ignorée');
+  }
 }
 
 /** Marque un utilisateur online (Redis SET TTL 2min). */
