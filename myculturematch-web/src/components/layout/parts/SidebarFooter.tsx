@@ -1,32 +1,73 @@
-import { Info, Book, Lock, Accessibility, Briefcase } from 'lucide-react';
+import { useState } from 'react';
+import {
+  Accessibility, Book, Briefcase, ChevronUp, Code2, HelpCircle, Info,
+  Megaphone, Newspaper, Newspaper as Press, Scale, Sparkles, Star, Trophy,
+} from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { navigate } from '@/src/lib/router';
+
+type FooterLink = { label: string; icon: typeof Info; badge?: string; tab?: string };
+
+const RESOURCES: FooterLink[] = [
+  { label: 'About MyCultureMatch', icon: Info, tab: 'About' },
+  { label: 'Advertise', icon: Megaphone },
+  { label: 'Developer Platform', icon: Code2 },
+  { label: 'MyCultureMatch Pro', icon: Sparkles, badge: 'BETA' },
+  { label: 'Help', icon: HelpCircle },
+  { label: 'Blog', icon: Newspaper },
+  { label: 'Careers', icon: Briefcase },
+  { label: 'Press', icon: Press },
+];
+
+const BEST_OF: FooterLink[] = [
+  { label: 'Best of MyCultureMatch', icon: Trophy },
+  { label: 'Best of Popular', icon: Star },
+  { label: 'Best of Culture', icon: Book },
+];
+
+const RULES: FooterLink[] = [
+  { label: 'MyCultureMatch Rules', icon: Scale },
+  { label: 'Privacy Policy', icon: Accessibility },
+];
 
 export const SidebarFooter = () => {
+  const [open, setOpen] = useState(true);
   const { isSidebarCollapsed } = useUIStore();
-  const isCollapsed = isSidebarCollapsed;
+  if (isSidebarCollapsed) return null;
 
-  if (isCollapsed) return null;
+  const row = ({ label, icon: Icon, badge, tab }: FooterLink) => (
+    <button
+      key={label}
+      type="button"
+      onClick={() => tab && navigate(tab)}
+      className="flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm font-semibold text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800 transition-colors cursor-pointer bg-transparent border-none"
+    >
+      <Icon className="h-4 w-4 shrink-0 text-zinc-500" />
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {badge && <span className="text-[10px] font-black text-[#e77259]">{badge}</span>}
+    </button>
+  );
 
   return (
-    <div className="flex flex-col gap-2 w-full text-sm">
-      <hr className="border-app-border mb-2 mx-4" />
-      <div className="px-4 py-2 flex flex-col gap-2 text-xs text-app-gray font-medium">
-        <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">
-          <Info className="w-4 h-4 shrink-0" /> About MyCultureMatch
-        </a>
-        <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">
-          <Book className="w-4 h-4 shrink-0" /> MyCultureMatch Rules
-        </a>
-        <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">
-          <Briefcase className="w-4 h-4 shrink-0" /> Careers
-        </a>
-        <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">
-          <Lock className="w-4 h-4 shrink-0" /> Privacy Policy
-        </a>
-        <a href="#" className="flex items-center gap-2 hover:text-app-black dark:hover:text-white transition-colors">
-          <Accessibility className="w-4 h-4 shrink-0" /> Accessibility
-        </a>
-      </div>
+    <div className="flex w-full flex-col pb-4">
+      <hr className="mx-4 mb-2 border-app-border" />
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="mb-1 flex w-full items-center justify-between px-4 py-2 text-[11px] font-black uppercase tracking-wider text-zinc-500 cursor-pointer bg-transparent border-none"
+      >
+        Resources
+        <ChevronUp className={`h-4 w-4 transition-transform ${open ? '' : 'rotate-180'}`} />
+      </button>
+      {open && (
+        <div className="px-2">
+          <div className="space-y-0.5">{RESOURCES.map(row)}</div>
+          <hr className="my-2 border-app-border" />
+          <div className="space-y-0.5">{BEST_OF.map(row)}</div>
+          <hr className="my-2 border-app-border" />
+          <div className="space-y-0.5">{RULES.map(row)}</div>
+        </div>
+      )}
     </div>
   );
 };
