@@ -147,6 +147,7 @@ jobs:
             -e MEILISEARCH_API_KEY="$SMOKE_MEILI_KEY" \
             -e MINIO_ENDPOINT='minio' \
             -e MINIO_PORT='9090' \
+            -e MINIO_USE_SSL='false' \
             -e MINIO_ACCESS_KEY="$SMOKE_MINIO_ACCESS_KEY" \
             -e MINIO_SECRET_KEY="$SMOKE_MINIO_SECRET_KEY" \
             -e MINIO_BUCKET_NAME='mcm-media' \
