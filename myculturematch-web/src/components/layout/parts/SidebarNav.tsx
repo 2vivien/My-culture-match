@@ -35,7 +35,6 @@ const navItems = [
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
-  { name: 'Settings', label: 'Paramètres', icon: 'Settings' },
 ];
 
 const adminItem = { name: 'Admin', icon: 'Admin' };
