@@ -129,7 +129,7 @@ export function useProfile() {
   const fallbackId = currentUser.id === 'user-current' ? selectedProfileUserId : currentUser.id;
   const targetId = selectedProfileUserId && selectedProfileUserId !== 'user-current' ? selectedProfileUserId : (fallbackId ?? 'user-current');
 
-  const { data: apiUser, refetch: refetchUser } = useQuery<Partial<CurrentUser>>({
+  const { data: apiUser, isLoading: isUserLoading, refetch: refetchUser } = useQuery<Partial<CurrentUser>>({
     queryKey: ['user', targetId],
     queryFn: () => userService.fetchUserById(targetId),
     enabled: !!targetId,
@@ -183,6 +183,7 @@ export function useProfile() {
     isFollowingMe: followState.data?.isFollowingMe ?? false,
     isPrivateProfile: followState.data?.isPrivate ?? false,
     refetchUser,
+    isUserLoading,
     getCountryCode,
     getCityAndCountry,
     isOwnProfile,

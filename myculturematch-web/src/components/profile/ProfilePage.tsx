@@ -29,6 +29,7 @@ export const ProfilePage: React.FC = () => {
     getCountryCode,
     isOwnProfile,
     refetchUser,
+    isUserLoading,
   } = useProfile();
   // `useFeed` exclut les posts de l'auteur : l'onglet Posts doit charger ses publications.
   const { posts } = useUserPosts(user.id);
@@ -49,6 +50,13 @@ export const ProfilePage: React.FC = () => {
       className="flex-1 flex flex-col h-full overflow-y-auto hide-scrollbar max-w-[1000px] mx-auto w-full gap-4 pb-20 transition-[padding] duration-300"
       style={{ paddingRight: panelOpen ? 400 : 0 }}
     >
+      {isUserLoading && (
+        <div className="flex flex-1 items-center justify-center py-24">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 border-t-[#e77259]" />
+        </div>
+      )}
+
+      {!isUserLoading && (<>
       <ProfileHeader
         user={user}
         connectionState={connectionState}
@@ -84,6 +92,8 @@ export const ProfilePage: React.FC = () => {
         onEditHandled={() => setPanelEditing(false)}
         onUpdated={() => void refetchUser()}
       />
+      </>)}
+
     </motion.div>
   );
 };
