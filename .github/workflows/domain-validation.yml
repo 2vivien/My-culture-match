@@ -63,7 +63,6 @@ jobs:
         with:
           working-directory: myculturematch-web
           lockfile: myculturematch-web/package-lock.json
-          node-version: '22'
       - working-directory: myculturematch-web
         run: npm run lint
       - working-directory: myculturematch-web
