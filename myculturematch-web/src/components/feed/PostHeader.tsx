@@ -109,7 +109,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
         <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-sm font-black uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{communityName.slice(0, 2)}</span>
           <span className="min-w-0">
-            <span className="block truncate text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">r/{communityName}</span>
+            <span className="block truncate text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">t/{communityName}</span>
             <span className="block text-[11px] text-app-gray">Communauté</span>
           </span>
         </button>
