@@ -20,7 +20,9 @@ test.describe('Application connectée', () => {
   test('navigation : Love, Explore, Connexion, Profile', async ({ page }) => {
     const nav = page.locator('nav');
     await nav.getByTitle('Love').click();
-    await expect(page.getByRole('heading', { name: /Faisons connaissance|Matchmaking conversationnel/ })).toBeVisible();
+    // La page Love affiche désormais deux titres (page + questionnaire) : `.first()`
+    // évite la violation de mode strict sans changer l'intention (page rendue).
+    await expect(page.getByRole('heading', { name: /Faisons connaissance|Matchmaking conversationnel/ }).first()).toBeVisible();
 
     await nav.getByTitle('Explore').click();
     await expect(page.getByRole('heading', { name: 'Explore Communities' })).toBeVisible();
