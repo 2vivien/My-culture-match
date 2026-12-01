@@ -69,6 +69,23 @@ export async function createRemoteUserAndPost(email: string, body: string): Prom
   return { token, postId: post.id };
 }
 
+/** Crée un compte distant et publie un sondage (`poll`) avec. Retourne token + postId. */
+export async function createRemotePoll(
+  email: string,
+  question: string,
+  options: string[],
+): Promise<{ token: string; postId: string }> {
+  const token = await apiOtpLogin(email);
+  const res = await fetch(`${API_URL}/api/posts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ type: 'poll', title: 'Sondage e2e', pollQuestion: question, pollOptions: options }),
+  });
+  if (!res.ok) throw new Error(`create poll ${res.status}: ${await res.text()}`);
+  const post = (await res.json()) as { id: string };
+  return { token, postId: post.id };
+}
+
 /** Connexion par l'UI : email → OTP (code lu dans Redis) → app attendue. */
 export async function loginByOtp(page: Page, email: string, expectApp: boolean) {
   resetOtpState(email);

@@ -32,9 +32,32 @@ async function login(prefix = 'poll'): Promise<string> {
   return ((await res.json()) as { token: string }).token;
 }
 
+const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
+const json = async <T>(res: Response) => (await res.json()) as T;
+const meId = async (token: string) =>
+  (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+
+async function createTribe(token: string, overrides: Record<string, unknown> = {}): Promise<string> {
+  const res = await app.request('/api/tribes', {
+    method: 'POST',
+    headers: auth(token),
+    body: JSON.stringify({
+      name: `Sondages ${unique()}`,
+      tag: `pol-${unique()}`,
+      topic: 'culture',
+      description: 'Tribu pour les sondages de test.',
+      rules: [{ title: 'Respect', description: 'Pas d’insultes' }],
+      ...overrides,
+    }),
+  });
+  expect([200, 201]).toContain(res.status);
+  return (await json<{ id: string }>(res)).id;
+}
+
 interface CreatePollOverrides {
   pollClosesAt?: string;
   pollOptions?: string[];
+  tribeId?: string;
 }
 
 async function createPoll(token: string, overrides: CreatePollOverrides = {}): Promise<string> {
@@ -47,6 +70,7 @@ async function createPoll(token: string, overrides: CreatePollOverrides = {}): P
       pollQuestion: 'Quelle culture te fascine le plus ?',
       pollOptions: overrides.pollOptions ?? ['Japon', 'Brésil', 'Sénégal'],
       ...(overrides.pollClosesAt ? { pollClosesAt: overrides.pollClosesAt } : {}),
+      ...(overrides.tribeId ? { tribeId: overrides.tribeId } : {}),
     }),
   });
   expect(res.status).toBe(201);
@@ -177,5 +201,66 @@ describe('Community V2 — sondages', () => {
 
     const resultRes = await results(token, id);
     expect(resultRes.status).toBe(404);
+  });
+});
+
+describe('Community V2 — accès aux sondages d’une tribu privée', () => {
+  async function joinAndApprove(tribeId: string, owner: string, token: string): Promise<void> {
+    await app.request(`/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(token) });
+    await app.request(`/api/tribes/${tribeId}/join-requests/${await meId(token)}/approve`, {
+      method: 'POST',
+      headers: auth(owner),
+    });
+  }
+
+  async function sanction(tribeId: string, owner: string, target: string, kind: 'mute' | 'ban') {
+    return app.request(`/api/tribes/${tribeId}/sanctions`, {
+      method: 'POST',
+      headers: auth(owner),
+      body: JSON.stringify({ userId: await meId(target), kind, reason: 'test' }),
+    });
+  }
+
+  it('non-membre : vote et résultats refusés (404)', async () => {
+    const owner = await login('pol-own');
+    const outsider = await login('pol-out');
+    const tribeId = await createTribe(owner, { visibility: 'private' });
+    const postId = await createPoll(owner, { tribeId });
+
+    expect((await vote(outsider, postId, 0)).status).toBe(404);
+    expect((await results(outsider, postId)).status).toBe(404);
+  });
+
+  it('membre : vote autorisé ; membre muet : vote 403 mais résultats lisibles', async () => {
+    const owner = await login('pol-own');
+    const member = await login('pol-mem');
+    const muted = await login('pol-mut');
+    const tribeId = await createTribe(owner, { visibility: 'private' });
+    await joinAndApprove(tribeId, owner, member);
+    await joinAndApprove(tribeId, owner, muted);
+    const postId = await createPoll(owner, { tribeId });
+
+    // Un membre non sanctionné peut voter et lire les résultats.
+    expect((await vote(member, postId, 0)).status).toBe(200);
+    expect((await results(member, postId)).status).toBe(200);
+
+    // Muet : lecture toujours possible, écriture refusée par la sanction de tribu.
+    expect([200, 201]).toContain((await sanction(tribeId, owner, muted, 'mute')).status);
+    const mutedVote = await vote(muted, postId, 0);
+    expect(mutedVote.status).toBe(403);
+    expect(((await mutedVote.json()) as { error: { code: string } }).error.code).toBe('TRIBE_SANCTIONED');
+    expect((await results(muted, postId)).status).toBe(200);
+  });
+
+  it('membre banni : accès perdu (membership supprimée → 404)', async () => {
+    const owner = await login('pol-own');
+    const banned = await login('pol-ban');
+    const tribeId = await createTribe(owner, { visibility: 'private' });
+    await joinAndApprove(tribeId, owner, banned);
+    const postId = await createPoll(owner, { tribeId });
+
+    expect([200, 201]).toContain((await sanction(tribeId, owner, banned, 'ban')).status);
+    expect((await vote(banned, postId, 0)).status).toBe(404);
+    expect((await results(banned, postId)).status).toBe(404);
   });
 });
