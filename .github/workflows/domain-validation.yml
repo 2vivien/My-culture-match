@@ -1,0 +1,73 @@
+name: Domain validation
+
+# Validation ciblée exécutée à chaque push (toutes branches), y compris avant
+# qu'une PR n'existe. Sur les PR, `ci.yml` / `web-ci.yml` couvrent déjà ces
+# domaines : ce workflow ne déclenche donc pas sur `pull_request` pour éviter
+# des runs en double.
+on:
+  push:
+    paths:
+      # People Nearby
+      - 'backend/src/modules/location/**'
+      - 'backend/src/modules/users/**'
+      - 'backend/src/infrastructure/websocket/**'
+      - 'backend/drizzle/**'
+      - 'myculturematch-web/src/components/connections/**'
+      # Trust & Safety
+      - 'backend/src/modules/consent/**'
+      - 'backend/src/modules/safety/**'
+      - 'backend/src/modules/love/**'
+      - 'backend/src/modules/connections/**'
+      - 'backend/src/modules/messages/**'
+      - 'myculturematch-web/src/components/settings/**'
+      - 'myculturematch-web/src/pages/SettingsPage.tsx'
+      # Infra partagée
+      - 'myculturematch-web/package.json'
+      - 'myculturematch-web/package-lock.json'
+      - '.github/workflows/domain-validation.yml'
+      - '.github/actions/**'
+
+concurrency:
+  group: domain-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend — ${{ matrix.domain }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - domain: people-nearby
+            test: tests/unit/location/location.policy.test.ts
+          - domain: trust-safety
+            test: tests/unit/consent/consent.policy.test.ts
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+        with:
+          working-directory: backend
+          lockfile: backend/package-lock.json
+      - working-directory: backend
+        run: |
+          npx vitest run --config vitest.unit.config.ts ${{ matrix.test }}
+          npm run typecheck
+
+  web:
+    name: Web — lint + build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-node-deps
+        with:
+          working-directory: myculturematch-web
+          lockfile: myculturematch-web/package-lock.json
+          node-version: '22'
+      - working-directory: myculturematch-web
+        run: npm run lint
+      - working-directory: myculturematch-web
+        run: npm run build
+        env:
+          VITE_API_URL: http://localhost:3000
+          VITE_MAP_TILES_URL: https://tiles.openfreemap.org/styles/liberty
