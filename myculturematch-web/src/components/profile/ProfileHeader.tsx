@@ -84,6 +84,11 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             </button>
           </div>
         )}
+        {!isOwn && (
+          <button onClick={() => setShareOpen(true)} className={`${greyButton} flex items-center gap-2`}>
+            <Share2 className="w-4 h-4" /> Share
+          </button>
+        )}
       </div>
 
       {/* Avatar + statistiques */}
@@ -151,13 +156,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             <div className="flex-1"><FollowButton targetId={user.id} status={asFollowStatus(followStatus)} isFollowingMe={isFollowingMe} isPrivate={isPrivateProfile} className="w-full" /></div>
             <button onClick={onSendMessage} className={`${greyButton} flex-1`}>
               Message
-            </button>
-            <button
-              onClick={() => setShareOpen(true)}
-              title="Partager ce profil"
-              className="w-11 h-11 rounded-md bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700 shrink-0"
-            >
-              <Share2 className="w-4.5 h-4.5 text-zinc-700 dark:text-zinc-200" />
             </button>
           </>
         )}
