@@ -144,7 +144,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <ImageIcon className="w-3 h-3 text-zinc-600" />
                 </span>
               </button>
-              <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
+              {isOwn && <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>}
             </div>
 
             {!isOwn && (
@@ -193,6 +193,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
               </section>
 
+              {isOwn && (
               {/* Édition en ligne, toujours visible, avant Social Links (pas de popup) */}
                 <section className="py-5 border-b border-zinc-200 space-y-3">
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Nom public</label><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></div>
@@ -214,6 +215,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Update
                   </button>
                 </section>
+              )}
 
               {/* Aperçu des demandes Love */}
               <section className="py-5 border-b border-zinc-200">
