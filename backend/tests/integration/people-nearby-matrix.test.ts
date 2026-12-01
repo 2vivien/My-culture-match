@@ -91,8 +91,10 @@ async function sharer(settings: Record<string, unknown> = {}, position = NEAR): 
 }
 
 async function befriend(a: TestUser, b: TestUser) {
-  expect((await call(a.token, 'POST', `/api/connections/${b.userId}/request`)).status).toBe(200);
-  expect((await call(b.token, 'POST', `/api/requests/${a.userId}/accept`)).status).toBe(200);
+  // « Ami » = abonnement mutuel accepté : il faut les deux sens (follows ACCEPTED).
+  // Les comptes de test sont publics, donc `follow` est accepté immédiatement.
+  expect((await call(a.token, 'POST', `/api/users/${b.userId}/follow`)).status).toBe(200);
+  expect((await call(b.token, 'POST', `/api/users/${a.userId}/follow`)).status).toBe(200);
 }
 
 beforeAll(async () => {
@@ -130,7 +132,7 @@ describe('GET /api/location/nearby — visibilité × relation', () => {
     expect(await nearbyIds(viewer)).not.toContain(owner.userId);
     await befriend(viewer, owner);
     expect(await nearbyIds(viewer)).toContain(owner.userId);
-    expect((await call(viewer.token, 'DELETE', `/api/connections/${owner.userId}`)).status).toBe(200);
+    expect((await call(viewer.token, 'DELETE', `/api/users/${owner.userId}/follow`)).status).toBe(200);
     expect(await nearbyIds(viewer)).not.toContain(owner.userId);
   });
 
@@ -239,7 +241,7 @@ describe('GET /api/location/nearby — audience', () => {
     await befriend(owner, listed);
     await call(owner.token, 'PUT', '/api/location/audience', { memberIds: [listed.userId] });
     expect(await nearbyIds(listed)).toContain(owner.userId);
-    expect((await call(owner.token, 'DELETE', `/api/connections/${listed.userId}`)).status).toBe(200);
+    expect((await call(owner.token, 'DELETE', `/api/users/${listed.userId}/follow`)).status).toBe(200);
     expect(await nearbyIds(listed)).not.toContain(owner.userId);
   });
 

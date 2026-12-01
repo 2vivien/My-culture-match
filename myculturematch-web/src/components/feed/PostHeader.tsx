@@ -4,6 +4,7 @@ import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import { PostAuthor } from '@/src/types/post';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { navigate } from '@/src/lib/router';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -11,6 +12,8 @@ interface PostHeaderProps {
   author: PostAuthor;
   date: string;
   tribe?: { id: string; name: string };
+  /** Flux général : met la communauté en avant, masque l'auteur. */
+  communityOnly?: boolean;
 }
 
 function formatDate(value: string): string {
@@ -26,8 +29,8 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
-export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
-  const { setSelectedProfileUserId, currentUser, joinTribe, isAuthenticated } = useAppStore();
+export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostHeaderProps) => {
+  const { setSelectedProfileUserId, setSelectedTribeId, currentUser, joinTribe, isAuthenticated } = useAppStore();
   const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
 
@@ -92,6 +95,43 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
     }, 800);
   };
 
+  const openCommunity = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!tribe) return;
+    setSelectedTribeId(tribe.id);
+    navigate('Tribu', tribe.id);
+  };
+
+  // Sans communauté, il n'y a rien à mettre en avant : on affiche l'auteur (u/pseudo).
+  if (communityOnly && tribe) {
+    const communityName = tribe.name;
+    return (
+      <div className="flex items-center justify-between mb-4 relative">
+        <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-sm font-black uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{communityName.slice(0, 2)}</span>
+          <span className="min-w-0">
+            <span className="block truncate text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">t/{communityName}</span>
+            <span className="block text-[11px] text-app-gray">Communauté</span>
+          </span>
+        </button>
+        <div className="flex items-center gap-3 text-xs text-zinc-500 relative" ref={menuRef}>
+          <span className="whitespace-nowrap">{formatDate(date)}</span>
+          <Button variant="ghost" size="sm" aria-label="Options du post" onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200">
+            <MoreHorizontal className="w-5 h-5" />
+          </Button>
+          {isOpen && (
+            <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }} className="absolute right-0 top-10 z-55 w-52 overflow-hidden rounded-2xl border border-app-border bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
+              <button onClick={handleSavePost} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500 text-amber-500' : 'text-app-gray'}`} />{saved ? 'Post Saved!' : 'Save this Post'}</span>{saved && <Check className="h-3.5 w-3.5 text-amber-500" />}</button>
+              <button onClick={handleCopyLink} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-app-gray" />{copied ? 'Copied Link!' : 'Copy Link'}</span>{copied && <Check className="h-3.5 w-3.5 text-zinc-500" />}</button>
+              <div className="my-1 border-t border-app-border/60 dark:border-zinc-800/60" />
+              <button onClick={() => { alert('Thank you for making this community safe. The cultural guardians team will review this post.'); setIsOpen(false); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><AlertTriangle className="h-4 w-4" />Report Content</button>
+            </motion.div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex items-center justify-between mb-4 relative">
       <div className="flex items-center gap-3">
@@ -134,6 +174,7 @@ export const PostHeader = ({ author, date, tribe }: PostHeaderProps) => {
         <Button 
           variant="ghost" 
           size="sm" 
+          aria-label="Options du post"
           onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())}
           className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200"
         >

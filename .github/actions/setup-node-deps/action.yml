@@ -1,0 +1,26 @@
+name: Setup Node + deps
+description: Checkout + Node + npm ci avec cache, pour backend ou web.
+inputs:
+  node-version:
+    description: Version Node (défaut 22)
+    required: false
+    default: '22'
+  working-directory:
+    description: Dossier du projet (backend ou myculturematch-web)
+    required: true
+  lockfile:
+    description: Chemin du lockfile pour le cache
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: npm
+        cache-dependency-path: ${{ inputs.lockfile != '' && inputs.lockfile || format('{0}/package-lock.json', inputs.working-directory) }}
+    - name: Install dependencies
+      working-directory: ${{ inputs.working-directory }}
+      shell: bash
+      run: npm ci

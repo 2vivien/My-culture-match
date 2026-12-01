@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -11,6 +11,7 @@ import { uploadService } from '@/src/services/uploadService';
 import { mediaUrl } from '@/src/lib/media';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { SocialLinksModal } from './SocialLinksModal';
+import { ProfileShareModal } from './ProfileShareModal';
 
 interface ProfileSidePanelProps {
   open: boolean;
@@ -33,6 +34,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const { loginUser } = useAppStore();
   const fileRef = useRef<HTMLInputElement>(null);
   const [linksOpen, setLinksOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   useEffect(() => { if (initialEditing) onEditHandled(); }, [initialEditing, onEditHandled]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,12 +74,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     [selectedCountry?.iso2],
   );
   const languageOptions = useMemo(() => getAllLanguageOptions(), []);
-
-  const share = async () => {
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}/profil/${user.id}`);
-    } catch { /* copie indisponible */ }
-  };
 
   const uploadAvatar = async (file: File | undefined) => {
     if (!file) return;
@@ -147,7 +143,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             <div className="px-5 pt-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-black text-zinc-900 dark:text-white truncate">{user.username || user.name}</h2>
-                <button type="button" onClick={() => void share()} className="flex items-center gap-1.5 rounded-full bg-zinc-200/80 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer">
+                <button type="button" onClick={() => setShareOpen(true)} className="flex items-center gap-1.5 rounded-full bg-zinc-200/80 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer">
                   <Share2 className="w-4 h-4" /> Share
                 </button>
               </div>
@@ -178,7 +174,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
                   <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 hover:bg-zinc-300 py-2.5 text-xs font-black text-zinc-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
-                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />} Update
+                    {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Update
                   </button>
                 </section>
 
@@ -205,6 +201,13 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
           </motion.aside>
         )}
       </AnimatePresence>
+
+      <ProfileShareModal
+        open={shareOpen}
+        profileId={user.id}
+        profileName={user.name}
+        onClose={() => setShareOpen(false)}
+      />
 
       <SocialLinksModal
         open={linksOpen}

@@ -196,6 +196,24 @@ export const dismissedSuggestions = pgTable(
   (t) => [primaryKey({ columns: [t.userId, t.dismissedUserId] })],
 );
 
+/** Notes éphémères posées sur la carte (24 h), visibles par les amis mutuels. */
+export const mapNotes = pgTable(
+  'map_notes',
+  {
+    id: text('id').primaryKey().$defaultFn(generateId),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    text: text('text').notNull(),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    index('map_notes_author_idx').on(t.userId),
+    index('map_notes_expires_idx').on(t.expiresAt),
+  ],
+);
+
 export const blocks = pgTable(
   'blocks',
   {

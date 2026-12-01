@@ -143,23 +143,30 @@ export function boundingBox(latitude: number, longitude: number, radiusKm: numbe
   return { minLat: latitude - latDelta, maxLat: latitude + latDelta, minLon: longitude - lonDelta, maxLon: longitude + lonDelta };
 }
 
+/**
+ * Ami = abonnement mutuel confirmé : je le suis ET il me suit (les deux ACCEPTED).
+ * C'est ce lien — et lui seul — qui ouvre le partage de position.
+ */
 export async function companionIds(userId: string): Promise<Set<string>> {
-  const rows = await db.select({ fromUserId: schema.connections.fromUserId, toUserId: schema.connections.toUserId })
-    .from(schema.connections)
-    .where(and(or(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, userId)), eq(schema.connections.status, 'companion')));
-  return new Set(rows.map(r => r.fromUserId === userId ? r.toUserId : r.fromUserId));
+  const [outgoing, incoming] = await Promise.all([
+    db.select({ id: schema.follows.followingId }).from(schema.follows)
+      .where(and(eq(schema.follows.followerId, userId), eq(schema.follows.status, 'ACCEPTED'))),
+    db.select({ id: schema.follows.followerId }).from(schema.follows)
+      .where(and(eq(schema.follows.followingId, userId), eq(schema.follows.status, 'ACCEPTED'))),
+  ]);
+  const followed = new Set(outgoing.map((r) => r.id));
+  return new Set(incoming.map((r) => r.id).filter((id) => followed.has(id)));
 }
 
+/** Amis d'amis : personnes suivies par mes amis (abonnements acceptés). */
 export async function friendsOfFriendsIds(friendIds: Set<string>, userId: string): Promise<Set<string>> {
   if (friendIds.size === 0) return new Set();
-  const ids = [...friendIds];
-  const rows = await db.select({ fromUserId: schema.connections.fromUserId, toUserId: schema.connections.toUserId })
-    .from(schema.connections)
-    .where(and(eq(schema.connections.status, 'companion'), or(inArray(schema.connections.fromUserId, ids), inArray(schema.connections.toUserId, ids))));
+  const rows = await db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId })
+    .from(schema.follows)
+    .where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, [...friendIds])));
   const result = new Set<string>();
-  for (const r of rows) {
-    const other = friendIds.has(r.fromUserId) ? r.toUserId : r.fromUserId;
-    if (other !== userId && !friendIds.has(other)) result.add(other);
+  for (const row of rows) {
+    if (row.followingId !== userId && !friendIds.has(row.followingId)) result.add(row.followingId);
   }
   return result;
 }

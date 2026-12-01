@@ -7,6 +7,7 @@ import { updateLocationHeartbeat } from './location.heartbeat';
 import { getMapStories } from '../stories/stories.map.service';
 import { mapStoriesQuerySchema } from '../stories/stories.schemas';
 import { geocode } from './geocode.service';
+import { createMapNote, deleteMapNote, listMapNotes } from './map-notes.service';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { AppError } from '../../shared/utils/AppError';
 
@@ -64,6 +65,32 @@ locationRoutes.get('/location/stories', zValidator('query', mapStoriesQuerySchem
 locationRoutes.get('/location/geocode', async (c) => {
   const { userId } = c.get('auth');
   return c.json({ results: await geocode(userId, c.req.query('q') ?? '') });
+});
+
+/** Notes éphémères (24 h) posées sur la carte, visibles par les amis mutuels. */
+const mapNoteSchema = z.object({
+  text: z.string().trim().min(1).max(280),
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
+locationRoutes.get('/location/notes', zValidator('query', mapStoriesQuerySchema), async (c) => {
+  const { userId } = c.get('auth');
+  const { lat, lon } = c.req.valid('query');
+  const origin = lat !== undefined && lon !== undefined ? { latitude: lat, longitude: lon } : undefined;
+  return c.json(await listMapNotes(userId, origin));
+});
+
+locationRoutes.post('/location/notes', zValidator('json', mapNoteSchema), async (c) => {
+  const { userId } = c.get('auth');
+  const rate = await rateLimitHit(`location:notes:${userId}`, 20, 60 * 60);
+  if (!rate.allowed) throw AppError.tooMany('Trop de notes publiées, réessaie plus tard', 'NOTE_RATE_LIMITED');
+  return c.json(await createMapNote(userId, c.req.valid('json')), 201);
+});
+
+locationRoutes.delete('/location/notes/:id', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await deleteMapNote(userId, c.req.param('id')));
 });
 
 locationRoutes.post('/location/heartbeat', async (c) => {

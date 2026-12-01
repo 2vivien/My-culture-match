@@ -37,7 +37,23 @@ Web (`cd myculturematch-web`) : `npm run dev` (port 5173, proxy `/api` et `/heal
 
 Stack complète : `docker compose up -d` à la racine (web + backend + Postgres, Redis, Meilisearch, MinIO, Mailpit). Le front tourne en mock si `VITE_USE_MOCK` ≠ `false`.
 
-CI (`.github/workflows/`) : lint → typecheck+build → tests unit/intégration sur le backend, plus workflows `people-nearby-validation` et `trust-safety-validation`.
+### CI (`.github/workflows/` + `.github/actions/`)
+
+Modèle factorisé depuis la PR #230 — **une seule source** pour l'env et les services :
+
+- `.github/actions/setup-node-deps` — `setup-node` + `npm ci` + cache, paramétré par `working-directory`, `lockfile`, `node-version`.
+  ⚠️ **`actions/checkout@v4` doit rester la 1ʳᵉ étape de chaque job** : GitHub résout le chemin d'une action locale (`uses: ./.github/actions/...`) *avant* d'exécuter ses steps, donc un checkout interne arrive trop tard.
+- `.github/actions/start-services` — `docker compose -f backend/docker-compose.ci.yml up -d --wait` puis charge `backend/.env.ci` dans `$GITHUB_ENV`.
+- `backend/docker-compose.ci.yml` — source unique des 4 services de test (postgres, redis, meilisearch, `adobe/s3mock`).
+- `backend/.env.ci` — source unique des variables CI (valeurs factices, non secrètes). **Toute nouvelle variable d'env de test se met ici**, pas dans les workflows.
+
+Workflows : `ci.yml` (backend : lint, typecheck+build, unit, intégration, couverture 80 %), `web-ci.yml` (typecheck+build, E2E Playwright), `people-nearby-validation.yml` et `trust-safety-validation.yml` (validation ciblée), `deploy.yml` (build GHCR + smoke + déploiement ; prod en `workflow_dispatch` uniquement).
+
+Règles :
+- **Node 22 partout** (valeur par défaut du composite `setup-node-deps`). Le backend est passé de 20 à 22 après correction du chargement `drizzle-kit` (CI-4) ; ne revenir à 20 qu'en cas de régression d'un binaire natif (`sharp`, `esbuild`).
+- L'E2E démarre le backend **buildé** (`npm run build` → `node dist/index.js`), pas `tsx watch`.
+- Le seuil de couverture (80 % `statements`) vit dans `backend/vitest.config.ts`, pas en argument CLI.
+- `drizzle-kit` charge `drizzle.config.ts` en ESM : ce fichier doit rester **autonome** (ne pas importer `src/config/env.ts`).
 
 ## Architecture backend
 

@@ -45,6 +45,7 @@ export const authService = {
           name: session.user.name ?? session.user.email,
           username: session.user.username ?? session.user.email.split('@')[0] ?? 'user',
           avatar: session.user.avatar ?? undefined,
+          role: session.user.role,
         });
         // Le profil complet (username à jour, pays, tribus…) vient de /api/users/me
         userService
@@ -58,7 +59,8 @@ export const authService = {
               country: me.country ?? '',
               level: me.level,
               tribes: me.tribes ?? [],
-              role: me.role,
+              // Ne jamais écraser le rôle de la session par une valeur absente.
+              ...(me.role ? { role: me.role } : {}),
             }),
           )
           .catch(() => undefined);

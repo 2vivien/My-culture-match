@@ -19,7 +19,7 @@ async function getOtpCode(email: string): Promise<string> {
   return (JSON.parse(raw) as { code: string }).code;
 }
 
-async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
+async function onboardUser(prefix: string): Promise<{ token: string; userId: string; email: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
   await app.request('/api/auth/send-otp', {
@@ -56,7 +56,7 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
   expect(res.status).toBe(201);
   const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
-  return { token, userId: body.id };
+  return { token, userId: body.id, email };
 }
 
 const authed = (token: string, method = 'GET') => ({
@@ -64,8 +64,16 @@ const authed = (token: string, method = 'GET') => ({
   headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
 });
 
+/** Ré-authentification exigée par DELETE /api/users/me : demande un code OTP puis supprime le compte avec ce code. */
+async function deleteWithOtp(user: { token: string; email: string }): Promise<Response> {
+  const sent = await app.request('/api/users/me/delete-otp', authed(user.token, 'POST'));
+  expect(sent.status).toBe(200);
+  const otp = await getOtpCode(user.email);
+  return app.request('/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
+}
 
-const del = (token: string) => app.request('/api/users/me', { ...authed(token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
+
+const del = (user: { token: string; email: string }) => deleteWithOtp(user);
 
 async function makeTribe(ownerId: string, visibility: 'private' | 'public', members: Array<{ userId: string; role: 'member' | 'moderator'; joinedAt: Date }>) {
   const [tribe] = await db.insert(schema.tribes).values({ name: `Tribu ${unique()}`, tag: `t${unique()}`, topic: 'danse', createdById: ownerId, visibility, memberCount: members.length + 1 }).returning();
@@ -100,7 +108,7 @@ describe('Suppression du compte du créateur d’une tribu', () => {
     ]);
     const postId = await makePost(member.userId, tribeId);
 
-    expect((await del(owner.token)).status).toBe(200);
+    expect((await del(owner)).status).toBe(200);
 
     const [tribe] = await db.select().from(schema.tribes).where(eq(schema.tribes.id, tribeId));
     expect(tribe?.createdById).toBe(mod.userId);
@@ -119,7 +127,7 @@ describe('Suppression du compte du créateur d’une tribu', () => {
     const stranger = await onboardUser('str');
     const strangerPost = await makePost(stranger.userId, tribeId);
 
-    expect((await del(owner.token)).status).toBe(200);
+    expect((await del(owner)).status).toBe(200);
 
     const [own] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId));
     expect(own).toBeUndefined(); // supprimé avec son auteur

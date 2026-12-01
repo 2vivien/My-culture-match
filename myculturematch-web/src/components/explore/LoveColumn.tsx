@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, Check, Heart, MapPin, MessageCircle, RotateCcw, Search, Settings2, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, RotateCcw, Search, Sparkles, X } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
@@ -65,6 +65,8 @@ export const LoveColumn: React.FC = () => {
   const endRef = useRef<HTMLDivElement>(null);
   const queryClient = useQueryClient();
   const [editingProfile, setEditingProfile] = useState(false);
+  // Rail d'historique à droite, rétractable (design Love historique).
+  const [historyOpen, setHistoryOpen] = useState(true);
   // Questionnaire Love en cache React Query : invalidé après chaque enregistrement.
   const profileQuery = useQuery({ queryKey: LOVE_PROFILE_KEY, queryFn: () => loveService.getProfile(), staleTime: 5 * 60_000, retry: false });
   // null = inconnu (chargement), false = questionnaire à faire, true = profil Love complété (erreur : on n'enferme pas la personne)
@@ -111,6 +113,7 @@ export const LoveColumn: React.FC = () => {
       setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content }]);
     }
   };
+  const history = messages.filter((m) => m.role === 'user');
   const visibleResults = useMemo(() => results.filter((r) => !passed[r.id]), [results, passed]);
   const lastResultsId = useMemo(() => [...messages].reverse().find((m) => m.results?.length)?.id, [messages]);
 
@@ -136,20 +139,44 @@ export const LoveColumn: React.FC = () => {
 
   // Première utilisation de Love : questionnaire en discussion avant toute recherche.
   if (profileDone === null) return null;
-  if (profileDone === false) return <LoveOnboarding onDone={onProfileSaved} />;
-  if (editingProfile) return <LoveOnboarding initialAnswers={profileQuery.data?.answers ?? null} onDone={onProfileSaved} onCancel={() => setEditingProfile(false)} />;
+  const inOnboarding = profileDone === false || editingProfile;
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col overflow-hidden px-4 pb-8 pt-4 lg:px-6">
-      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[32px] border border-app-border bg-app-card shadow-sm">
-        <header className="shrink-0 border-b border-app-border px-5 py-4 sm:px-7"><div className="flex items-center justify-between gap-4"><div className="flex items-center gap-3"><div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#e77259]/10 text-[#e77259]"><Sparkles className="h-5 w-5" /></div><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#e77259]">Love AI</p><h1 className="text-lg font-semibold text-app-text">Matchmaking conversationnel</h1></div></div><div className="flex items-center gap-3 text-xs text-app-gray"><span>{quota.remaining < 0 ? 'Recherches illimitées' : `${quota.remaining}/${quota.limit} recherches aujourd’hui`}</span><button type="button" onClick={() => setEditingProfile(true)} className="flex items-center gap-1.5 rounded-full border border-app-border px-3 py-1.5 font-semibold text-app-text hover:bg-app-muted"><Settings2 className="h-3.5 w-3.5" />Modifier mes préférences Love</button><ShieldCheck className="h-4 w-4" /></div></div></header>
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7"><div className="mx-auto max-w-3xl space-y-4">
+      <section className="flex min-h-0 flex-1 overflow-hidden rounded-[32px] border border-app-border bg-app-card shadow-sm">
+        <div className="flex min-w-0 flex-1 flex-col">
+        <header className="shrink-0 border-b border-app-border px-5 py-4 sm:px-7"><div className="flex items-center justify-between gap-4"><p className="text-xs font-bold uppercase tracking-[.16em] text-zinc-800 dark:text-zinc-200">Love AI</p>{!historyOpen && <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Afficher l’historique" title="Afficher l’historique" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-muted"><PanelRightOpen className="h-4 w-4" /></button>}</div></header>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7">
+          {inOnboarding ? (
+            <LoveOnboarding embedded onDone={onProfileSaved} initialAnswers={editingProfile ? profileQuery.data?.answers ?? null : null} onCancel={() => setEditingProfile(false)} />
+          ) : <div className="mx-auto max-w-3xl space-y-4">
           {messages.map((message) => <React.Fragment key={message.id}><motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[88%] rounded-[24px] px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-[#e77259] text-white' : 'rounded-bl-md bg-app-muted text-app-text'}`}><p>{message.content}</p>{message.criteria && message.criteria.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.criteria.map((c) => <span key={c} className="rounded-full border border-current/10 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-app-text dark:bg-black/10">{c}</span>)}</div>}</div></motion.div>{renderCards(message)}</React.Fragment>)}
           {typing && <div className="flex justify-start"><div className="rounded-[24px] rounded-bl-md bg-app-muted px-4 py-3"><span className="inline-flex gap-1"><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:120ms]" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:240ms]" /></span></div></div>}
           {criteriaChips.length > 0 && <div className="flex flex-wrap gap-2 pl-2">{criteriaChips.map((c) => <span key={c} className="rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs font-medium text-app-gray">{c}</span>)}</div>}
           <div ref={endRef} />
-        </div></div>
-        <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex gap-2 overflow-x-auto pb-1">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={loading || isQuotaExhausted(quota)} className="shrink-0 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-[#e77259]/50 hover:text-app-text disabled:opacity-40">{prompt}</button>)}</div><div className="rounded-[24px] border border-app-border bg-app-bg p-2 shadow-sm"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || loading || isQuotaExhausted(quota)} className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e77259] text-white disabled:opacity-40"><ArrowUp className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>
+        </div>}
+        </div>
+        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex gap-2 overflow-x-auto pb-1">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={loading || isQuotaExhausted(quota)} className="shrink-0 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-[#e77259]/50 hover:text-app-text disabled:opacity-40">{prompt}</button>)}</div><div className="rounded-[24px] border border-app-border bg-app-bg p-2 shadow-sm"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || loading || isQuotaExhausted(quota)} className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#e77259] text-white disabled:opacity-40">Envoyer</button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
+        </div>
+        {/* Rail droit — historique rétractable */}
+        {historyOpen && (
+          <aside className="hidden w-72 shrink-0 flex-col border-l border-app-border bg-app-muted/40 p-4 xl:flex">
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => setHistoryOpen(false)} aria-label="Masquer l’historique" title="Masquer l’historique" className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-card"><PanelRightClose className="h-4 w-4" /></button>
+              <p className="text-xs font-bold uppercase tracking-wider text-app-gray">Historique</p>
+            </div>
+            <div className="hide-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
+              {history.length === 0 ? (
+                <p className="text-[11px] text-app-gray">Aucune conversation pour l’instant.</p>
+              ) : history.map((item) => (
+                <button key={item.id} type="button" onClick={() => setQuery(item.content)} className="flex w-full items-center justify-between gap-2 rounded-lg border border-app-border bg-app-card px-3 py-3 text-left text-xs text-app-gray hover:bg-app-muted">
+                  <span className="line-clamp-2">{item.content}</span>
+                  <MessageCircle className="h-4 w-4 shrink-0 text-app-gray" />
+                </button>
+              ))}
+            </div>
+          </aside>
+        )}
       </section>
       {activeMatches.length > 0 && <section className="mt-6"><div className="mb-3"><p className="text-xs font-bold uppercase tracking-wider text-[#e77259]">Tes connexions</p><h2 className="mt-1 text-xl font-semibold text-app-text">Matchs Love actifs</h2></div><LoveActiveMatches matches={activeMatches} setSelectedMatch={() => undefined} onOpenChat={(match) => openChatWith(match.id, true)} /></section>}
       {Object.keys(liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ton intérêt a été envoyé. S’il est réciproque, votre connexion Love apparaîtra dans tes matchs actifs.</p>}
