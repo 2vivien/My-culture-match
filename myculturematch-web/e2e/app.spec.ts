@@ -44,7 +44,7 @@ test.describe('Application connectée', () => {
     await expect(page.getByRole('heading', { name: 'Create Post' })).toBeVisible();
 
     await page.getByPlaceholder('Title').fill('Titre post e2e');
-    await page.getByPlaceholder('Body text (optional)').fill(`Post e2e vérification ${Date.now()}`);
+    await page.getByPlaceholder('Body text (required)').fill(`Post e2e vérification ${Date.now()}`);
     await page.getByRole('button', { name: 'Publish Post' }).click();
 
     await expect(page.locator('nav').getByTitle('Home')).toBeVisible({ timeout: 15_000 });

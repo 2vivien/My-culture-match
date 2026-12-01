@@ -44,9 +44,12 @@ async function createTribe(token: string, overrides: Record<string, unknown> = {
     body: JSON.stringify({
       name: `Sondages ${unique()}`,
       tag: `pol-${unique()}`,
-      topic: 'culture',
+      topic: 'traditions',
       description: 'Tribu pour les sondages de test.',
-      rules: [{ title: 'Respect', description: 'Pas d’insultes' }],
+      rules: [
+        { title: 'Respect', description: 'Pas d’insultes' },
+        { title: 'Authenticité', description: 'Contenus vérifiés' },
+      ],
       ...overrides,
     }),
   });
