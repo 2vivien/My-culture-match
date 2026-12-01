@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, MapPin, Settings, ShieldCheck, UserRoundPlus, Shapes } from 'lucide-react';
+import { Home, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus, Shapes } from 'lucide-react';
 import { IconFriends, IconId, IconCompass } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
