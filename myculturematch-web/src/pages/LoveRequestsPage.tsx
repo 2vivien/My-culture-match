@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, ChevronLeft, Info } from 'lucide-react';
+import { Check, ChevronLeft, Info, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Dialog } from '@/src/components/ui/Dialog';
@@ -30,6 +30,23 @@ const SAMPLES: SampleRequest[] = [
   { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as ConnectionUser['glow'], reasons: ['Goals et valeurs proches', 'Mêmes langues parlées', 'Intérêts culturels communs'] },
   { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', reasons: ['Affinité culturelle forte', 'Valeurs communes', 'Langues en commun'] },
 ];
+
+/** « il y a 2 h », « 1 semaine », « 1 an »… */
+function timeAgo(value?: string): string {
+  if (!value) return 'Récemment';
+  const minutes = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 60000));
+  if (minutes < 60) return `il y a ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `il y a ${hours} h`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `il y a ${days} j`;
+  const weeks = Math.floor(days / 7);
+  if (days < 30) return `il y a ${weeks} semaine${weeks > 1 ? 's' : ''}`;
+  const months = Math.floor(days / 30);
+  if (days < 365) return `il y a ${months} mois`;
+  const years = Math.floor(days / 365);
+  return `il y a ${years} an${years > 1 ? 's' : ''}`;
+}
 
 export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const queryClient = useQueryClient();
@@ -82,14 +99,15 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
           <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="sm" glow={color} shape="circle" /></button>
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
-            <p className="truncate text-xs text-zinc-500">{item.subtitle}{item.score ? ` · ${item.score}% d’affinité` : ''}</p>
+            <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : ''}</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Demande envoyée {timeAgo(item.receivedAt)}</p>
           </div>
         </div>
         <div className="mt-3 flex items-center justify-between gap-2 border-t border-app-border pt-3">
           <div className="flex items-center gap-2">
             <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt, glow: color, reasons: item.reasons })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
-            <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="rounded-full bg-red-100 px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70">Refuser</button>
-            <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="rounded-full bg-[#0095F6] px-4 py-2 text-xs font-bold text-white hover:bg-[#1877F2]">Accepter</button>
+            <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"><X className="h-4 w-4" /></button>
+            <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#1877F2]"><Check className="h-4 w-4" /></button>
           </div>
         </div>
       </article>
