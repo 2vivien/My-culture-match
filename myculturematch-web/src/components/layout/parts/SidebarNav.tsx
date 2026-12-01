@@ -3,10 +3,8 @@ import { Home, Landmark, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPl
 import { IconFriends, IconId, IconCompass } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
-import { useExplore } from '@/src/hooks/useExplore';
 import { useFollowRequests } from '@/src/hooks/useFollows';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { postService } from '@/src/services/postService';
 import { cn } from '@/src/lib/utils';
 import { motion } from 'framer-motion';
 import { SandboxIcon } from '@/src/components/ui/SandboxIcon';
@@ -25,12 +23,6 @@ export const ProfileIcon = (props: any) => <IconId {...props} />;
 
 
 /** Tribu possédée/adhésion renvoyée par GET /api/tribes/mine. */
-interface OwnedTribe {
-  id: string;
-  name: string;
-  role?: string | null;
-}
-
 const iconMap: Record<string, any> = {
   Home, Love: LoveIcon, Explore: IconCompass, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
   Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
@@ -54,24 +46,10 @@ export const SidebarNav = () => {
   const { data: requestsData } = useFollowRequests();
   const friendBadge = requestsData?.count ?? requestsData?.requests.length ?? 0;
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
-  const { setSelectedProfileUserId, setFeedSort, currentUser, setSelectedTribeId, isAuthenticated } = useAppStore();
-  const { tribes } = useExplore();
+  const { setSelectedProfileUserId, setFeedSort, currentUser, isAuthenticated } = useAppStore();
   const queryClient = useQueryClient();
   const isCollapsed = isSidebarCollapsed;
   const [isCommunityOpen, setIsCommunityOpen] = useState(true);
-
-  // Tribus réelles : celles de l'utilisateur en priorité, sinon les plus populaires (API)
-  const suggestedTribes = tribes.slice(0, 3);
-
-  // Mes tribus — endpoint dédié /api/tribes/mine (owner d'abord), rafraîchi après création
-  // (useCreateTribe invalide ['my-tribes'] et ['tribe-options'] à la soumission).
-  const { data: myTribesData = [] } = useQuery<OwnedTribe[]>({
-    queryKey: ['my-tribes'],
-    queryFn: postService.getMyTribes,
-    enabled: isAuthenticated,
-    staleTime: 1000 * 30,
-  });
-  const myTribes = myTribesData.slice(0, 4);
 
   const showAdmin = isAdminRole(currentUser.role);
 
@@ -154,41 +132,19 @@ export const SidebarNav = () => {
             </button>
 
             {isCommunity && !isCollapsed && isCommunityOpen && (
-              <div className="flex flex-col gap-1 text-sm font-bold text-app-gray dark:text-zinc-400 pl-9 mt-1">
-                {suggestedTribes.length === 0 && (
-                  <p className="text-xs text-app-gray/70 dark:text-zinc-500 py-1 select-none">Aucune communauté pour l'instant</p>
-                )}
-                {suggestedTribes.map((tribe) => (
-                  <button
-                    key={tribe.id}
-                    onClick={() => { setSelectedTribeId(tribe.id); setActiveTab('Tribu'); if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); }}
-                    className="flex items-center gap-1.5 hover:text-zinc-900 dark:hover:text-zinc-100 cursor-pointer text-left py-1 text-app-black dark:text-zinc-300 bg-transparent border-none"
-                  >
-                    <span className="w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-500 shrink-0" />
-                    <span className="truncate">t/{tribe.name}</span>
-                  </button>
-                ))}
-
-                {myTribes.length > 0 && (
-                  <div className="flex flex-col gap-1 mt-3 border-t border-app-border/40 dark:border-zinc-800 pt-2 w-full">
-                    <span className="text-[11px] uppercase tracking-wider text-app-gray/60 dark:text-zinc-500 font-black mb-1 select-none">Your Communities</span>
-                    {myTribes.map((tribe) => (
-                      <div key={tribe.id} className="group/item flex items-center justify-between hover:text-zinc-900 dark:hover:text-zinc-100 py-1 text-app-black dark:text-zinc-300 select-none">
-                        <button onClick={() => { setSelectedTribeId(tribe.id); setActiveTab('Tribu'); if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); }} className="flex items-center gap-1.5 cursor-pointer text-left text-app-black dark:text-zinc-300 bg-transparent border-none hover:text-zinc-900 dark:hover:text-zinc-100 flex-1 min-w-0 font-bold text-sm">
-                          <span className="w-1 h-1 rounded-full bg-zinc-400 dark:bg-zinc-600 shrink-0" />
-                          <span className="truncate">t/{tribe.name}</span>
-                        </button>
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setActiveTab('TribuSettings'); }}
-                          className="opacity-0 group-hover/item:opacity-100 hover:text-zinc-900 dark:hover:text-zinc-100 p-1 rounded-md hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-all cursor-pointer mr-1 flex items-center justify-center border-none bg-transparent"
-                          title="Community settings"
-                        >
-                          <Settings className="w-4 h-4 text-app-gray hover:text-zinc-900 dark:hover:text-zinc-100 dark:text-zinc-400" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                )}
+              <div className="pl-9 mt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActiveTab('CommunitiesManage');
+                    if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar();
+                  }}
+                  title="Communauté manager"
+                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-app-gray hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-app-black dark:hover:text-white cursor-pointer bg-transparent border-none"
+                >
+                  <Settings className="h-4 w-4 shrink-0" />
+                  Communauté manager
+                </button>
               </div>
             )}
           </div>
