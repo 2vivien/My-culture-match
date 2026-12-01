@@ -73,7 +73,9 @@ export const ProfilePage: React.FC = () => {
           {activeTab === 'Saved' && isOwnProfile && <SavesTab key="saved" />}
         </AnimatePresence>
       </div>
+      {/* Remontage à chaque changement de profil : aucun état d'un autre membre ne peut rester sur le sien. */}
       <ProfileSidePanel
+        key={user.id}
         open={panelOpen}
         onToggle={() => setPanelOpen((v) => !v)}
         initialEditing={panelEditing}
