@@ -54,7 +54,7 @@ export const LoveCard: React.FC<LoveCardProps> = ({
           src={match.avatar}
           alt={match.name}
           size="xs"
-          shape="circle"
+          shape="cloud"
           glow="none"
         />
         <span className="font-extrabold text-white text-base truncate drop-shadow-md leading-tight">

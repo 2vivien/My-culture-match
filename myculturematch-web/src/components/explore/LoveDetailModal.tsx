@@ -64,7 +64,7 @@ export const LoveDetailModal: React.FC<LoveDetailModalProps> = ({
               src={match.avatar}
               alt={match.name}
               size="md"
-              shape="circle"
+              shape="cloud"
               glow="none"
             />
             <div className="drop-shadow-sm flex items-baseline gap-2 min-w-0">

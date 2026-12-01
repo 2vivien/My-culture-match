@@ -110,7 +110,7 @@ export const ProfileAvatar = ({
   onClick,
   className,
   statusDot = 'none',
-  shape = 'circle',
+  shape = 'cloud',
   countryFlag,
 }: ProfileAvatarProps) => {
   const sizePx = sizeValues[size] || 48;
@@ -194,7 +194,7 @@ export const ProfileAvatar = ({
             {/* Couche 1 : Support plein coloré (glow) */}
             <path
               d={cloudPath}
-              fill={bgHex}
+              fill={`url(#${gradId})`}
             />
             {/* Couche 3 : Image clippée (rendu interne SVG pour alignement parfait) */}
             <g clipPath={`url(#${clipId})`}>
