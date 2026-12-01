@@ -182,7 +182,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
               </div>
               <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>
 
-              {/* Achievements */}
+              {/* Achievements : propre profil uniquement */}
+              {isOwn && (
               <section className="py-5 border-b border-zinc-200">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Achievements</h3>
                 <div className="mt-3 flex items-center gap-3">
@@ -192,6 +193,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </div>
                 <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
               </section>
+              )}
+
 
               {/* Édition en ligne, réservée au propre profil */}
               {isOwn && (
@@ -245,11 +248,14 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </div>
               </section>
 
-              {/* Trophy case */}
+              {/* Trophy case : propre profil uniquement */}
+              {isOwn && (
               <section className="py-5">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Trophy Case</h3>
                 <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3"><span className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><Trophy className="w-5 h-5" /></span><span className="text-sm font-bold text-zinc-900">Four-Year Club</span></div>
               </section>
+              )}
+
 
               <p className="pb-6 text-[11px] text-zinc-500">Reddit Rules · Privacy Policy · User Agreement · Accessibility</p>
             </div>
