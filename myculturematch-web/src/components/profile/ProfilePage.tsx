@@ -47,7 +47,7 @@ export const ProfilePage: React.FC = () => {
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.3 }}
       className="flex-1 flex flex-col h-full overflow-y-auto hide-scrollbar max-w-[1000px] mx-auto w-full gap-4 pb-20 transition-[padding] duration-300"
-      style={{ paddingRight: panelOpen && isOwnProfile ? 400 : 0 }}
+      style={{ paddingRight: panelOpen ? 400 : 0 }}
     >
       <ProfileHeader
         user={user}
