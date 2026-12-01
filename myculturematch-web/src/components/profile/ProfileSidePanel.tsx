@@ -136,58 +136,71 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
             className="fixed right-0 top-0 z-30 h-full w-[400px] max-w-[92vw] overflow-y-auto bg-[#f6f7f8] dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl pt-[92px] pb-16"
           >
-            {/* En-tête clair : aucun fond noir derrière l'avatar */}
-            <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800">
-              <div className="flex items-center gap-4">
-                {isOwn ? (
-                  <button type="button" onClick={() => fileRef.current?.click()} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
-                    <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
-                    <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
-                      <ImageIcon className="w-3 h-3 text-zinc-600" />
-                    </span>
-                  </button>
-                ) : (
-                  <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
-                )}
-                {isOwn && <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>}
+            {isOwn ? (
+              <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
+                <button type="button" onClick={() => fileRef.current?.click()} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
+                  <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
+                  <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
+                    <ImageIcon className="w-3 h-3 text-zinc-600" />
+                  </span>
+                </button>
+                <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
+                <p className="ml-auto text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>
               </div>
-              {!isOwn && <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>}
-            </div>
+            ) : (
+              <div className="bg-white dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
+                <div className="flex justify-center">
+                  <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="circle" glow="none" />
+                </div>
+                <h2 className="mt-3 text-lg font-black text-zinc-900 dark:text-white">{user.name}</h2>
+                <p className="text-xs text-zinc-500">@{user.username}</p>
+                <div className="mt-4 flex items-center justify-center gap-10">
+                  <div><p className="text-base font-black text-zinc-900 dark:text-white">{user.followersCount ?? 0}</p><p className="text-[11px] text-zinc-500">followers</p></div>
+                  <div><p className="text-base font-black text-zinc-900 dark:text-white">{user.followingCount ?? 0}</p><p className="text-[11px] text-zinc-500">following</p></div>
+                </div>
+              </div>
+            )}
 
             {!isOwn && (
-              <section className="border-b border-zinc-200 bg-white/60 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-950/40">
+              <section className="border-b border-zinc-200 bg-white/60 px-5 py-5 dark:border-zinc-800 dark:bg-zinc-950/40">
                 <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-zinc-500">À propos</h3>
-                <dl className="space-y-2">
+                {user.bio && <p className="mb-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">“{user.bio}”</p>}
+                <div className="grid grid-cols-2 gap-2">
                   {([
-                    ['Nom public', user.name],
-                    ['Pseudo', user.username],
-                    ['Bio', user.bio],
                     ['Genre', user.gender],
-                    ['Date de naissance', user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : user.age ? `${user.age} ans` : null],
-                    ['Je cherche', user.seeking],
+                    ['Âge', user.age ? `${user.age} ans` : user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : null],
                     ['Pays', user.country],
                     ['Région', user.region],
                     ['Ville', user.village ?? user.location],
                     ['Ethnie', user.ethnicity],
-                    ['Langues', Array.isArray(user.languages) && user.languages.length > 0 ? user.languages.join(', ') : null],
+                    ['Je cherche', user.seeking],
                   ] as Array<[string, unknown]>).filter(([, value]) => value).map(([label, value]) => (
-                    <div key={label} className="flex items-start justify-between gap-3">
-                      <dt className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-zinc-400">{label}</dt>
-                      <dd className="min-w-0 flex-1 text-right text-xs font-semibold text-zinc-800 dark:text-zinc-200">{String(value)}</dd>
+                    <div key={label} className="rounded-xl bg-white px-3 py-2 dark:bg-zinc-800">
+                      <p className="text-[10px] font-black uppercase tracking-wide text-zinc-400">{label}</p>
+                      <p className="truncate text-xs font-bold text-zinc-800 dark:text-zinc-100">{String(value)}</p>
                     </div>
                   ))}
-                </dl>
+                </div>
+                {Array.isArray(user.languages) && user.languages.length > 0 && (
+                  <div className="mt-3">
+                    <p className="mb-2 text-[10px] font-black uppercase tracking-wide text-zinc-400">Langues</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {user.languages.map((lang: string) => <span key={lang} className="rounded-full bg-zinc-200/80 px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">{lang}</span>)}
+                    </div>
+                  </div>
+                )}
               </section>
             )}
 
             <div className="px-5 pt-5">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-black text-zinc-900 dark:text-white truncate">{user.username || user.name}</h2>
-                <button type="button" onClick={() => setShareOpen(true)} className="flex items-center gap-1.5 rounded-full bg-zinc-200/80 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer">
-                  <Share2 className="w-4 h-4" /> Share
-                </button>
-              </div>
-              {isOwn && <p className="mt-3 text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>}
+              {isOwn && (
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="text-lg font-black text-zinc-900 dark:text-white truncate">{user.username || user.name}</h2>
+                  <button type="button" onClick={() => setShareOpen(true)} className="flex items-center gap-1.5 rounded-full bg-zinc-200/80 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer">
+                    <Share2 className="w-4 h-4" /> Share
+                  </button>
+                </div>
+              )}
 
               {/* Achievements : propre profil uniquement */}
               {isOwn && (
