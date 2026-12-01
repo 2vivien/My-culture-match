@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { FileText, Users, X } from 'lucide-react';
+import { FileText, X } from 'lucide-react';
+import { CommunitiesIcon } from '@/src/components/ui/CommunitiesIcon';
 
 interface CreateChoiceModalProps {
   open: boolean;
@@ -28,7 +29,7 @@ export const CreateChoiceModal: React.FC<CreateChoiceModalProps> = ({
             <span className="text-sm font-bold">Un post</span>
           </button>
           <button type="button" onClick={onCommunity} className="flex w-full items-center gap-3 rounded-xl bg-zinc-50 dark:bg-zinc-800 p-3 text-left cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-700">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-zinc-900"><Users className="h-4 w-4" /></span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-zinc-900"><CommunitiesIcon className="h-4 w-4" /></span>
             <span className="text-sm font-bold">Une communauté</span>
           </button>
         </div>
