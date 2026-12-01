@@ -4,12 +4,13 @@ import { IconFriends, IconId } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useExplore } from '@/src/hooks/useExplore';
-import { useFollowSuggestions } from '@/src/hooks/useFollows';
+import { useFollowRequests } from '@/src/hooks/useFollows';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { postService } from '@/src/services/postService';
 import { cn } from '@/src/lib/utils';
 import { motion } from 'framer-motion';
 import { SandboxIcon } from '@/src/components/ui/SandboxIcon';
+import { LoveIcon } from '@/src/components/ui/LoveIcon';
 
 /** Icône Tabler "cloud-heart" (ti-cloud-heart, unicode f853) pour Love. */
 const CloudHeartIcon = (props: any) => (
@@ -31,15 +32,15 @@ interface OwnedTribe {
 }
 
 const iconMap: Record<string, any> = {
-  Home, Love: CloudHeartIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
+  Home, Love: LoveIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
   Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
 };
 
 const navItems = [
   { name: 'Home', label: 'Home', icon: 'Home' },
   { name: 'Explore', label: 'Explore', icon: 'Explore' },
-  { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Love', label: 'Love', icon: 'Love' },
+  { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
   { name: 'Profil', label: 'Profil', icon: 'Profil' },
@@ -51,8 +52,8 @@ const adminItem = { name: 'Admin', icon: 'Admin' };
 const isAdminRole = (role?: string) => role === 'admin' || role === 'superadmin';
 
 export const SidebarNav = () => {
-  const { data: suggestionsData } = useFollowSuggestions();
-  const friendBadge = suggestionsData?.suggestions.length ?? 0;
+  const { data: requestsData } = useFollowRequests();
+  const friendBadge = requestsData?.count ?? requestsData?.requests.length ?? 0;
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
   const { setSelectedProfileUserId, setFeedSort, currentUser, setSelectedTribeId, isAuthenticated } = useAppStore();
   const { tribes } = useExplore();

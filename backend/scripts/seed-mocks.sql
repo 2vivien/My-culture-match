@@ -235,3 +235,20 @@ UPDATE users SET
   tribes_count = (SELECT count(*) FROM tribe_members tm WHERE tm.user_id = users.id)
 WHERE id IN ((SELECT id FROM _me), (SELECT id FROM _aicha), (SELECT id FROM _awa),
              (SELECT id FROM _yamato), (SELECT id FROM _autre));
+
+-- ─────────────────────────────────────────────────────────────
+-- Demandes d'abonnement de démonstration pour agueoundev@gmail.com.
+-- Idempotent : ON CONFLICT met à jour le statut en PENDING.
+-- ─────────────────────────────────────────────────────────────
+INSERT INTO follows (follower_id, following_id, status, updated_at)
+SELECT v.follower_id, v.target_id, 'PENDING', now()
+FROM (VALUES
+  ('344fb8cc997c9e3998991e844cbcbdb6'::text, '01a22942-2030-7dde-9015-1e4c14f96302'::text),
+  ('a86d91995431087e71cd04ac18102248'::text, '01a22942-2030-7dde-9015-1e4c14f96302'::text),
+  ('b78c524267ff88cdd369822e1725625c'::text, '01a22942-2030-7dde-9015-1e4c14f96302'::text),
+  ('f52a975201df060bc10468de51378156'::text, '01a22942-2030-7dde-9015-1e4c14f96302'::text)
+) AS v(follower_id, target_id)
+WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = v.target_id)
+  AND EXISTS (SELECT 1 FROM users u WHERE u.id = v.follower_id)
+ON CONFLICT (follower_id, following_id) DO UPDATE
+SET status = 'PENDING', updated_at = now();

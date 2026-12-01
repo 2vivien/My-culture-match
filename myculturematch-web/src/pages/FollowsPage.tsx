@@ -20,7 +20,7 @@ export const FollowsPage = () => {
   const ownState = useFollowState(currentUser.id);
   const { acceptAsync, decline, dismiss, setPrivacy } = useFollowActions();
   const [accepted, setAccepted] = useState<FollowUser[]>([]);
-  const [view, setView] = useState<'requests' | 'suggestions'>('suggestions');
+  const [view, setView] = useState<'requests' | 'suggestions'>('requests');
 
   const requests = requestsQuery.data?.requests ?? [];
   const suggestions = suggestionsQuery.data?.suggestions ?? [];
@@ -56,13 +56,13 @@ export const FollowsPage = () => {
       </label>
 
       <div className="mb-6 flex items-center border-b border-zinc-200 dark:border-zinc-800">
-        <button type="button" onClick={() => setView('suggestions')} className={`flex items-center gap-2 px-4 py-3 text-sm font-black transition-colors ${view === 'suggestions' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
+        <button type="button" onClick={() => setView('suggestions')} className={`px-4 py-3 text-sm font-black transition-colors ${view === 'suggestions' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
           Suggestions
-          {suggestions.length > 0 && <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">{suggestions.length > 99 ? '99+' : suggestions.length}</span>}
         </button>
         <span className="h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />
-        <button type="button" onClick={() => setView('requests')} className={`px-4 py-3 text-sm font-black transition-colors ${view === 'requests' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
-          Demandes{requests.length > 0 ? ` (${requests.length})` : ''}
+        <button type="button" onClick={() => setView('requests')} className={`flex items-center gap-2 px-4 py-3 text-sm font-black transition-colors ${view === 'requests' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
+          Demandes
+          {requests.length > 0 && <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">{requests.length > 99 ? '99+' : requests.length}</span>}
         </button>
       </div>
 
