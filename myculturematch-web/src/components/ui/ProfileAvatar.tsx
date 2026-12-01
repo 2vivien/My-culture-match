@@ -94,10 +94,16 @@ const countryFlagMap: Record<string, string> = {
   'north korea': '🇰🇵', 'new caledonia': '🇳🇨', fiji: '🇫🇯', 'papua new guinea': '🇵🇬',
 };
 
-/** Résout le drapeau à partir du pays d'origine (nom du pays). */
+/** Résout le drapeau à partir du pays d'origine (nom du pays ou code ISO à 2 lettres). */
 export function resolveCountryFlag(country?: string | null): string | undefined {
   if (!country) return undefined;
-  return countryFlagMap[country.trim().toLowerCase()];
+  const value = country.trim();
+  const byName = countryFlagMap[value.toLowerCase()];
+  if (byName) return byName;
+  if (/^[A-Za-z]{2}$/.test(value)) {
+    return String.fromCodePoint(...[...value.toUpperCase()].map((c) => 127397 + c.charCodeAt(0)));
+  }
+  return undefined;
 }
 
 export const ProfileAvatar = ({
@@ -119,7 +125,7 @@ export const ProfileAvatar = ({
   const stops = glowStops[glowKey] || glowStops['turquoise'];
   
   // Le drapeau vient du pays d'origine passé explicitement (prop countryFlag)
-  const resolvedFlag = countryFlag;
+  const resolvedFlag = resolveCountryFlag(countryFlag);
 
   // Photo réelle si fournie, sinon avatar généré (jamais d'initiales type "vi").
   const resolvedSrc = src || fallbackAvatar(alt);
