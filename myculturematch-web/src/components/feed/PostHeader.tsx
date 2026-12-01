@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check } from 'lucide-react';
+import { MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, Pencil } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import { PostAuthor } from '@/src/types/post';
@@ -14,6 +14,8 @@ interface PostHeaderProps {
   tribe?: { id: string; name: string };
   /** Flux général : met la communauté en avant, masque l'auteur. */
   communityOnly?: boolean;
+  /** Auteur : ouvre l'édition du post depuis le menu. */
+  onEdit?: () => void;
 }
 
 function formatDate(value: string): string {
@@ -29,10 +31,11 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
-export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostHeaderProps) => {
+export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit }: PostHeaderProps) => {
   const { setSelectedProfileUserId, setSelectedTribeId, currentUser, joinTribe, isAuthenticated } = useAppStore();
   const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
+  const canEdit = Boolean(onEdit && currentUser?.id === author.id);
 
   const handleJoin = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -121,6 +124,9 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
           </Button>
           {isOpen && (
             <motion.div initial={{ opacity: 0, y: 10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.95 }} transition={{ duration: 0.15 }} className="absolute right-0 top-10 z-55 w-52 overflow-hidden rounded-2xl border border-app-border bg-white p-1.5 shadow-xl dark:border-zinc-800 dark:bg-zinc-950">
+              {canEdit && (
+                <button onClick={() => { setIsOpen(false); onEdit?.(); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><Pencil className="h-4 w-4 text-app-gray" /> Edit post</button>
+              )}
               <button onClick={handleSavePost} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500 text-amber-500' : 'text-app-gray'}`} />{saved ? 'Post Saved!' : 'Save this Post'}</span>{saved && <Check className="h-3.5 w-3.5 text-amber-500" />}</button>
               <button onClick={handleCopyLink} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-app-gray" />{copied ? 'Copied Link!' : 'Copy Link'}</span>{copied && <Check className="h-3.5 w-3.5 text-zinc-500" />}</button>
               <div className="my-1 border-t border-app-border/60 dark:border-zinc-800/60" />
@@ -191,6 +197,16 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
               transition={{ duration: 0.15 }}
               className="absolute right-0 top-10 w-52 bg-white dark:bg-zinc-950 border border-app-border dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden z-55 p-1.5"
             >
+              {canEdit && (
+                <button
+                  onClick={() => { setIsOpen(false); onEdit?.(); }}
+                  className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center gap-2 cursor-pointer transition-colors"
+                >
+                  <Pencil className="w-4 h-4 text-app-gray" />
+                  Edit post
+                </button>
+              )}
+
               <button
                 onClick={handleSavePost}
                 className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"

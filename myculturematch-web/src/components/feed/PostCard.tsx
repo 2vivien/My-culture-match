@@ -1,7 +1,11 @@
+import { useState } from 'react';
 import { Post } from '@/src/types/post';
 import { PostHeader } from './PostHeader';
+import { EditPostModal } from './EditPostModal';
 import { PostImage } from './PostImage';
 import { PostActions } from './PostActions';
+import { PostTypeContent } from './post-type/PostTypeContent';
+import { isStructuredPost } from '@/src/lib/postTypeMeta';
 import { useFeed } from '@/src/hooks/useFeed';
 import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
@@ -17,6 +21,7 @@ interface PostCardProps {
 
 export const PostCard = ({ post, flat = false, communityOnly = false }: PostCardProps) => {
   const { likePost, isPostLiked } = useFeed();
+  const [editing, setEditing] = useState(false);
   const liked = isPostLiked(post.id);
 
   const openPostDetail = (id: string) => navigate('PostDetail', id);
@@ -111,28 +116,63 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
   }
 
   // ── Post classique ──
+  const structured = isStructuredPost(post.type);
+
   return (
     <article className={cardClass}>
-      <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} />
-      {post.title && (
-        <h3
-          onClick={() => openPostDetail(post.id)}
-          className="text-base font-black text-app-black dark:text-zinc-100 leading-snug mb-1 cursor-pointer select-text hover:underline"
-        >
-          {post.title}
-        </h3>
+      <PostHeader
+        author={post.author}
+        date={post.date}
+        tribe={post.tribe}
+        communityOnly={communityOnly}
+        onEdit={() => setEditing(true)}
+      />
+
+      {editing && <EditPostModal post={post} onClose={() => setEditing(false)} />}
+
+      {structured ? (
+        <>
+          <PostTypeContent
+            type={post.type}
+            postId={post.id}
+            title={post.title}
+            body={post.text}
+            linkUrl={post.linkUrl}
+            pollQuestion={post.pollQuestion}
+            pollOptions={post.pollOptions}
+            pollClosesAt={post.pollClosesAt}
+            onOpen={() => openPostDetail(post.id)}
+          />
+          {post.tags && post.tags.length > 0 && (
+            <p className="mt-2 text-xs font-bold text-zinc-500 dark:text-zinc-400">
+              {post.tags.slice(0, 3).map((tag) => `#${tag}`).join(' ')}
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          {post.title && (
+            <h3
+              onClick={() => openPostDetail(post.id)}
+              className="text-base font-black text-app-black dark:text-zinc-100 leading-snug mb-1 cursor-pointer select-text hover:underline"
+            >
+              {post.title}
+            </h3>
+          )}
+          <p
+            onClick={() => openPostDetail(post.id)}
+            className="text-sm mb-4 font-semibold text-app-black dark:text-zinc-300 leading-relaxed cursor-pointer select-text"
+          >
+            {post.text}
+            {post.tags && post.tags.length > 0 && (
+              <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-bold">
+                {post.tags.slice(0, 3).map((tag) => `#${tag}`).join(' ')}
+              </span>
+            )}
+          </p>
+        </>
       )}
-      <p
-        onClick={() => openPostDetail(post.id)}
-        className="text-sm mb-4 font-semibold text-app-black dark:text-zinc-300 leading-relaxed cursor-pointer select-text"
-      >
-        {post.text}
-        {post.tags && post.tags.length > 0 && (
-          <span className="ml-1.5 text-zinc-500 dark:text-zinc-400 font-bold">
-            {post.tags.slice(0, 3).map((tag) => `#${tag}`).join(' ')}
-          </span>
-        )}
-      </p>
+
       <PostImage
         image={post.image}
         likes={post.likes}

@@ -9,6 +9,13 @@ export const feedService = {
     return (data.posts ?? []).map(mapHydratedPost);
   },
 
+  /** GET /api/users/:id/posts — publications d'un auteur (onglet « Posts » du profil). */
+  async getUserPosts(userId: string, cursor?: string): Promise<Post[]> {
+    const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    const data = await api.get<{ posts: unknown[]; nextCursor: string | null }>(`/api/users/${userId}/posts${qs}`);
+    return (data.posts ?? []).map(mapHydratedPost);
+  },
+
   async likePost(postId: string): Promise<{ liked: boolean; likes: number }> {
     return api.post<{ liked: boolean; likes: number }>(`/api/posts/${postId}/like`);
   },

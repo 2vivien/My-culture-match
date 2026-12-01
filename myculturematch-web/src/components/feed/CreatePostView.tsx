@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useCreatePost } from '@/src/hooks/useCreatePost';
+import { isStructuredPostType } from '@/src/types/createPost';
 import { CreatePostHeader } from '../create-post/CreatePostHeader';
 import { TribuSelector } from '../create-post/TribuSelector';
 import { FlairSelector } from '../create-post/FlairSelector';
@@ -8,6 +9,8 @@ import { CreatePostTabs } from '../create-post/CreatePostTabs';
 import { CreatePostTextForm } from '../create-post/CreatePostTextForm';
 import { CreatePostMediaForm } from '../create-post/CreatePostMediaForm';
 import { CreatePostLinkForm } from '../create-post/CreatePostLinkForm';
+import { CreatePostStructuredForm } from '../create-post/CreatePostStructuredForm';
+import { CreatePostPollForm } from '../create-post/CreatePostPollForm';
 
 export const CreatePostView: React.FC = () => {
   const {
@@ -37,6 +40,14 @@ export const CreatePostView: React.FC = () => {
     flairsLoading,
     selectedFlairId,
     setSelectedFlairId,
+    pollQuestion,
+    setPollQuestion,
+    pollOptions,
+    updatePollOption,
+    addPollOption,
+    removePollOption,
+    pollClosesAt,
+    setPollClosesAt,
   } = useCreatePost();
 
   return (
@@ -100,6 +111,39 @@ export const CreatePostView: React.FC = () => {
           <CreatePostLinkForm
             linkUrl={linkUrl}
             setLinkUrl={setLinkUrl}
+            isSubmitting={isSubmitting}
+            onSubmit={handleSubmit}
+          />
+        )}
+
+        {isStructuredPostType(activeSubTab) && (
+          <CreatePostStructuredForm
+            type={activeSubTab}
+            title={title}
+            setTitle={setTitle}
+            body={body}
+            setBody={setBody}
+            linkUrl={linkUrl}
+            setLinkUrl={setLinkUrl}
+            selectedTags={selectedTags}
+            onToggleTag={toggleTag}
+            isSubmitting={isSubmitting}
+            onSubmit={handleSubmit}
+          />
+        )}
+
+        {activeSubTab === 'poll' && (
+          <CreatePostPollForm
+            pollQuestion={pollQuestion}
+            setPollQuestion={setPollQuestion}
+            pollOptions={pollOptions}
+            updatePollOption={updatePollOption}
+            addPollOption={addPollOption}
+            removePollOption={removePollOption}
+            pollClosesAt={pollClosesAt}
+            setPollClosesAt={setPollClosesAt}
+            selectedTags={selectedTags}
+            onToggleTag={toggleTag}
             isSubmitting={isSubmitting}
             onSubmit={handleSubmit}
           />

@@ -1,5 +1,7 @@
 export interface PostItem {
   id: string;
+  /** Id de l'auteur (permet de savoir si l'utilisateur courant peut éditer). */
+  authorId?: string;
   author: string;
   timeAgo: string;
   title: string;
@@ -11,8 +13,18 @@ export interface PostItem {
   upvotes: number;
   commentsCount: number;
   hasUpvoted?: boolean;
+  /** Type backend (Text, Images, Link, discussion, poll, …). */
+  type?: string;
+  /** Lien externe (types Link / resource / recommendation). */
+  linkUrl?: string;
+  /** Sondage (type `poll`). */
+  pollQuestion?: string;
+  pollOptions?: string[];
+  pollClosesAt?: string;
   /** Flair de la tribu (couleur déjà validée #RRGGBB). */
   flair?: { id: string; name: string; color: string } | null;
+  /** Annonce épinglée par un modérateur (triée en tête). */
+  pinned?: boolean;
 }
 
 export interface TribeRule {

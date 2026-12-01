@@ -260,6 +260,20 @@
       "when": 1790000022000,
       "tag": "0036_profile_edit",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1790000023000,
+      "tag": "0037_community_v2_post_types",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1790000024000,
+      "tag": "0038_community_v2_polls",
+      "breakpoints": true
     }
   ]
 }

@@ -4,7 +4,7 @@ import { generateId } from '../../shared/utils/ids';
 
 // ── Enums ──────────────────────────────────────────────────
 export const connectionStatusEnum = pgEnum('connection_status', ['suggestion', 'interested', 'request', 'companion', 'blocked']);
-export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost']);
+export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll']);
 export const glowEnum = pgEnum('glow', ['turquoise', 'violet', 'amber', 'emerald', 'orange', 'red', 'blue', 'none']);
 export const swipeActionEnum = pgEnum('swipe_action', ['like', 'pass']);
 export const notificationTypeEnum = pgEnum('notification_type', ['comment', 'like', 'invite', 'request', 'match', 'message', 'system']);
@@ -474,6 +474,44 @@ export const shares = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.postId, t.userId] })],
+);
+
+// ── Polls (Community V2) ──────────────────────────────────
+/** Sondage attaché à une publication de type `poll` (un seul par post). */
+export const postPolls = pgTable(
+  'post_polls',
+  {
+    id: text('id').primaryKey().$defaultFn(generateId),
+    postId: text('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    question: text('question').notNull(),
+    /** Libellés des options, indexés par `optionIndex` des votes. */
+    options: jsonb('options').$type<string[]>().notNull().default([]),
+    closesAt: timestamp('closes_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex('post_polls_post_idx').on(t.postId)],
+);
+
+/** Un vote par utilisateur et par sondage ; revoter remplace l'option choisie. */
+export const postPollVotes = pgTable(
+  'post_poll_votes',
+  {
+    id: text('id').primaryKey().$defaultFn(generateId),
+    pollId: text('poll_id')
+      .notNull()
+      .references(() => postPolls.id, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    optionIndex: integer('option_index').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('post_poll_votes_poll_user_idx').on(t.pollId, t.userId),
+    index('post_poll_votes_poll_idx').on(t.pollId),
+  ],
 );
 
 // ── Stories ────────────────────────────────────────────────

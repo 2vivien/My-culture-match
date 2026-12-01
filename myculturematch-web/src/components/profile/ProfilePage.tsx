@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, MessageCircle, Bookmark } from 'lucide-react';
 import { useProfile } from '@/src/hooks/useProfile';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { useFeed } from '@/src/hooks/useFeed';
+import { useUserPosts } from '@/src/hooks/useUserPosts';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileCompletionPanel } from './ProfileCompletionPanel';
@@ -17,7 +17,6 @@ export const ProfilePage: React.FC = () => {
   // Le panneau est présent à l'entrée sur son propre profil ; le hamburger le ferme/réouvre.
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelEditing, setPanelEditing] = useState(false);
-  const { posts } = useFeed();
   const {
     user,
     activeTab,
@@ -31,6 +30,8 @@ export const ProfilePage: React.FC = () => {
     isOwnProfile,
     refetchUser,
   } = useProfile();
+  // `useFeed` exclut les posts de l'auteur : l'onglet Posts doit charger ses publications.
+  const { posts } = useUserPosts(user.id);
 
   // Saved est privé : on ne l'affiche que sur son propre profil.
   const profileTabs = [
