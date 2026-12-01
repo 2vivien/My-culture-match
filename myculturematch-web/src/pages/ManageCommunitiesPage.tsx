@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft, Search, Star } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { postService } from '@/src/services/postService';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -10,8 +10,7 @@ import { navigate } from '@/src/lib/router';
 export const ManageCommunitiesPage: React.FC = () => {
   const { setSelectedTribeId } = useAppStore();
   const [filter, setFilter] = useState('');
-  const [tab, setTab] = useState<'all' | 'favorites'>('all');
-  const [favorites, setFavorites] = useState<string[]>([]);
+  const [tab, setTab] = useState<'all' | 'mine'>('all');
 
   const { data: mine = [] } = useQuery({
     queryKey: ['my-tribes'],
@@ -30,11 +29,9 @@ export const ManageCommunitiesPage: React.FC = () => {
     return merged.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase()));
   }, [mine, all, filter]);
 
-  const shown = tab === 'favorites' ? items.filter((t) => favorites.includes(t.id)) : items;
+  const shown = tab === 'mine' ? mine.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())) : items;
 
   const open = (id: string) => { setSelectedTribeId(id); navigate('Tribu'); };
-  const toggleFavorite = (id: string) => setFavorites((prev) =>
-    prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]);
 
   return (
     <main className="flex-1 mx-auto w-full max-w-4xl h-full overflow-y-auto hide-scrollbar px-4 sm:px-8 py-6 pb-10 select-none">
@@ -65,9 +62,6 @@ export const ManageCommunitiesPage: React.FC = () => {
                     <span className="block truncate text-xs text-zinc-500">Communauté culturelle</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => toggleFavorite(tribe.id)} aria-label={`Favori ${tribe.name}`} className="rounded-full p-1.5 cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                  <Star className={`h-4 w-4 ${favorites.includes(tribe.id) ? 'fill-amber-400 text-amber-400' : 'text-zinc-400'}`} />
-                </button>
                 <button type="button" onClick={() => open(tribe.id)} className="rounded-full border border-app-border px-3 py-1.5 text-xs font-bold cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800">Rejoint</button>
               </div>
             ))}
@@ -77,7 +71,7 @@ export const ManageCommunitiesPage: React.FC = () => {
         <aside className="w-full sm:w-56 shrink-0">
           <div className="space-y-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 p-1">
             <button type="button" onClick={() => setTab('all')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'all' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Toutes les communautés</button>
-            <button type="button" onClick={() => setTab('favorites')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'favorites' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Favoris</button>
+            <button type="button" onClick={() => setTab('mine')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'mine' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Mes communautés</button>
           </div>
         </aside>
       </div>
