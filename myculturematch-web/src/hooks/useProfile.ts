@@ -69,7 +69,7 @@ function hydrateCurrentUser(id: string, apiUser: Partial<CurrentUser> | undefine
     culturesCount: apiUser?.culturesCount ?? fallback.culturesCount ?? 0,
     tribesCount: apiUser?.tribesCount ?? fallback.tribesCount ?? 0,
     location: apiUser?.location ?? fallback.location ?? '',
-    country: apiUser?.country ?? fallback.country ?? '',
+    country: apiUser?.country ?? (apiUser as { roots?: { country?: string } | null } | undefined)?.roots?.country ?? fallback.country ?? '',
     bio: apiUser?.bio ?? fallback.bio ?? null,
     age: (apiUser as { age?: number | null })?.age ?? fallback.age ?? null,
     birthdate: (apiUser as { birthdate?: string | null })?.birthdate ?? fallback.birthdate ?? null,
