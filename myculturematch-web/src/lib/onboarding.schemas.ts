@@ -72,7 +72,7 @@ export type UpdateField = <K extends keyof OnboardingData>(
 
 export const onboardingDataSchema = z.object({
   gender: z.string().min(1, 'Sélectionnez votre genre'),
-  seeking: z.string().min(1, 'Indiquez qui vous cherchez'),
+  seeking: z.string().optional(),
   name: z.string().trim().min(2, 'Votre prénom doit contenir au moins 2 caractères'),
   username: z
     .string()

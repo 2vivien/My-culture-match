@@ -41,7 +41,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
   const [bio, setBio] = useState(user.bio ?? '');
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
   const [gender, setGender] = useState(user.gender ?? '');
-  const [seeking, setSeeking] = useState(user.seeking ?? '');
   const [birthdate, setBirthdate] = useState(
     user.birthdate ? new Date(user.birthdate).toISOString().slice(0, 10) : '',
   );
@@ -96,7 +95,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
       if (bio.trim().length >= 10 && bio.trim() !== user.bio) patch.bio = bio.trim();
       if (avatar && avatar !== user.avatar) patch.avatar = avatar;
       if (gender && gender !== (user.gender ?? '')) patch.gender = gender;
-      if (seeking && seeking !== (user.seeking ?? '')) patch.seeking = seeking;
       if (birthdate) patch.birthdate = new Date(`${birthdate}T00:00:00.000Z`).toISOString();
       if (country.trim() && country.trim() !== (user.country ?? '')) patch.country = country.trim();
       if (region.trim() && region.trim() !== (user.region ?? '')) patch.region = region.trim();
@@ -167,7 +165,6 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
             <p className="text-sm font-black">Identité & naissance</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5"><label className={labelClass}>Je suis</label><SearchableSelect options={['Homme', 'Femme', 'Autre'].map((v) => ({ value: v, label: v }))} value={gender} onChange={(v) => setGender(v as string)} placeholder="Choisir…" /></div>
-              <div className="space-y-1.5"><label className={labelClass}>Je cherche</label><SearchableSelect options={['Hommes', 'Femmes', 'Les deux'].map((v) => ({ value: v, label: v }))} value={seeking} onChange={(v) => setSeeking(v as string)} placeholder="Choisir…" /></div>
               <div className="space-y-1.5 sm:col-span-2"><label className={labelClass}>Date de naissance</label><input type="date" className={inputClass} value={birthdate} onChange={(e) => setBirthdate(e.target.value)} /></div>
             </div>
           </section>

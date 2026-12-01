@@ -56,7 +56,6 @@ export function OnboardingPage() {
               {step === 2 && (
                 <StepGender
                   gender={formData.gender}
-                  seeking={formData.seeking}
                   updateField={updateField}
                 />
               )}
