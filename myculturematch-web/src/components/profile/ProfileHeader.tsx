@@ -85,9 +85,18 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </div>
         )}
         {!isOwn && (
-          <button onClick={() => setShareOpen(true)} className={`${greyButton} flex items-center gap-2`}>
-            <Share2 className="w-4 h-4" /> Share
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            <button onClick={() => setShareOpen(true)} className={`${greyButton} flex items-center gap-2`}>
+              <Share2 className="w-4 h-4" /> Share
+            </button>
+            <button
+              onClick={onTogglePanel}
+              title="Ouvrir/fermer le panneau profil"
+              className="cursor-pointer text-app-black dark:text-zinc-100 hover:text-zinc-500"
+            >
+              <Menu className="w-6 h-6" />
+            </button>
+          </div>
         )}
       </div>
 
