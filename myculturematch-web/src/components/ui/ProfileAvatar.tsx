@@ -302,18 +302,18 @@ export const ProfileAvatar = ({
             right: isCloud ? -sizePx * 0.02 : isHexagon ? -sizePx * 0.05 : 0,
             width: sizePx * 0.36,
             height: sizePx * 0.36,
-            background: resolvedFlag ? '#111111' : '#3f37c9',
+            background: resolvedFlag ? '#ffffff' : '#3f37c9',
             clipPath: isHexagon ? hexClip : undefined,
             borderRadius: isHexagon ? undefined : isSquare ? '25%' : '50%',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            border: '1.5px solid rgba(255, 255, 255, 0.15)',
+            border: '2px solid rgba(255, 255, 255, 0.9)',
           }}
           className="shadow-md z-10 text-white font-black leading-none"
         >
           {resolvedFlag ? (
-            <span style={{ fontSize: `${Math.max(sizePx * 0.16, 11)}px`, lineHeight: 1 }}>
+            <span style={{ fontSize: `${sizePx * 0.34}px`, lineHeight: 1 }}>
               {resolvedFlag}
             </span>
           ) : (
