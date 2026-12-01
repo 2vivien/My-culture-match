@@ -78,6 +78,8 @@ function hydrateCurrentUser(id: string, apiUser: Partial<CurrentUser> | undefine
     village: (apiUser as { village?: string | null })?.village ?? fallback.village ?? null,
     languages: (apiUser as { languages?: string[] | null })?.languages ?? fallback.languages ?? null,
     seeking: (apiUser as { seeking?: string | null })?.seeking ?? fallback.seeking ?? null,
+    ethnicity: (apiUser as { ethnicity?: string | null })?.ethnicity ?? fallback.ethnicity ?? null,
+    socialLinks: (apiUser as { socialLinks?: Record<string, string> | null })?.socialLinks ?? fallback.socialLinks ?? null,
     intention: (apiUser as { intention?: string | null })?.intention ?? fallback.intention ?? null,
     interestedCount: apiUser?.interestedCount ?? fallback.interestedCount ?? 0,
     companionsCount: apiUser?.companionsCount ?? fallback.companionsCount ?? 0,

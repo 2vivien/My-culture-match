@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy, X } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -44,7 +44,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [bio, setBio] = useState(user.bio ?? '');
   const [gender, setGender] = useState(user.gender ?? '');
   const [birthdate, setBirthdate] = useState(user.birthdate ?? '');
-  const [seeking, setSeeking] = useState(user.seeking ?? '');
   const [country, setCountry] = useState(user.country ?? '');
   const [region, setRegion] = useState(user.region ?? '');
   const [village, setVillage] = useState(user.village ?? '');
@@ -60,7 +59,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setBio(user.bio ?? '');
     setGender(user.gender ?? '');
     setBirthdate(user.birthdate ?? '');
-    setSeeking(user.seeking ?? '');
     setCountry(user.country ?? '');
     setRegion(user.region ?? '');
     setVillage(user.village ?? '');
@@ -68,7 +66,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setLanguages(Array.isArray(user.languages) ? user.languages : []);
     setAvatar(user.avatar ?? '');
     setSocials(user.socialLinks ?? {});
-  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.seeking, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
+  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
 
   const { data: countries } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
@@ -99,7 +97,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
         username: username.trim(), name: name.trim(), socialLinks: socials,
         ...(bio.trim() ? { bio: bio.trim() } : {}),
         ...(gender ? { gender } : {}),
-        ...(seeking ? { seeking } : {}),
         ...(birthdate ? { birthdate } : {}),
       };
       if (bio.trim().length >= 10) patch.bio = bio.trim();
@@ -176,9 +173,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pseudo</label><input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Bio</label><textarea className={`${inputClass} h-20 resize-none`} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Genre</label><input className={inputClass} value={gender} onChange={(e) => setGender(e.target.value)} placeholder="Homme / Femme / Autre" /></div>
+                    <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Genre</label><SearchableSelect options={[{ value: "Homme", label: "Homme" }, { value: "Femme", label: "Femme" }, { value: "Autre", label: "Autre" }]} value={gender} onChange={(v) => setGender(v as string)} placeholder="Choisir…" /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Date de naissance</label><input type="date" className={inputClass} value={birthdate} onChange={(e) => setBirthdate(e.target.value)} /></div>
-                    <div className="space-y-1.5 col-span-2"><label className="text-[11px] font-bold text-zinc-500 uppercase">Je cherche</label><input className={inputClass} value={seeking} onChange={(e) => setSeeking(e.target.value)} placeholder="Hommes / Femmes / Les deux" /></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pays</label><SearchableSelect options={(countries ?? []).map((c) => ({ value: c.name, label: c.name, flag: c.emoji }))} value={country} onChange={(v) => { setCountry(v as string); setRegion(''); setVillage(''); setEthnicity(''); }} placeholder="Pays…" showFlag /></div>
@@ -192,6 +188,21 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Update
                   </button>
                 </section>
+
+              {/* Aperçu des demandes Love */}
+              <section className="py-5 border-b border-zinc-200">
+                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Demandes Love</h3>
+                <div className="mt-3 space-y-2">
+                  {[{ name: 'Amina Diallo', age: 26, score: 88 }, { name: 'Kofi Mensah', age: 29, score: 91 }].map((p) => (
+                    <div key={p.name} className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2.5">
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-200 text-xs font-black text-zinc-700">{p.name.split(' ').map((x) => x[0]).join('')}</span>
+                      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-zinc-900">{p.name}, {p.age}</span><span className="block text-[10px] text-zinc-500">{p.score}% d’affinité</span></span>
+                      <button type="button" aria-label={`Accepter ${p.name}`} className="grid h-7 w-7 place-items-center rounded-full bg-zinc-200/80 text-zinc-800"><Check className="h-3.5 w-3.5" /></button>
+                      <button type="button" aria-label={`Refuser ${p.name}`} className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600"><X className="h-3.5 w-3.5" /></button>
+                    </div>
+                  ))}
+                </div>
+              </section>
 
               {/* Social links */}
               <section className="py-5 border-b border-zinc-200">
