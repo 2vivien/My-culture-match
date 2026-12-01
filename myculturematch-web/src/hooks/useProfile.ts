@@ -129,9 +129,23 @@ export function useProfile() {
   const fallbackId = currentUser.id === 'user-current' ? selectedProfileUserId : currentUser.id;
   const targetId = selectedProfileUserId && selectedProfileUserId !== 'user-current' ? selectedProfileUserId : (fallbackId ?? 'user-current');
 
+  const profileCacheKey = `profile:${targetId}`;
   const { data: apiUser, isLoading: isUserLoading, refetch: refetchUser } = useQuery<Partial<CurrentUser>>({
     queryKey: ['user', targetId],
-    queryFn: () => userService.fetchUserById(targetId),
+    queryFn: async () => {
+      const data = await userService.fetchUserById(targetId);
+      try { localStorage.setItem(profileCacheKey, JSON.stringify(data)); } catch { /* cache indisponible */ }
+      return data;
+    },
+    // Affichage immédiat au retour sur un profil déjà visité, sans données d'un autre membre.
+    placeholderData: () => {
+      try {
+        const cached = localStorage.getItem(profileCacheKey);
+        return cached ? (JSON.parse(cached) as Partial<CurrentUser>) : undefined;
+      } catch {
+        return undefined;
+      }
+    },
     enabled: !!targetId,
     staleTime: 1000 * 30,
   });
