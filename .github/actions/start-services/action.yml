@@ -1,0 +1,13 @@
+name: Start CI services
+description: Démarre postgres/redis/meilisearch/s3 via docker compose ci et attend le healthcheck.
+runs:
+  using: composite
+  steps:
+    - name: Start services
+      working-directory: backend
+      shell: bash
+      run: docker compose -f docker-compose.ci.yml up -d --wait
+    - name: Load env
+      working-directory: ${{ github.workspace }}
+      shell: bash
+      run: cat backend/.env.ci >> "$GITHUB_ENV"

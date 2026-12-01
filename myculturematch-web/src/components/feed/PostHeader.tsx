@@ -115,7 +115,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
         </button>
         <div className="flex items-center gap-3 text-xs text-zinc-500 relative" ref={menuRef}>
           <span className="whitespace-nowrap">{formatDate(date)}</span>
-          <Button variant="ghost" size="sm" onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200">
+          <Button variant="ghost" size="sm" aria-label="Options du post" onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200">
             <MoreHorizontal className="w-5 h-5" />
           </Button>
           {isOpen && (
@@ -173,6 +173,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false }: PostH
         <Button 
           variant="ghost" 
           size="sm" 
+          aria-label="Options du post"
           onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())}
           className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200"
         >

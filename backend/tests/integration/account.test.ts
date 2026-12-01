@@ -21,7 +21,7 @@ async function getOtpCode(email: string): Promise<string> {
   return (JSON.parse(raw) as { code: string }).code;
 }
 
-async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
+async function onboardUser(prefix: string): Promise<{ token: string; userId: string; email: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
   await app.request('/api/auth/send-otp', {
@@ -58,13 +58,21 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
   expect(res.status).toBe(201);
   const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
-  return { token, userId: body.id };
+  return { token, userId: body.id, email };
 }
 
 const authed = (token: string, method = 'GET') => ({
   method,
   headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
 });
+
+/** Ré-authentification exigée par DELETE /api/users/me : demande un code OTP puis supprime le compte avec ce code. */
+async function deleteWithOtp(user: { token: string; email: string }): Promise<Response> {
+  const sent = await app.request('/api/users/me/delete-otp', authed(user.token, 'POST'));
+  expect(sent.status).toBe(200);
+  const otp = await getOtpCode(user.email);
+  return app.request('/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
+}
 const authedJson = (token: string, body: unknown) => ({ ...authed(token, 'POST'), body: JSON.stringify(body) });
 
 beforeAll(async () => {
@@ -119,13 +127,27 @@ describe('D1 — Export et suppression de compte', () => {
     expect(still.status).toBe(200);
   });
 
+  it('refuse la suppression sans code OTP (400) ou avec un code faux (401)', async () => {
+    const a = await onboardUser('acct');
+    const noOtp = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
+    expect(noOtp.status).toBe(400);
+    expect(((await noOtp.json()) as { error: { code: string } }).error.code).toBe('OTP_REQUIRED');
+
+    expect((await app.request('/api/users/me/delete-otp', authed(a.token, 'POST'))).status).toBe(200);
+    const real = await getOtpCode(a.email);
+    const wrong = real === '000000' ? '111111' : '000000';
+    const bad = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp: wrong }) });
+    expect(bad.status).toBe(401);
+    expect((await app.request('/api/users/me', authed(a.token))).status).toBe(200);
+  });
+
   it('supprime le compte : session révoquée, profil introuvable, contenu supprimé', async () => {
     const a = await onboardUser('acct');
     const b = await onboardUser('acct');
     const post = await app.request('/api/posts', authedJson(a.token, { type: 'Text', title: 'À effacer', body: 'Contenu' }));
     expect([200, 201]).toContain(post.status);
 
-    const del = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
+    const del = await deleteWithOtp(a);
     expect(del.status).toBe(200);
 
     expect((await app.request('/api/users/me', authed(a.token))).status).toBe(401);
@@ -153,7 +175,7 @@ describe('D1 — Export et suppression de compte', () => {
     const post = await app.request('/api/posts', authedJson(a.token, { type: 'Images', title: 'Photo', body: 'x', mediaUrls: [`${base}/${postKey}`, 'https://externe.example/photo.png'] }));
     expect([200, 201]).toContain(post.status);
 
-    const del = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
+    const del = await deleteWithOtp(a);
     expect(del.status).toBe(200);
 
     // Un job a été planifié pour cette personne, avec les clés issues des URLs en base (et pas l'URL externe).

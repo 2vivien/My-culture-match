@@ -22,7 +22,12 @@ vi.mock('../../../src/infrastructure/database', () => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: vi.fn() }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: h.viewableFieldsFor }));
-vi.mock('../../../src/config/env', () => ({ env: { BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } }));
+vi.mock('../../../src/config/env', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/config/env')>(
+    '../../../src/config/env',
+  );
+  return { env: { ...actual.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } };
+});
 
 import { coarseDistanceKm, getPeopleNearby } from '../../../src/modules/location/location.service';
 import { haversineKm } from '../../../src/modules/users/users.service';

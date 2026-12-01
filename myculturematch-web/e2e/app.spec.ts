@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { forceAdminRole, loginByOtp, createRemoteUserAndPost, uniqueEmail } from './helpers';
+import { forceAdminRole, setUserRole, loginByOtp, createRemoteUserAndPost, uniqueEmail } from './helpers';
 
 async function loginAsApp(page: Page): Promise<void> {
   await loginByOtp(page, 'test.flow@example.com', true);
@@ -68,17 +68,27 @@ test.describe('Application connectée', () => {
       await post.getByRole('button', { name: '1', exact: true }).click();
       await expect(post.getByRole('button', { name: 'flag', exact: true })).toBeVisible({ timeout: 10_000 });
 
-      // Menu "..." du post : Save / Mute / Report sont cliquables (terrain réel)
-      const menuBtn = post.getByRole('button').nth(0);
+      // Menu "..." du post : Save / Copy / Report sont cliquables (terrain réel).
+      // Le flux général est en mode `communityOnly` : le 1er bouton de l'article est
+      // celui de la communauté (navigation), pas le menu. On cible le bouton icône
+      // par son libellé accessible (aria-label="Options du post").
+      const menuBtn = post.getByRole('button', { name: 'Options du post' });
+      // Le menu se referme seul via setTimeout (800 ms après Save, 1200 ms après
+      // Copy). On attend sa disparition comme barrière de synchronisation au lieu
+      // d'un waitForTimeout arbitraire, sinon le clic suivant le referme au lieu
+      // de l'ouvrir et « Report Content » reste introuvable.
+      const menuClosed = () => expect(post.getByText('Report Content')).toBeHidden();
+
       await menuBtn.click();
       await post.getByText('Save this Post').click();
       await expect(post.getByText('Post Saved!')).toBeVisible();
-      await page.waitForTimeout(900);
+      await menuClosed();
 
+      // Le menu du flux communautaire propose Copy Link au lieu de Mute Notifications.
       await menuBtn.click();
-      await post.getByText('Mute Notifications').click();
-      await expect(post.getByText('Muted Author')).toBeVisible();
-      await page.waitForTimeout(900);
+      await post.getByText('Copy Link').click();
+      await expect(post.getByText('Copied Link!')).toBeVisible();
+      await menuClosed();
 
       page.once('dialog', (d) => d.accept());
       await menuBtn.click();
@@ -99,18 +109,22 @@ test.describe('Application connectée', () => {
   });
 
   test('onglet Admin accessible pour un role admin — routes réelles', async ({ page }) => {
+    // Le compte partagé redevient « user » après le test, même en cas d'échec.
     await forceAdminRole(page);
+    try {
+      await expect(page.getByTitle('Admin')).toBeVisible({ timeout: 15_000 });
+      await page.getByTitle('Admin').click();
 
-    await expect(page.getByTitle('Admin')).toBeVisible({ timeout: 15_000 });
-    await page.getByTitle('Admin').click();
+      await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
 
-    await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
+      await page.getByRole('button', { name: 'Activity Logs' }).click();
+      await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Activity Logs' }).click();
-    await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
-
-    await page.getByRole('button', { name: 'Système' }).click();
-    await expect(page.getByRole('heading', { name: 'Système', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: 'Système' }).click();
+      await expect(page.getByRole('heading', { name: 'Système', exact: true })).toBeVisible();
+    } finally {
+      setUserRole('test.flow@example.com', 'user');
+    }
   });
 });
