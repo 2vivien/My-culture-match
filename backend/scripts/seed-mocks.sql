@@ -252,3 +252,7 @@ WHERE EXISTS (SELECT 1 FROM users u WHERE u.id = v.target_id)
   AND EXISTS (SELECT 1 FROM users u WHERE u.id = v.follower_id)
 ON CONFLICT (follower_id, following_id) DO UPDATE
 SET status = 'PENDING', updated_at = now();
+
+-- Pays de résidence du compte de démonstration (drapeau sur son avatar).
+UPDATE users SET country = 'BJ'
+WHERE email = 'agueoundev@gmail.com' AND (country IS NULL OR country = '');
