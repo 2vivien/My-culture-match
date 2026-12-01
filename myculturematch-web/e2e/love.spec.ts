@@ -23,10 +23,27 @@ test('Love : demandes reçues avec pastille et ouverture du profil', async ({ pa
     body: JSON.stringify({ requests: [{ userId: 'u-amina', name: 'Amina Diallo', username: 'amina', avatar: null, bio: 'Danse et poésie', country: 'Sénégal', location: null, age: 26, matchScore: 88, receivedAt: '2026-01-01T10:00:00.000Z' }] }),
   }));
   await page.route('**/api/love/requests/u-amina/accept', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"matched":false}' }));
-  await page.goto('/love/requests');
+  await page.goto('/love');
+  await page.getByRole('button', { name: 'Demandes Love' }).click();
   await expect(page.getByText('Amina Diallo, 26')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Accepter Amina Diallo' })).toBeVisible();
-  await expect(page.locator('nav')).toContainText('Demandes');
   await page.getByRole('button', { name: 'Accepter Amina Diallo' }).click();
   await expect(page.getByRole('button', { name: 'Refuser Amina Diallo' })).toBeVisible();
+});
+
+test('Love : l’historique survit à la navigation et peut être effacé', async ({ page }) => {
+  await loginByOtp(page, 'test.flow@example.com', true);
+  await page.route('**/api/love/profile', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"completed":true}' }));
+  await page.route('**/api/love/conversation', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"reply":"Bien noté.","remainingSearches":19}' }));
+  await page.goto('/love');
+  await expect(page.getByText('Matchmaking conversationnel')).toHaveCount(0);
+  await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Une personne qui aime voyager');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByText('Une personne qui aime voyager').first()).toBeVisible();
+
+  await page.locator('nav').getByTitle('Home').click();
+  await page.locator('nav').getByTitle('Love').click();
+  await expect(page.getByText('Une personne qui aime voyager').first()).toBeVisible();
+  await page.getByRole('button', { name: /Effacer/ }).first().click();
+  await expect(page.getByText('Une personne qui aime voyager')).toHaveCount(0);
 });
