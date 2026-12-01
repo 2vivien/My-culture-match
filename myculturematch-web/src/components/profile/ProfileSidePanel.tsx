@@ -147,6 +147,32 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
               <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
             </div>
 
+            {!isOwn && (
+              <section className="border-b border-zinc-200 bg-white/60 px-5 py-4 dark:border-zinc-800 dark:bg-zinc-950/40">
+                <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-zinc-500">À propos</h3>
+                <dl className="space-y-2">
+                  {([
+                    ['Nom public', user.name],
+                    ['Pseudo', user.username],
+                    ['Bio', user.bio],
+                    ['Genre', user.gender],
+                    ['Date de naissance', user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : user.age ? `${user.age} ans` : null],
+                    ['Je cherche', user.seeking],
+                    ['Pays', user.country],
+                    ['Région', user.region],
+                    ['Ville', user.village ?? user.location],
+                    ['Ethnie', user.ethnicity],
+                    ['Langues', Array.isArray(user.languages) && user.languages.length > 0 ? user.languages.join(', ') : null],
+                  ] as Array<[string, unknown]>).filter(([, value]) => value).map(([label, value]) => (
+                    <div key={label} className="flex items-start justify-between gap-3">
+                      <dt className="shrink-0 text-[11px] font-bold uppercase tracking-wide text-zinc-400">{label}</dt>
+                      <dd className="min-w-0 flex-1 text-right text-xs font-semibold text-zinc-800 dark:text-zinc-200">{String(value)}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+
             <div className="px-5 pt-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-lg font-black text-zinc-900 dark:text-white truncate">{user.username || user.name}</h2>
