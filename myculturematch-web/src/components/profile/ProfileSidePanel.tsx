@@ -188,7 +188,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   ] as Array<[string, unknown]>).filter(([, value]) => value).map(([label, value]) => (
                     <div key={label} className="rounded-xl bg-white px-3 py-2 dark:bg-zinc-800">
                       <p className="text-[10px] font-black uppercase tracking-wide text-zinc-400">{label}</p>
-                      <p className="truncate text-xs font-bold text-zinc-800 dark:text-zinc-100">{String(value)}</p>
+                      <p className="truncate text-xs font-bold text-zinc-800 dark:text-zinc-100">{value ? String(value) : '—'}</p>
                     </div>
                   ))}
                 </div>
