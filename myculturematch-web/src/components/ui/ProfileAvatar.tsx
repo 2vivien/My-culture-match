@@ -165,7 +165,7 @@ export const ProfileAvatar = ({
           width: '100%',
           height: '100%',
           filter: isCloud && true
-            ? 'drop-shadow(0px 6px 12px rgba(124, 58, 237, 0.3)) drop-shadow(0px 2px 4px rgba(37, 99, 235, 0.2))' 
+            ? 'drop-shadow(0px 6px 12px rgba(231, 114, 89, 0.3)) drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.15))' 
             : 'drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.12))',
         }}
         className={cn(
