@@ -22,6 +22,7 @@ export function useOnboarding() {
   const [formData, setFormData] = useState<OnboardingData>({
     intention: '', gender: '', seeking: '', name: '', username: '', birthdate: '', age: 0, avatarSeed: '',
     roots: { country: '', region: '', ethnicity: '', village: '' },
+    residenceCountry: '',
     occupation: { domain: '', title: '' },
     values: [], languages: [], preference: '', diaspora: '', familyQuiz: '', situation: '', criteria: [], bio: ''
   });
@@ -90,7 +91,7 @@ export function useOnboarding() {
         location: formData.roots.village
           ? `${formData.roots.village}, ${formData.roots.country}`
           : formData.roots.country || '',
-        country: formData.roots.country || '',
+        country: formData.residenceCountry || formData.roots.country || '',
         tribes: [formData.roots.region, formData.roots.ethnicity].filter(Boolean),
       });
       useAppStore.getState().setOnboarded(true);

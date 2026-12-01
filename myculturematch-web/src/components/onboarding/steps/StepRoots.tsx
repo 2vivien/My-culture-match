@@ -8,6 +8,8 @@ interface StepRootsProps {
   region: string;
   ethnicity: string;
   village: string;
+  residenceCountry: string;
+  updateField: (field: string, value: unknown) => void;
   updateRoots: (roots: { country: string; region: string; ethnicity: string; village: string }) => void;
 }
 
@@ -19,6 +21,8 @@ export const StepRoots: React.FC<StepRootsProps> = ({
   region,
   ethnicity,
   village,
+  residenceCountry,
+  updateField,
   updateRoots,
 }) => {
   const { data: countries, isLoading: countriesLoading } = useCountries();
@@ -52,7 +56,7 @@ export const StepRoots: React.FC<StepRootsProps> = ({
     <div className="space-y-6">
       <div className="text-center md:text-left">
         <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-bold uppercase rounded-full tracking-wider">
-          Héritage
+          Origine
         </span>
         <h2 className="text-2xl sm:text-3xl font-black mt-3 text-zinc-900 dark:text-white">
           D'où venez-vous ?
@@ -63,6 +67,18 @@ export const StepRoots: React.FC<StepRootsProps> = ({
       </div>
 
       <div className="space-y-4">
+        <div className="space-y-2">
+          <label className={labelClass}>Pays de résidence</label>
+          <SearchableSelect
+            options={countryOptions}
+            value={residenceCountry}
+            onChange={(value) => updateField('residenceCountry', value as string)}
+            placeholder="Sélectionnez votre pays de résidence..."
+            showFlag
+            loading={countriesLoading}
+            inputClassName="p-5"
+          />
+        </div>
         <div className="space-y-2">
           <label className={labelClass}>Pays d'origine</label>
           <SearchableSelect
@@ -111,7 +127,7 @@ export const StepRoots: React.FC<StepRootsProps> = ({
         )}
 
         <div className="space-y-2">
-          <label className={labelClass}>Ville ou Village natal</label>
+          <label className={labelClass}>Ville d'origine</label>
           <SearchableSelect
             options={cityOptions}
             value={village}

@@ -72,6 +72,8 @@ export function OnboardingPage() {
                   region={formData.roots.region}
                   ethnicity={formData.roots.ethnicity}
                   village={formData.roots.village}
+                  residenceCountry={formData.residenceCountry ?? ''}
+                  updateField={updateField}
                   updateRoots={(roots) => updateField('roots', roots)}
                 />
               )}
