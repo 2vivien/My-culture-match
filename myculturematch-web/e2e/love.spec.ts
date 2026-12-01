@@ -40,6 +40,8 @@ test('Love : l’historique survit à la navigation et peut être effacé', asyn
   await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Une personne qui aime voyager');
   await page.getByRole('button', { name: 'Envoyer' }).click();
   await expect(page.getByText('Une personne qui aime voyager').first()).toBeVisible();
+  const entryCount = await page.getByText('Une personne qui aime voyager').count();
+  expect(entryCount).toBeGreaterThanOrEqual(2); // bulle + entrée d’historique conversation
 
   await page.locator('nav').getByTitle('Home').click();
   await page.locator('nav').getByTitle('Love').click();

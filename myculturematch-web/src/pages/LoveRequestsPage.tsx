@@ -37,6 +37,12 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
         </div>
       </div>
 
+      <div className="mb-4 rounded-xl border border-app-border bg-zinc-50 px-4 py-3 text-xs leading-5 text-zinc-600 dark:bg-zinc-900/40 dark:text-zinc-300">
+        <p><span className="font-bold">Accepter</span> : tu formes un couple Love et la conversation s’ouvre immédiatement.</p>
+        <p><span className="font-bold">Refuser</span> : la demande disparaît, sans notification envoyée à l’autre personne.</p>
+        <p>Touche le nom ou l’avatar pour voir le profil complet avant de décider.</p>
+      </div>
+
       {isLoading ? (
         <p className="py-16 text-center text-sm text-zinc-500">Chargement…</p>
       ) : requests.length === 0 ? (
@@ -54,8 +60,8 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
                 <p className="truncate text-xs text-zinc-500">{person.interests?.[0] ?? person.country ?? 'Profil Love'}{person.matchScore ? ` · ${person.matchScore}% d’affinité` : ''}</p>
               </button>
               <div className="flex shrink-0 gap-2">
-                <button type="button" onClick={() => accept.mutate(person.id)} aria-label={`Accepter ${person.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-900 text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"><Check className="h-4 w-4" /></button>
-                <button type="button" onClick={() => decline.mutate(person.id)} aria-label={`Refuser ${person.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => accept.mutate(person.id)} aria-label={`Accepter ${person.name}`} className="flex items-center gap-1.5 rounded-full bg-zinc-900 px-3 py-2 text-xs font-bold text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900"><Check className="h-4 w-4" /> Accepter</button>
+                <button type="button" onClick={() => decline.mutate(person.id)} aria-label={`Refuser ${person.name}`} className="flex items-center gap-1.5 rounded-full bg-zinc-100 px-3 py-2 text-xs font-bold text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><X className="h-4 w-4" /> Refuser</button>
               </div>
             </div>
           ))}

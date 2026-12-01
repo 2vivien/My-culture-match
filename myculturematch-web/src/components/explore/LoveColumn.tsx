@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, ChevronsUp, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useLoveHistoryStore } from '@/src/stores/useLoveHistoryStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -21,9 +21,11 @@ type Role = 'user' | 'assistant';
 type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[] };
 
 const QUICK_PROMPTS = [
-  'Une femme entre 24 et 30 ans',
-  'Quelqu’un de sérieux et ouvert d’esprit',
   'Une personne proche de ma région qui aime voyager',
+  'un homme',
+  'vas y',
+  'non tkt donne moi juste la personne tkt',
+  'oui 30 ans',
 ];
 
 const MatchCard: React.FC<{ match: LoveSearchResult; liked: boolean; onLike: () => void; onPass: () => void; onProfile: () => void }> = ({ match, liked, onLike, onPass, onProfile }) => {
@@ -57,7 +59,10 @@ export const LoveColumn: React.FC = () => {
   const { setSelectedProfileUserId } = useAppStore();
   const storedMessages = useLoveHistoryStore((s) => s.messages);
   const setMessages = useLoveHistoryStore((s) => s.setMessages);
-  const removeMessage = useLoveHistoryStore((s) => s.removeMessage);
+  const conversations = useLoveHistoryStore((s) => s.conversations);
+  const newConversation = useLoveHistoryStore((s) => s.newConversation);
+  const selectConversation = useLoveHistoryStore((s) => s.selectConversation);
+  const removeConversation = useLoveHistoryStore((s) => s.removeConversation);
   const messages: ChatMessage[] = storedMessages.length > 0 ? storedMessages : [{ id: 'welcome', role: 'assistant', content: WELCOME }];
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LoveSearchResult[]>([]);
@@ -122,9 +127,9 @@ export const LoveColumn: React.FC = () => {
       setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content }]);
     }
   };
-  const history = messages.filter((m) => m.role === 'user');
+  const history = [...conversations].filter((c) => c.messages.some((m) => m.role === 'user')).reverse();
   const newChat = () => {
-    setMessages([{ id: crypto.randomUUID(), role: 'assistant', content: WELCOME }]);
+    newConversation();
     setResults([]);
     setCriteriaChips([]);
     setPassed({});
@@ -180,7 +185,7 @@ export const LoveColumn: React.FC = () => {
           <div ref={endRef} />
         </div>}
         </div>
-        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={loading || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || loading || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><ChevronsUp className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
+        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={loading || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || loading || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><Send className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
         </div>
         {/* Rail droit — historique rétractable */}
         {historyOpen && (
@@ -192,11 +197,14 @@ export const LoveColumn: React.FC = () => {
             </div>
             <div className="hide-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
               {history.length === 0 ? (
-                <p className="text-[11px] text-app-gray">Aucune conversation pour l’instant.</p>
+                <p className="text-[11px] text-app-gray">Aucune conversation pour l’instant. Lancez-en une avec +.</p>
               ) : history.map((item) => (
                 <div key={item.id} className="flex items-center gap-1 rounded-lg border border-app-border bg-app-card px-2 py-2">
-                  <button type="button" onClick={() => setQuery(item.content)} className="min-w-0 flex-1 text-left text-xs text-app-gray hover:text-app-text"><span className="line-clamp-2">{item.content}</span></button>
-                  <button type="button" onClick={() => removeMessage(item.id)} aria-label={`Effacer « ${item.content} »`} title="Effacer cette entrée" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>
+                  <button type="button" onClick={() => selectConversation(item.id)} className="min-w-0 flex-1 text-left hover:text-app-text">
+                    <span className="line-clamp-2 block text-xs font-semibold text-app-text">{item.title}</span>
+                    <span className="mt-0.5 block text-[10px] text-app-gray">{new Date(item.createdAt).toLocaleDateString()} · {item.messages.filter((m) => m.role === 'user').length} message(s)</span>
+                  </button>
+                  <button type="button" onClick={() => removeConversation(item.id)} aria-label={`Effacer la conversation « ${item.title} »`} title="Effacer cette conversation" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>
               ))}
             </div>
