@@ -43,8 +43,10 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ${{ env.IMAGE }}
+          # `format=long` est indispensable : le job `smoke` tire `sha-${{ github.sha }}`
+          # (40 caractères). Sans ça, metadata-action pousse un SHA court (7 caractères).
           tags: |
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=long
             type=raw,value=staging,enable=${{ github.ref == 'refs/heads/develop' }}
             type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
 
