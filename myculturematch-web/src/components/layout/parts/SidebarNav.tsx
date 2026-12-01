@@ -85,27 +85,6 @@ export const SidebarNav = () => {
 
         return (
           <div key={item.name} className="flex flex-col w-full gap-1">
-            {item.name === 'CommunitiesManage' && !isCollapsed && (
-              <div className="mt-2">
-                <div className="mb-2 flex items-center justify-between px-4 text-[11px] font-black uppercase tracking-wider text-zinc-500">
-                  Games on MyCultureMatch
-                  <ChevronDown className="h-4 w-4" />
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('Love')}
-                  className="mx-2 flex w-[calc(100%-16px)] items-center gap-3 rounded-2xl bg-[#dceef5] px-3 py-3 text-left dark:bg-[#1d3540] cursor-pointer hover:bg-[#cfe6f0] dark:hover:bg-[#24424f] transition-colors border-none"
-                >
-                  <img src="/flagwar.jpg" alt="Flag Wars" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-black text-zinc-900 dark:text-white">Flag Wars</span>
-                    <span className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">Capturez les drapeaux !</span>
-                    <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">100K joueurs</span>
-                  </span>
-                </button>
-              </div>
-            )}
-
             <button
               onClick={() => handleNav(item.name)}
               title={item.label}
@@ -132,6 +111,27 @@ export const SidebarNav = () => {
                 </span>
               )}
             </button>
+
+            {item.name === 'CommunitiesManage' && !isCollapsed && (
+              <div className="mt-2">
+                <div className="mb-2 flex items-center justify-between px-4 text-[11px] font-black uppercase tracking-wider text-zinc-500">
+                  Games on MyCultureMatch
+                  <ChevronDown className="h-4 w-4" />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('Love')}
+                  className="mx-2 flex w-[calc(100%-16px)] items-center gap-3 rounded-2xl bg-[#dceef5] px-3 py-3 text-left dark:bg-[#1d3540] cursor-pointer hover:bg-[#cfe6f0] dark:hover:bg-[#24424f] transition-colors border-none"
+                >
+                  <img src="/flagwar.jpg" alt="Flag Wars" className="h-12 w-12 shrink-0 rounded-full object-cover" />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-black text-zinc-900 dark:text-white">Flag Wars</span>
+                    <span className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">Capturez les drapeaux !</span>
+                    <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">100K joueurs</span>
+                  </span>
+                </button>
+              </div>
+            )}
 
           </div>
         );
