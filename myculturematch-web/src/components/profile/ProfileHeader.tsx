@@ -133,12 +133,6 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         {(user.age || user.gender) && (
           <p className="text-zinc-500 text-xs">{[user.gender, user.age ? `${user.age} ans` : null].filter(Boolean).join(' · ')}</p>
         )}
-        {(user.location || user.region || user.village || user.country) && (
-          <p className="text-zinc-500 text-xs">📍 {[user.village, user.location, user.region, user.country].filter(Boolean).join(' · ')}</p>
-        )}
-        {Array.isArray(user.languages) && user.languages.length > 0 && (
-          <p className="text-zinc-500 text-xs">{user.languages.join(' · ')}</p>
-        )}
       </div>
 
       {/* Actions */}
