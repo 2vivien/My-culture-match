@@ -6,16 +6,18 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { UserProfileDropdown } from './parts/UserProfileDropdown';
+import { CreateChoiceModal } from './parts/CreateChoiceModal';
 import { useUnreadMessagesCount } from '@/src/hooks/useUnreadMessagesCount';
 
 import { AnimatePresence } from 'framer-motion';
 
 export const Header = () => {
-  const { toggleSidebar, notificationsCount, setActiveTab, openChat, openAuthModal } = useUIStore();
+  const { toggleSidebar, notificationsCount, setActiveTab, openChat, openAuthModal, setShowCreateTribeModal } = useUIStore();
   const { currentUser, isAuthenticated } = useAppStore();
   const { data: unreadMessages } = useUnreadMessagesCount();
 
   const [showProfile, setShowProfile] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -58,9 +60,9 @@ export const Header = () => {
           <>
             {/* Create — icône Tabler library-plus remplie + texte, sans contour */}
             <button
-              onClick={() => setActiveTab('Create')}
+              onClick={() => setCreateOpen(true)}
               className="h-10 flex items-center gap-2 px-3 rounded-md bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100 font-bold text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
-              title="Create a post"
+              title="Créer un post ou une communauté"
             >
               <IconLibraryPlusFilled className="w-5 h-5" />
               <span className="hidden md:inline">Create</span>
@@ -120,6 +122,12 @@ export const Header = () => {
           </div>
         )}
       </div>
+      <CreateChoiceModal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        onPost={() => { setCreateOpen(false); setActiveTab('Create'); }}
+        onCommunity={() => { setCreateOpen(false); setShowCreateTribeModal(true); }}
+      />
     </header>
   );
 };
