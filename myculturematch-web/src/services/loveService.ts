@@ -5,7 +5,7 @@ import { fallbackAvatar } from '@/src/lib/media';
 import type { UserProfile } from '@/src/lib/compatibility/types';
 import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
 
-type LoveRequestPayload = { userId: string; name: string; avatar: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number };
+type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string };
 
 export const LOVE_REQUEST_PREFIX = 'love:';
 
@@ -39,6 +39,9 @@ export const loveService = {
       id: `${LOVE_REQUEST_PREFIX}${r.userId}`,
       name: r.name,
       avatar: r.avatar || fallbackAvatar(r.name) || '',
+      avatarSeed: r.avatarSeed ?? null,
+      glow: (r.glow as ConnectionUser['glow']) ?? 'none',
+      receivedAt: r.receivedAt,
       matchScore: r.matchScore,
       country: r.country ?? '',
       countryFlag: resolveCountryFlag(r.country ?? '') ?? '🌍',

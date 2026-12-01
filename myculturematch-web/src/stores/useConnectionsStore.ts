@@ -17,6 +17,10 @@ export interface ConnectionUser {
   isConnected?: boolean;
   /** Origine de la demande : amitié (Friend) ou Love. Les ids Love sont préfixés `love:`. */
   mode?: 'friend' | 'love';
+  /** Date de réception d'une demande (Love). */
+  receivedAt?: string;
+  avatarSeed?: string | null;
+  glow?: 'orange' | 'red' | 'blue' | 'turquoise' | 'violet' | 'none';
 }
 
 interface ConnectionsState {

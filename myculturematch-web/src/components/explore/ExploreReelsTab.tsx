@@ -102,7 +102,7 @@ export const ExploreReelsTab: React.FC<{ onBack?: () => void }> = ({ onBack }) =
                       src={reel.author.avatar}
                       alt={reel.author.name}
                       size="xs"
-                      shape="circle"
+                      shape="cloud"
                       glow="none"
                     />
                   )}

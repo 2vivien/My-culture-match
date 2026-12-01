@@ -96,7 +96,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
               ) : (
                 filtered.map((u) => (
                   <div key={u.id} className="flex items-center gap-3 py-2.5">
-                    <ProfileAvatar src={u.avatar} alt={u.name} size="md" shape="circle" glow="none" />
+                    <ProfileAvatar src={u.avatar} alt={u.name} size="md" shape="cloud" glow="none" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold text-app-black dark:text-zinc-100">{u.name}</p>
                       <p className="truncate text-xs text-zinc-500">@{u.username}</p>

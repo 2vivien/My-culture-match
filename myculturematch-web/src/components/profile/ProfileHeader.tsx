@@ -104,7 +104,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <div className="flex items-center gap-4 md:gap-6">
         <ProfileAvatar
           size="xl"
-          shape="circle"
+          shape="cloud"
           src={user.avatar}
           alt={user.name}
           glow="none"

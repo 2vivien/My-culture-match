@@ -99,7 +99,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     return (
       <article className="rounded-2xl border border-app-border bg-white p-3 dark:bg-zinc-950">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="sm" glow={color} shape="circle" /></button>
+          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="sm" glow={color} shape="cloud" /></button>
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
             <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : ''}</p>
