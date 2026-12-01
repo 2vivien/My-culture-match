@@ -21,7 +21,7 @@ export const Avatar = ({
       alt={alt || fallback}
       size={size}
       className={className}
-      shape="cloud"
+      shape="circle"
       glow="none"
     />
   );

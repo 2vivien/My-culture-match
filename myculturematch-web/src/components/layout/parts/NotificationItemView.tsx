@@ -30,7 +30,7 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
           src={item.user.avatar}
           alt={item.user.name}
           size="md"
-          shape="cloud"
+          shape="circle"
           glow="none"
         />
         <span className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full flex items-center justify-center border border-white dark:border-zinc-950 bg-white dark:bg-zinc-950 shadow-sm">

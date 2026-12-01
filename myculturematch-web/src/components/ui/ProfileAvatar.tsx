@@ -29,6 +29,7 @@ const glowStops: Record<string, { stop1: string; stop2: string; stop3: string }>
   blue: { stop1: '#2563eb', stop2: '#7c3aed', stop3: '#a855f7' },
   turquoise: { stop1: '#2563eb', stop2: '#7c3aed', stop3: '#a855f7' }, // Premium Blue-Violet halo glow stop
   violet: { stop1: '#4f46e5', stop2: '#8b5cf6', stop3: '#d946ef' },
+  brand: { stop1: '#e77259', stop2: '#f19a72', stop3: '#e77259' },
   sunset: { stop1: '#e77259', stop2: '#C08A62', stop3: '#e77259' },
   citrus: { stop1: '#a8ff78', stop2: '#78ffd6', stop3: '#a8ff78' },
   none: { stop1: '#cbd5e1', stop2: '#e2e8f0', stop3: '#94a3b8' },
@@ -104,16 +105,17 @@ export const ProfileAvatar = ({
   alt = '',
   size = 'md',
   level,
-  glow = 'turquoise',
+  glow = 'brand',
   hasStory = false,
   onClick,
   className,
   statusDot = 'none',
-  shape = 'cloud',
+  shape = 'circle',
   countryFlag,
 }: ProfileAvatarProps) => {
   const sizePx = sizeValues[size] || 48;
-  const glowKey = hasStory ? 'orange' : (glow || 'turquoise');
+  // « none » est normalisé vers le dégradé de marque pour garder le même cercle partout.
+  const glowKey = hasStory ? 'orange' : (glow && glow !== 'none' ? glow : 'brand');
   const stops = glowStops[glowKey] || glowStops['turquoise'];
   
   // Le drapeau vient du pays d'origine passé explicitement (prop countryFlag)
@@ -167,7 +169,7 @@ export const ProfileAvatar = ({
             : 'drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.12))',
         }}
         className={cn(
-          isCloud ? 'text-[#111111] dark:text-[#111111]' : 'text-white dark:text-zinc-900',
+          isCloud ? 'text-[#111111] dark:text-[#111111]' : 'text-[#f3e2dc] dark:text-zinc-800',
           'transition-colors'
         )}
       >
