@@ -85,10 +85,10 @@ const coords = { latitude: 6.37, longitude: 2.39 };
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function becomeCompanions(a: User, b: User) {
-  await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-  const list = (await (await app.request('/api/notifications', authed(b.token))).json()) as Notif[];
-  const request = list.find((n) => n.type === 'request' && n.user.id === a.userId);
-  await app.request(`/api/notifications/${request!.id}/accept`, authed(b.token, 'POST'));
+  // « Ami » = abonnement mutuel accepté (follows ACCEPTED dans les deux sens).
+  // Les comptes de test sont publics, donc `follow` est accepté immédiatement.
+  await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+  await app.request(`/api/users/${a.userId}/follow`, authed(b.token, 'POST'));
 }
 
 /** Position partagée (consentement explicite) puis, si demandé, opt-in à la notification. */
