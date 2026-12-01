@@ -156,7 +156,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   </span>
                 </button>
                 <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
-                <p className="ml-auto text-sm font-bold text-zinc-600 dark:text-zinc-400">{user.followersCount ?? 0} followers</p>
               </div>
             ) : (
               <div className="bg-white dark:bg-zinc-800 dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
