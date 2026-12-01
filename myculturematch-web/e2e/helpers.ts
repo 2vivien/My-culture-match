@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process';
+import { execFileSync, execSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
@@ -69,6 +69,23 @@ export async function createRemoteUserAndPost(email: string, body: string): Prom
   return { token, postId: post.id };
 }
 
+/** Crée un compte distant et publie un sondage (`poll`) avec. Retourne token + postId. */
+export async function createRemotePoll(
+  email: string,
+  question: string,
+  options: string[],
+): Promise<{ token: string; postId: string }> {
+  const token = await apiOtpLogin(email);
+  const res = await fetch(`${API_URL}/api/posts`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ type: 'poll', title: 'Sondage e2e', pollQuestion: question, pollOptions: options }),
+  });
+  if (!res.ok) throw new Error(`create poll ${res.status}: ${await res.text()}`);
+  const post = (await res.json()) as { id: string };
+  return { token, postId: post.id };
+}
+
 /** Connexion par l'UI : email → OTP (code lu dans Redis) → app attendue. */
 export async function loginByOtp(page: Page, email: string, expectApp: boolean) {
   resetOtpState(email);
@@ -90,24 +107,33 @@ export async function loginByOtp(page: Page, email: string, expectApp: boolean) 
   }
 }
 
+const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mcm:mcm_secret@localhost:5432/mcm?sslmode=disable';
+
 /**
- * Force le rôle admin pour le test en interceptant /api/users/me.
- * Le store n'est plus une source de vérité : la session est restaurée depuis
- * le cookie HttpOnly, donc on simule la réponse API plutôt que localStorage.
+ * Change le rôle d'un compte directement en base et vide le cache de rôle Redis (role:<id>, 5 min).
+ * execFileSync sans shell : le script contient des $ et des guillemets.
  */
-export async function forceAdminRole(page: Page): Promise<void> {
-  // On injecte le rôle directement dans le store persisté : pas de route en volant
-  // après la fin du test (route.fetch() pouvait planter le test suivant).
-  await page.evaluate(() => {
-    const raw = localStorage.getItem('app-store');
-    const s = raw ? JSON.parse(raw) : { state: {} };
-    s.state = {
-      ...(s.state ?? {}),
-      currentUser: { ...(s.state?.currentUser ?? {}), role: 'admin' },
-      isAuthenticated: true,
-      isOnboarded: true,
-    };
-    localStorage.setItem('app-store', JSON.stringify(s));
+export function setUserRole(email: string, role: 'user' | 'admin'): void {
+  const script =
+    `const postgres=require('postgres');const Redis=require('ioredis');` +
+    `const sql=postgres(process.env.E2E_DB,{max:1});const r=new Redis('redis://localhost:6379');` +
+    `(async()=>{try{const rows=await sql.unsafe('update users set role=$1 where email=$2 returning id',[process.env.E2E_ROLE,process.env.E2E_EMAIL]);` +
+    `if(rows.length===0)throw new Error('compte introuvable');await r.del(rows.map(x=>'role:'+x.id));}` +
+    `catch(e){console.error(e.message);process.exitCode=1;}finally{await sql.end();await r.quit();}})();`;
+  execFileSync('node', ['-e', script], {
+    cwd: BACKEND_DIR,
+    encoding: 'utf8',
+    timeout: 15_000,
+    env: { ...process.env, E2E_DB: DATABASE_URL, E2E_ROLE: role, E2E_EMAIL: email },
   });
+}
+
+/**
+ * Donne le rôle admin au compte connecté. La session est restaurée depuis le cookie HttpOnly et le rôle
+ * relu depuis l'API : modifier le store localStorage ne suffit plus (le rôle était écrasé au rechargement,
+ * l'entrée Admin disparaissait pendant le clic), et les routes /api/admin exigent un vrai rôle en base.
+ */
+export async function forceAdminRole(page: Page, email = 'test.flow@example.com'): Promise<void> {
+  setUserRole(email, 'admin');
   await page.reload();
 }

@@ -411,6 +411,9 @@ export async function pinTribePost(tribeId: string, postId: string, userId: stri
 
   const [post] = await db.select().from(schema.posts).where(and(eq(schema.posts.id, postId), eq(schema.posts.tribeId, tribeId))).limit(1);
   if (!post) throw AppError.notFound('Post introuvable dans cette tribu', 'POST_NOT_FOUND');
+  if (pinned && post.type !== 'announcement') {
+    throw AppError.badRequest('Seules les annonces peuvent être épinglées', 'PIN_ANNOUNCEMENT_ONLY');
+  }
 
   await db.update(schema.posts).set({ pinned, updatedAt: new Date() }).where(eq(schema.posts.id, postId));
   await redis.del(`post:${postId}`);

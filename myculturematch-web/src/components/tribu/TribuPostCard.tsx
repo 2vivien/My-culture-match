@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle } from 'lucide-react';
+import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin, Pencil } from 'lucide-react';
 import type { PostItem } from '@/src/types/tribu';
 import type { Flair } from '@/src/lib/tribeAccess';
+import { isStructuredPost } from '@/src/lib/postTypeMeta';
+import { useAppStore } from '@/src/stores/useAppStore';
+import { PostTypeContent } from '../feed/post-type/PostTypeContent';
+import { EditPostModal } from '../feed/EditPostModal';
 import { FlairBadge } from './FlairBadge';
 
 interface TribuPostCardProps {
@@ -10,6 +14,9 @@ interface TribuPostCardProps {
   /** Flairs de la tribu + callback : fournis seulement aux modérateurs (changer le flair d'un post). */
   flairs?: Flair[];
   onSetFlair?: (flairId: string | null) => void;
+  /** Modérateur : affiche l'action Épingler pour les annonces. */
+  canModerate?: boolean;
+  onTogglePin?: () => void;
   tribeName?: string;
   commentInput: string;
   isMenuOpen: boolean;
@@ -30,6 +37,8 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
   post,
   flairs,
   onSetFlair,
+  canModerate,
+  onTogglePin,
   tribeName,
   commentInput,
   isMenuOpen,
@@ -45,6 +54,10 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
   onCommentChange,
   onCommentSubmit,
 }) => {
+  const currentUser = useAppStore((s) => s.currentUser);
+  const [editing, setEditing] = useState(false);
+  const canEdit = Boolean(post.authorId && currentUser?.id === post.authorId);
+
   return (
     <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs flex flex-col hover:shadow-sm transition-shadow relative">
       <div className="flex items-center justify-between border-b border-app-border/40 dark:border-zinc-800 pb-3 mb-3.5">
@@ -92,6 +105,16 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                 className="absolute right-0 top-7 w-52 bg-white dark:bg-zinc-950 border border-app-border dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden z-55 p-1.5"
                 onClick={(e) => e.stopPropagation()}
               >
+                {canEdit && (
+                  <button
+                    onClick={() => setEditing(true)}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Pencil className="w-4 h-4 text-app-gray" />
+                    Edit post
+                  </button>
+                )}
+
                 <button
                   onClick={onSaveToggle}
                   className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"
@@ -143,6 +166,19 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                   </label>
                 )}
 
+                {canModerate && onTogglePin && post.type === 'announcement' && (
+                  <button
+                    onClick={onTogglePin}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Pin className={`w-4 h-4 ${post.pinned ? 'text-amber-500' : 'text-app-gray'}`} />
+                      {post.pinned ? 'Unpin announcement' : 'Pin announcement'}
+                    </span>
+                    {post.pinned && <Check className="w-3.5 h-3.5 text-amber-500" />}
+                  </button>
+                )}
+
                 <div className="border-t border-app-border/60 dark:border-zinc-800/60 my-1" />
 
                 <button
@@ -159,10 +195,29 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
       </div>
 
       <div className="min-w-0">
-        <h3 className="font-black text-sm sm:text-base text-app-black dark:text-zinc-100 leading-snug">
-          {post.title}
-        </h3>
+        {isStructuredPost(post.type) ? (
+          <PostTypeContent
+            type={post.type}
+            postId={post.id}
+            title={post.title}
+            body={post.body}
+            linkUrl={post.linkUrl}
+            pollQuestion={post.pollQuestion}
+            pollOptions={post.pollOptions}
+            pollClosesAt={post.pollClosesAt}
+            compact
+          />
+        ) : (
+          <h3 className="font-black text-sm sm:text-base text-app-black dark:text-zinc-100 leading-snug">
+            {post.title}
+          </h3>
+        )}
         <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
+          {post.pinned && (
+            <span className="inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
+              Épinglé
+            </span>
+          )}
           {post.flair && <FlairBadge name={post.flair.name} color={post.flair.color} />}
           <span className={`inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${post.tagColor}`}>
             {post.tagText}
@@ -205,6 +260,23 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
           </div>
         </div>
       </div>
+
+      {editing && (
+        <EditPostModal
+          post={{
+            id: post.id,
+            type: post.type,
+            title: post.title,
+            text: post.body,
+            linkUrl: post.linkUrl,
+            tags: post.tags,
+            pollQuestion: post.pollQuestion,
+            pollOptions: post.pollOptions,
+            pollClosesAt: post.pollClosesAt,
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 };

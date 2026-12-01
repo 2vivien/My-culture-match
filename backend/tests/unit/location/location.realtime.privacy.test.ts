@@ -16,10 +16,11 @@ vi.mock('../../../src/infrastructure/database', () => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: vi.fn().mockResolvedValue(new Map()) }));
-// Environnement réel (logger, Meilisearch… en ont besoin à l'import) + secret fixe pour un floutage déterministe.
-vi.mock('../../../src/config/env', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../src/config/env')>();
-  return { ...real, env: { ...real.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32', LOCATION_JITTER_SECRET: undefined } };
+vi.mock('../../../src/config/env', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/config/env')>(
+    '../../../src/config/env',
+  );
+  return { env: { ...actual.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } };
 });
 
 import { emitNearbyUpdateToVisibleNeighbors } from '../../../src/modules/location/location.service';
@@ -47,9 +48,12 @@ function queue(
   blocked: Array<{ blockerId: string; blockedId: string }> = [],
   listed: Array<{ memberId: string }> = [],
 ) {
+  // Abonnements mutuels : deux selects (sortants puis entrants) au lieu d'un.
+  const mutual = friends.map((f) => ({ id: f.fromUserId === EMITTER ? f.toUserId : f.fromUserId }));
   h.select
     .mockReturnValueOnce(chain([{ id: VIEWER, latitude: 6.4, longitude: 2.4 }]))
-    .mockReturnValueOnce(chain(friends))
+    .mockReturnValueOnce(chain(mutual))
+    .mockReturnValueOnce(chain(mutual))
     .mockReturnValueOnce(chain(blocked));
   if (friends.length > 0) h.select.mockReturnValueOnce(chain([])); // amis d'amis
   h.select.mockReturnValueOnce(chain(listed));

@@ -1,10 +1,12 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
-import { createPostSchema, createCommentSchema, listCommentsQuerySchema, commentVoteSchema } from './posts.schemas';
+import { createPostSchema, updatePostSchema, createCommentSchema, listCommentsQuerySchema, commentVoteSchema } from './posts.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
+import { pollRoutes } from './polls.routes';
 import {
   createPost,
+  updatePost,
   getPostById,
   toggleLike,
   addComment,
@@ -21,6 +23,9 @@ import {
 export const postsModule = new Hono();
 
 postsModule.use('*', requireAuth);
+
+// Routes des sondages (POST /:id/poll/vote, GET /:id/poll/results).
+postsModule.route('/', pollRoutes);
 
 // POST /api/posts — création (idempotent)
 postsModule.post('/', zValidator('json', createPostSchema), async (c) => {
@@ -44,6 +49,13 @@ postsModule.get('/saves/list', async (c) => {
 postsModule.get('/:id', async (c) => {
   const { userId } = c.get('auth');
   const post = await getPostById(c.req.param('id'), userId);
+  return c.json(post, 200);
+});
+
+// PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage)
+postsModule.patch('/:id', zValidator('json', updatePostSchema), async (c) => {
+  const { userId } = c.get('auth');
+  const post = await updatePost(userId, c.req.param('id'), c.req.valid('json'));
   return c.json(post, 200);
 });
 

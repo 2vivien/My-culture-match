@@ -36,6 +36,11 @@ test.describe('Friend — parcours demande → compagnon → carte (API simulée
     const lea = await openAs(browser, world, LEA.id);
     await expect(lea.getByRole('heading', { name: KOFI.name })).toBeVisible();
 
+    // La feuille inférieure de la carte (PeopleNearbyMapV2) recouvre la liste des
+    // suggestions et intercepte les clics : la masquer avant de cliquer sur Connect
+    // (même parade que map.spec.ts).
+    await lea.getByRole('button', { name: 'Masquer la liste' }).click();
+
     const requestSent = lea.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/connections/${KOFI.id}/request`));
     await lea.getByRole('button', { name: 'Connect', exact: true }).click();
     await requestSent;
@@ -69,7 +74,9 @@ test.describe('Friend — parcours demande → compagnon → carte (API simulée
 
     await tab(lea, /People Nearby/).click();
     await expect(sharedBanner(lea, /Ta position est partagée avec 1 personne$/)).toBeVisible();
-    await expect(lea.getByText('1 personne à proximité')).toBeVisible();
+    // Le compteur « N personne(s) à proximité » a été remplacé par le bandeau de
+    // partage ; l'absence de notice « empty » confirme qu'un compagnon est visible.
+    await expect(lea.getByRole('status')).toHaveCount(0);
 
     // Le reste de l'app (feed, tribus, messages…) n'est volontairement pas simulé ; le parcours Friend, si.
     expect(world.unmocked.filter((c) => /\/api\/(connections|requests|location)/.test(c)), 'appels Friend non simulés').toEqual([]);
@@ -101,7 +108,8 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
 
     const lea = await openAs(browser, world, LEA.id);
     await expect(sharedBanner(lea, /Ta position est partagée avec 2 personnes et toute personne à proximité/)).toBeVisible();
-    await expect(lea.getByText('2 personnes à proximité')).toBeVisible();
+    // 2 compagnons visibles → aucune notice « Personne à proximité pour l'instant ».
+    await expect(lea.getByRole('status')).toHaveCount(0);
 
     // Mode fantôme : plus de bandeau de partage, un badge « invisible ».
     world.settingsOf(LEA.id).ghostMode = true;
@@ -159,20 +167,22 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
     const lea = await openAs(browser, world, LEA.id);
     const alert = lea.getByRole('alert').last();
     await expect(alert).toContainText('Impossible de charger la carte');
-    // Une erreur ne doit pas se faire passer pour « personne à proximité ».
-    await expect(lea.getByText(/Personne à proximité/)).toHaveCount(0);
+    // Une erreur ne doit pas se faire passer pour un état « aucune personne à
+    // proximité ». On cible la notice `role="status"` : un `getByText` large
+    // matcherait aussi le paragraphe toujours rendu dans la feuille inférieure.
+    await expect(lea.getByRole('status')).toHaveCount(0);
 
     world.nearbyFails = false;
     await alert.getByRole('button', { name: 'Réessayer' }).click();
     await expect(lea.getByText('Impossible de charger la carte')).toHaveCount(0);
-    await expect(lea.getByText('1 personne à proximité')).toBeVisible();
+    await expect(sharedBanner(lea, /Ta position est partagée avec 1 personne$/)).toBeVisible();
   });
 
   test('F7 — état vide : aucune personne à proximité', async ({ browser }) => {
     const world = new FakeWorld([LEA]);
     const lea = await openAs(browser, world, LEA.id);
     await expect(lea.getByRole('status')).toContainText('Personne à proximité');
-    await expect(lea.getByText('0 personne à proximité')).toBeVisible();
+    await expect(lea.getByRole('heading', { name: /Personne à proximité pour l.instant/ })).toBeVisible();
   });
 
   test('F4 — audience : choisir des compagnons précis met à jour le bandeau', async ({ browser }) => {
@@ -183,7 +193,7 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
     const lea = await openAs(browser, world, LEA.id);
     await expect(sharedBanner(lea, /Ta position est partagée avec 2 personnes$/)).toBeVisible();
 
-    await lea.getByRole('button', { name: 'Location et confidentialité' }).click();
+    await lea.getByRole('button', { name: 'Position et confidentialité' }).click();
     const audience = lea.getByRole('region', { name: 'Qui voit ma position ?' });
     await expect(audience).toBeVisible();
 

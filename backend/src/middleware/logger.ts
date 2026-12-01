@@ -32,7 +32,10 @@ if (betterStack) streams.push({ stream: betterStack });
 
 export const logger = pino(
   {
-    level: env.LOG_LEVEL,
+    // `env` est parfois mocké partiellement dans les tests unitaires : sans
+    // fallback, pino reçoit `level: undefined` et lève
+    // « default level:undefined must be included in custom levels ».
+    level: env.LOG_LEVEL ?? 'info',
     base: undefined,
     redact: {
       paths: ['req.headers.authorization', 'req.headers.cookie', '*.password', '*.token'],

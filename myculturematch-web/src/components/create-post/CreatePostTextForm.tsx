@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { 
   Bold, Italic, Strikethrough, Superscript, Link2, Image as ImageIcon, PlaySquare, 
   List, ListOrdered, Quote, Code, MoreHorizontal 
 } from 'lucide-react';
-import { launchThemes, themeIcons } from '@/src/lib/themes';
+import { PostTagPicker } from './PostTagPicker';
 
 interface CreatePostTextFormProps {
   title: string;
@@ -30,8 +30,6 @@ export const CreatePostTextForm: React.FC<CreatePostTextFormProps> = ({
   selectedTags,
   onToggleTag,
 }) => {
-  const [showTags, setShowTags] = useState(false);
-
   return (
     <div className="flex flex-col gap-4 animate-fade-in">
       {/* Title Input */}
@@ -41,6 +39,8 @@ export const CreatePostTextForm: React.FC<CreatePostTextFormProps> = ({
           value={title}
           onChange={(e) => setTitle(e.target.value.slice(0, 300))}
           placeholder="Title" 
+          aria-label="Post title"
+          aria-required
           className="w-full px-4 py-3 rounded-2xl border border-app-border dark:border-zinc-800 bg-transparent text-app-black dark:text-white font-semibold text-base focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors"
         />
         {!title && <span className="absolute left-12 top-1/2 -translate-y-1/2 text-red-500 font-bold">*</span>}
@@ -49,67 +49,13 @@ export const CreatePostTextForm: React.FC<CreatePostTextFormProps> = ({
         </div>
       </div>
 
-      {/* Custom Tags input for Post/Post */}
-      <div className="mt-2 flex flex-col gap-2 select-none">
-        <label className="text-[10px] font-black uppercase tracking-wider text-app-gray dark:text-zinc-500">
-          Add custom tags (optional)
-        </label>
-        <div className="flex gap-2">
-          <input
-            type="text"
-            id="post-tag-input"
-            placeholder="Type a tag (e.g. #Fon, #Kintsugi, #Ceremony) and click Add"
-            className="flex-1 px-4 py-2.5 text-xs font-semibold rounded-2xl border border-app-border dark:border-zinc-800 bg-transparent text-app-black dark:text-white focus:outline-none focus:border-zinc-400 dark:focus:border-zinc-600 transition-colors placeholder:text-app-gray/60"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                const btn = document.getElementById('add-tag-btn');
-                if (btn) btn.click();
-              }
-            }}
-          />
-          <button
-            type="button"
-            id="add-tag-btn"
-            onClick={() => {
-              const input = document.getElementById('post-tag-input') as HTMLInputElement;
-              if (input && input.value.trim()) {
-                let tag = input.value.trim();
-                if (!tag.startsWith('#')) tag = '#' + tag;
-                if (selectedTags.includes(tag)) {
-                  input.value = '';
-                  return;
-                }
-                if (selectedTags.length >= 4) {
-                  alert('Maximum 4 tags allowed.');
-                  return;
-                }
-                onToggleTag(tag);
-                input.value = '';
-              }
-            }}
-            className="px-4 py-2.5 rounded-2xl bg-[#e77259] hover:bg-[#cf6349] text-white font-extrabold text-xs cursor-pointer transition-all flex items-center justify-center border-none"
-          >
-            Add
-          </button>
-        </div>
-
-        {/* Display currently selected tags */}
-        <div className="flex flex-wrap gap-2 mt-1">
-          {selectedTags.map(tag => (
-            <span key={tag} className="px-3 py-1 rounded-full bg-[#e77259]/10 text-[#e77259] text-xs font-bold flex items-center gap-1 select-none border border-[#e77259]/10">
-              <span>{tag}</span>
-              <button 
-                type="button" 
-                onClick={() => onToggleTag(tag)}
-                className="hover:text-red-500 font-extrabold text-[10px] ml-1 cursor-pointer bg-transparent border-none p-0 flex items-center justify-center leading-none"
-              >
-                ✕
-              </button>
-            </span>
-          ))}
-        </div>
-      </div>
+      {/* Tags du post */}
+      <PostTagPicker
+        selectedTags={selectedTags}
+        onToggleTag={onToggleTag}
+        idPrefix="text-post"
+        className="mt-2"
+      />
 
       {/* Editor Area */}
       <div className="border border-app-border dark:border-zinc-800 rounded-2xl overflow-hidden mt-2 bg-transparent focus-within:border-zinc-400 dark:focus-within:border-zinc-600 transition-colors">
@@ -136,7 +82,9 @@ export const CreatePostTextForm: React.FC<CreatePostTextFormProps> = ({
         <textarea 
           value={body}
           onChange={(e) => setBody(e.target.value)}
-          placeholder="Body text (optional)"
+          placeholder="Body text (required)"
+          aria-label="Body text"
+          aria-required
           className={`w-full min-h-[200px] p-4 bg-transparent outline-none text-app-black dark:text-zinc-200 text-sm resize-y ${formats.bold ? 'font-bold' : ''} ${formats.italic ? 'italic' : ''} ${formats.strikethrough ? 'line-through' : ''}`}
         />
       </div>
@@ -145,9 +93,9 @@ export const CreatePostTextForm: React.FC<CreatePostTextFormProps> = ({
         <button 
           type="button"
           onClick={onSubmit}
-          disabled={!title.trim() || isSubmitting}
+          disabled={!title.trim() || !body.trim() || isSubmitting}
           className={`px-8 py-2 rounded-full font-black text-sm tracking-wider transition-all cursor-pointer ${
-            title.trim() && !isSubmitting
+            title.trim() && body.trim() && !isSubmitting
               ? 'bg-[#e77259] hover:bg-[#cf6349] text-white' 
               : 'bg-zinc-200 text-zinc-400 dark:bg-zinc-800 dark:text-zinc-600 cursor-not-allowed'
           }`}

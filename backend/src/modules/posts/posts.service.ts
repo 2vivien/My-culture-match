@@ -11,7 +11,8 @@ import { enqueueModerationScan } from '../moderation/moderation.queue';
 import { assertCanWriteInTribe } from '../tribes/tribes.sanctions.service';
 import { postsCreatedTotal } from '../../infrastructure/monitoring/metrics';
 import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.access';
-import type { CreatePostInput, CreateCommentInput } from './posts.schemas';
+import { createPollForPost, updatePollForPost } from './polls.service';
+import type { CreatePostInput, CreateCommentInput, UpdatePostInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
 
 /** Nombre maximal de commentaires chargés pour un tri classé (arbre calculé en mémoire). */
@@ -71,6 +72,21 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
   }
   if (input.type === 'Text' && !input.body?.trim()) {
     throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
+  }
+  if (input.type === 'question' && !input.body?.trim()) {
+    throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
+  }
+  if (input.type === 'announcement' && !input.title?.trim()) {
+    throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
+  }
+  if (input.type === 'resource' && !input.linkUrl && !input.body?.trim()) {
+    throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
+  }
+  if (input.type === 'poll') {
+    if (!input.pollQuestion?.trim()) throw AppError.badRequest('Un sondage nécessite une question', 'POLL_QUESTION_REQUIRED');
+    if (!input.pollOptions || input.pollOptions.length < 2 || input.pollOptions.length > 6) {
+      throw AppError.badRequest('Un sondage nécessite entre 2 et 6 options', 'POLL_OPTIONS_REQUIRED');
+    }
   }
   if (input.type === 'Repost') {
     if (!input.tribeId) throw AppError.badRequest('Choisissez une communauté pour reposter', 'TRIBE_REQUIRED');
@@ -146,6 +162,10 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
 
   // Jobs async : fanout followers, indexation search, embedding post, scan modération
   if (!post) throw AppError.badRequest('Échec de création du post', 'POST_CREATE_FAILED');
+  // Sondage : persiste question + options (validées par le schéma) liées au post.
+  if (input.type === 'poll') {
+    await createPollForPost(post.id, input.pollQuestion!, input.pollOptions!, input.pollClosesAt ?? null);
+  }
   await enqueueFeedFanout(post.id, userId);
   // Les posts d'une tribu privée ne sont jamais indexés pour la recherche.
   const [tribeRow] = input.tribeId ? await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, input.tribeId)).limit(1) : [];
@@ -520,6 +540,89 @@ export async function listSaves(userId: string, limit = 50): Promise<HydratedPos
     rows.map((r) => r.postId),
     userId,
   );
+}
+
+/** GET /api/users/:id/posts — publications d'un auteur (visibilité de tribu appliquée). */
+export async function listUserPosts(
+  authorId: string,
+  viewerId: string,
+  limit = 20,
+  cursor?: string,
+): Promise<{ posts: HydratedPost[]; nextCursor: string | null }> {
+  const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
+  const rows = await db
+    .select({ id: schema.posts.id })
+    .from(schema.posts)
+    .where(and(eq(schema.posts.authorId, authorId), eq(schema.posts.status, 'published')))
+    .orderBy(desc(schema.posts.createdAt))
+    .limit(limit + 1)
+    .offset(offset);
+  const hasMore = rows.length > limit;
+  const pageIds = rows.slice(0, limit).map((r) => r.id);
+  // getPostsByIds applique la visibilité de tribu et conserve l'ordre des ids fournis.
+  const posts = await getPostsByIds(pageIds, viewerId);
+  return { posts, nextCursor: hasMore ? String(offset + limit) : null };
+}
+
+/** PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage). */
+export async function updatePost(userId: string, postId: string, input: UpdatePostInput): Promise<HydratedPost> {
+  const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
+  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
+  if (post.authorId !== userId) throw AppError.forbidden('Vous ne pouvez pas modifier ce post', 'POST_EDIT_FORBIDDEN');
+  if (post.type === 'Repost') throw AppError.badRequest('Un repost ne peut pas être modifié', 'REPOST_NOT_EDITABLE');
+
+  const title = input.title !== undefined ? input.title : post.title ?? undefined;
+  const body = input.body !== undefined ? input.body : post.body ?? undefined;
+  const linkUrl = input.linkUrl !== undefined ? input.linkUrl : post.linkUrl ?? undefined;
+
+  // Re-valide les règles du type sur l'état résultant (pas seulement sur les champs envoyés).
+  if (post.type === 'Text' && !body?.trim()) throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
+  if (post.type === 'question' && !body?.trim()) throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
+  if (post.type === 'announcement' && !title?.trim()) throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
+  if (post.type === 'resource' && !linkUrl && !body?.trim()) throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
+  if (post.type === 'Link') {
+    if (!linkUrl) throw AppError.badRequest('Un post Link nécessite une URL', 'LINK_REQUIRED');
+    if (!isValidPublicUrl(linkUrl)) throw AppError.badRequest('URL invalide : seules les URLs publiques (http/https) sont acceptées', 'INVALID_URL');
+  }
+
+  const moderation = moderatePost(title ?? '', body);
+  const status = moderation.flag ? 'flagged' : post.status === 'flagged' ? 'published' : post.status;
+  const tags = input.tags ?? post.tags ?? [];
+
+  await db
+    .update(schema.posts)
+    .set({
+      title: title ?? null,
+      body: body ?? null,
+      linkUrl: linkUrl ?? null,
+      tags,
+      status,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.posts.id, postId));
+
+  if (post.type === 'poll') {
+    await updatePollForPost(postId, {
+      question: input.pollQuestion,
+      options: input.pollOptions,
+      closesAt: input.pollClosesAt,
+    });
+  }
+
+  await redis.del(postCacheKey(postId));
+  await redis.del(guestPostCacheKey(postId));
+  if (status === 'published' && post.tribeId) {
+    const [tribeRow] = await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1);
+    if (tribeRow?.visibility !== 'private') {
+      await enqueueSearchIndex(postId);
+      await enqueuePostEmbedding(postId);
+    }
+  } else if (status === 'published') {
+    await enqueueSearchIndex(postId);
+    await enqueuePostEmbedding(postId);
+  }
+
+  return getPostById(postId, userId);
 }
 
 /** DELETE /api/posts/:id — soft delete (auteur ou admin). */

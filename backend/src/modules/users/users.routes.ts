@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/require-auth';
 import { profilePatchSchema, locationUpdateSchema } from './users.schemas';
 import { getCurrentUser, getPublicUser, updateProfile, updateLocation, followUser, unfollowUser } from './users.service';
 import { getKarma } from './users.karma';
+import { listUserPosts } from '../posts/posts.service';
 import { canDiscover, canViewField } from '../consent/consent.service';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
@@ -33,7 +34,8 @@ usersModule.get('/me/export', async (c) => {
 /** Envoie un code OTP à l'email du compte pour autoriser la suppression (ré-authentification). */
 usersModule.post('/me/delete-otp', async (c) => {
   const { userId } = c.get('auth');
-  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  // Email de connexion du compte (users.email) : user_settings.email n'est renseigné que pour certains comptes.
+  const [settings] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
   const { createOtp } = await import('../auth/otp.service');
   const { sendOtpEmail } = await import('../email/otp.templates');
@@ -51,7 +53,8 @@ usersModule.delete('/me', async (c) => {
   }
   const otp = typeof body.otp === 'string' ? body.otp.trim() : '';
   if (!otp) throw AppError.badRequest('Code OTP requis (POST /api/users/me/delete-otp)', 'OTP_REQUIRED');
-  const [settings] = await db.select({ email: schema.userSettings.email }).from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1);
+  // Email de connexion du compte (users.email) : user_settings.email n'est renseigné que pour certains comptes.
+  const [settings] = await db.select({ email: schema.users.email }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!settings?.email) throw AppError.badRequest('Aucun email associé au compte', 'NO_EMAIL');
   const verification = await verifyOtp(settings.email, otp);
   if (!verification.ok) throw AppError.unauthorized('Code OTP invalide ou expiré', 'INVALID_OTP');
@@ -68,6 +71,18 @@ usersModule.get('/:id/karma', async (c) => {
   const viewerId = c.get('auth').userId;
   if (viewerId !== targetId && !(await canDiscover(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_FORBIDDEN');
   return c.json(await getKarma(targetId), 200);
+});
+
+/** Publications d'un auteur — sert l'onglet « Posts » du profil (même visibilité que le feed). */
+usersModule.get('/:id/posts', async (c) => {
+  const targetId = c.req.param('id');
+  const viewerId = c.get('auth').userId;
+  if (!(await canDiscover(viewerId, targetId))) {
+    throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_RESTRICTED');
+  }
+  const cursor = c.req.query('cursor');
+  const limit = Math.min(Math.max(parseInt(c.req.query('limit') ?? '20', 10) || 20, 1), 50);
+  return c.json(await listUserPosts(targetId, viewerId, limit, cursor), 200);
 });
 
 usersModule.get('/:id', async (c) => {

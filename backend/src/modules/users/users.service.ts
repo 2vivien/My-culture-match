@@ -40,7 +40,13 @@ export interface PublicUser {
   region: string | null;
   gender: string | null;
   seeking: string | null;
+  ethnicity?: string | null;
+  village?: string | null;
+  /** Liens sociaux : affichés uniquement là où le profil est consultable. */
+  socialLinks?: Record<string, string> | null;
   age: number | null;
+  /** Date de naissance uniquement sur le profil courant (jamais exposée aux autres). */
+  birthdate?: string | null;
   roots: Record<string, unknown> | null;
   languages: string[] | null;
   intention: string | null;
@@ -83,6 +89,9 @@ function serializePublic(row: schema.User, tribeNames: string[], extra?: Partial
     region: row.region,
     gender: row.gender,
     seeking: row.seeking,
+    ethnicity: row.ethnicity,
+    village: row.village,
+    socialLinks: row.socialLinks,
     age: row.age,
     roots: (row.roots as Record<string, unknown>) ?? null,
     languages: row.languages ?? null,
@@ -142,10 +151,12 @@ async function cachedPublicUser(userId: string): Promise<PublicUser> {
 }
 
 /** GET /api/users/me — profil courant complet (sans cache pour fraîcheur). */
-export async function getCurrentUser(userId: string): Promise<PublicUser> {
+export async function getCurrentUser(userId: string): Promise<PublicUser & { role: string }> {
   const user = await findUser(userId);
   const tribes = await fetchUserTribes(userId);
-  return serializePublic(user, tribes);
+  // Le rôle n'est renvoyé qu'à la personne elle-même (pas dans le profil public) : sans lui, le front
+  // écrasait le rôle de la session par « undefined » au chargement et l'entrée Admin disparaissait.
+  return { ...serializePublic(user, tribes, { birthdate: user.birthdate?.toISOString().slice(0, 10) ?? null }), role: user.role };
 }
 
 /**

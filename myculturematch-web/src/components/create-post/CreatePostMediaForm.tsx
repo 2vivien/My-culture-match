@@ -22,6 +22,7 @@ export const CreatePostMediaForm: React.FC<CreatePostMediaFormProps> = ({
           <input 
             type="file" 
             accept="image/*,video/*" 
+            aria-label="Choose an image or video to upload"
             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
             onChange={onMediaChange}
           />

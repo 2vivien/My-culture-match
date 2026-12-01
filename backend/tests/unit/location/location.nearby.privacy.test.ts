@@ -22,10 +22,11 @@ vi.mock('../../../src/infrastructure/database', () => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: vi.fn() }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: h.viewableFieldsFor }));
-// Environnement réel (logger, Meilisearch… en ont besoin à l'import) + secret fixe pour un floutage déterministe.
-vi.mock('../../../src/config/env', async (importOriginal) => {
-  const real = await importOriginal<typeof import('../../../src/config/env')>();
-  return { ...real, env: { ...real.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32', LOCATION_JITTER_SECRET: undefined } };
+vi.mock('../../../src/config/env', async () => {
+  const actual = await vi.importActual<typeof import('../../../src/config/env')>(
+    '../../../src/config/env',
+  );
+  return { env: { ...actual.env, BETTER_AUTH_SECRET: 'unit-test-secret-unit-test-secret-32' } };
 });
 
 import { coarseDistanceKm, getPeopleNearby } from '../../../src/modules/location/location.service';
@@ -77,10 +78,11 @@ const viewerRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** Ordonnance les 5 requêtes de getPeopleNearby : viewer, compagnons, blocages, candidats, audience. */
+/** Ordonnance les requêtes : viewer, follows sortants, follows entrants, blocages, candidats, audience. */
 function queueNearby(candidates: ReturnType<typeof candidate>[], listedRows: Array<{ ownerId: string }> = [], viewer = viewerRow()) {
   h.select
     .mockReturnValueOnce(chain([viewer]))
+    .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain(candidates))

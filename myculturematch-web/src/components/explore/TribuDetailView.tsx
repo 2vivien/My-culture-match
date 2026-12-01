@@ -34,6 +34,7 @@ export const TribuDetailView: React.FC = () => {
     deleteFlair,
     deletingFlairId,
     setPostFlair,
+    pinPost,
     joinRequests,
     joinRequestsLoading,
     joinRequestsError,
@@ -177,6 +178,8 @@ export const TribuDetailView: React.FC = () => {
                 post={post}
                 flairs={isMod ? flairs : undefined}
                 onSetFlair={isMod ? (flairId) => setPostFlair(post.id, flairId) : undefined}
+                canModerate={isMod}
+                onTogglePin={isMod ? () => pinPost(post.id, !post.pinned) : undefined}
                 tribeName={tribeInfo?.name}
                 commentInput={commentInputs[post.id] || ''}
                 isMenuOpen={openMenuPostId === post.id}

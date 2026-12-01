@@ -16,6 +16,7 @@ import { PostDetailPage } from './components/feed/PostDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FollowsPage } from './pages/FollowsPage';
+import { LoveRequestsPage } from './pages/LoveRequestsPage';
 import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
@@ -32,7 +33,8 @@ import { AboutPage } from './pages/AboutPage';
 
 export default function App() {
   const { theme, isAuthenticated, isOnboarded } = useAppStore();
-  const { activeTab } = useUIStore();
+  const { activeTab, openAuthModal } = useUIStore();
+  const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
 
   useEffect(() => {
     authService.restoreSession();
@@ -72,6 +74,18 @@ export default function App() {
           >
             <AboutPage />
           </motion.div>
+        ) : !isAuthenticated && !isFeedTab ? (
+          <motion.div
+            key="login-gate"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#FEFEFE] px-6 text-center dark:bg-[#0d1117]"
+          >
+            <h2 className="text-xl font-black text-zinc-900 dark:text-white">Connecte-toi pour continuer</h2>
+            <p className="max-w-sm text-sm text-zinc-500">Cette page est réservée aux membres. Le fil d’actualité reste accessible sans compte.</p>
+            <button type="button" onClick={openAuthModal} className="rounded-full bg-zinc-200/80 px-6 py-2.5 text-sm font-bold text-zinc-900 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white">Se connecter</button>
+          </motion.div>
         ) : (
           <motion.div
             key="app"
@@ -99,6 +113,8 @@ export default function App() {
                   <div className="min-w-0 flex-1 h-full"><PeopleNearbyMapV2 /></div>
                 ) : activeTab === 'Love' ? (
                   <LoveColumn />
+                ) : activeTab === 'LoveRequests' ? (
+                  <LoveRequestsPage />
                 ) : activeTab === 'Profil' ? (
                   <ProfilePage />
                 ) : activeTab === 'Explore' ? (

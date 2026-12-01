@@ -29,6 +29,12 @@ export function mapHydratedPost(p: Record<string, unknown>): Post {
     tags: ((p.tags as string[]) ?? []).map(slugifyTag),
     likedByMe: (p.likedByMe as boolean | undefined) ?? undefined,
     type: (p.type as string) || undefined,
+    linkUrl: (p.linkUrl as string) || undefined,
+    pollQuestion: (p.pollQuestion as string) || undefined,
+    pollOptions: Array.isArray(p.pollOptions)
+      ? (p.pollOptions as unknown[]).map((option) => String(option)).filter(Boolean)
+      : undefined,
+    pollClosesAt: (p.pollClosesAt as string) || undefined,
     originalPost: p.originalPost ? mapHydratedPost(p.originalPost as Record<string, unknown>) : null,
   };
 }

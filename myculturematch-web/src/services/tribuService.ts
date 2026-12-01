@@ -20,18 +20,24 @@ interface BackendTribeDetail {
 /** HydratedPost du backend (GET /api/tribes/:id/posts). */
 interface BackendHydratedPost {
   id: string;
-  author: { name?: string; username?: string; avatar?: string | null };
+  author: { id?: string; name?: string; username?: string; avatar?: string | null };
+  type?: string;
   title?: string | null;
   body?: string | null;
   text?: string | null;
   mediaUrls?: string[];
   image?: string | null;
+  linkUrl?: string | null;
   tags?: string[];
   score?: number;
   comments?: number;
   myVote?: number;
   createdAt?: string;
+  pollQuestion?: string | null;
+  pollOptions?: string[] | null;
+  pollClosesAt?: string | null;
   flair?: { id: string; name: string; color: string } | null;
+  pinned?: boolean;
 }
 
 export interface JoinRequest {
@@ -57,11 +63,13 @@ const TAG_COLORS = [
 
 function mapPost(p: BackendHydratedPost): PostItem {
   const tag = (p.tags ?? [])[0] ?? 'Post';
+  const pollQuestion = p.pollQuestion ?? undefined;
   return {
     id: p.id,
+    authorId: p.author?.id,
     author: p.author?.name ?? 'Membre',
     timeAgo: p.createdAt ? relativeDays(p.createdAt) : '',
-    title: p.title ?? (p.body ?? '').slice(0, 60) ?? 'Post',
+    title: p.title ?? pollQuestion ?? (p.body ?? '').slice(0, 60) ?? 'Post',
     tagText: `#${tag}`,
     tagColor: TAG_COLORS[(tag.length + tag.charCodeAt(0)) % TAG_COLORS.length],
     body: p.body ?? undefined,
@@ -70,7 +78,13 @@ function mapPost(p: BackendHydratedPost): PostItem {
     upvotes: p.score ?? 0,
     commentsCount: p.comments ?? 0,
     hasUpvoted: (p.myVote ?? 0) === 1,
+    type: p.type ?? undefined,
+    linkUrl: p.linkUrl ?? undefined,
+    pollQuestion,
+    pollOptions: p.pollOptions?.filter(Boolean) ?? undefined,
+    pollClosesAt: p.pollClosesAt ?? undefined,
     flair: normalizeFlair(p.flair),
+    pinned: Boolean(p.pinned),
   };
 }
 
@@ -214,5 +228,11 @@ export const tribuService = {
       `/api/tribes/${enc(tribeId)}/posts/${enc(postId)}/flair`,
       { flairId },
     );
+  },
+
+  /** POST/DELETE /api/tribes/:id/posts/:postId/pin — modérateur+ ; réservé aux annonces. */
+  async pinPost(tribeId: string, postId: string, pinned: boolean): Promise<{ pinned: boolean }> {
+    const url = `/api/tribes/${enc(tribeId)}/posts/${enc(postId)}/pin`;
+    return pinned ? api.post<{ pinned: boolean }>(url, {}) : api.delete<{ pinned: boolean }>(url);
   },
 };
