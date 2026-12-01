@@ -261,7 +261,7 @@ describe('Votes & pin', () => {
       await app.request(`/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenA}` },
-        body: JSON.stringify({ type: 'Text', title: 'Titre pin', body: 'Contenu' }),
+        body: JSON.stringify({ type: 'announcement', title: 'Titre pin', body: 'Contenu' }),
       })
     ).json()) as { id: string };
 
@@ -288,7 +288,7 @@ describe('Votes & pin', () => {
       await app.request(`/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ type: 'Text', title: 'Épinglé', body: 'Contenu 2' }),
+        body: JSON.stringify({ type: 'announcement', title: 'Épinglé', body: 'Contenu 2' }),
       })
     ).json()) as { id: string };
 
@@ -563,8 +563,8 @@ describe('Tri des posts de tribu (sort=hot|top|controversial|new)', () => {
     const voterB = await login();
     const { id } = (await (await createTribe(owner)).json()) as { id: string };
     for (const t of [voterA, voterB]) await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
-    const mk = async (title: string) =>
-      ((await (await app.request(`/api/tribes/${id}/posts`, json(owner, { type: 'Text', title, body: 'Contenu' }))).json()) as { id: string }).id;
+    const mk = async (title: string, type = 'Text') =>
+      ((await (await app.request(`/api/tribes/${id}/posts`, json(owner, { type, title, body: 'Contenu' }))).json()) as { id: string }).id;
     const vote = (token: string, postId: string, value: 1 | -1) => app.request(`/api/tribu/posts/${postId}/upvote`, json(token, { value }));
     return { owner, voterA, voterB, id, mk, vote };
   }
@@ -597,7 +597,7 @@ describe('Tri des posts de tribu (sort=hot|top|controversial|new)', () => {
 
   it('un post épinglé reste en tête quel que soit le tri', async () => {
     const { owner, voterA, id, mk, vote } = await seed();
-    const pinned = await mk('Épinglé');
+    const pinned = await mk('Épinglé', 'announcement');
     const popular = await mk('Populaire');
     await vote(voterA, popular, 1);
     await app.request(`/api/tribes/${id}/posts/${pinned}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${owner}` } });
