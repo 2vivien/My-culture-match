@@ -73,6 +73,22 @@ afterAll(async () => {
   await redis.quit();
 });
 
+const meId = async (token: string) =>
+  (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+
+describe('GET /api/users/:id/posts', () => {
+  it('renvoie les publications de l’auteur (onglet Posts du profil)', async () => {
+    const token = await login('own');
+    const postId = await createPost(token, { type: 'Text' });
+    const id = await meId(token);
+
+    const res = await app.request(`/api/users/${id}/posts`, { headers: auth(token) });
+    expect(res.status).toBe(200);
+    const body = await json<{ posts: Array<{ id: string }> }>(res);
+    expect(body.posts.map((p) => p.id)).toContain(postId);
+  });
+});
+
 describe('Community V2 — édition de publication', () => {
   it('l’auteur modifie le titre et le contenu d’un post Text', async () => {
     const token = await login('own');

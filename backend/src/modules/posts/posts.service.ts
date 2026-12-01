@@ -542,6 +542,28 @@ export async function listSaves(userId: string, limit = 50): Promise<HydratedPos
   );
 }
 
+/** GET /api/users/:id/posts — publications d'un auteur (visibilité de tribu appliquée). */
+export async function listUserPosts(
+  authorId: string,
+  viewerId: string,
+  limit = 20,
+  cursor?: string,
+): Promise<{ posts: HydratedPost[]; nextCursor: string | null }> {
+  const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
+  const rows = await db
+    .select({ id: schema.posts.id })
+    .from(schema.posts)
+    .where(and(eq(schema.posts.authorId, authorId), eq(schema.posts.status, 'published')))
+    .orderBy(desc(schema.posts.createdAt))
+    .limit(limit + 1)
+    .offset(offset);
+  const hasMore = rows.length > limit;
+  const pageIds = rows.slice(0, limit).map((r) => r.id);
+  // getPostsByIds applique la visibilité de tribu et conserve l'ordre des ids fournis.
+  const posts = await getPostsByIds(pageIds, viewerId);
+  return { posts, nextCursor: hasMore ? String(offset + limit) : null };
+}
+
 /** PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage). */
 export async function updatePost(userId: string, postId: string, input: UpdatePostInput): Promise<HydratedPost> {
   const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);

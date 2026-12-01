@@ -4,6 +4,7 @@ import { requireAuth } from '../auth/require-auth';
 import { profilePatchSchema, locationUpdateSchema } from './users.schemas';
 import { getCurrentUser, getPublicUser, updateProfile, updateLocation, followUser, unfollowUser } from './users.service';
 import { getKarma } from './users.karma';
+import { listUserPosts } from '../posts/posts.service';
 import { canDiscover, canViewField } from '../consent/consent.service';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
@@ -70,6 +71,18 @@ usersModule.get('/:id/karma', async (c) => {
   const viewerId = c.get('auth').userId;
   if (viewerId !== targetId && !(await canDiscover(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_FORBIDDEN');
   return c.json(await getKarma(targetId), 200);
+});
+
+/** Publications d'un auteur — sert l'onglet « Posts » du profil (même visibilité que le feed). */
+usersModule.get('/:id/posts', async (c) => {
+  const targetId = c.req.param('id');
+  const viewerId = c.get('auth').userId;
+  if (!(await canDiscover(viewerId, targetId))) {
+    throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_RESTRICTED');
+  }
+  const cursor = c.req.query('cursor');
+  const limit = Math.min(Math.max(parseInt(c.req.query('limit') ?? '20', 10) || 20, 1), 50);
+  return c.json(await listUserPosts(targetId, viewerId, limit, cursor), 200);
 });
 
 usersModule.get('/:id', async (c) => {
