@@ -46,8 +46,9 @@ test.describe('Community V2 — sondages', () => {
       const post = page.locator('article').filter({ hasText: question });
       await expect(post).toBeVisible({ timeout: 20_000 });
 
-      // Avant le vote : 0 vote.
-      await expect(post.getByText('0 votes')).toBeVisible({ timeout: 10_000 });
+      // Avant le vote : résultats masqués (option 2 — visibles après avoir voté).
+      await expect(post.getByText('Results will appear after you vote')).toBeVisible({ timeout: 10_000 });
+      await expect(post.getByText('100%')).toHaveCount(0);
 
       await post.getByText('Japon', { exact: true }).click();
 

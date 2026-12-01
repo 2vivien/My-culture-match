@@ -67,6 +67,8 @@ export const PollDisplay: React.FC<PollDisplayProps> = ({
   const isClosed = data ? data.closed : Boolean(closesAt && new Date(closesAt).getTime() <= Date.now());
   const myVote = data?.myVote ?? null;
   const hasResults = Boolean(data);
+  // Résultats masqués tant que l'utilisateur n'a pas voté (ou que le sondage n'est pas clos).
+  const revealResults = hasResults && (myVote !== null || isClosed);
   const interactive = Boolean(postId) && !isClosed;
   const closeLabel = resolvedClosesAt ? formatCloseDate(resolvedClosesAt) : null;
 
@@ -121,7 +123,7 @@ export const PollDisplay: React.FC<PollDisplayProps> = ({
             const selected = myVote === option.index;
             const content = (
               <>
-                {hasResults && (
+                {revealResults && (
                   <span
                     aria-hidden
                     className={cn(
@@ -145,7 +147,7 @@ export const PollDisplay: React.FC<PollDisplayProps> = ({
                 <span className="relative min-w-0 flex-1 text-xs font-bold text-app-black dark:text-zinc-200 break-words">
                   {option.text}
                 </span>
-                {hasResults && (
+                {revealResults && (
                   <span className="relative text-[11px] font-black tabular-nums text-indigo-700 dark:text-indigo-300">
                     {option.percentage}%
                   </span>
@@ -201,13 +203,13 @@ export const PollDisplay: React.FC<PollDisplayProps> = ({
 
       <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[10px] font-bold text-indigo-700/80 dark:text-indigo-300/80">
         <span aria-live="polite">
-          {hasResults
+          {revealResults
             ? `${data?.totalVotes ?? 0} ${data?.totalVotes === 1 ? 'vote' : 'votes'}`
-            : postId && isAuthenticated && isLoading
-              ? 'Loading results…'
-              : postId && !isAuthenticated
-                ? 'Sign in to vote'
-                : 'Results will appear after the first vote'}
+            : postId && !isAuthenticated
+              ? 'Sign in to vote'
+              : postId && isLoading
+                ? 'Loading results…'
+                : 'Results will appear after you vote'}
         </span>
         {vote.isPending && (
           <span className="inline-flex items-center gap-1">
