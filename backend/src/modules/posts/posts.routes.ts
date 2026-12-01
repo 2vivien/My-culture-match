@@ -3,6 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { createPostSchema, createCommentSchema, listCommentsQuerySchema, commentVoteSchema } from './posts.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
+import { pollRoutes } from './polls.routes';
 import {
   createPost,
   getPostById,
@@ -21,6 +22,9 @@ import {
 export const postsModule = new Hono();
 
 postsModule.use('*', requireAuth);
+
+// Routes des sondages (POST /:id/poll/vote, GET /:id/poll/results).
+postsModule.route('/', pollRoutes);
 
 // POST /api/posts — création (idempotent)
 postsModule.post('/', zValidator('json', createPostSchema), async (c) => {

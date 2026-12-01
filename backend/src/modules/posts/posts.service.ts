@@ -11,6 +11,7 @@ import { enqueueModerationScan } from '../moderation/moderation.queue';
 import { assertCanWriteInTribe } from '../tribes/tribes.sanctions.service';
 import { postsCreatedTotal } from '../../infrastructure/monitoring/metrics';
 import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.access';
+import { createPollForPost } from './polls.service';
 import type { CreatePostInput, CreateCommentInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
 
@@ -161,6 +162,10 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
 
   // Jobs async : fanout followers, indexation search, embedding post, scan modération
   if (!post) throw AppError.badRequest('Échec de création du post', 'POST_CREATE_FAILED');
+  // Sondage : persiste question + options (validées par le schéma) liées au post.
+  if (input.type === 'poll') {
+    await createPollForPost(post.id, input.pollQuestion!, input.pollOptions!, input.pollClosesAt ?? null);
+  }
   await enqueueFeedFanout(post.id, userId);
   // Les posts d'une tribu privée ne sont jamais indexés pour la recherche.
   const [tribeRow] = input.tribeId ? await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, input.tribeId)).limit(1) : [];
