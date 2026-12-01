@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin } from 'lucide-react';
+import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin, Pencil } from 'lucide-react';
 import type { PostItem } from '@/src/types/tribu';
 import type { Flair } from '@/src/lib/tribeAccess';
 import { isStructuredPost } from '@/src/lib/postTypeMeta';
+import { useAppStore } from '@/src/stores/useAppStore';
 import { PostTypeContent } from '../feed/post-type/PostTypeContent';
+import { EditPostModal } from '../feed/EditPostModal';
 import { FlairBadge } from './FlairBadge';
 
 interface TribuPostCardProps {
@@ -52,6 +54,10 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
   onCommentChange,
   onCommentSubmit,
 }) => {
+  const currentUser = useAppStore((s) => s.currentUser);
+  const [editing, setEditing] = useState(false);
+  const canEdit = Boolean(post.authorId && currentUser?.id === post.authorId);
+
   return (
     <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs flex flex-col hover:shadow-sm transition-shadow relative">
       <div className="flex items-center justify-between border-b border-app-border/40 dark:border-zinc-800 pb-3 mb-3.5">
@@ -99,6 +105,16 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                 className="absolute right-0 top-7 w-52 bg-white dark:bg-zinc-950 border border-app-border dark:border-zinc-800 rounded-2xl shadow-xl overflow-hidden z-55 p-1.5"
                 onClick={(e) => e.stopPropagation()}
               >
+                {canEdit && (
+                  <button
+                    onClick={() => setEditing(true)}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Pencil className="w-4 h-4 text-app-gray" />
+                    Edit post
+                  </button>
+                )}
+
                 <button
                   onClick={onSaveToggle}
                   className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-app-black dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-900 flex items-center justify-between cursor-pointer transition-colors"
@@ -244,6 +260,23 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
           </div>
         </div>
       </div>
+
+      {editing && (
+        <EditPostModal
+          post={{
+            id: post.id,
+            type: post.type,
+            title: post.title,
+            text: post.body,
+            linkUrl: post.linkUrl,
+            tags: post.tags,
+            pollQuestion: post.pollQuestion,
+            pollOptions: post.pollOptions,
+            pollClosesAt: post.pollClosesAt,
+          }}
+          onClose={() => setEditing(false)}
+        />
+      )}
     </div>
   );
 };

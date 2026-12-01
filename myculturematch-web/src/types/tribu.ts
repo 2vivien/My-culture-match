@@ -1,5 +1,7 @@
 export interface PostItem {
   id: string;
+  /** Id de l'auteur (permet de savoir si l'utilisateur courant peut éditer). */
+  authorId?: string;
   author: string;
   timeAgo: string;
   title: string;

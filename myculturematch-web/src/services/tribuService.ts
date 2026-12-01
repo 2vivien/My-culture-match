@@ -20,7 +20,7 @@ interface BackendTribeDetail {
 /** HydratedPost du backend (GET /api/tribes/:id/posts). */
 interface BackendHydratedPost {
   id: string;
-  author: { name?: string; username?: string; avatar?: string | null };
+  author: { id?: string; name?: string; username?: string; avatar?: string | null };
   type?: string;
   title?: string | null;
   body?: string | null;
@@ -66,6 +66,7 @@ function mapPost(p: BackendHydratedPost): PostItem {
   const pollQuestion = p.pollQuestion ?? undefined;
   return {
     id: p.id,
+    authorId: p.author?.id,
     author: p.author?.name ?? 'Membre',
     timeAgo: p.createdAt ? relativeDays(p.createdAt) : '',
     title: p.title ?? pollQuestion ?? (p.body ?? '').slice(0, 60) ?? 'Post',

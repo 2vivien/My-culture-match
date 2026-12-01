@@ -2,12 +2,24 @@ import React, { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { X, Save, Plus, Trash2 } from 'lucide-react';
 import { Dialog } from '@/src/components/ui/Dialog';
-import type { Post } from '@/src/types/post';
 import { postService, type UpdatePostPayload } from '@/src/services/postService';
 import { slugifyTag } from '@/src/lib/slug';
 
+/** Champs nécessaires à l'édition — satisfait à la fois `Post` (feed global) et `PostItem` (feed de tribu). */
+export interface EditablePost {
+  id: string;
+  type?: string;
+  title?: string;
+  text?: string;
+  linkUrl?: string;
+  tags?: string[];
+  pollQuestion?: string;
+  pollOptions?: string[];
+  pollClosesAt?: string;
+}
+
 interface EditPostModalProps {
-  post: Post;
+  post: EditablePost;
   onClose: () => void;
 }
 
