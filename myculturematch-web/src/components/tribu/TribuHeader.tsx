@@ -1,5 +1,5 @@
 import React from 'react';
-import { Landmark, Compass, Sparkles, Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
+import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
@@ -30,13 +30,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   return (
     <>
       {/* 1. Header Banner Image */}
-      <div className="relative h-36 md:h-48 rounded-[24px] overflow-hidden bg-[#e77259] dark:bg-[#cf6349] mt-4 shadow-sm shrink-0">
-        <div className="absolute inset-0 flex items-center justify-between px-10 pointer-events-none">
-          <Landmark className="w-24 h-24 text-white opacity-20 transform -rotate-12" />
-          <Compass className="w-20 h-20 text-white opacity-15 transform rotate-45" />
-          <Sparkles className="w-28 h-28 text-white opacity-10" />
-        </div>
-      </div>
+      <div className="relative h-28 md:h-36 rounded-[24px] overflow-hidden bg-zinc-100 dark:bg-zinc-800 mt-4 shadow-sm shrink-0 border border-app-border dark:border-zinc-800" />
 
       {/* 2. Tribe Info and Controls Bar */}
       <div className="relative px-6 pb-4 border-b border-app-border dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900 rounded-b-[24px] shadow-xs">
@@ -45,8 +39,8 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
             <ProfileAvatar
               alt={`${displayName} Tribe Logo`}
               size="lg"
-              glow="turquoise"
-              shape="hexagon"
+              glow="brand"
+              shape="cloud"
             />
           </div>
         </div>
