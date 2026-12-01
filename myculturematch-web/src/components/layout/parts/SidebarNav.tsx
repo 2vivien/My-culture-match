@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Home, Landmark, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus, Shapes } from 'lucide-react';
+import { Home, MapPin, Settings, ShieldCheck, UserRoundPlus, Shapes } from 'lucide-react';
 import { IconFriends, IconId, IconCompass } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -24,7 +24,7 @@ export const ProfileIcon = (props: any) => <IconId {...props} />;
 
 /** Tribu possédée/adhésion renvoyée par GET /api/tribes/mine. */
 const iconMap: Record<string, any> = {
-  Home, Love: LoveIcon, Explore: IconCompass, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
+  Home, Love: LoveIcon, Explore: IconCompass, CommunitiesManage: Shapes, Profil: ProfileIcon, Sandbox: SandboxIcon,
   Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
 };
 
@@ -34,7 +34,7 @@ const navItems = [
   { name: 'Love', label: 'Love', icon: 'Love' },
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
-  { name: 'Tribu', label: '', icon: 'Tribu' },
+  { name: 'CommunitiesManage', label: 'Manage communauté', icon: 'CommunitiesManage' },
 ];
 
 const adminItem = { name: 'Admin', icon: 'Admin' };
@@ -48,7 +48,6 @@ export const SidebarNav = () => {
   const { setSelectedProfileUserId, setFeedSort, currentUser, isAuthenticated } = useAppStore();
   const queryClient = useQueryClient();
   const isCollapsed = isSidebarCollapsed;
-  const [isCommunityOpen, setIsCommunityOpen] = useState(true);
 
   const showAdmin = isAdminRole(currentUser.role);
 
@@ -83,21 +82,12 @@ export const SidebarNav = () => {
       {navItems.map((item) => {
         const IconComponent = iconMap[item.icon] || Home;
         const isActive = activeTab === item.name;
-        const isCommunity = item.name === 'Tribu';
 
         return (
           <div key={item.name} className="flex flex-col w-full gap-1">
-            {/* « Créer une communauté » juste après Love, avant la rubrique Communauté. */}
-            {isCommunity && (
-              <>
-                {/* Trait de séparation avant Communauté. */}
-                <div className="h-px bg-app-border dark:bg-zinc-800 mx-4 my-1.5" />
-              </>
-            )}
-
             <button
-              onClick={() => isCommunity ? setIsCommunityOpen((open) => !open) : handleNav(item.name)}
-              title={item.label || 'Communautés'}
+              onClick={() => handleNav(item.name)}
+              title={item.label}
               className={cn(
                 'relative flex items-center rounded-2xl transition-all cursor-pointer group w-full',
                 isCollapsed ? 'justify-center p-3 w-12 mx-auto' : 'gap-4 px-4 py-3 text-left font-medium text-sm',
@@ -111,41 +101,17 @@ export const SidebarNav = () => {
                   transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                 />
               )}
-              {(!isCommunity || isCollapsed) && (
-                <div className="relative">
-                  <IconComponent className={cn('w-6 h-6 transition-transform shrink-0', isActive ? 'scale-100' : 'group-hover:scale-110')} />
-                </div>
-              )}
+              <div className="relative">
+                <IconComponent className={cn('w-6 h-6 transition-transform shrink-0', isActive ? 'scale-100' : 'group-hover:scale-110')} />
+              </div>
               {!isCollapsed && <span className="text-base font-semibold flex-1 text-left">{item.label}</span>}
               {item.name === 'Follows' && friendBadge > 0 && (
                 <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">
                   {friendBadge > 99 ? '99+' : friendBadge}
                 </span>
               )}
-              {isCommunity && !isCollapsed && (
-                <ChevronDown
-                  className={cn('w-4 h-4 shrink-0 text-app-gray transition-transform duration-200', !isCommunityOpen && '-rotate-90')}
-                  aria-hidden="true"
-                />
-              )}
             </button>
 
-            {isCommunity && !isCollapsed && isCommunityOpen && (
-              <div className="pl-9 mt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveTab('CommunitiesManage');
-                    if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar();
-                  }}
-                  title="Manager"
-                  className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm font-bold text-app-gray hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-app-black dark:hover:text-white cursor-pointer bg-transparent border-none"
-                >
-                  <Shapes className="h-4 w-4 shrink-0" />
-                  Manager
-                </button>
-              </div>
-            )}
           </div>
         );
       })}
