@@ -10,6 +10,8 @@ import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { EmojiPicker } from '@/src/components/ui/EmojiPicker';
 import { useComments, type CommentNode, type CommentSort } from '@/src/hooks/useComments';
 import { countAll, findNode, flattenVisible, MAX_COMMENT_DEPTH, toggleCollapsed, type VisibleComment } from '@/src/lib/commentTree';
+import { PostTypeContent } from '@/src/components/feed/post-type/PostTypeContent';
+import { isStructuredPost } from '@/src/lib/postTypeMeta';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { fallbackAvatar } from '@/src/lib/media';
@@ -274,12 +276,27 @@ export const PostDetailPage: React.FC = () => {
             tribe={(post as unknown as Record<string, unknown>).tribe as { id: string; name: string } | undefined}
           />
         )}
-        {Boolean(p.title) && (
-          <h2 className="text-lg font-black text-app-black dark:text-zinc-100 leading-snug mb-1.5">{p.title as string}</h2>
+        {isStructuredPost(p.type as string) ? (
+          <PostTypeContent
+            type={p.type as string}
+            postId={postId ?? undefined}
+            title={p.title as string | undefined}
+            body={(p.body as string) || (p.text as string)}
+            linkUrl={(p.linkUrl as string | null) ?? undefined}
+            pollQuestion={(p.pollQuestion as string | null) ?? undefined}
+            pollOptions={(p.pollOptions as string[] | null) ?? undefined}
+            pollClosesAt={(p.pollClosesAt as string | null) ?? undefined}
+          />
+        ) : (
+          <>
+            {Boolean(p.title) && (
+              <h2 className="text-lg font-black text-app-black dark:text-zinc-100 leading-snug mb-1.5">{p.title as string}</h2>
+            )}
+            <p className="text-sm font-semibold text-app-black dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
+              {(p.body as string) || (p.text as string)}
+            </p>
+          </>
         )}
-        <p className="text-sm font-semibold text-app-black dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
-          {(p.body as string) || (p.text as string)}
-        </p>
         {images.length > 0 && (
           <div className="mt-3 flex flex-col gap-2">
             {images.map((src, i) => (

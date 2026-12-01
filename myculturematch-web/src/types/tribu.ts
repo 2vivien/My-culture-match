@@ -11,6 +11,14 @@ export interface PostItem {
   upvotes: number;
   commentsCount: number;
   hasUpvoted?: boolean;
+  /** Type backend (Text, Images, Link, discussion, poll, …). */
+  type?: string;
+  /** Lien externe (types Link / resource / recommendation). */
+  linkUrl?: string;
+  /** Sondage (type `poll`). */
+  pollQuestion?: string;
+  pollOptions?: string[];
+  pollClosesAt?: string;
   /** Flair de la tribu (couleur déjà validée #RRGGBB). */
   flair?: { id: string; name: string; color: string } | null;
 }

@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle } from 'lucide-react';
 import type { PostItem } from '@/src/types/tribu';
 import type { Flair } from '@/src/lib/tribeAccess';
+import { isStructuredPost } from '@/src/lib/postTypeMeta';
+import { PostTypeContent } from '../feed/post-type/PostTypeContent';
 import { FlairBadge } from './FlairBadge';
 
 interface TribuPostCardProps {
@@ -159,9 +161,23 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
       </div>
 
       <div className="min-w-0">
-        <h3 className="font-black text-sm sm:text-base text-app-black dark:text-zinc-100 leading-snug">
-          {post.title}
-        </h3>
+        {isStructuredPost(post.type) ? (
+          <PostTypeContent
+            type={post.type}
+            postId={post.id}
+            title={post.title}
+            body={post.body}
+            linkUrl={post.linkUrl}
+            pollQuestion={post.pollQuestion}
+            pollOptions={post.pollOptions}
+            pollClosesAt={post.pollClosesAt}
+            compact
+          />
+        ) : (
+          <h3 className="font-black text-sm sm:text-base text-app-black dark:text-zinc-100 leading-snug">
+            {post.title}
+          </h3>
+        )}
         <div className="flex items-center gap-1.5 flex-wrap mt-2.5">
           {post.flair && <FlairBadge name={post.flair.name} color={post.flair.color} />}
           <span className={`inline-block text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${post.tagColor}`}>
