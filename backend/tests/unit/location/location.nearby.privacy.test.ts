@@ -78,10 +78,11 @@ const viewerRow = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-/** Ordonnance les 5 requêtes de getPeopleNearby : viewer, compagnons, blocages, candidats, audience. */
+/** Ordonnance les requêtes : viewer, follows sortants, follows entrants, blocages, candidats, audience. */
 function queueNearby(candidates: ReturnType<typeof candidate>[], listedRows: Array<{ ownerId: string }> = [], viewer = viewerRow()) {
   h.select
     .mockReturnValueOnce(chain([viewer]))
+    .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain([]))
     .mockReturnValueOnce(chain(candidates))

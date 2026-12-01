@@ -48,9 +48,12 @@ function queue(
   blocked: Array<{ blockerId: string; blockedId: string }> = [],
   listed: Array<{ memberId: string }> = [],
 ) {
+  // Abonnements mutuels : deux selects (sortants puis entrants) au lieu d'un.
+  const mutual = friends.map((f) => ({ id: f.fromUserId === EMITTER ? f.toUserId : f.fromUserId }));
   h.select
     .mockReturnValueOnce(chain([{ id: VIEWER, latitude: 6.4, longitude: 2.4 }]))
-    .mockReturnValueOnce(chain(friends))
+    .mockReturnValueOnce(chain(mutual))
+    .mockReturnValueOnce(chain(mutual))
     .mockReturnValueOnce(chain(blocked));
   if (friends.length > 0) h.select.mockReturnValueOnce(chain([])); // amis d'amis
   h.select.mockReturnValueOnce(chain(listed));
