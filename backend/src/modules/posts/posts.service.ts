@@ -11,8 +11,8 @@ import { enqueueModerationScan } from '../moderation/moderation.queue';
 import { assertCanWriteInTribe } from '../tribes/tribes.sanctions.service';
 import { postsCreatedTotal } from '../../infrastructure/monitoring/metrics';
 import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.access';
-import { createPollForPost } from './polls.service';
-import type { CreatePostInput, CreateCommentInput } from './posts.schemas';
+import { createPollForPost, updatePollForPost } from './polls.service';
+import type { CreatePostInput, CreateCommentInput, UpdatePostInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
 
 /** Nombre maximal de commentaires chargés pour un tri classé (arbre calculé en mémoire). */
@@ -540,6 +540,67 @@ export async function listSaves(userId: string, limit = 50): Promise<HydratedPos
     rows.map((r) => r.postId),
     userId,
   );
+}
+
+/** PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage). */
+export async function updatePost(userId: string, postId: string, input: UpdatePostInput): Promise<HydratedPost> {
+  const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
+  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
+  if (post.authorId !== userId) throw AppError.forbidden('Vous ne pouvez pas modifier ce post', 'POST_EDIT_FORBIDDEN');
+  if (post.type === 'Repost') throw AppError.badRequest('Un repost ne peut pas être modifié', 'REPOST_NOT_EDITABLE');
+
+  const title = input.title !== undefined ? input.title : post.title ?? undefined;
+  const body = input.body !== undefined ? input.body : post.body ?? undefined;
+  const linkUrl = input.linkUrl !== undefined ? input.linkUrl : post.linkUrl ?? undefined;
+
+  // Re-valide les règles du type sur l'état résultant (pas seulement sur les champs envoyés).
+  if (post.type === 'Text' && !body?.trim()) throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
+  if (post.type === 'question' && !body?.trim()) throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
+  if (post.type === 'announcement' && !title?.trim()) throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
+  if (post.type === 'resource' && !linkUrl && !body?.trim()) throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
+  if (post.type === 'Link') {
+    if (!linkUrl) throw AppError.badRequest('Un post Link nécessite une URL', 'LINK_REQUIRED');
+    if (!isValidPublicUrl(linkUrl)) throw AppError.badRequest('URL invalide : seules les URLs publiques (http/https) sont acceptées', 'INVALID_URL');
+  }
+
+  const moderation = moderatePost(title ?? '', body);
+  const status = moderation.flag ? 'flagged' : post.status === 'flagged' ? 'published' : post.status;
+  const tags = input.tags ?? post.tags ?? [];
+
+  await db
+    .update(schema.posts)
+    .set({
+      title: title ?? null,
+      body: body ?? null,
+      linkUrl: linkUrl ?? null,
+      tags,
+      status,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.posts.id, postId));
+
+  if (post.type === 'poll') {
+    await updatePollForPost(postId, {
+      question: input.pollQuestion,
+      options: input.pollOptions,
+      closesAt: input.pollClosesAt,
+    });
+  }
+
+  await redis.del(postCacheKey(postId));
+  await redis.del(guestPostCacheKey(postId));
+  if (status === 'published' && post.tribeId) {
+    const [tribeRow] = await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1);
+    if (tribeRow?.visibility !== 'private') {
+      await enqueueSearchIndex(postId);
+      await enqueuePostEmbedding(postId);
+    }
+  } else if (status === 'published') {
+    await enqueueSearchIndex(postId);
+    await enqueuePostEmbedding(postId);
+  }
+
+  return getPostById(postId, userId);
 }
 
 /** DELETE /api/posts/:id — soft delete (auteur ou admin). */

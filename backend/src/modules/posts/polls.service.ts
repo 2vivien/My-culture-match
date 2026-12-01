@@ -60,6 +60,56 @@ export async function createPollForPost(
   });
 }
 
+export interface PollUpdate {
+  question?: string;
+  options?: string[];
+  /** `null` = retire la date de clôture (sondage rouvert). */
+  closesAt?: string | null;
+}
+
+/**
+ * Édition d'un sondage par l'auteur. Protège les votes existants :
+ * - interdiction d'éditer un sondage clos ;
+ * - interdiction de retirer une option dès qu'il y a des votes (les votes sont indexés par position,
+ *   réduire le tableau décalerait les indices et corromprait les résultats) ;
+ * - la modification du texte d'une option conserve les votes de son index (comportement voulu).
+ */
+export async function updatePollForPost(postId: string, patch: PollUpdate): Promise<void> {
+  const poll = await loadPoll(postId);
+  if (patch.question === undefined && patch.options === undefined && patch.closesAt === undefined) return;
+
+  if (isPollClosed(poll.closesAt)) {
+    throw AppError.badRequest('Ce sondage est terminé', 'POLL_CLOSED');
+  }
+
+  const options = patch.options ?? poll.options;
+  if (options.length < 2 || options.length > 6) {
+    throw AppError.badRequest('Un sondage nécessite entre 2 et 6 options', 'POLL_OPTIONS_REQUIRED');
+  }
+
+  if (patch.options && options.length < poll.options.length) {
+    const [row] = await db
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(schema.postPollVotes)
+      .where(eq(schema.postPollVotes.pollId, poll.id));
+    if ((row?.count ?? 0) > 0) {
+      throw AppError.badRequest(
+        'Impossible de retirer une option une fois des votes enregistrés',
+        'POLL_OPTION_LOCKED',
+      );
+    }
+  }
+
+  await db
+    .update(schema.postPolls)
+    .set({
+      question: patch.question !== undefined ? patch.question.trim() : poll.question,
+      options: options.map((o) => o.trim()),
+      closesAt: patch.closesAt !== undefined ? (patch.closesAt ? new Date(patch.closesAt) : null) : poll.closesAt,
+    })
+    .where(eq(schema.postPolls.postId, postId));
+}
+
 async function loadPoll(postId: string): Promise<PollLike & { options: string[] }> {
   const [poll] = await db
     .select({

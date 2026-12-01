@@ -54,6 +54,24 @@ export const createPostSchema = z
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;
 
+/**
+ * PATCH /api/posts/:id — édition par l'auteur.
+ * Les champs absents ne sont pas modifiés. `pollClosesAt: null` rouvre un sondage sans date.
+ */
+export const updatePostSchema = z
+  .object({
+    title: basePostFields.title,
+    body: basePostFields.body,
+    linkUrl: basePostFields.linkUrl,
+    tags: basePostFields.tags,
+    pollQuestion: basePostFields.pollQuestion,
+    pollOptions: basePostFields.pollOptions,
+    pollClosesAt: z.string().datetime({ offset: true }).nullable().optional(),
+  })
+  .strict();
+
+export type UpdatePostInput = z.infer<typeof updatePostSchema>;
+
 /** POST /api/posts/:id/comments */
 export const createCommentSchema = z
   .object({

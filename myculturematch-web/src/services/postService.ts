@@ -1,5 +1,17 @@
 import type { TribeOption, PostSubmission } from '@/src/types/createPost';
 import type { PollResults } from '@/src/types/post';
+
+/** Champs éditables d'un post (PATCH /api/posts/:id). Les absents ne sont pas modifiés. */
+export interface UpdatePostPayload {
+  title?: string;
+  body?: string;
+  linkUrl?: string;
+  tags?: string[];
+  pollQuestion?: string;
+  pollOptions?: string[];
+  /** `null` retire la date de clôture (sondage rouvert). */
+  pollClosesAt?: string | null;
+}
 import { api } from './api';
 import { fallbackAvatar } from '@/src/lib/media';
 import { slugifyTag } from '@/src/lib/slug';
@@ -62,6 +74,11 @@ export const postService = {
     if (data.pollClosesAt) payload.pollClosesAt = data.pollClosesAt;
 
     return api.post<{ success: boolean }>('/api/posts', payload);
+  },
+
+  /** PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage). */
+  async updatePost(postId: string, payload: UpdatePostPayload): Promise<void> {
+    await api.patch<unknown>(`/api/posts/${postId}`, payload);
   },
 
   /** GET /api/posts/:id/poll/results — options, votes agrégés et vote du lecteur. */

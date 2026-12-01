@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import { Post } from '@/src/types/post';
 import { PostHeader } from './PostHeader';
+import { EditPostModal } from './EditPostModal';
 import { PostImage } from './PostImage';
 import { PostActions } from './PostActions';
 import { PostTypeContent } from './post-type/PostTypeContent';
@@ -19,6 +21,7 @@ interface PostCardProps {
 
 export const PostCard = ({ post, flat = false, communityOnly = false }: PostCardProps) => {
   const { likePost, isPostLiked } = useFeed();
+  const [editing, setEditing] = useState(false);
   const liked = isPostLiked(post.id);
 
   const openPostDetail = (id: string) => navigate('PostDetail', id);
@@ -117,7 +120,15 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
 
   return (
     <article className={cardClass}>
-      <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} />
+      <PostHeader
+        author={post.author}
+        date={post.date}
+        tribe={post.tribe}
+        communityOnly={communityOnly}
+        onEdit={() => setEditing(true)}
+      />
+
+      {editing && <EditPostModal post={post} onClose={() => setEditing(false)} />}
 
       {structured ? (
         <>
