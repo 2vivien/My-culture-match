@@ -6,7 +6,7 @@ export interface ProfileAvatarProps {
   alt?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
   level?: number;
-  glow?: 'orange' | 'red' | 'blue' | 'turquoise' | 'violet' | 'none';
+  glow?: 'orange' | 'red' | 'blue' | 'turquoise' | 'violet' | 'brand' | 'none';
   hasStory?: boolean;
   onClick?: () => void;
   className?: string;
@@ -164,7 +164,7 @@ export const ProfileAvatar = ({
           inset: 0,
           width: '100%',
           height: '100%',
-          filter: isCloud && glowKey !== 'none'
+          filter: isCloud && true
             ? 'drop-shadow(0px 6px 12px rgba(124, 58, 237, 0.3)) drop-shadow(0px 2px 4px rgba(37, 99, 235, 0.2))' 
             : 'drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.12))',
         }}
@@ -218,7 +218,7 @@ export const ProfileAvatar = ({
               fill="currentColor"
             />
             {/* Couche 2 : Contour dégradé pointed-top hexagone (radius = 44) */}
-            {glowKey !== 'none' && (
+            {true && (
               <polygon
                 points="50,6 89,28.5 89,71.5 50,94 11,71.5 11,28.5"
                 fill="none"
@@ -235,7 +235,7 @@ export const ProfileAvatar = ({
               fill="currentColor"
             />
             {/* Couche 2 : Contour dégradé rounded square */}
-            {glowKey !== 'none' && (
+            {true && (
               <rect
                 x="6" y="6" width="88" height="88" rx="16"
                 fill="none"
@@ -252,7 +252,7 @@ export const ProfileAvatar = ({
               fill="currentColor"
             />
             {/* Couche 2 : Contour dégradé cercle */}
-            {glowKey !== 'none' && (
+            {true && (
               <circle
                 cx="50" cy="50" r="44"
                 fill="none"
@@ -269,7 +269,7 @@ export const ProfileAvatar = ({
         <div
           style={{
             position: 'absolute',
-            inset: glowKey === 'none' ? '0%' : (isHexagon ? '13.5%' : isSquare ? '11%' : '9%'),
+            inset: false ? '0%' : (isHexagon ? '13.5%' : isSquare ? '11%' : '9%'),
             overflow: 'hidden',
             clipPath: isHexagon ? hexClip : undefined,
             borderRadius: isHexagon ? undefined : isSquare ? '16%' : '50%',
