@@ -10,7 +10,7 @@ Installe Node, restaure le cache npm et exécute `npm ci` pour un sous-projet.
 |---|---|---|---|
 | `working-directory` | oui | — | `backend` ou `myculturematch-web` |
 | `lockfile` | non | `<working-directory>/package-lock.json` | chemin du lockfile pour la clé de cache |
-| `node-version` | non | `20` | `22` pour les builds web |
+| `node-version` | non | `22` | surcharge possible (ex. repli sur `20`) |
 
 ```yaml
 - uses: ./.github/actions/setup-node-deps
