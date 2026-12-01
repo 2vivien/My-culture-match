@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Share2, Trophy, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Trophy } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -204,15 +204,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             )}
 
             <div className="px-5 pt-5">
-              {isOwn && (
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-lg font-black text-zinc-900 dark:text-white truncate">{user.username || user.name}</h2>
-                  <button type="button" onClick={() => setShareOpen(true)} className="flex items-center gap-1.5 rounded-full bg-zinc-200/80 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer">
-                    <Share2 className="w-4 h-4" /> Share
-                  </button>
-                </div>
-              )}
-
               {/* Achievements : propre profil uniquement */}
               {isOwn && (
               <section className="py-5 border-b border-zinc-200">
@@ -251,23 +242,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </section>
               )}
 
-              {/* Aperçu des demandes Love, propre profil uniquement */}
-              {isOwn && (
-              <section className="py-5 border-b border-zinc-200">
-                <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Demandes Love</h3>
-                <div className="mt-3 space-y-2">
-                  {[{ name: 'Amina Diallo', age: 26, score: 88 }, { name: 'Kofi Mensah', age: 29, score: 91 }].map((p) => (
-                    <div key={p.name} className="flex items-center gap-2 rounded-xl border border-zinc-200 bg-white p-2.5">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-200 text-xs font-black text-zinc-700">{p.name.split(' ').map((x) => x[0]).join('')}</span>
-                      <span className="min-w-0 flex-1"><span className="block truncate text-xs font-bold text-zinc-900">{p.name}, {p.age}</span><span className="block text-[10px] text-zinc-500">{p.score}% d’affinité</span></span>
-                      <button type="button" aria-label={`Accepter ${p.name}`} className="grid h-7 w-7 place-items-center rounded-full bg-zinc-200/80 text-zinc-800"><Check className="h-3.5 w-3.5" /></button>
-                      <button type="button" aria-label={`Refuser ${p.name}`} className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600"><X className="h-3.5 w-3.5" /></button>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              )}
               {/* Social links */}
               <section className="py-5 border-b border-zinc-200">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Social Links</h3>
