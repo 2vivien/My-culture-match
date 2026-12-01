@@ -33,7 +33,8 @@ import { AboutPage } from './pages/AboutPage';
 
 export default function App() {
   const { theme, isAuthenticated, isOnboarded } = useAppStore();
-  const { activeTab } = useUIStore();
+  const { activeTab, openAuthModal } = useUIStore();
+  const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
 
   useEffect(() => {
     authService.restoreSession();
@@ -72,6 +73,18 @@ export default function App() {
             className="w-full h-full overflow-y-auto bg-[#FEFEFE] dark:bg-[#0d1117]"
           >
             <AboutPage />
+          </motion.div>
+        ) : !isAuthenticated && !isFeedTab ? (
+          <motion.div
+            key="login-gate"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#FEFEFE] px-6 text-center dark:bg-[#0d1117]"
+          >
+            <h2 className="text-xl font-black text-zinc-900 dark:text-white">Connecte-toi pour continuer</h2>
+            <p className="max-w-sm text-sm text-zinc-500">Cette page est réservée aux membres. Le fil d’actualité reste accessible sans compte.</p>
+            <button type="button" onClick={openAuthModal} className="rounded-full bg-zinc-200/80 px-6 py-2.5 text-sm font-bold text-zinc-900 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white">Se connecter</button>
           </motion.div>
         ) : (
           <motion.div
