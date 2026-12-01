@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Home, LandPlot, Layers, FerrisWheel, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
+import { Home, FerrisWheel, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
 import { IconFriends, IconId } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useExplore } from '@/src/hooks/useExplore';
+import { useFollowSuggestions } from '@/src/hooks/useFollows';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { postService } from '@/src/services/postService';
 import { cn } from '@/src/lib/utils';
@@ -21,15 +22,6 @@ const CloudHeartIcon = (props: any) => (
 /** Icône Profil Tabler "id" (ti-id) — exportée pour le menu profil. */
 export const ProfileIcon = (props: any) => <IconId {...props} />;
 
-const LayersPlusIcon = (props: any) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-    <path d="m12 3-10 5 10 5 10-5-10-5Z" />
-    <path d="m2 17 10 5 10-5" />
-    <path d="m2 12 10 5 10-5" />
-    <path d="M16 19h6" fill="none" />
-    <path d="M19 16v6" fill="none" />
-  </svg>
-);
 
 /** Tribu possédée/adhésion renvoyée par GET /api/tribes/mine. */
 interface OwnedTribe {
@@ -39,14 +31,12 @@ interface OwnedTribe {
 }
 
 const iconMap: Record<string, any> = {
-  Home, Popular: LandPlot, Love: CloudHeartIcon, New: LayersPlusIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
+  Home, Love: CloudHeartIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
   Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
 };
 
 const navItems = [
   { name: 'Home', label: 'Home', icon: 'Home' },
-  { name: 'Popular', label: 'Popular', icon: 'Popular' },
-  { name: 'New', label: 'New', icon: 'New' },
   { name: 'Explore', label: 'Explore', icon: 'Explore' },
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Love', label: 'Love', icon: 'Love' },
@@ -61,6 +51,8 @@ const adminItem = { name: 'Admin', icon: 'Admin' };
 const isAdminRole = (role?: string) => role === 'admin' || role === 'superadmin';
 
 export const SidebarNav = () => {
+  const { data: suggestionsData } = useFollowSuggestions();
+  const friendBadge = suggestionsData?.suggestions.length ?? 0;
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
   const { setSelectedProfileUserId, setFeedSort, currentUser, setSelectedTribeId, isAuthenticated } = useAppStore();
   const { tribes } = useExplore();
@@ -162,6 +154,11 @@ export const SidebarNav = () => {
                 </div>
               )}
               {!isCollapsed && <span className="text-base font-semibold flex-1 text-left">{item.label}</span>}
+              {item.name === 'Follows' && friendBadge > 0 && (
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">
+                  {friendBadge > 99 ? '99+' : friendBadge}
+                </span>
+              )}
               {isCommunity && !isCollapsed && (
                 <ChevronDown
                   className={cn('w-4 h-4 shrink-0 text-app-gray transition-transform duration-200', !isCommunityOpen && '-rotate-90')}
