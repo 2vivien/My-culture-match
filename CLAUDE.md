@@ -74,3 +74,10 @@ Pièges :
 - **Pas de react-router** : mini-routeur History API dans `src/lib/router.ts`, synchronisé avec les stores (`/totem/:id`, `/tribu/:id`, …). Nouvelle vue = ajouter l'onglet dans `TAB_SEGMENTS` + le rendu dans `App.tsx`.
 - Les chemins attendus du contrat API sont dérivés des services front ; garder services front et routes backend alignés.
 - Temps réel via `socket.io-client` ; clé Gemini (`GEMINI_API_KEY`) exposée via `envPrefix` dans `vite.config.ts`.
+
+## Rythme de commits (demande utilisateur)
+
+- **Chaque correction = un micro-commit dédié, poussé immédiatement** (`git add <fichiers touchés> && git commit -m "fix(...): ..." && git push`).
+- Ne pas regrouper plusieurs corrections distinctes dans un seul commit : l'utilisateur veut pouvoir se retrouver dans l'historique, même avec des dizaines ou des centaines de micro-commits.
+- Un changement de design et un changement de comportement sont deux commits séparés.
+- Toujours laisser les fichiers modifiés par d'autres lanes/workers intacts et non commités.
