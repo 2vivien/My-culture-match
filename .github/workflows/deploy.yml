@@ -120,9 +120,22 @@ jobs:
           docker logs minio >&2 || true
           exit 1
 
+      - name: Run DB migrations (image poussée, base vierge)
+        run: |
+          docker run --rm \
+            --network mcm-backend-prod_default \
+            -e DATABASE_URL="postgresql://mcm:${SMOKE_PG_PASSWORD}@postgres:5432/mcm?sslmode=disable" \
+            -e REDIS_URL='redis://redis:6379' \
+            -e BETTER_AUTH_SECRET="$SMOKE_AUTH_SECRET" \
+            -e BETTER_AUTH_URL='http://localhost:3000' \
+            -e BREVO_API_KEY='smoke-brevo-api-key' \
+            -e LOG_LEVEL='info' \
+            ${{ needs.build-and-push.outputs.image }} node dist/migrate.js
+
       - name: Run API (image poussée)
         run: |
-          docker run -d --rm --name mcm-smoke-api \
+          # pas de `--rm` : on veut conserver les logs si le conteneur crashe.
+          docker run -d --name mcm-smoke-api \
             --network mcm-backend-prod_default \
             -e NODE_ENV=production \
             -e PORT=3000 \
@@ -145,7 +158,15 @@ jobs:
 
       - name: Smoke test
         working-directory: backend
-        run: BASE_URL=http://localhost:3000 SMOKE_METRICS_TOKEN="$SMOKE_METRICS_TOKEN" ./scripts/smoke.sh
+        env:
+          # Démarrage à froid (workers BullMQ, Sentry, bucket) : marge plus large que 15 s.
+          SMOKE_TRIES: '12'
+          SMOKE_SLEEP: '5'
+        run: BASE_URL=http://localhost:3000 ./scripts/smoke.sh
+
+      - name: Dump API logs
+        if: failure()
+        run: docker logs mcm-smoke-api || true
 
       - name: Cleanup
         if: always()
