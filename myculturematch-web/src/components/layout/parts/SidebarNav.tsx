@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Home, FerrisWheel, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
-import { IconFriends, IconId } from '@tabler/icons-react';
+import { createPortal } from 'react-dom';
+import { Home, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus, X, FileText, Users } from 'lucide-react';
+import { IconFriends, IconId, IconCompass } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useExplore } from '@/src/hooks/useExplore';
@@ -32,7 +33,7 @@ interface OwnedTribe {
 }
 
 const iconMap: Record<string, any> = {
-  Home, Love: LoveIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
+  Home, Love: LoveIcon, Explore: IconCompass, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
   Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
 };
 
@@ -43,7 +44,6 @@ const navItems = [
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
-  { name: 'Profil', label: 'Profil', icon: 'Profil' },
   { name: 'Settings', label: 'Paramètres', icon: 'Settings' },
 ];
 
@@ -61,6 +61,7 @@ export const SidebarNav = () => {
   const isCollapsed = isSidebarCollapsed;
   const { setShowCreateTribeModal } = useUIStore();
   const [isCommunityOpen, setIsCommunityOpen] = useState(true);
+  const [createOpen, setCreateOpen] = useState(false);
 
   // Tribus réelles : celles de l'utilisateur en priorité, sinon les plus populaires (API)
   const suggestedTribes = tribes.slice(0, 3);
@@ -103,6 +104,7 @@ export const SidebarNav = () => {
   };
 
   return (
+    <>
     <nav className="flex flex-col gap-1.5 select-none w-full">
       {navItems.map((item) => {
         const IconComponent = iconMap[item.icon] || Home;
@@ -115,18 +117,15 @@ export const SidebarNav = () => {
             {isCommunity && (
               <>
                 <button
-                  onClick={() => {
-                    setShowCreateTribeModal(true);
-                    if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar();
-                  }}
-                  title="Créer une communauté"
+                  onClick={() => setCreateOpen(true)}
+                  title="Créer"
                   className={cn(
                     'flex items-center rounded-2xl transition-all cursor-pointer w-full text-app-gray hover:bg-gray-50 dark:hover:bg-zinc-800 hover:text-app-black dark:hover:text-white',
                     isCollapsed ? 'justify-center p-3 w-12 mx-auto' : 'gap-3 px-4 py-3 text-left font-medium text-sm'
                   )}
                 >
                   <DiamondPlus className="w-6 h-6 shrink-0" />
-                  {!isCollapsed && <span className="text-sm font-semibold whitespace-nowrap">Créer une communauté</span>}
+                  {!isCollapsed && <span className="text-sm font-semibold whitespace-nowrap">Créer</span>}
                 </button>
                 {/* Trait de séparation avant Communauté. */}
                 <div className="h-px bg-app-border dark:bg-zinc-800 mx-4 my-1.5" />
@@ -238,5 +237,29 @@ export const SidebarNav = () => {
         );
       })()}
     </nav>
+
+    {createOpen && createPortal(
+      <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/40 p-4" onClick={() => setCreateOpen(false)}>
+        <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xs rounded-2xl bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 p-5 shadow-2xl">
+          <div className="flex items-center justify-between">
+            <h3 className="text-base font-black">Créer</h3>
+            <button onClick={() => setCreateOpen(false)} aria-label="Fermer" className="rounded-full p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"><X className="h-5 w-5" /></button>
+          </div>
+          <p className="mt-1 text-xs text-zinc-500">Que veux-tu créer ?</p>
+          <div className="mt-4 space-y-2">
+            <button type="button" onClick={() => { setCreateOpen(false); setActiveTab('Create'); if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); }} className="flex w-full items-center gap-3 rounded-xl bg-zinc-50 dark:bg-zinc-800 p-3 text-left cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-zinc-900"><FileText className="h-4 w-4" /></span>
+              <span className="text-sm font-bold">Un post</span>
+            </button>
+            <button type="button" onClick={() => { setCreateOpen(false); setShowCreateTribeModal(true); if (window.innerWidth < 768 && isSidebarOpen) toggleSidebar(); }} className="flex w-full items-center gap-3 rounded-xl bg-zinc-50 dark:bg-zinc-800 p-3 text-left cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-700">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-white dark:bg-zinc-900"><Users className="h-4 w-4" /></span>
+              <span className="text-sm font-bold">Une communauté</span>
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )}
+    </>
   );
 };

@@ -159,7 +159,8 @@ export const LoveColumn: React.FC = () => {
   };
 
   // Première utilisation de Love : questionnaire en discussion avant toute recherche.
-  if (profileDone === null) return null;
+  // La discussion s'affiche tout de suite ; l'onboarding n'arrive que si
+  // le profil Love est chargé et incomplet.
   const inOnboarding = profileDone === false || editingProfile;
 
   return (
