@@ -116,8 +116,11 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <div className="mt-5 text-sm text-app-black dark:text-zinc-100 space-y-0.5">
         <p className="font-bold">{user.name}</p>
         {user.bio && <p className="whitespace-pre-line text-zinc-700 dark:text-zinc-300">{user.bio}</p>}
-        {(user.location || user.country) && (
-          <p className="text-zinc-500 text-xs">📍 {[user.location, user.country].filter(Boolean).join(' · ')}</p>
+        {(user.age || user.gender) && (
+          <p className="text-zinc-500 text-xs">{[user.gender, user.age ? `${user.age} ans` : null].filter(Boolean).join(' · ')}</p>
+        )}
+        {(user.location || user.region || user.village || user.country) && (
+          <p className="text-zinc-500 text-xs">📍 {[user.village, user.location, user.region, user.country].filter(Boolean).join(' · ')}</p>
         )}
         {Array.isArray(user.languages) && user.languages.length > 0 && (
           <p className="text-zinc-500 text-xs">{user.languages.join(' · ')}</p>

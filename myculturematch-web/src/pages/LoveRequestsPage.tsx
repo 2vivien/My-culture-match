@@ -1,3 +1,4 @@
+import type { FC } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, X } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
@@ -7,7 +8,7 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { navigate } from '@/src/lib/router';
 
 /** Demandes Love reçues : accepter, refuser ou ouvrir le profil de la personne. */
-export const LoveRequestsPage = () => {
+export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const queryClient = useQueryClient();
   const { setSelectedProfileUserId } = useAppStore();
   const { setActiveTab } = useUIStore();
@@ -27,9 +28,9 @@ export const LoveRequestsPage = () => {
   };
 
   return (
-    <main className="flex-1 mx-auto w-full max-w-3xl h-full overflow-y-auto hide-scrollbar pb-10 select-none">
+    <div className={`${embedded ? 'flex min-w-0 flex-1 flex-col' : 'flex-1 mx-auto w-full max-w-3xl h-full'} overflow-y-auto hide-scrollbar pb-10 select-none`}>
       <div className="mb-5 flex items-center gap-3">
-        <button type="button" onClick={() => navigate('Love')} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"><ChevronLeft className="h-5 w-5" /></button>
+        {!embedded && <button type="button" onClick={() => navigate('Love')} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"><ChevronLeft className="h-5 w-5" /></button>}
         <div>
           <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">Demandes Love</h1>
           <p className="text-xs text-zinc-500">Les personnes qui t’ont envoyé un intérêt</p>
@@ -60,6 +61,6 @@ export const LoveRequestsPage = () => {
           ))}
         </div>
       )}
-    </main>
+    </div>
   );
 };
