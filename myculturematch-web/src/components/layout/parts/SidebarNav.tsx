@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Home, LandPlot, Layers, FerrisWheel, Landmark, DiamondPlus, ChevronDown, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
+import { Home, LandPlot, Layers, FerrisWheel, Landmark, DiamondPlus, ChevronDown, Heart, MapPin, Settings, ShieldCheck, UserRoundPlus } from 'lucide-react';
 import { IconFriends, IconId } from '@tabler/icons-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useExplore } from '@/src/hooks/useExplore';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { postService } from '@/src/services/postService';
+import { loveService } from '@/src/services/loveService';
 import { cn } from '@/src/lib/utils';
 import { motion } from 'framer-motion';
 import { SandboxIcon } from '@/src/components/ui/SandboxIcon';
@@ -40,7 +41,7 @@ interface OwnedTribe {
 
 const iconMap: Record<string, any> = {
   Home, Popular: LandPlot, Love: CloudHeartIcon, New: LayersPlusIcon, Explore: FerrisWheel, Tribu: Landmark, Profil: ProfileIcon, Sandbox: SandboxIcon,
-  Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus,
+  Friends: IconFriends, Maps: MapPin, Admin: ShieldCheck, Settings, Follows: UserRoundPlus, LoveRequests: Heart,
 };
 
 const navItems = [
@@ -50,6 +51,7 @@ const navItems = [
   { name: 'Explore', label: 'Explore', icon: 'Explore' },
   { name: 'Follows', label: 'Friends', icon: 'Follows' },
   { name: 'Love', label: 'Love', icon: 'Love' },
+  { name: 'LoveRequests', label: 'Demandes', icon: 'LoveRequests' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'Tribu', label: 'Communauté', icon: 'Tribu' },
   { name: 'Profil', label: 'Profil', icon: 'Profil' },
@@ -81,6 +83,14 @@ export const SidebarNav = () => {
     staleTime: 1000 * 30,
   });
   const myTribes = myTribesData.slice(0, 4);
+
+  // Demandes Love reçues : pastille 1 → 99+ dans la navigation.
+  const { data: loveRequests = [] } = useQuery({
+    queryKey: ['love', 'requests'],
+    queryFn: loveService.getRequests,
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+  });
 
   const showAdmin = isAdminRole(currentUser.role);
 
@@ -162,6 +172,11 @@ export const SidebarNav = () => {
                 </div>
               )}
               {!isCollapsed && <span className="text-base font-semibold flex-1 text-left">{item.label}</span>}
+              {item.name === 'LoveRequests' && loveRequests.length > 0 && (
+                <span className="min-w-[20px] rounded-full bg-zinc-900 px-1.5 py-0.5 text-center text-[10px] font-black text-white dark:bg-zinc-100 dark:text-zinc-900">
+                  {loveRequests.length > 99 ? '99+' : loveRequests.length}
+                </span>
+              )}
               {isCommunity && !isCollapsed && (
                 <ChevronDown
                   className={cn('w-4 h-4 shrink-0 text-app-gray transition-transform duration-200', !isCommunityOpen && '-rotate-90')}

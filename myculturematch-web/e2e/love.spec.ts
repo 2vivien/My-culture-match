@@ -14,3 +14,19 @@ test('Love : première question dans la discussion et historique à droite', asy
   await expect(page.getByRole('button', { name: 'Une relation sérieuse' })).toBeVisible();
   await expect(page.getByText('Historique', { exact: true })).toBeVisible();
 });
+
+test('Love : demandes reçues avec pastille et ouverture du profil', async ({ page }) => {
+  await loginByOtp(page, 'test.flow@example.com', true);
+  await page.route('**/api/love/requests', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ requests: [{ userId: 'u-amina', name: 'Amina Diallo', username: 'amina', avatar: null, bio: 'Danse et poésie', country: 'Sénégal', location: null, age: 26, matchScore: 88, receivedAt: '2026-01-01T10:00:00.000Z' }] }),
+  }));
+  await page.route('**/api/love/requests/u-amina/accept', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"matched":false}' }));
+  await page.goto('/love/requests');
+  await expect(page.getByText('Amina Diallo, 26')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Accepter Amina Diallo' })).toBeVisible();
+  await expect(page.locator('nav')).toContainText('Demandes');
+  await page.getByRole('button', { name: 'Accepter Amina Diallo' }).click();
+  await expect(page.getByRole('button', { name: 'Refuser Amina Diallo' })).toBeVisible();
+});

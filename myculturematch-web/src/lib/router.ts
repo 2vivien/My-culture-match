@@ -16,6 +16,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   Friends: 'friends',
   Connexion: 'connexion',
   Love: 'love',
+  LoveRequests: 'love/requests',
   Maps: 'maps',
   Tribu: 'tribu',
   TribuSettings: 'tribu/settings',
@@ -75,6 +76,10 @@ export function applyRoute() {
   const [seg, id] = raw.split('/');
   const tab = SEGMENT_TO_TAB[seg ?? ''] ?? (seg === undefined || seg === '' ? 'Home' : null);
 
+  if (seg === 'love' && id === 'requests') {
+    useUIStore.getState().setActiveTab('LoveRequests');
+    return;
+  }
   if (tab === 'Profil' && id) {
     useAppStore.getState().setSelectedProfileUserId(id);
     useUIStore.getState().setActiveTab('Profil');

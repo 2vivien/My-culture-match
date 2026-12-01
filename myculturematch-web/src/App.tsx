@@ -16,6 +16,7 @@ import { PostDetailPage } from './components/feed/PostDetailPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FollowsPage } from './pages/FollowsPage';
+import { LoveRequestsPage } from './pages/LoveRequestsPage';
 import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
@@ -99,6 +100,8 @@ export default function App() {
                   <div className="min-w-0 flex-1 h-full"><PeopleNearbyMapV2 /></div>
                 ) : activeTab === 'Love' ? (
                   <LoveColumn />
+                ) : activeTab === 'LoveRequests' ? (
+                  <LoveRequestsPage />
                 ) : activeTab === 'Profil' ? (
                   <ProfilePage />
                 ) : activeTab === 'Explore' ? (
