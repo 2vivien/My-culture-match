@@ -11,7 +11,7 @@ import { loveService, type LoveProfileResponse } from '@/src/services/loveServic
 import { ApiError } from '@/src/services/api';
 import { LoveActiveMatches } from '@/src/components/love/LoveActiveMatches';
 import { LoveOnboarding } from '@/src/components/love/LoveOnboarding';
-import { LoveRequestsPage } from '@/src/pages/LoveRequestsPage';
+import { LoveRequestsPage, LOVE_SAMPLE_REQUEST_COUNT } from '@/src/pages/LoveRequestsPage';
 import type { LoveMatch, LoveSearchQuota, LoveSearchResult } from '@/src/types/love';
 import { isQuotaExhausted } from '@/src/lib/loveQuota';
 
@@ -82,7 +82,7 @@ export const LoveColumn: React.FC = () => {
   // Questionnaire Love en cache React Query : invalidé après chaque enregistrement.
   const profileQuery = useQuery({ queryKey: LOVE_PROFILE_KEY, queryFn: () => loveService.getProfile(), staleTime: 5 * 60_000, retry: false });
   const loveRequestsQuery = useQuery({ queryKey: ['love', 'requests'], queryFn: loveService.getRequests, staleTime: 30_000, retry: false });
-  const loveRequestsCount = loveRequestsQuery.data?.length ?? 0;
+  const loveRequestsCount = (loveRequestsQuery.data?.length ?? 0) + LOVE_SAMPLE_REQUEST_COUNT;
   // null = inconnu (chargement), false = questionnaire à faire, true = profil Love complété (erreur : on n'enferme pas la personne)
   const profileDone: boolean | null = profileQuery.isError ? true : profileQuery.data ? profileQuery.data.completed : null;
   const onProfileSaved = async (saved?: LoveProfileResponse) => {
@@ -164,10 +164,15 @@ export const LoveColumn: React.FC = () => {
 
   return (
     <main className="mx-auto flex w-full max-w-6xl flex-1 gap-0 overflow-hidden px-4 pb-8 pt-4 lg:px-6">
-        <aside className="hidden w-14 shrink-0 flex-col items-center gap-2 border border-r-0 border-app-border bg-app-card py-4 xl:flex">
-          <button type="button" onClick={() => setLoveView('chat')} aria-label="Love" title="Love" className={`flex h-10 w-10 items-center justify-center rounded-xl ${loveView === 'chat' ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-app-muted'}`}><IconHeart className="h-5 w-5" /></button>
-          <button type="button" onClick={() => setLoveView('requests')} aria-label="Demandes Love" title="Demandes Love" className={`relative flex h-10 w-10 items-center justify-center rounded-xl ${loveView === 'requests' ? 'bg-zinc-200 text-zinc-800 dark:bg-zinc-800 dark:text-white' : 'text-zinc-600 hover:bg-app-muted'}`}><IconUserHeart className="h-5 w-5" />{loveRequestsCount > 0 && <span className="absolute -right-1 -top-1 min-w-[16px] rounded-full bg-zinc-900 px-1 text-center text-[9px] font-black leading-4 text-white dark:bg-zinc-100 dark:text-zinc-900">{loveRequestsCount > 99 ? '99+' : loveRequestsCount}</span>}</button>
-        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="mb-4 flex items-center border-b border-zinc-200 dark:border-zinc-800">
+            <button type="button" onClick={() => setLoveView('chat')} className={`px-4 py-3 text-sm font-black transition-colors cursor-pointer ${loveView === 'chat' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>Love</button>
+            <span className="h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />
+            <button type="button" onClick={() => setLoveView('requests')} className={`flex items-center gap-2 px-4 py-3 text-sm font-black transition-colors cursor-pointer ${loveView === 'requests' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>
+              Demande reçue
+              {loveRequestsCount > 0 && <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">{loveRequestsCount > 99 ? '99+' : loveRequestsCount}</span>}
+            </button>
+          </div>
         {loveView === 'requests' ? (
           <LoveRequestsPage embedded />
         ) : (
@@ -215,6 +220,7 @@ export const LoveColumn: React.FC = () => {
       {Object.keys(liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ton intérêt a été envoyé. S’il est réciproque, votre connexion Love apparaîtra dans tes matchs actifs.</p>}
           </div>
         )}
+        </div>
     </main>
   );
 };

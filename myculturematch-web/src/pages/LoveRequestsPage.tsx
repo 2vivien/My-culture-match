@@ -48,6 +48,9 @@ function timeAgo(value?: string): string {
   return `il y a ${years} an${years > 1 ? 's' : ''}`;
 }
 
+/** Demandes de démonstration comptées dans le badge de l'onglet Love. */
+export const LOVE_SAMPLE_REQUEST_COUNT = SAMPLES.length;
+
 export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const queryClient = useQueryClient();
   const { setSelectedProfileUserId } = useAppStore();
@@ -102,9 +105,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
             <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : ''}</p>
             <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Demande envoyée {timeAgo(item.receivedAt)}</p>
           </div>
-        </div>
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-app-border pt-3">
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt, glow: color, reasons: item.reasons })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"><X className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#1877F2]"><Check className="h-4 w-4" /></button>
@@ -129,7 +130,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
       <div className="mb-5 flex items-center gap-3">
         {!embedded && <button type="button" onClick={() => navigate('Love')} aria-label="Retour" className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800"><ChevronLeft className="h-5 w-5" /></button>}
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">Demande reçue</h1>
+          <h1 className="text-2xl font-black tracking-tight text-zinc-500 dark:text-zinc-400">Demande reçue</h1>
         </div>
       </div>
 
