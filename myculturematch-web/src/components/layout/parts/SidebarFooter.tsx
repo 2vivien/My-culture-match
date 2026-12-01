@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import {
   Accessibility, Book, Briefcase, ChevronUp, Code2, HelpCircle, Info,
-  Megaphone, Newspaper, Newspaper as Press, Scale, Sparkles, Star, Trophy,
+  Megaphone, Newspaper, Newspaper as Press, Scale, Star, Trophy,
 } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { navigate } from '@/src/lib/router';
+import { BrandMarkIcon } from '@/src/components/ui/BrandMarkIcon';
 
 type FooterLink = { label: string; icon: typeof Info; badge?: string; tab?: string };
 
@@ -12,7 +13,7 @@ const RESOURCES: FooterLink[] = [
   { label: 'About MyCultureMatch', icon: Info, tab: 'About' },
   { label: 'Advertise', icon: Megaphone },
   { label: 'Developer Platform', icon: Code2 },
-  { label: 'MyCultureMatch Pro', icon: Sparkles, badge: 'BETA' },
+  { label: 'MyCultureMatch Pro', icon: BrandMarkIcon, badge: 'BETA' },
   { label: 'Help', icon: HelpCircle },
   { label: 'Blog', icon: Newspaper },
   { label: 'Careers', icon: Briefcase },
