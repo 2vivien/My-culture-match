@@ -81,3 +81,8 @@ Pièges :
 - Ne pas regrouper plusieurs corrections distinctes dans un seul commit : l'utilisateur veut pouvoir se retrouver dans l'historique, même avec des dizaines ou des centaines de micro-commits.
 - Un changement de design et un changement de comportement sont deux commits séparés.
 - Toujours laisser les fichiers modifiés par d'autres lanes/workers intacts et non commités.
+
+## Interface copiable (demande utilisateur)
+
+- **Aucun texte du site ne doit être bloqué à la sélection** : pas de `select-none`, pas de `user-select: none` dans le web. Sidebar, page centrale, profil, nav, paramètres, Love, Home, Explore : tout doit être sélectionnable et copiable au curseur.
+- Les décorations (avatars, icônes) peuvent rester non sélectionnables, mais jamais un libellé ou un contenu textuel.
