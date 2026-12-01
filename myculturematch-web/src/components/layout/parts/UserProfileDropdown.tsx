@@ -1,3 +1,4 @@
+import { navigate } from '@/src/lib/router';
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -25,7 +26,9 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ onClos
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
   const go = (tab: string) => {
-    setActiveTab(tab);
+    // Le routeur réinitialise l'id du profil quand on revient au sien.
+    if (tab === 'Profil') navigate('Profil');
+    else setActiveTab(tab);
     onClose?.();
   };
 
