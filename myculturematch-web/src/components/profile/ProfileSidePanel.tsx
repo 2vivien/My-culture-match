@@ -35,7 +35,7 @@ const countryName = (value?: string | null): string | null => {
 };
 
 const inputClass =
-  'w-full px-3 py-2.5 rounded-xl border border-zinc-200 bg-white text-sm font-semibold text-zinc-900 outline-none focus:border-zinc-400';
+  'w-full px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-sm font-semibold text-zinc-900 dark:text-zinc-100 outline-none focus:border-zinc-400 dark:focus:border-zinc-500';
 
 
 /** Panneau droit du profil, gris doux, façon capture Reddit. Aucune popup. */
@@ -135,7 +135,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
         type="button"
         onClick={onToggle}
         aria-label={open ? 'Fermer le panneau profil' : 'Ouvrir le panneau profil'}
-        className="fixed right-0 top-1/2 z-40 w-7 h-14 -translate-y-1/2 rounded-l-xl bg-zinc-100 dark:bg-zinc-800 border border-r-0 border-zinc-200 dark:border-zinc-700 shadow-md flex items-center justify-center cursor-pointer text-zinc-500"
+        className="fixed right-0 top-1/2 z-40 w-7 h-14 -translate-y-1/2 rounded-l-xl bg-zinc-100 dark:bg-zinc-800 border border-r-0 border-zinc-200 dark:border-zinc-800 dark:border-zinc-700 shadow-md flex items-center justify-center cursor-pointer text-zinc-500"
       >
         {open ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
       </button>
@@ -148,26 +148,26 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             className="fixed right-0 top-0 z-30 h-full w-[400px] max-w-[92vw] overflow-y-auto bg-[#f6f7f8] dark:bg-zinc-900 border-l border-zinc-200 dark:border-zinc-800 shadow-2xl pt-[92px] pb-16"
           >
             {isOwn ? (
-              <div className="bg-white dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
+              <div className="bg-white dark:bg-zinc-800 dark:bg-zinc-950 px-5 py-5 border-b border-zinc-200 dark:border-zinc-800 flex items-center gap-4">
                 <button type="button" onClick={() => fileRef.current?.click()} aria-label="Changer l'avatar" className="relative cursor-pointer shrink-0">
                   <ProfileAvatar src={avatar || user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" />
                   <span className="absolute bottom-0 right-0 w-6 h-6 rounded-full bg-zinc-100 border-2 border-white flex items-center justify-center">
-                    <ImageIcon className="w-3 h-3 text-zinc-600" />
+                    <ImageIcon className="w-3 h-3 text-zinc-600 dark:text-zinc-400" />
                   </span>
                 </button>
                 <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
-                <p className="ml-auto text-sm font-bold text-zinc-600">{user.followersCount ?? 0} followers</p>
+                <p className="ml-auto text-sm font-bold text-zinc-600 dark:text-zinc-400">{user.followersCount ?? 0} followers</p>
               </div>
             ) : (
-              <div className="bg-white dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
+              <div className="bg-white dark:bg-zinc-800 dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
                 <div className="flex justify-center">
                   <ProfileAvatar src={user.avatar} alt={user.name} size="lg" shape="cloud" glow="none" />
                 </div>
-                <h2 className="mt-3 text-lg font-black text-zinc-900 dark:text-white">{user.name}</h2>
+                <h2 className="mt-3 text-lg font-black text-zinc-900 dark:text-zinc-100 dark:text-white">{user.name}</h2>
                 <p className="text-xs text-zinc-500">@{user.username}</p>
                 <div className="mt-4 flex items-center justify-center gap-10">
-                  <div><p className="text-base font-black text-zinc-900 dark:text-white">{user.followersCount ?? 0}</p><p className="text-[11px] text-zinc-500">followers</p></div>
-                  <div><p className="text-base font-black text-zinc-900 dark:text-white">{user.followingCount ?? 0}</p><p className="text-[11px] text-zinc-500">following</p></div>
+                  <div><p className="text-base font-black text-zinc-900 dark:text-zinc-100 dark:text-white">{user.followersCount ?? 0}</p><p className="text-[11px] text-zinc-500">followers</p></div>
+                  <div><p className="text-base font-black text-zinc-900 dark:text-zinc-100 dark:text-white">{user.followingCount ?? 0}</p><p className="text-[11px] text-zinc-500">following</p></div>
                 </div>
               </div>
             )}
@@ -175,7 +175,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             {!isOwn && (
               <section className="border-b border-zinc-200 bg-white/60 px-5 py-5 dark:border-zinc-800 dark:bg-zinc-950/40">
                 <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-zinc-500">À propos</h3>
-                {user.bio && <p className="mb-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{user.bio}</p>}
+                {user.bio && <p className="mb-3 rounded-xl bg-white p-3 text-xs leading-relaxed text-zinc-700 dark:text-zinc-300 dark:bg-zinc-800 dark:text-zinc-200">{user.bio}</p>}
                 <div className="grid grid-cols-2 gap-2">
                   {([
                     ['Date de naissance', user.birthdate ? new Date(user.birthdate).toLocaleDateString('fr-FR') : user.age ? `${user.age} ans` : null],
@@ -187,7 +187,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   ] as Array<[string, unknown]>).map(([label, value]) => (
                     <div key={label} className="rounded-xl bg-white px-3 py-2 dark:bg-zinc-800">
                       <p className="text-[10px] font-black uppercase tracking-wide text-zinc-400">{label}</p>
-                      <p className="truncate text-xs font-bold text-zinc-800 dark:text-zinc-100">{value ? String(value) : '—'}</p>
+                      <p className="truncate text-xs font-bold text-zinc-800 dark:text-zinc-200 dark:text-zinc-100">{value ? String(value) : '—'}</p>
                     </div>
                   ))}
                 </div>
@@ -195,7 +195,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   <div className="mt-3">
                     <p className="mb-2 text-[10px] font-black uppercase tracking-wide text-zinc-400">Langues</p>
                     <div className="flex flex-wrap gap-1.5">
-                      {user.languages.map((lang: string) => <span key={lang} className="rounded-full bg-zinc-200/80 px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">{lang}</span>)}
+                      {user.languages.map((lang: string) => <span key={lang} className="rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 px-2.5 py-1 text-[11px] font-bold text-zinc-700 dark:text-zinc-300 dark:bg-zinc-700 dark:text-zinc-100">{lang}</span>)}
                     </div>
                   </div>
                 )}
@@ -205,12 +205,12 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             <div className="px-5 pt-5">
               {/* Achievements : propre profil uniquement */}
               {isOwn && (
-              <section className="py-5 border-b border-zinc-200">
+              <section className="py-5 border-b border-zinc-200 dark:border-zinc-800">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Achievements</h3>
                 <div className="mt-3 flex items-center gap-3">
                   <div className="flex -space-x-2 text-2xl"><span>🥇</span><span>🥈</span><span>🥉</span></div>
-                  <p className="flex-1 text-xs text-zinc-600 leading-tight">Banana Enthusiast, Banana Beginner, Banana Baby, +5 more</p>
-                  <button className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold cursor-pointer">View All</button>
+                  <p className="flex-1 text-xs text-zinc-600 dark:text-zinc-400 leading-tight">Banana Enthusiast, Banana Beginner, Banana Baby, +5 more</p>
+                  <button className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold cursor-pointer">View All</button>
                 </div>
                 <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
               </section>
@@ -219,7 +219,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
 
               {/* Édition en ligne, réservée au propre profil */}
               {isOwn && (
-                <section className="py-5 border-b border-zinc-200 space-y-3">
+                <section className="py-5 border-b border-zinc-200 dark:border-zinc-800 space-y-3">
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Nom public</label><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pseudo</label><input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Bio</label><textarea className={`${inputClass} h-20 resize-none`} value={bio} onChange={(e) => setBio(e.target.value)} /></div>
@@ -235,20 +235,20 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                   </div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
-                  <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 hover:bg-zinc-300 py-2.5 text-xs font-black text-zinc-800 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
+                  <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 hover:bg-zinc-300 dark:hover:bg-zinc-600 py-2.5 text-xs font-black text-zinc-800 dark:text-zinc-200 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : null} Update
                   </button>
                 </section>
               )}
 
               {/* Social links */}
-              <section className="py-5 border-b border-zinc-200">
+              <section className="py-5 border-b border-zinc-200 dark:border-zinc-800">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Social Links</h3>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {Object.entries(socials).filter(([, v]) => v).map(([key, value]) => (
-                    <span key={key} className="rounded-full bg-white px-3 py-1.5 text-[11px] font-bold text-zinc-700">{key}: {value}</span>
+                    <span key={key} className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-300">{key}: {value}</span>
                   ))}
-                  {isOwn && <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 hover:bg-zinc-300 px-4 py-2 text-xs font-bold text-zinc-800 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>}
+                  {isOwn && <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 hover:bg-zinc-300 dark:hover:bg-zinc-600 px-4 py-2 text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>}
                 </div>
               </section>
 
@@ -256,7 +256,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
               {isOwn && (
               <section className="py-5">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Trophy Case</h3>
-                <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3"><span className="w-9 h-9 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><Trophy className="w-5 h-5" /></span><span className="text-sm font-bold text-zinc-900">Four-Year Club</span></div>
+                <div className="mt-3 flex items-center gap-3 rounded-xl bg-white dark:bg-zinc-800 p-3"><span className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center"><Trophy className="w-5 h-5" /></span><span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Four-Year Club</span></div>
               </section>
               )}
 
