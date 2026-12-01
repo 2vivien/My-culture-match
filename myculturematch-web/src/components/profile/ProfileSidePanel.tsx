@@ -193,8 +193,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
               </section>
 
+              {/* Édition en ligne, réservée au propre profil */}
               {isOwn && (
-              {/* Édition en ligne, toujours visible, avant Social Links (pas de popup) */}
                 <section className="py-5 border-b border-zinc-200 space-y-3">
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Nom public</label><input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} /></div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pseudo</label><input className={inputClass} value={username} onChange={(e) => setUsername(e.target.value)} /></div>
