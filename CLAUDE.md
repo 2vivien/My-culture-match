@@ -50,7 +50,7 @@ Modèle factorisé depuis la PR #230 — **une seule source** pour l'env et les 
 Workflows : `ci.yml` (backend : lint, typecheck+build, unit, intégration, couverture 80 %), `web-ci.yml` (typecheck+build, E2E Playwright), `people-nearby-validation.yml` et `trust-safety-validation.yml` (validation ciblée), `deploy.yml` (build GHCR + smoke + déploiement ; prod en `workflow_dispatch` uniquement).
 
 Règles :
-- **Node 20 pour le backend, 22 pour les builds web** (valeur par défaut du composite `20`, surchargée à `22` dans les jobs web). Ne pas unifier sans traiter CI-8.
+- **Node 22 partout** (valeur par défaut du composite `setup-node-deps`). Le backend est passé de 20 à 22 après correction du chargement `drizzle-kit` (CI-4) ; ne revenir à 20 qu'en cas de régression d'un binaire natif (`sharp`, `esbuild`).
 - L'E2E démarre le backend **buildé** (`npm run build` → `node dist/index.js`), pas `tsx watch`.
 - Le seuil de couverture (80 % `statements`) vit dans `backend/vitest.config.ts`, pas en argument CLI.
 - `drizzle-kit` charge `drizzle.config.ts` en ESM : ce fichier doit rester **autonome** (ne pas importer `src/config/env.ts`).

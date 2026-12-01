@@ -2,9 +2,9 @@ name: Setup Node + deps
 description: Checkout + Node + npm ci avec cache, pour backend ou web.
 inputs:
   node-version:
-    description: Version Node (défaut 20, adapté au backend)
+    description: Version Node (défaut 22)
     required: false
-    default: '20'
+    default: '22'
   working-directory:
     description: Dossier du projet (backend ou myculturematch-web)
     required: true
