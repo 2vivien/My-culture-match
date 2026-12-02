@@ -153,6 +153,25 @@ export const tribuService = {
   },
 
   /** POST /api/tribu/posts/:id/upvote — toggle upvote, renvoie le nouveau score. */
+  /** Modération : sanctions et signalements. */
+  async getSanctions(tribeId: string): Promise<Array<{ userId: string; kind: string; reason: string | null }>> {
+    const data = await api.get<Array<{ userId: string; kind: string; reason: string | null }> | { sanctions: Array<{ userId: string; kind: string; reason: string | null }> }>(`/api/tribes/${tribeId}/sanctions`);
+    return Array.isArray(data) ? data : (data.sanctions ?? []);
+  },
+
+  async sanction(tribeId: string, userId: string, kind: 'ban' | 'mute', reason?: string): Promise<void> {
+    await api.post(`/api/tribes/${tribeId}/sanctions`, { userId, kind, reason });
+  },
+
+  async liftSanction(tribeId: string, userId: string): Promise<void> {
+    await api.delete(`/api/tribes/${tribeId}/sanctions/${userId}`);
+  },
+
+  async getReports(tribeId: string): Promise<Array<{ id: string; reason: string | null; status: string; createdAt: string }>> {
+    const data = await api.get<Array<{ id: string; reason: string | null; status: string; createdAt: string }> | { reports: Array<{ id: string; reason: string | null; status: string; createdAt: string }> }>(`/api/tribes/${tribeId}/reports`);
+    return Array.isArray(data) ? data : (data.reports ?? []);
+  },
+
   /** POST /api/tribes/:id/moderator-request — candidate als modérateur. */
   async requestModerator(tribeId: string, comment?: string): Promise<{ requested: boolean }> {
     return api.post(`/api/tribes/${tribeId}/moderator-request`, { comment });
