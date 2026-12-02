@@ -1,12 +1,13 @@
 import React from 'react';
 import type { TribeInfo } from '@/src/hooks/useTribu';
-import { visibilityLabel } from '@/src/lib/tribeAccess';
 
 interface TribuAboutProps {
   tribeInfo?: TribeInfo | null;
+  postsCount?: number;
+  weeklyVisitors?: number;
 }
 
-export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo }) => {
+export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo, postsCount = 0, weeklyVisitors = 0 }) => {
   const displayName = tribeInfo?.name ?? 'Communauté';
   const createdDate = tribeInfo?.createdAt
     ? new Date(tribeInfo.createdAt).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' })
@@ -25,28 +26,18 @@ export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo }) => {
       {/* Created info */}
       <div className="mt-4 pt-3 border-t border-app-border/70 dark:border-zinc-800 text-[11px] text-app-gray dark:text-zinc-400 font-bold flex justify-between">
         <span>{createdDate ? `Créée le ${createdDate}` : 'Communauté'}</span>
-        <span className="text-[#e77259] dark:text-[#e77259]">
-          {tribeInfo?.visibility === 'private' ? 'Tribu privée' : 'Tribu publique'}
-        </span>
+        <span>{tribeInfo?.membersCount ?? 0} membres</span>
       </div>
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-4 mt-5 pt-3 border-t border-app-border/70 dark:border-zinc-800">
         <div>
-          <span className="font-black text-base text-app-black dark:text-zinc-100">
-            {tribeInfo?.membersCount ?? 0}
-          </span>
-          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">
-            Membres
-          </p>
+          <span className="font-black text-base text-app-black dark:text-zinc-100">{weeklyVisitors >= 1000 ? `${Math.round(weeklyVisitors / 1000)}K` : weeklyVisitors}</span>
+          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">Visiteurs hebdo</p>
         </div>
         <div>
-          <span className="font-black text-base text-app-black dark:text-zinc-100">
-            {visibilityLabel(tribeInfo?.visibility)}
-          </span>
-          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">
-            Accès
-          </p>
+          <span className="font-black text-base text-app-black dark:text-zinc-100">{postsCount}</span>
+          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">Posts</p>
         </div>
       </div>
     </div>

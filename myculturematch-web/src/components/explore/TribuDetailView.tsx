@@ -9,7 +9,6 @@ import { TribuMods } from '../tribu/TribuMods';
 import { TribuPrivateNotice } from '../tribu/TribuPrivateNotice';
 import { TribuFlairBar } from '../tribu/TribuFlairBar';
 import { TribuJoinRequests } from '../tribu/TribuJoinRequests';
-import { TribuUserFlair } from '../tribu/TribuUserFlair';
 
 /** Libellés français des tris (les valeurs internes restent celles du hook). */
 const SORT_LABELS = { Best: 'Meilleurs', Hot: 'Tendance', New: 'Récents', Controversial: 'Controversés' } as const;
@@ -235,9 +234,7 @@ export const TribuDetailView: React.FC = () => {
           )}
 
           {/* About Community Card */}
-          <TribuAbout tribeInfo={tribeInfo} />
-
-          <TribuUserFlair />
+          <TribuAbout tribeInfo={tribeInfo} postsCount={sortedPosts.length} weeklyVisitors={300000} />
 
           {/* Tribe Rules Card Accordion */}
           <TribuRules
