@@ -20,13 +20,9 @@ export function useCreateTribe() {
     staleTime: 1000 * 60 * 30,
   });
 
+  // Une communauté n'a qu'une seule thématique : la sélection est exclusive.
   const toggleTopic = (topicName: string) => {
-    setSelectedTopics((prev) => {
-      if (prev.includes(topicName)) {
-        return prev.filter((t) => t !== topicName);
-      }
-      return [...prev, topicName];
-    });
+    setSelectedTopics([topicName]);
   };
 
   const nextStep = () => {

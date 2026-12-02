@@ -14,7 +14,7 @@ export const CreateTribeTopicsStep: React.FC<CreateTribeTopicsStepProps> = ({
   onToggleTopic,
 }) => {
   return (
-    <div className="flex flex-col gap-4 animate-fade-in">
+    <div className="flex flex-col gap-4 animate-fade-in" role="radiogroup" aria-label="Thématique de la communauté">
       <div className="flex flex-wrap gap-2.5 max-h-[45vh] overflow-y-auto pr-1 hide-scrollbar">
         {topics.map((topic) => {
           const isSelected = selectedTopics.includes(topic.name);
@@ -22,6 +22,8 @@ export const CreateTribeTopicsStep: React.FC<CreateTribeTopicsStepProps> = ({
             <button
               key={topic.name}
               type="button"
+              role="radio"
+              aria-checked={isSelected}
               onClick={() => onToggleTopic(topic.name)}
               className={cn(
                 "flex items-center gap-2 px-4 py-2.5 rounded-full border border-zinc-400 dark:border-zinc-600 bg-zinc-100 dark:bg-zinc-800 text-[13px] font-bold transition-all text-left cursor-pointer",
