@@ -77,7 +77,9 @@ export function navigate(tab: string, id?: string | null): void {
 export function applyRoute() {
   const raw = window.location.pathname.replace(/^\/+|\/+$/g, '');
   const [seg, id] = raw.split('/');
-  const tab = SEGMENT_TO_TAB[seg ?? ''] ?? (seg === undefined || seg === '' ? 'Home' : null);
+  // Les routes à deux segments (communities/manage, community/manage, …) sont
+  // résolues en entier avant de tomber sur le premier segment seul.
+  const tab = SEGMENT_TO_TAB[raw] ?? SEGMENT_TO_TAB[seg ?? ''] ?? (seg === undefined || seg === '' ? 'Home' : null);
 
   if (seg === 'love' && id === 'requests') {
     useUIStore.getState().setActiveTab('LoveRequests');
