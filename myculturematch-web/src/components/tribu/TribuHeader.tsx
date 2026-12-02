@@ -8,6 +8,7 @@ import { TribuReportModal } from './TribuReportModal';
 import { TribuModeratorRequestModal } from './TribuModeratorRequestModal';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
+import { useAppStore } from '@/src/stores/useAppStore';
 
 interface TribuHeaderProps {
   joinAction: JoinAction | null;
@@ -31,6 +32,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const displayName = tribeInfo?.name ?? 'Tribu';
   const memberCount = tribeInfo?.membersCount ?? 0;
   const [reportOpen, setReportOpen] = useState(false);
+  const { setSelectedTribeId } = useAppStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
 
@@ -125,7 +127,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
                     </button>
                   )}
                   {(tribeInfo?.role === 'owner' || tribeInfo?.role === 'moderator') && (
-                    <button type="button" onClick={() => { setMenuOpen(false); navigate('CommunityManage', tribeInfo.id); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                    <button type="button" onClick={() => { setMenuOpen(false); setSelectedTribeId(tribeInfo.id); navigate('CommunityManage'); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
                       Manage community
                     </button>
                   )}
