@@ -6,7 +6,7 @@ import { tribuService } from '@/src/services/tribuService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { navigate } from '@/src/lib/router';
 
-const TABS = ['All', 'Posts', 'Communities', 'Media', 'Comments', 'Profiles'] as const;
+const TABS = ['All', 'Posts', 'Communities', 'Profiles'] as const;
 type Tab = typeof TABS[number];
 
 /** Vraie page de recherche, avec onglets et panneau de communautés à droite. */
@@ -76,7 +76,7 @@ export const SearchPage: React.FC = () => {
       ) : (
         <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] items-start">
           <div className="space-y-6">
-            {(tab === 'All' || tab === 'Posts' || tab === 'Media') && (
+            {(tab === 'All' || tab === 'Posts') && (
               <section>
                 <div className="mb-3 flex items-center justify-between">
                   <h2 className="text-lg font-black">Posts</h2>
@@ -140,9 +140,6 @@ export const SearchPage: React.FC = () => {
               </section>
             )}
 
-            {(tab === 'Comments' || tab === 'Media') && (
-              <p className="rounded-xl bg-zinc-50 dark:bg-zinc-900 px-4 py-8 text-center text-sm text-zinc-500">Aucun résultat dans cette catégorie.</p>
-            )}
           </div>
 
           <aside className="rounded-[20px] border border-app-border bg-zinc-50/70 dark:bg-zinc-900/50 p-4">
