@@ -17,19 +17,13 @@ export const ManageCommunitiesPage: React.FC = () => {
     queryFn: postService.getMyTribes,
     staleTime: 1000 * 30,
   });
-  const { data: all = [] } = useQuery({
-    queryKey: ['tribe-options'],
-    queryFn: postService.getTribes,
-    staleTime: 1000 * 60,
-  });
+  // Seulement les communautés que l'utilisateur a créées ou rejointes.
+  const items = useMemo(
+    () => mine.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())),
+    [mine, filter],
+  );
 
-  const items = useMemo(() => {
-    const byId = new Map(all.map((t) => [t.id, t]));
-    const merged = [...mine.map((t) => ({ ...byId.get(t.id), ...t })), ...all.filter((t) => !mine.some((m) => m.id === t.id))];
-    return merged.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase()));
-  }, [mine, all, filter]);
-
-  const shown = tab === 'mine' ? mine.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())) : items;
+  const shown = items;
 
   const open = (id: string) => { setSelectedTribeId(id); navigate('Tribu'); };
 
