@@ -16,6 +16,7 @@ const SORT_LABELS = { Best: 'Meilleurs', Hot: 'Tendance', New: 'Récents', Contr
 export const TribuDetailView: React.FC = () => {
   const {
     isMod,
+    infoLoading,
     visibility,
     joinAction,
     runJoinAction,
@@ -64,6 +65,16 @@ export const TribuDetailView: React.FC = () => {
     handleCommentChange,
     submitComment,
   } = useTribu();
+
+  // Évite d'afficher le contenu générique (« Communauté », 0 membres, etc.)
+  // avant que la vraie tribu soit chargée.
+  if (infoLoading && !tribeInfo) {
+    return (
+      <div className="flex-1 flex items-center justify-center bg-zinc-50/50 dark:bg-zinc-950/20 -mx-4 md:-mx-10">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-zinc-200 dark:border-zinc-700 border-t-[#e77259]" />
+      </div>
+    );
+  }
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto hide-scrollbar bg-zinc-50/50 dark:bg-zinc-950/20 -mx-4 md:-mx-10 px-4 md:px-10 pb-8">
