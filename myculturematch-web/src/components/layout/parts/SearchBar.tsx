@@ -6,12 +6,12 @@ export const SearchBar = () => {
   const { searchQuery, setSearchQuery, setActiveTab } = useUIStore();
 
   const handleSearchClick = () => {
-    setActiveTab('Explore');
+    setActiveTab('Search');
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(e.target.value);
-    setActiveTab('Explore');
+    setActiveTab('Search');
   };
 
   return (
@@ -23,7 +23,7 @@ export const SearchBar = () => {
         type="text"
         value={searchQuery}
         onChange={handleInputChange}
-        onFocus={() => setActiveTab('Explore')}
+        onFocus={() => setActiveTab('Search')}
         placeholder="Search..."
         className="w-full bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white placeholder-app-gray border border-app-border dark:border-zinc-800 rounded-full py-3 pl-12 pr-28 shadow-sm focus:border-app-gray dark:focus:border-zinc-600 focus:ring-1 focus:ring-app-gray/40 dark:focus:ring-zinc-600 transition-all outline-none text-base font-medium"
       />

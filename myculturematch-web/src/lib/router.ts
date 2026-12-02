@@ -13,6 +13,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   Popular: 'popular',
   New: 'new',
   Explore: 'explore',
+  Search: 'search',
   Friends: 'friends',
   Connexion: 'connexion',
   Love: 'love',
