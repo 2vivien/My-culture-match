@@ -17,6 +17,7 @@ import { SettingsPage } from './pages/SettingsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { FollowsPage } from './pages/FollowsPage';
 import { LoveRequestsPage } from './pages/LoveRequestsPage';
+import { SearchPage } from './pages/SearchPage';
 import { ManageCommunitiesPage } from './pages/ManageCommunitiesPage';
 import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
@@ -118,6 +119,8 @@ export default function App() {
                   <LoveRequestsPage />
                 ) : activeTab === 'Profil' ? (
                   <ProfilePage />
+                ) : activeTab === 'Search' ? (
+                  <SearchPage />
                 ) : activeTab === 'Explore' ? (
                   <ExploreColumn />
                 ) : activeTab === 'Tribu' ? (
