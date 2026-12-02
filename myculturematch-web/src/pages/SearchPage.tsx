@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Search, X, TrendingUp } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useSearch } from '@/src/hooks/useSearch';
 import { tribuService } from '@/src/services/tribuService';
@@ -29,18 +29,7 @@ export const SearchPage: React.FC = () => {
 
   return (
     <main className="flex-1 h-full overflow-y-auto hide-scrollbar mx-auto w-full max-w-6xl px-4 sm:px-8 py-6">
-      <div className="flex items-center gap-3 rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-3">
-        <Search className="h-5 w-5 text-zinc-500" />
-        <input
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search MyCultureMatch"
-          className="flex-1 bg-transparent outline-none text-base font-semibold text-app-black dark:text-white placeholder:text-zinc-400"
-        />
-        {searchQuery && (
-          <button onClick={() => setSearchQuery('')} aria-label="Effacer" className="cursor-pointer text-zinc-500"><X className="h-5 w-5" /></button>
-        )}
-      </div>
+      {hasQuery && <h1 className="mt-2 text-xl font-black text-app-black dark:text-white">Résultats pour « {searchQuery} »</h1>}
 
       <div className="mt-5 flex flex-wrap gap-2 border-b border-app-border dark:border-zinc-800 pb-3">
         {TABS.map((t) => (
