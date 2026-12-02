@@ -15,7 +15,7 @@ export const CreateTribeTopicsStep: React.FC<CreateTribeTopicsStepProps> = ({
 }) => {
   return (
     <div className="flex flex-col gap-4 animate-fade-in">
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-[45vh] overflow-y-auto pr-1 hide-scrollbar">
+      <div className="flex flex-wrap gap-2.5 max-h-[45vh] overflow-y-auto pr-1 hide-scrollbar">
         {topics.map((topic) => {
           const isSelected = selectedTopics.includes(topic.name);
           return (
@@ -24,13 +24,13 @@ export const CreateTribeTopicsStep: React.FC<CreateTribeTopicsStepProps> = ({
               type="button"
               onClick={() => onToggleTopic(topic.name)}
               className={cn(
-                "flex items-center gap-2 px-3.5 py-2.5 rounded-xl border text-[11px] font-black tracking-wider transition-all text-left cursor-pointer",
+                "flex items-center gap-2 px-4 py-2.5 rounded-full border border-zinc-400 dark:border-zinc-600 bg-zinc-100 dark:bg-zinc-800 text-[13px] font-bold transition-all text-left cursor-pointer",
                 isSelected
-                  ? "bg-[#e77259] border-[#e77259] text-white"
-                  : "bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 text-app-gray hover:text-app-black dark:hover:text-white"
+                  ? "bg-zinc-900 dark:bg-zinc-100 border-zinc-900 dark:border-zinc-100 text-white dark:text-zinc-900"
+                  : "text-zinc-800 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-700"
               )}
             >
-              <span className="text-sm shrink-0">{topic.icon}</span>
+              <span className="text-base shrink-0">{topic.icon}</span>
               <span className="truncate">{topic.name}</span>
             </button>
           );
