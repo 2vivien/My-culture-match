@@ -263,3 +263,17 @@ VALUES
   (md5('seed-post-tribu-demo-1'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22c8b-91cc-70de-a980-034a9b217400', 'Text', 'Bienvenue dans la communauté', 'Présentez-vous et partagez vos premières traditions culturelles ici !', '["bienvenue","culture"]'::jsonb, 12, 3, 480, 5, 2, now() - interval '2 days'),
   (md5('seed-post-tribu-demo-2'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22c8b-91cc-70de-a980-034a9b217400', 'Text', 'Nos racines, nos langues', 'Quelles langues parlez-vous à la maison ? Partagez vos histoires de famille.', '["langues","racines"]'::jsonb, 8, 2, 260, 3, 1, now() - interval '1 day')
 ON CONFLICT DO NOTHING;
+
+-- Remplace les communautés « test » par de vraies communautés et ajoute des posts.
+UPDATE tribes SET name = 'Culture & Traditions', "desc" = 'Partagez vos traditions, vos rites et les histoires de vos familles.'
+WHERE name = 'tribe-1796046172912134';
+UPDATE tribes SET name = 'Langues & Diaspora', "desc" = 'Langues, accents et vie en diaspora : parlons de nos identités.'
+WHERE name = 'tribe-1796046299381449';
+UPDATE tribes SET name = 'Cuisine du Monde', "desc" = 'Recettes de famille, épices et saveurs d’ici et d’ailleurs.'
+WHERE name = 'tribe-1796046445103642';
+
+INSERT INTO posts (id, author_id, tribe_id, type, title, text, tags, likes, comments, views, saves, shares, created_at)
+VALUES
+  (md5('seed-post-culture-1'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22cb1-b86e-78a5-9820-2b275cc4b001', 'Text', 'Nos traditions de famille', 'Quelles traditions pratiquez-vous encore aujourd’hui ? Partagez un souci ou une astuce de famille.', '["traditions","famille"]'::jsonb, 15, 4, 620, 8, 3, now() - interval '2 days'),
+  (md5('seed-post-culture-2'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22cb1-b86e-78a5-9820-2b275cc4b001', 'Text', 'Langues et mémoire', 'Quelle langue parliez-vous à la maison en grandissant ? Et aujourd’hui ?', '["langues","memmoire"]'::jsonb, 9, 2, 310, 4, 1, now() - interval '1 day')
+ON CONFLICT DO NOTHING;
