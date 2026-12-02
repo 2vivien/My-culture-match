@@ -71,7 +71,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               onClick={() => setNotificationsOn(!notificationsOn)}
               className={`w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center cursor-pointer transition-colors ${
                 notificationsOn
-                  ? 'bg-zinc-50 dark:bg-zinc-800 text-[#e77259] dark:text-[#e77259]'
+                  ? 'bg-zinc-50 dark:bg-zinc-800 text-app-black dark:text-white'
                   : 'bg-white dark:bg-zinc-900 text-app-gray hover:text-app-black dark:hover:text-zinc-200'
               }`}
               title={notificationsOn ? "Mute notifications" : "Receive notifications"}
