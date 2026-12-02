@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createPostSchema } from '../../../src/modules/posts/posts.schemas';
+import { createPostSchema, updatePostSchema } from '../../../src/modules/posts/posts.schemas';
 
 describe('Community V2 — validation Zod par type de post', () => {
   it('accepte un sondage valide (question + 2-6 options)', () => {
@@ -36,6 +36,16 @@ describe('Community V2 — validation Zod par type de post', () => {
       pollQuestion: 'Q ?',
       pollOptions: ['a', 'b', 'c', 'd', 'e', 'f', 'g'],
     });
+    expect(r.success).toBe(false);
+  });
+
+  it.each(['discussion', 'story', 'recommendation'])('exige un contenu pour le type %s', (type) => {
+    expect(createPostSchema.safeParse({ type }).success).toBe(false);
+    expect(createPostSchema.safeParse({ type, body: 'Contenu de publication' }).success).toBe(true);
+  });
+
+  it('rejette les options dupliquées lors de la modification d’un sondage', () => {
+    const r = updatePostSchema.safeParse({ pollOptions: ['Japon', 'japon'] });
     expect(r.success).toBe(false);
   });
 
