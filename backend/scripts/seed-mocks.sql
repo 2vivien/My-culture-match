@@ -292,3 +292,23 @@ VALUES
  (md5('seed-post-reco-1'),md5('seed-user-kofi'),md5('seed-tribe-zangbeto'),'Text','Les tissages du Ghana','Les motifs racontent des histoires de famille. Quels motifs portez-vous ?','["tissage","culture","ghana"]'::jsonb,31,6,980,14,5,now()-interval '18 hours'),
  (md5('seed-post-reco-2'),md5('seed-user-lea'),md5('seed-tribe-saveurs'),'Text','Cuisines du monde : vos recettes','Une recette qui vient de votre grand-mère ? Partagez-la ici.','["cuisine","famille","recette"]'::jsonb,24,4,720,9,3,now()-interval '12 hours')
 ON CONFLICT DO NOTHING;
+
+-- Communauté personnelle de Vivien (démo), avec avatar généré automatiquement.
+INSERT INTO tribes (id, name, tag, topic, visitors, "desc", avatar, created_by_id, member_count, visibility, created_at)
+VALUES (
+  md5('seed-tribe-vivien'), 'Le Club de Vivien', 'vivien-club', 'traditions', 128,
+  'La communauté de Vivien : traditions, langues et histoires de famille à partager.',
+  'https://api.dicebear.com/9.x/adventurer/svg?seed=Vivien%20Club',
+  (SELECT id FROM users WHERE email='agueoundev@gmail.com'), 1, 'public', now() - interval '10 days'
+)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO tribe_members (tribe_id, user_id, role, joined_at)
+SELECT md5('seed-tribe-vivien'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), 'owner'::tribe_role, now() - interval '10 days'
+WHERE EXISTS (SELECT 1 FROM tribes WHERE id=md5('seed-tribe-vivien'))
+  AND NOT EXISTS (SELECT 1 FROM tribe_members WHERE tribe_id=md5('seed-tribe-vivien') AND user_id=(SELECT id FROM users WHERE email='agueoundev@gmail.com'));
+
+INSERT INTO posts (id, author_id, tribe_id, type, title, text, tags, likes, comments, views, saves, shares, created_at)
+VALUES
+  (md5('seed-post-vivien-1'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), md5('seed-tribe-vivien'), 'Text', 'Bienvenue chez moi', 'Je partage ici mes traditions, mes langues et les histoires de ma famille.', '["traditions","famille","bienvenue"]'::jsonb, 18, 4, 640, 7, 2, now() - interval '2 days')
+ON CONFLICT DO NOTHING;
