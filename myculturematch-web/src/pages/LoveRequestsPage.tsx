@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, Info, X } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { Dialog } from '@/src/components/ui/Dialog';
 import { loveService, LOVE_REQUEST_PREFIX } from '@/src/services/loveService';
 import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
@@ -30,6 +30,25 @@ const SAMPLES: SampleRequest[] = [
   { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as ConnectionUser['glow'], reasons: ['Goals et valeurs proches', 'Mêmes langues parlées', 'Intérêts culturels communs'] },
   { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', reasons: ['Affinité culturelle forte', 'Valeurs communes', 'Langues en commun'] },
 ];
+
+const COUNTRY_CODES: Record<string, string> = {
+  japon: 'jp', senegal: 'sn', 'sénégal': 'sn', ghana: 'gh', france: 'fr',
+  benin: 'bj', 'bénin': 'bj', cameroun: 'cm', 'côte d’ivoire': 'ci', 'ivory coast': 'ci',
+  'new zealand': 'nz', 'nouvelle-zélande': 'nz', jordan: 'jo', maroc: 'ma',
+  brazil: 'br', brésil: 'br', usa: 'us', 'united states': 'us', uk: 'gb',
+  canada: 'ca', australia: 'au', germany: 'de', allemagne: 'de', spain: 'es',
+  espagne: 'es', italy: 'it', italie: 'it', 'south korea': 'kr', china: 'cn',
+  inde: 'in', india: 'in', egypte: 'eg', egypt: 'eg', togo: 'tg', mali: 'ml',
+  'burkina faso': 'bf', nigeria: 'ng', kenya: 'ke',
+};
+
+/** Code ISO à 2 lettres pour flagcdn, ou null si inconnu. */
+function flagCode(country?: string | null): string | null {
+  if (!country) return null;
+  const v = country.trim().toLowerCase();
+  if (/^[a-z]{2}$/.test(v)) return v;
+  return COUNTRY_CODES[v] ?? null;
+}
 
 /** « il y a 2 h », « 1 semaine », « 1 an »… */
 function timeAgo(value?: string): string {
@@ -92,14 +111,14 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
   type RowProps = {
     id: string; name: string; age?: number; subtitle: string; score: number;
-    avatar: string | null; glow: ConnectionUser['glow']; receivedAt?: string; reasons: string[]; sample: boolean;
+    avatar: string | null; country?: string | null; glow: ConnectionUser['glow']; receivedAt?: string; reasons: string[]; sample: boolean;
   };
   const Card: FC<{ item: RowProps }> = ({ item }) => {
     const color = item.glow ?? 'none';
     return (
       <article className="rounded-2xl border border-app-border bg-white p-3 dark:bg-zinc-950">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="sm" glow={color} shape="cloud" /></button>
+          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="sm" glow={color} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
             <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : ''}</p>
@@ -117,12 +136,12 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
   const realRows: RowProps[] = requests.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
-    score: p.matchScore, avatar: p.avatar, glow: p.glow, receivedAt: p.receivedAt,
+    score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow, receivedAt: p.receivedAt,
     reasons: ['Valeurs et langues communes', 'Profil culturel proche du vôtre', 'Intérêt réciproque récent'], sample: false,
   }));
   const sampleRows: RowProps[] = SAMPLES.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: `${p.bio} · ${p.country}`, score: p.score,
-    avatar: null, glow: p.glow, receivedAt: p.receivedAt, reasons: p.reasons, sample: true,
+    avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, reasons: p.reasons, sample: true,
   }));
 
   return (
