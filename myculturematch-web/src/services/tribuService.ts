@@ -148,7 +148,7 @@ export const tribuService = {
     );
     const mods = Array.isArray(data) ? data : (data.moderators ?? []);
     return Array.isArray(mods)
-      ? mods.map((m) => ({ name: m.name, role: m.role, avatar: fallbackAvatar(m.name) ?? '' }))
+      ? mods.map((m) => ({ id: m.userId, name: m.name, role: m.role, avatar: fallbackAvatar(m.name) ?? '' }))
       : [];
   },
 

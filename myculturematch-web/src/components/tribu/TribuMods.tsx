@@ -1,4 +1,5 @@
 import React from 'react';
+import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import type { TribeModerator } from '@/src/types/tribu';
 
@@ -15,15 +16,19 @@ export const TribuMods: React.FC<TribuModsProps> = ({ moderators }) => {
           <p className="text-[11px] text-app-gray dark:text-zinc-500 py-2">Aucun modérateur.</p>
         )}
         {moderators.map((mod) => (
-          <div key={mod.name} className="flex items-center justify-between text-xs">
-            <div className="flex items-center gap-2">
-              <ProfileAvatar src={mod.avatar} alt={mod.name} size="xs" glow="none" />
-              <span className="font-extrabold text-app-black dark:text-zinc-200">
-                {mod.name}
+          <div key={mod.id || mod.name} className="flex items-center justify-between text-xs">
+            <button
+              type="button"
+              onClick={() => navigate('Profil', mod.id)}
+              className="flex items-center gap-2 cursor-pointer bg-transparent border-none p-0 text-left"
+            >
+              <ProfileAvatar src={mod.avatar} alt={mod.name} size="xs" glow="brand" shape="cloud" />
+              <span className="font-extrabold text-app-black dark:text-zinc-200 hover:underline">
+                u/{mod.name}
               </span>
-            </div>
+            </button>
             <span className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase">
-              {mod.role}
+              {mod.role === 'owner' ? 'owner' : 'admin'}
             </span>
           </div>
         ))}

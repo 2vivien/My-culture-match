@@ -34,6 +34,7 @@ export interface TribeRule {
 }
 
 export interface TribeModerator {
+  id: string;
   name: string;
   role: string;
   avatar: string;
