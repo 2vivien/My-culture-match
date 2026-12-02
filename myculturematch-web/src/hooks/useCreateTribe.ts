@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createTribeService } from '@/src/services/createTribeService';
 import type { TribeTopic, TribeType, TribeSubmission } from '@/src/types/createTribe';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { fallbackAvatar } from '@/src/lib/media';
 
 export function useCreateTribe() {
   const { showCreateTribeModal, setShowCreateTribeModal } = useUIStore();
@@ -12,6 +13,7 @@ export function useCreateTribe() {
   const [tribeType, setTribeType] = useState<TribeType>('public');
   const [tribeName, setTribeName] = useState('');
   const [tribeDescription, setTribeDescription] = useState('');
+  const [tribeAvatar, setTribeAvatar] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const { data: topics = [] } = useQuery<TribeTopic[]>({
@@ -41,6 +43,7 @@ export function useCreateTribe() {
       type: tribeType,
       name: tribeName,
       description: tribeDescription,
+      avatar: tribeAvatar || fallbackAvatar(tribeName.trim()) || undefined,
     };
 
     try {
@@ -74,6 +77,7 @@ export function useCreateTribe() {
       setTribeType('public');
       setTribeName('');
       setTribeDescription('');
+      setTribeAvatar('');
     }, 300);
   };
 
@@ -90,6 +94,8 @@ export function useCreateTribe() {
     setTribeName,
     tribeDescription,
     setTribeDescription,
+    tribeAvatar,
+    setTribeAvatar,
     isSubmitting,
     nextStep,
     prevStep,

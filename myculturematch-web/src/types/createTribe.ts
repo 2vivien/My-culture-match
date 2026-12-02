@@ -10,4 +10,5 @@ export interface TribeSubmission {
   type: TribeType;
   name: string;
   description: string;
+  avatar?: string;
 }

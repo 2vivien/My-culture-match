@@ -21,6 +21,8 @@ export const CreateTribeModal: React.FC = () => {
     setTribeName,
     tribeDescription,
     setTribeDescription,
+    tribeAvatar,
+    setTribeAvatar,
     nextStep,
     prevStep,
     handleSubmit,
@@ -63,6 +65,8 @@ export const CreateTribeModal: React.FC = () => {
                 tribeDescription={tribeDescription}
                 setTribeDescription={setTribeDescription}
                 tribeType={tribeType}
+                tribeAvatar={tribeAvatar}
+                setTribeAvatar={setTribeAvatar}
               />
             )}
 
