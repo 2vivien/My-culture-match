@@ -277,3 +277,18 @@ VALUES
   (md5('seed-post-culture-1'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22cb1-b86e-78a5-9820-2b275cc4b001', 'Text', 'Nos traditions de famille', 'Quelles traditions pratiquez-vous encore aujourd’hui ? Partagez un souci ou une astuce de famille.', '["traditions","famille"]'::jsonb, 15, 4, 620, 8, 3, now() - interval '2 days'),
   (md5('seed-post-culture-2'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22cb1-b86e-78a5-9820-2b275cc4b001', 'Text', 'Langues et mémoire', 'Quelle langue parliez-vous à la maison en grandissant ? Et aujourd’hui ?', '["langues","memmoire"]'::jsonb, 9, 2, 310, 4, 1, now() - interval '1 day')
 ON CONFLICT DO NOTHING;
+
+-- Utilisateurs et posts de recommandation (idempotents).
+INSERT INTO users (id,email,email_verified,name,username,country,region,location,bio,languages,roots,intention,profile_completed,level,glow)
+SELECT v.id,v.email,true,v.name,v.username,v.country,v.region,v.location,v.bio::text,v.languages::jsonb,v.roots::jsonb,v.intention,true,v.level,v.glow::glow
+FROM (VALUES
+ (md5('seed-user-kofi'),'seed-kofi@example.invalid','Kofi Mensah','kofi-seed','GH','Greater Accra','Accra, Ghana','Tisserand et conteur. Je partage les motifs et les histoires de mon peuple.','["Anglais","Twi","Français"]','["Ghana"]','Cultural Exchange',11,'turquoise'),
+ (md5('seed-user-lea'),'seed-lea@example.invalid','Léa Martin','lea-seed','FR','Île-de-France','Paris, France','Musique et cuisines du monde. Curieuse des traditions d’ailleurs.','["Français","Anglais"]','["France"]','Cultural Exchange',8,'violet')
+) AS v(id,email,name,username,country,region,location,bio,languages,roots,intention,level,glow)
+WHERE NOT EXISTS (SELECT 1 FROM users u WHERE u.username=v.username OR u.email=v.email);
+
+INSERT INTO posts (id,author_id,tribe_id,type,title,text,tags,likes,comments,views,saves,shares,created_at)
+VALUES
+ (md5('seed-post-reco-1'),md5('seed-user-kofi'),md5('seed-tribe-zangbeto'),'Text','Les tissages du Ghana','Les motifs racontent des histoires de famille. Quels motifs portez-vous ?','["tissage","culture","ghana"]'::jsonb,31,6,980,14,5,now()-interval '18 hours'),
+ (md5('seed-post-reco-2'),md5('seed-user-lea'),md5('seed-tribe-saveurs'),'Text','Cuisines du monde : vos recettes','Une recette qui vient de votre grand-mère ? Partagez-la ici.','["cuisine","famille","recette"]'::jsonb,24,4,720,9,3,now()-interval '12 hours')
+ON CONFLICT DO NOTHING;
