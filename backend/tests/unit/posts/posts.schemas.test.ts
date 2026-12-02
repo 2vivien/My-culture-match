@@ -21,6 +21,15 @@ describe('Community V2 — validation Zod par type de post', () => {
     expect(r.success).toBe(false);
   });
 
+  it('rejette les options dupliquées, même avec une casse différente', () => {
+    const r = createPostSchema.safeParse({
+      type: 'poll',
+      pollQuestion: 'Q ?',
+      pollOptions: ['Japon', 'japon', 'Brésil'],
+    });
+    expect(r.success).toBe(false);
+  });
+
   it('rejette un sondage avec plus de 6 options', () => {
     const r = createPostSchema.safeParse({
       type: 'poll',
