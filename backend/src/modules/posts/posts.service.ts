@@ -73,6 +73,9 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
   if (input.type === 'Text' && !input.body?.trim()) {
     throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
   }
+  if (['discussion', 'story', 'recommendation'].includes(input.type) && !input.body?.trim()) {
+    throw AppError.badRequest('Ce type de publication nécessite un contenu', 'BODY_REQUIRED');
+  }
   if (input.type === 'question' && !input.body?.trim()) {
     throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
   }
@@ -587,6 +590,9 @@ export async function updatePost(userId: string, postId: string, input: UpdatePo
 
   // Re-valide les règles du type sur l'état résultant (pas seulement sur les champs envoyés).
   if (post.type === 'Text' && !body?.trim()) throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
+  if (['discussion', 'story', 'recommendation'].includes(post.type) && !body?.trim()) {
+    throw AppError.badRequest('Ce type de publication nécessite un contenu', 'BODY_REQUIRED');
+  }
   if (post.type === 'question' && !body?.trim()) throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
   if (post.type === 'announcement' && !title?.trim()) throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
   if (post.type === 'resource' && !linkUrl && !body?.trim()) throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
