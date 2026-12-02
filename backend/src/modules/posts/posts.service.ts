@@ -73,6 +73,9 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
   if (input.type === 'Text' && !input.body?.trim()) {
     throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
   }
+  if (['discussion', 'story', 'recommendation'].includes(input.type) && !input.body?.trim()) {
+    throw AppError.badRequest('Ce type de publication nécessite un contenu', 'BODY_REQUIRED');
+  }
   if (input.type === 'question' && !input.body?.trim()) {
     throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
   }
@@ -134,9 +137,10 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
     if (tags.length >= 5) break;
   }
 
-  const [post] = await db
-    .insert(schema.posts)
-    .values({
+  const post = await db.transaction(async (tx) => {
+    const [createdPost] = await tx
+      .insert(schema.posts)
+      .values({
       authorId: userId,
       tribeId: input.tribeId ?? null,
       flairId: input.flairId ?? null,
@@ -157,15 +161,24 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
               .where(eq(schema.posts.id, input.originalPostId))
               .limit(1))[0]?.authorId ?? null
           : null,
-    })
-    .returning();
+      })
+      .returning();
+
+    if (!createdPost) throw AppError.badRequest('Échec de création du post', 'POST_CREATE_FAILED');
+    // Le post et son sondage sont validés ensemble : aucun post poll orphelin en cas d'échec.
+    if (input.type === 'poll') {
+      await createPollForPost(
+        createdPost.id,
+        input.pollQuestion!,
+        input.pollOptions!,
+        input.pollClosesAt ?? null,
+        tx as unknown as typeof db,
+      );
+    }
+    return createdPost;
+  });
 
   // Jobs async : fanout followers, indexation search, embedding post, scan modération
-  if (!post) throw AppError.badRequest('Échec de création du post', 'POST_CREATE_FAILED');
-  // Sondage : persiste question + options (validées par le schéma) liées au post.
-  if (input.type === 'poll') {
-    await createPollForPost(post.id, input.pollQuestion!, input.pollOptions!, input.pollClosesAt ?? null);
-  }
   await enqueueFeedFanout(post.id, userId);
   // Les posts d'une tribu privée ne sont jamais indexés pour la recherche.
   const [tribeRow] = input.tribeId ? await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, input.tribeId)).limit(1) : [];
@@ -577,6 +590,9 @@ export async function updatePost(userId: string, postId: string, input: UpdatePo
 
   // Re-valide les règles du type sur l'état résultant (pas seulement sur les champs envoyés).
   if (post.type === 'Text' && !body?.trim()) throw AppError.badRequest('Un post Text nécessite un contenu', 'BODY_REQUIRED');
+  if (['discussion', 'story', 'recommendation'].includes(post.type) && !body?.trim()) {
+    throw AppError.badRequest('Ce type de publication nécessite un contenu', 'BODY_REQUIRED');
+  }
   if (post.type === 'question' && !body?.trim()) throw AppError.badRequest('Un post question nécessite un contenu', 'BODY_REQUIRED');
   if (post.type === 'announcement' && !title?.trim()) throw AppError.badRequest('Un post annonce nécessite un titre', 'TITLE_REQUIRED');
   if (post.type === 'resource' && !linkUrl && !body?.trim()) throw AppError.badRequest('Un post ressource nécessite une URL ou un contenu', 'RESOURCE_REQUIRED');
@@ -589,25 +605,33 @@ export async function updatePost(userId: string, postId: string, input: UpdatePo
   const status = moderation.flag ? 'flagged' : post.status === 'flagged' ? 'published' : post.status;
   const tags = input.tags ?? post.tags ?? [];
 
-  await db
-    .update(schema.posts)
-    .set({
-      title: title ?? null,
-      body: body ?? null,
-      linkUrl: linkUrl ?? null,
-      tags,
-      status,
-      updatedAt: new Date(),
-    })
-    .where(eq(schema.posts.id, postId));
+  // Le post et le sondage forment une seule unité métier : si la validation du
+  // sondage échoue, les champs du post sont également annulés.
+  await db.transaction(async (tx) => {
+    if (post.type === 'poll') {
+      await updatePollForPost(
+        postId,
+        {
+          question: input.pollQuestion,
+          options: input.pollOptions,
+          closesAt: input.pollClosesAt,
+        },
+        tx as unknown as typeof db,
+      );
+    }
 
-  if (post.type === 'poll') {
-    await updatePollForPost(postId, {
-      question: input.pollQuestion,
-      options: input.pollOptions,
-      closesAt: input.pollClosesAt,
-    });
-  }
+    await tx
+      .update(schema.posts)
+      .set({
+        title: title ?? null,
+        body: body ?? null,
+        linkUrl: linkUrl ?? null,
+        tags,
+        status,
+        updatedAt: new Date(),
+      })
+      .where(eq(schema.posts.id, postId));
+  });
 
   await redis.del(postCacheKey(postId));
   await redis.del(guestPostCacheKey(postId));
