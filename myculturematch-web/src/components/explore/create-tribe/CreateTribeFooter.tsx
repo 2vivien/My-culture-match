@@ -42,7 +42,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             className={cn(
               "w-2 h-2 rounded-full transition-all",
               step === stepNum
-                ? "bg-zinc-900 dark:bg-zinc-100 w-4"
+                ? "bg-zinc-400 dark:bg-zinc-500 w-4"
                 : "bg-zinc-200 dark:bg-zinc-800"
             )}
           />
@@ -78,7 +78,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             className={cn(
               "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all",
               selectedTopicsCount > 0
-                ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:brightness-105"
+                ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-600 hover:bg-zinc-300 dark:hover:bg-zinc-700"
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
             )}
           >
@@ -90,7 +90,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
           <button
             type="button"
             onClick={onNext}
-            className="px-6 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
+            className="px-6 py-2.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-600 hover:bg-zinc-300 dark:hover:bg-zinc-700 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
           >
             Next
           </button>
@@ -104,7 +104,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             className={cn(
               "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all",
               tribeName.trim() && tribeDescription.trim()
-                ? "bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:brightness-105"
+                ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-600 hover:bg-zinc-300 dark:hover:bg-zinc-700"
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
             )}
           >
@@ -116,7 +116,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
           <button
             type="button"
             onClick={onDone}
-            className="px-6 py-2.5 bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:brightness-105 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
+            className="px-6 py-2.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-600 hover:bg-zinc-300 dark:hover:bg-zinc-700 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all"
           >
             Done
           </button>

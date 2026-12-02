@@ -47,7 +47,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
             "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
             tribeType === 'public' ? "border-zinc-800 dark:border-zinc-500" : "border-app-border dark:border-zinc-700"
           )}>
-            {tribeType === 'public' && <div className="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100" />}
+            {tribeType === 'public' && <div className="w-2 h-2 rounded-full bg-zinc-500 dark:bg-zinc-400" />}
           </div>
         </div>
 
@@ -83,7 +83,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
             "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
             tribeType === 'private' ? "border-zinc-800 dark:border-zinc-500" : "border-app-border dark:border-zinc-700"
           )}>
-            {tribeType === 'private' && <div className="w-2 h-2 rounded-full bg-zinc-900 dark:bg-zinc-100" />}
+            {tribeType === 'private' && <div className="w-2 h-2 rounded-full bg-zinc-500 dark:bg-zinc-400" />}
           </div>
         </div>
       </div>
