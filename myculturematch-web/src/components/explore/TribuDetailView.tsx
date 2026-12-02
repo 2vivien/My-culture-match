@@ -9,6 +9,7 @@ import { TribuMods } from '../tribu/TribuMods';
 import { TribuPrivateNotice } from '../tribu/TribuPrivateNotice';
 import { TribuFlairBar } from '../tribu/TribuFlairBar';
 import { TribuJoinRequests } from '../tribu/TribuJoinRequests';
+import { TribuUserFlair } from '../tribu/TribuUserFlair';
 
 /** Libellés français des tris (les valeurs internes restent celles du hook). */
 const SORT_LABELS = { Best: 'Meilleurs', Hot: 'Tendance', New: 'Récents', Controversial: 'Controversés' } as const;
@@ -128,13 +129,13 @@ export const TribuDetailView: React.FC = () => {
                   onClick={() => setSortType(type)}
                   className={`px-4.5 py-1.5 rounded-full text-xs font-black cursor-pointer tracking-wider flex items-center gap-1.5 transition-colors ${
                     isActive
-                      ? 'bg-zinc-100 dark:bg-zinc-800 text-[#e77259] dark:text-[#e77259]'
+                      ? 'bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white'
                       : 'text-app-gray hover:text-app-black dark:hover:text-zinc-200'
                   }`}
                 >
-                  {type === 'Best' && <Award className="w-3.5 h-3.5 text-[#e77259] fill-[#e77259]" />}
-                  {type === 'Hot' && <Flame className="w-3.5 h-3.5 text-[#e77259] fill-[#e77259]" />}
-                  {type === 'New' && <TrendingUp className="w-3.5 h-3.5 text-[#e77259]" />}
+                  {type === 'Best' && <Award className="w-3.5 h-3.5 text-app-gray fill-current" />}
+                  {type === 'Hot' && <Flame className="w-3.5 h-3.5 text-app-gray fill-current" />}
+                  {type === 'New' && <TrendingUp className="w-3.5 h-3.5 text-app-gray" />}
                   {SORT_LABELS[type]}
                 </button>
               );
@@ -235,6 +236,8 @@ export const TribuDetailView: React.FC = () => {
 
           {/* About Community Card */}
           <TribuAbout tribeInfo={tribeInfo} />
+
+          <TribuUserFlair />
 
           {/* Tribe Rules Card Accordion */}
           <TribuRules

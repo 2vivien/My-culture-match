@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Bell, BellOff, Lock, Loader2 } from 'lucide-react';
+import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
@@ -62,7 +62,6 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               Create Post
             </Button>
 
-            {isMember && (
             <button
               type="button"
               aria-pressed={notificationsOn}
@@ -77,7 +76,6 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
             >
               {notificationsOn ? <Bell className="w-4.5 h-4.5" /> : <BellOff className="w-4.5 h-4.5" />}
             </button>
-            )}
 
             {joinAction && (
               <button
@@ -91,15 +89,22 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
                 className={`px-5 py-2.5 rounded-full text-xs font-black tracking-wider transition-all flex items-center gap-1.5 ${
                   joinAction.disabled || membershipPending ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 } ${
-                  joinAction.tone === 'secondary'
-                    ? 'bg-[#E4E6EB] hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-app-black dark:text-zinc-200'
-                    : 'bg-[#e77259] hover:bg-[#cf6349] text-white shadow-sm'
+                  'bg-zinc-100 dark:bg-zinc-800 border border-zinc-300 dark:border-zinc-600 text-app-black dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700'
                 }`}
               >
                 {membershipPending && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                 {joinAction.label}
               </button>
             )}
+
+            <button
+              type="button"
+              title="Signaler la communauté"
+              aria-label="Signaler la communauté"
+              className="w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white cursor-pointer bg-white dark:bg-zinc-900"
+            >
+              <MoreHorizontal className="w-4.5 h-4.5" />
+            </button>
 
           </div>
         </div>
