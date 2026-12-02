@@ -247,6 +247,7 @@ export const tribes = pgTable(
     memberCount: integer('member_count').notNull().default(0),
     /** 'public' (défaut) ou 'private' : contenu réservé aux membres, adhésion sur demande. */
     visibility: text('visibility').notNull().default('public'),
+    socialLinks: jsonb('social_links').$type<Record<string, string>>().notNull().default({}),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [

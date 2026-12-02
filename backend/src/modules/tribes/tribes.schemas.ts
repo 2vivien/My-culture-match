@@ -39,11 +39,17 @@ export const patchTribeSchema = z
     avatar: z.string().url().optional(),
     banner: z.string().url().optional(),
     visibility: z.enum(['public', 'private']).optional(),
+    socialLinks: z.record(z.string().trim().max(200)).optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Au moins un champ requis' });
 
 export type PatchTribeInput = z.infer<typeof patchTribeSchema>;
+
+/** POST /api/tribes/:id/moderator-request — candidature (commentaire facultatif). */
+export const moderatorRequestSchema = z
+  .object({ comment: z.string().trim().max(300).optional() })
+  .strict();
 
 /** GET /api/tribes — pagination + search. */
 export const listTribesQuerySchema = z.object({

@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
+import { moderatorRequestSchema } from './tribes.schemas';
 import { requireAuth } from '../auth/require-auth';
 import {
   createTribeSchema,
@@ -17,6 +18,8 @@ import {
 } from './tribes.schemas';
 import { sanctionMember, liftSanction, listSanctions } from './tribes.sanctions.service';
 import {
+  requestModerator,
+  listModeratorRequests,
   listTribes,
   listMyTribes,
   createTribe,
@@ -248,6 +251,17 @@ tribesModule.delete('/:id/rules/:ruleId', async (c) => {
 });
 
 // POST /api/tribes/:id/report — signaler une tribu
+tribesModule.post('/:id/moderator-request', zValidator('json', moderatorRequestSchema), async (c) => {
+  const { userId } = c.get('auth');
+  const input = c.req.valid('json');
+  return c.json(await requestModerator(c.req.param('id'), userId, input.comment), 201);
+});
+
+tribesModule.get('/:id/moderator-requests', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json({ requests: await listModeratorRequests(c.req.param('id'), userId) });
+});
+
 tribesModule.post('/:id/report', zValidator('json', reportSchema), async (c) => {
   const { userId } = c.get('auth');
   const { reason } = c.req.valid('json');

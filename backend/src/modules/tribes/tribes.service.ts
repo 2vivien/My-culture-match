@@ -32,6 +32,7 @@ export interface TribeDetail {
   role: string | null;
   joined: boolean;
   visibility: 'public' | 'private';
+  socialLinks: Record<string, string>;
   /** Tribu privée : le lecteur a une demande d'adhésion en attente. */
   requestPending: boolean;
   rules: Array<{ number: number; title: string; description: string | null }>;
@@ -213,6 +214,7 @@ export async function getTribeDetail(tribeId: string, viewerId: string | null): 
     role: membership?.role ?? null,
     joined: Boolean(membership),
     visibility: isPrivate ? 'private' : 'public',
+    socialLinks: tribe.socialLinks ?? {},
     requestPending,
     rules: rules.map((r) => ({ number: r.number, title: r.title, description: r.desc })),
     moderators: moderators.map((m) => ({ userId: m.userId, role: m.role, name: m.name })),
@@ -239,6 +241,7 @@ export async function patchTribe(tribeId: string, userId: string, patch: PatchTr
       avatar: patch.avatar,
       banner: patch.banner,
       visibility: patch.visibility,
+      socialLinks: patch.socialLinks,
     })
     .where(eq(schema.tribes.id, tribeId));
 
@@ -737,4 +740,33 @@ export async function setPostFlair(tribeId: string, postId: string, userId: stri
   await db.update(schema.posts).set({ flairId, updatedAt: new Date() }).where(eq(schema.posts.id, postId));
   await redis.del(`post:${postId}`);
   return { flairId };
+}
+
+
+/** POST /api/tribes/:id/moderator-request — candidature de modération (commentaire facultatif). */
+export async function requestModerator(tribeId: string, userId: string, comment?: string): Promise<{ requested: boolean }> {
+  await assertCanReadTribe(tribeId, userId);
+  const membership = await isMember(tribeId, userId);
+  if (!membership) throw AppError.forbidden('Vous devez être membre pour postuler', 'TRIBE_MEMBER_REQUIRED');
+  if (membership.role === 'owner' || membership.role === 'moderator') {
+    throw AppError.badRequest('Vous êtes déjà modérateur', 'ALREADY_MODERATOR');
+  }
+  const reason = comment?.trim() || 'Je souhaite devenir modérateur de cette communauté.';
+  await createReport(userId, 'moderator_request', tribeId, reason.slice(0, 300));
+  return { requested: true };
+}
+
+/** GET /api/tribes/:id/moderator-requests — réservé owner/moderator. */
+export async function listModeratorRequests(tribeId: string, userId: string): Promise<Array<{ id: string; userId: string; name: string; comment: string | null; createdAt: string }>> {
+  const membership = await isMember(tribeId, userId);
+  if (membership?.role !== 'owner' && membership?.role !== 'moderator') {
+    throw AppError.forbidden('Accès réservé aux modérateurs', 'TRIBE_MOD_REQUIRED');
+  }
+  const rows = await db
+    .select({ id: schema.reports.id, userId: schema.reports.reporterId, comment: schema.reports.reason, createdAt: schema.reports.createdAt, name: schema.users.name })
+    .from(schema.reports)
+    .innerJoin(schema.users, eq(schema.users.id, schema.reports.reporterId))
+    .where(and(eq(schema.reports.targetType, 'moderator_request'), eq(schema.reports.targetId, tribeId)))
+    .orderBy(schema.reports.createdAt);
+  return rows.map((r) => ({ id: r.id, userId: r.userId, name: r.name, comment: r.comment, createdAt: r.createdAt.toISOString() }));
 }
