@@ -43,6 +43,9 @@ export const createPostSchema = z
         ctx.addIssue({ code: 'custom', path: ['pollOptions'], message: "Les options d’un sondage doivent être uniques" });
       }
     }
+    if (['discussion', 'story', 'recommendation'].includes(val.type) && !val.body?.trim()) {
+      ctx.addIssue({ code: 'custom', path: ['body'], message: "Ce type de publication nécessite un contenu" });
+    }
     if (val.type === 'question' && !val.body?.trim()) {
       ctx.addIssue({ code: 'custom', path: ['body'], message: "Un post question nécessite un contenu" });
     }
