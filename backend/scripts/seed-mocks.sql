@@ -256,3 +256,10 @@ SET status = 'PENDING', updated_at = now();
 -- Pays de résidence du compte de démonstration (drapeau sur son avatar).
 UPDATE users SET country = 'BJ'
 WHERE email = 'agueoundev@gmail.com' AND (country IS NULL OR country = '');
+
+-- Posts d'exemple dans la communauté du compte de démonstration.
+INSERT INTO posts (id, author_id, tribe_id, type, title, text, tags, likes, comments, views, saves, shares, created_at)
+VALUES
+  (md5('seed-post-tribu-demo-1'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22c8b-91cc-70de-a980-034a9b217400', 'Text', 'Bienvenue dans la communauté', 'Présentez-vous et partagez vos premières traditions culturelles ici !', '["bienvenue","culture"]'::jsonb, 12, 3, 480, 5, 2, now() - interval '2 days'),
+  (md5('seed-post-tribu-demo-2'), (SELECT id FROM users WHERE email='agueoundev@gmail.com'), '01a22c8b-91cc-70de-a980-034a9b217400', 'Text', 'Nos racines, nos langues', 'Quelles langues parlez-vous à la maison ? Partagez vos histoires de famille.', '["langues","racines"]'::jsonb, 8, 2, 260, 3, 1, now() - interval '1 day')
+ON CONFLICT DO NOTHING;
