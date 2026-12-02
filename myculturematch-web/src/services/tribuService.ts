@@ -153,6 +153,22 @@ export const tribuService = {
   },
 
   /** POST /api/tribu/posts/:id/upvote — toggle upvote, renvoie le nouveau score. */
+  /** POST /api/tribes/:id/moderator-request — candidate als modérateur. */
+  async requestModerator(tribeId: string, comment?: string): Promise<{ requested: boolean }> {
+    return api.post(`/api/tribes/${tribeId}/moderator-request`, { comment });
+  },
+
+  /** GET /api/tribes/:id/moderator-requests — owner/moderateur uniquement. */
+  async getModeratorRequests(tribeId: string): Promise<Array<{ id: string; userId: string; name: string; comment: string | null; createdAt: string }>> {
+    const data = await api.get<{ requests: Array<{ id: string; userId: string; name: string; comment: string | null; createdAt: string }> }>(`/api/tribes/${tribeId}/moderator-requests`);
+    return data.requests ?? [];
+  },
+
+  /** PATCH /api/tribes/:id — modifier la communauté (owner). */
+  async updateTribe(tribeId: string, patch: Record<string, unknown>): Promise<unknown> {
+    return api.patch(`/api/tribes/${tribeId}`, patch);
+  },
+
   async votePost(postId: string, value: 1 | -1): Promise<{ myVote: number; score: number }> {
     return api.post<{ myVote: number; score: number }>(`/api/tribu/posts/${postId}/upvote`, { value });
   },
