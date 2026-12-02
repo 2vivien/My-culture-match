@@ -247,6 +247,20 @@ export const TribuDetailView: React.FC = () => {
           {/* About Community Card */}
           <TribuAbout tribeInfo={tribeInfo} postsCount={sortedPosts.length} weeklyVisitors={300000} />
 
+          {/* Liens sociaux de la communauté (ajoutés par l'admin/modérateur) */}
+          {tribeInfo && Object.entries(tribeInfo.socialLinks ?? {}).some(([, v]) => v) && (
+            <section className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
+              <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">Social links</h3>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(tribeInfo.socialLinks ?? {}).filter(([, v]) => v).map(([key, value]) => (
+                  <a key={key} href={value} target="_blank" rel="noreferrer" className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-app-black dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700">
+                    {key}
+                  </a>
+                ))}
+              </div>
+            </section>
+          )}
+
           {/* Tribe Rules Card Accordion */}
           <TribuRules
             rules={rules}
