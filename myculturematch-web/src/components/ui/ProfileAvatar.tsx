@@ -13,6 +13,7 @@ export interface ProfileAvatarProps {
   statusDot?: 'online' | 'offline' | 'none';
   shape?: 'circle' | 'square' | 'hexagon' | 'cloud';
   countryFlag?: string;
+  countryCode?: string;
 }
 
 const sizeValues = {
@@ -118,6 +119,7 @@ export const ProfileAvatar = ({
   statusDot = 'none',
   shape = 'cloud',
   countryFlag,
+  countryCode,
 }: ProfileAvatarProps) => {
   const sizePx = sizeValues[size] || 48;
   // « none » est normalisé vers le dégradé de marque pour garder le même cercle partout.
@@ -308,11 +310,18 @@ export const ProfileAvatar = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'hidden',
             border: '2px solid rgba(255, 255, 255, 0.9)',
           }}
           className="shadow-md z-10 text-white font-black leading-none"
         >
-          {resolvedFlag ? (
+          {countryCode ? (
+            <img
+              src={`https://flagcdn.com/w80/${countryCode.toLowerCase()}.png`}
+              alt=""
+              className="h-full w-full rounded-full object-cover"
+            />
+          ) : resolvedFlag ? (
             <span style={{ fontSize: `${sizePx * 0.34}px`, lineHeight: 1 }}>
               {resolvedFlag}
             </span>

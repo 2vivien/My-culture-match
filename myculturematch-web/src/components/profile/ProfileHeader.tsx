@@ -41,7 +41,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   onSendMessage,
   onTogglePanel,
   onEdit,
-  getCountryCode: _getCountryCode,
+  getCountryCode,
 }) => {
   const { currentUser } = useAppStore();
   const { setActiveTab } = useUIStore();
@@ -109,6 +109,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           alt={user.name}
           glow="none"
           countryFlag={user.country || user.location}
+          countryCode={user.country ? getCountryCode(user.country) : undefined}
         />
         <div className="flex flex-wrap items-center gap-6 text-center md:text-left">
           {stats.map((stat) => (
