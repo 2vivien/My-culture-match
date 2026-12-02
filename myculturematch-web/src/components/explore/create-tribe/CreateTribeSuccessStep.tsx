@@ -10,7 +10,7 @@ export const CreateTribeSuccessStep: React.FC<CreateTribeSuccessStepProps> = ({
 }) => {
   return (
     <div className="flex flex-col items-center text-center py-8 gap-4">
-      <div className="w-16 h-16 rounded-full bg-[#e77259]/10 text-[#e77259] flex items-center justify-center border border-[#e77259]/20 mb-2">
+      <div className="w-16 h-16 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 flex items-center justify-center border border-zinc-300 dark:border-zinc-600 mb-2">
         <Check className="w-8 h-8 stroke-[3.5]" />
       </div>
       <h4 className="text-lg font-extrabold text-app-black dark:text-white">
