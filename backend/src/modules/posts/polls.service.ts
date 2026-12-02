@@ -51,8 +51,9 @@ export async function createPollForPost(
   question: string,
   options: string[],
   closesAt?: string | null,
+  executor: typeof db = db,
 ): Promise<void> {
-  await db.insert(schema.postPolls).values({
+  await executor.insert(schema.postPolls).values({
     postId,
     question: question.trim(),
     options: options.map((o) => o.trim()),
@@ -74,8 +75,8 @@ export interface PollUpdate {
  *   réduire le tableau décalerait les indices et corromprait les résultats) ;
  * - la modification du texte d'une option conserve les votes de son index (comportement voulu).
  */
-export async function updatePollForPost(postId: string, patch: PollUpdate): Promise<void> {
-  const poll = await loadPoll(postId);
+export async function updatePollForPost(postId: string, patch: PollUpdate, executor: typeof db = db): Promise<void> {
+  const poll = await loadPoll(postId, executor);
   if (patch.question === undefined && patch.options === undefined && patch.closesAt === undefined) return;
 
   if (isPollClosed(poll.closesAt)) {
@@ -88,7 +89,7 @@ export async function updatePollForPost(postId: string, patch: PollUpdate): Prom
   }
 
   if (patch.options && options.length < poll.options.length) {
-    const [row] = await db
+    const [row] = await executor
       .select({ count: sql<number>`COUNT(*)::int` })
       .from(schema.postPollVotes)
       .where(eq(schema.postPollVotes.pollId, poll.id));
@@ -100,7 +101,27 @@ export async function updatePollForPost(postId: string, patch: PollUpdate): Prom
     }
   }
 
-  await db
+  // Les votes sont indexés par position : déplacer une option existante changerait
+  // rétroactivement le sens des votes déjà enregistrés.
+  if (patch.options) {
+    const [voteCount] = await executor
+      .select({ count: sql<number>`COUNT(*)::int` })
+      .from(schema.postPollVotes)
+      .where(eq(schema.postPollVotes.pollId, poll.id));
+    const hasVotes = (voteCount?.count ?? 0) > 0;
+    const reordered = options.some((option, index) => {
+      const previousIndex = poll.options.indexOf(option);
+      return previousIndex !== -1 && previousIndex !== index;
+    });
+    if (hasVotes && reordered) {
+      throw AppError.badRequest(
+        'Impossible de réordonner les options une fois des votes enregistrés',
+        'POLL_OPTION_ORDER_LOCKED',
+      );
+    }
+  }
+
+  await executor
     .update(schema.postPolls)
     .set({
       question: patch.question !== undefined ? patch.question.trim() : poll.question,
@@ -110,8 +131,8 @@ export async function updatePollForPost(postId: string, patch: PollUpdate): Prom
     .where(eq(schema.postPolls.postId, postId));
 }
 
-async function loadPoll(postId: string): Promise<PollLike & { options: string[] }> {
-  const [poll] = await db
+async function loadPoll(postId: string, executor: typeof db = db): Promise<PollLike & { options: string[] }> {
+  const [poll] = await executor
     .select({
       id: schema.postPolls.id,
       question: schema.postPolls.question,
@@ -128,11 +149,14 @@ async function loadPoll(postId: string): Promise<PollLike & { options: string[] 
 /** Lit le post et applique le contrôle de visibilité de tribu (mêmes règles que la lecture). */
 async function assertPollPostReadable(postId: string, viewerId: string): Promise<{ tribeId: string | null }> {
   const [post] = await db
-    .select({ status: schema.posts.status, tribeId: schema.posts.tribeId })
+    .select({ status: schema.posts.status, authorId: schema.posts.authorId, tribeId: schema.posts.tribeId })
     .from(schema.posts)
     .where(eq(schema.posts.id, postId))
     .limit(1);
   if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
+  if (post.status === 'flagged' && post.authorId !== viewerId) {
+    throw AppError.forbidden('Ce post est en attente de modération', 'POST_FLAGGED');
+  }
   await assertCanReadTribePost(post.tribeId, viewerId);
   return { tribeId: post.tribeId };
 }
