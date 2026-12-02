@@ -20,20 +20,20 @@ export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo, postsCount = 
       </h3>
       <p className="text-xs text-app-gray dark:text-zinc-400 leading-relaxed mt-2.5">
         {tribeInfo?.description ||
-          `Discussion hub de la communauté ${displayName} : découvrez les posts, langues et célébrations transmises de génération en génération.`}
+          `Communauté culturelle : partagez vos traditions, vos langues et vos célébrations avec les membres de ${displayName}.`}
       </p>
 
       {/* Created info */}
       <div className="mt-4 pt-3 border-t border-app-border/70 dark:border-zinc-800 text-[11px] text-app-gray dark:text-zinc-400 font-bold flex justify-between">
         <span>{createdDate ? `Créée le ${createdDate}` : 'Communauté'}</span>
-        <span>{tribeInfo?.membersCount ?? 0} membres</span>
+        <span>{tribeInfo?.visibility === 'private' ? 'Privé Accès' : 'Public Accès'}</span>
       </div>
 
       {/* Stats row */}
       <div className="grid grid-cols-2 gap-4 mt-5 pt-3 border-t border-app-border/70 dark:border-zinc-800">
         <div>
           <span className="font-black text-base text-app-black dark:text-zinc-100">{weeklyVisitors >= 1000 ? `${Math.round(weeklyVisitors / 1000)}K` : weeklyVisitors}</span>
-          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">Visiteurs hebdo</p>
+          <p className="text-[10px] text-app-gray dark:text-zinc-500 font-bold uppercase mt-0.5">Weekly visitors</p>
         </div>
         <div>
           <span className="font-black text-base text-app-black dark:text-zinc-100">{postsCount}</span>
