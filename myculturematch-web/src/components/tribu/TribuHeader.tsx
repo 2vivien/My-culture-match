@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
+import { Plus, Bell, BellOff, Lock, Loader2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
@@ -29,23 +29,11 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
 
   return (
     <>
-      {/* 1. Header Banner Image */}
-      <div className="relative h-28 md:h-36 rounded-[24px] overflow-hidden bg-zinc-100 dark:bg-zinc-800 mt-4 shadow-sm shrink-0 border border-app-border dark:border-zinc-800" />
-
       {/* 2. Tribe Info and Controls Bar */}
-      <div className="relative px-6 pb-4 border-b border-app-border dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900 rounded-b-[24px] shadow-xs">
-        <div className="absolute -top-10 left-6">
-          <div className="p-1 rounded-full bg-white dark:bg-zinc-900 border border-app-border dark:border-zinc-800 shadow-md">
-            <ProfileAvatar
-              alt={`${displayName} Tribe Logo`}
-              size="lg"
-              glow="brand"
-              shape="cloud"
-            />
-          </div>
-        </div>
-
-        <div className="pt-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="mt-4 px-6 py-4 border border-app-border dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900 rounded-[20px] shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4 min-w-0">
+            <ProfileAvatar alt={`${displayName} Tribe Logo`} size="lg" glow="brand" shape="cloud" />
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-app-black dark:text-zinc-100 flex items-center gap-2">
               t/{displayName}
@@ -65,12 +53,13 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               {memberCount > 0 ? `${memberCount} membres` : 'Communauté culturelle'}
             </p>
           </div>
+          </div>
 
           {/* Buttons Controls */}
           <div className="flex items-center gap-2">
             <Button variant="outline" className="text-xs font-black rounded-full px-4.5 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 dark:border-zinc-800 dark:text-zinc-200">
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
-              Create Tradition
+              Create Post
             </Button>
 
             {isMember && (
@@ -112,9 +101,6 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               </button>
             )}
 
-            <button className="w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white cursor-pointer bg-white dark:bg-zinc-900">
-              <MoreHorizontal className="w-4.5 h-4.5" />
-            </button>
           </div>
         </div>
       </div>
