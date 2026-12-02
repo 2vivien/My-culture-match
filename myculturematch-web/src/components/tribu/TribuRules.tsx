@@ -18,7 +18,7 @@ export const TribuRules: React.FC<TribuRulesProps> = ({
   return (
     <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
       <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">
-        t/{tribeName ?? 'Communauté'} Rules
+        MyCultureMatch Rules for community
       </h3>
       {rules.length === 0 && (
         <p className="text-[11px] text-app-gray dark:text-zinc-500 py-2">Aucune règle définie pour cette communauté.</p>

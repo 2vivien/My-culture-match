@@ -11,7 +11,7 @@ import { TribuFlairBar } from '../tribu/TribuFlairBar';
 import { TribuJoinRequests } from '../tribu/TribuJoinRequests';
 
 /** Libellés français des tris (les valeurs internes restent celles du hook). */
-const SORT_LABELS = { Best: 'Meilleurs', Hot: 'Tendance', New: 'Récents', Controversial: 'Controversés' } as const;
+const SORT_LABELS = { Best: 'Meilleurs', Hot: 'Tendance', New: 'Récents' } as const;
 
 export const TribuDetailView: React.FC = () => {
   const {
@@ -129,7 +129,7 @@ export const TribuDetailView: React.FC = () => {
 
           {/* Tri : Meilleurs / Tendance / Récents / Controversés */}
           <div role="group" aria-label="Trier les publications" className="bg-white dark:bg-zinc-900/60 p-2.5 border border-app-border dark:border-zinc-800 rounded-[16px] flex items-center gap-1.5 shadow-xs w-fit">
-            {(['Best', 'Hot', 'New', 'Controversial'] as const).map((type) => {
+            {(['Best', 'Hot', 'New'] as const).map((type) => {
               const isActive = sortType === type;
               return (
                 <button
