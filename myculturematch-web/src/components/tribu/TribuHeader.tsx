@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
 import type { JoinAction } from '@/src/lib/tribeAccess';
+import { TribuReportModal } from './TribuReportModal';
 
 interface TribuHeaderProps {
   joinAction: JoinAction | null;
@@ -26,6 +27,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const isMember = Boolean(tribeInfo?.joined);
   const displayName = tribeInfo?.name ?? 'Tribu';
   const memberCount = tribeInfo?.membersCount ?? 0;
+  const [reportOpen, setReportOpen] = useState(false);
 
   return (
     <>
@@ -101,6 +103,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               type="button"
               title="Signaler la communauté"
               aria-label="Signaler la communauté"
+              onClick={() => setReportOpen(true)}
               className="w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white cursor-pointer bg-white dark:bg-zinc-900"
             >
               <MoreHorizontal className="w-4.5 h-4.5" />
@@ -109,6 +112,8 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
           </div>
         </div>
       </div>
+
+      <TribuReportModal open={reportOpen} tribeName={displayName} onClose={() => setReportOpen(false)} />
     </>
   );
 };
