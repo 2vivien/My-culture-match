@@ -26,6 +26,7 @@ export interface TribeInfo {
   membersCount: number;
   createdAt: string;
   joined: boolean;
+  socialLinks: Record<string, string>;
   visibility?: TribeVisibility;
   requestPending?: boolean;
   role?: string | null;

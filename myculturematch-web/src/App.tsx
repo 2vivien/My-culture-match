@@ -19,6 +19,7 @@ import { FollowsPage } from './pages/FollowsPage';
 import { LoveRequestsPage } from './pages/LoveRequestsPage';
 import { SearchPage } from './pages/SearchPage';
 import { ManageCommunitiesPage } from './pages/ManageCommunitiesPage';
+import { ManageCommunityPage } from './pages/ManageCommunityPage';
 import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
@@ -125,6 +126,8 @@ export default function App() {
                   <ExploreColumn />
                 ) : activeTab === 'Tribu' ? (
                   <TribuDetailView />
+                ) : activeTab === 'CommunityManage' ? (
+                  <ManageCommunityPage />
                 ) : activeTab === 'CommunitiesManage' ? (
                   <ManageCommunitiesPage />
                 ) : activeTab === 'TribuSettings' ? (
