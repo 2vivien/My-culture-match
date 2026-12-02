@@ -33,6 +33,7 @@ const COUNTRY_CITIES: Record<string, string> = {
 
 function getCountryCode(location: string): string {
   const loc = location.toLowerCase().trim();
+  if (/^[a-z]{2}$/.test(loc)) return loc;
   for (const [key, code] of Object.entries(COUNTRY_CODES)) {
     if (loc.includes(key)) return code;
   }
