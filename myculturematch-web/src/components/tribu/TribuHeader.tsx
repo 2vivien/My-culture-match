@@ -5,6 +5,9 @@ import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
 import type { JoinAction } from '@/src/lib/tribeAccess';
 import { TribuReportModal } from './TribuReportModal';
+import { TribuModeratorRequestModal } from './TribuModeratorRequestModal';
+import { tribuService } from '@/src/services/tribuService';
+import { navigate } from '@/src/lib/router';
 
 interface TribuHeaderProps {
   joinAction: JoinAction | null;
@@ -28,6 +31,8 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const displayName = tribeInfo?.name ?? 'Tribu';
   const memberCount = tribeInfo?.membersCount ?? 0;
   const [reportOpen, setReportOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [requestOpen, setRequestOpen] = useState(false);
 
   return (
     <>
@@ -99,21 +104,46 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              title="Signaler la communauté"
-              aria-label="Signaler la communauté"
-              onClick={() => setReportOpen(true)}
-              className="w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white cursor-pointer bg-white dark:bg-zinc-900"
-            >
-              <MoreHorizontal className="w-4.5 h-4.5" />
-            </button>
+            <div className="relative">
+              <button
+                type="button"
+                title="Options de la communauté"
+                aria-label="Options de la communauté"
+                onClick={() => setMenuOpen((v) => !v)}
+                className="w-9.5 h-9.5 rounded-full border border-app-border dark:border-zinc-800 flex items-center justify-center text-app-gray hover:text-app-black dark:hover:text-white cursor-pointer bg-white dark:bg-zinc-900"
+              >
+                <MoreHorizontal className="w-4.5 h-4.5" />
+              </button>
+              {menuOpen && (
+                <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl z-20 py-1">
+                  <button type="button" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                    Signaler la communauté
+                  </button>
+                  {isMember && tribeInfo?.role !== 'owner' && tribeInfo?.role !== 'moderator' && (
+                    <button type="button" onClick={() => { setMenuOpen(false); setRequestOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                      Demande de modérateur
+                    </button>
+                  )}
+                  {(tribeInfo?.role === 'owner' || tribeInfo?.role === 'moderator') && (
+                    <button type="button" onClick={() => { setMenuOpen(false); navigate('CommunityManage', tribeInfo.id); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                      Manage community
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
 
           </div>
         </div>
       </div>
 
       <TribuReportModal open={reportOpen} tribeName={displayName} onClose={() => setReportOpen(false)} />
+      <TribuModeratorRequestModal
+        open={requestOpen}
+        tribeName={displayName}
+        onClose={() => setRequestOpen(false)}
+        onSubmit={async (comment) => { await tribuService.requestModerator(tribeInfo?.id ?? '', comment); }}
+      />
     </>
   );
 };
