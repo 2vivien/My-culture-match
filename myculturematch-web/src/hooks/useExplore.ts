@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useState, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { exploreService } from '@/src/services/exploreService';
@@ -30,10 +31,10 @@ export function useExplore(posts: Post[] = []) {
   const [localMoreTribes, setLocalMoreTribes] = useState<TribeItem[]>([]);
 
   // Sync local state with query data when it changes
-  useState(() => {
+  useEffect(() => {
     if (tribes.length > 0 && localTribes.length === 0) setLocalTribes(tribes);
     if (moreTribes.length > 0 && localMoreTribes.length === 0) setLocalMoreTribes(moreTribes);
-  });
+  }, [tribes, moreTribes, localTribes.length, localMoreTribes.length]);
 
   const toggleJoinTribe = (id: string, isMore = false) => {
     if (isMore) {
