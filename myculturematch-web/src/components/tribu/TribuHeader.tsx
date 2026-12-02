@@ -52,7 +52,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               )}
             </h2>
             <p className="text-xs text-app-gray dark:text-zinc-400 font-bold uppercase tracking-widest mt-0.5">
-              {memberCount > 0 ? `${memberCount} membres` : 'Communauté culturelle'}
+              {memberCount > 0 ? `${memberCount} membres` : 'Communauté'}
             </p>
           </div>
           </div>
