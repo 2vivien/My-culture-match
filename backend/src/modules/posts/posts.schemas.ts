@@ -39,6 +39,8 @@ export const createPostSchema = z
       }
       if (!val.pollOptions || val.pollOptions.length < 2 || val.pollOptions.length > 6) {
         ctx.addIssue({ code: 'custom', path: ['pollOptions'], message: "Un sondage nécessite entre 2 et 6 options" });
+      } else if (new Set(val.pollOptions.map((option) => option.trim().toLocaleLowerCase())).size !== val.pollOptions.length) {
+        ctx.addIssue({ code: 'custom', path: ['pollOptions'], message: "Les options d’un sondage doivent être uniques" });
       }
     }
     if (val.type === 'question' && !val.body?.trim()) {
@@ -68,7 +70,15 @@ export const updatePostSchema = z
     pollOptions: basePostFields.pollOptions,
     pollClosesAt: z.string().datetime({ offset: true }).nullable().optional(),
   })
-  .strict();
+  .strict()
+  .superRefine((val, ctx) => {
+    if (val.pollOptions) {
+      const normalized = val.pollOptions.map((option) => option.trim().toLocaleLowerCase());
+      if (new Set(normalized).size !== normalized.length) {
+        ctx.addIssue({ code: 'custom', path: ['pollOptions'], message: "Les options d’un sondage doivent être uniques" });
+      }
+    }
+  });
 
 export type UpdatePostInput = z.infer<typeof updatePostSchema>;
 
