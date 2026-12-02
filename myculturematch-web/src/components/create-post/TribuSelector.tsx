@@ -18,6 +18,7 @@ export const TribuSelector: React.FC<TribuSelectorProps> = ({
   isOpen,
   setIsOpen,
   onSelect,
+  locked = false,
 }) => {
   // Prevent body scroll when modal is open
   useEffect(() => {

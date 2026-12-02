@@ -7,9 +7,12 @@ import type { Flair } from '@/src/lib/tribeAccess';
 import { mediaUrl } from '@/src/lib/media';
 import type { TribeOption, PostSubmission, ComposerPostType } from '@/src/types/createPost';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { useAppStore } from '@/src/stores/useAppStore';
+import { useEffect } from 'react';
 
 export function useCreatePost() {
   const { setActiveTab } = useUIStore();
+  const { selectedTribeId } = useAppStore();
   const queryClient = useQueryClient();
 
   const { data: tribes = [] } = useQuery<TribeOption[]>({
@@ -19,6 +22,13 @@ export function useCreatePost() {
   });
 
   const [selectedTribe, setSelectedTribe] = useState<TribeOption | null>(null);
+  const lockedTribe = Boolean(selectedTribeId);
+  useEffect(() => {
+    if (selectedTribeId && tribes.length > 0 && !selectedTribe) {
+      const match = tribes.find((t) => t.id === selectedTribeId);
+      if (match) setSelectedTribe(match);
+    }
+  }, [selectedTribeId, tribes, selectedTribe]);
   const [tribuDropdownOpen, setTribuDropdownOpen] = useState(false);
   const [activeSubTab, setActiveSubTab] = useState<ComposerPostType>('Text');
 
@@ -179,6 +189,7 @@ export function useCreatePost() {
   };
 
   return {
+    lockedTribe,
     tribes,
     selectedTribe,
     tribuDropdownOpen,

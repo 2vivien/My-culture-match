@@ -16,6 +16,7 @@ export const CreatePostView: React.FC = () => {
   const {
     tribes,
     selectedTribe,
+    lockedTribe,
     tribuDropdownOpen,
     setTribuDropdownOpen,
     activeSubTab,
@@ -66,6 +67,7 @@ export const CreatePostView: React.FC = () => {
           isOpen={tribuDropdownOpen}
           setIsOpen={setTribuDropdownOpen}
           onSelect={selectTribe}
+          locked={lockedTribe}
         />
 
         {selectedTribe && (
