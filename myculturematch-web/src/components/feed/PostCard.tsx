@@ -150,7 +150,6 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
                 ))}
               </div>
             )}
-          )}
         </>
       ) : (
         <>
