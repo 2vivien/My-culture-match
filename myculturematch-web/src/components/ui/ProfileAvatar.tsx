@@ -296,7 +296,7 @@ export const ProfileAvatar = ({
       )}
 
       {/* Badge de Niveau ou Drapeau */}
-      {(resolvedFlag || level !== undefined) && (
+      {(resolvedFlag || countryCode || level !== undefined) && (
         <div
           style={{
             position: 'absolute',
@@ -304,7 +304,7 @@ export const ProfileAvatar = ({
             right: isCloud ? -sizePx * 0.02 : isHexagon ? -sizePx * 0.05 : 0,
             width: sizePx * 0.36,
             height: sizePx * 0.36,
-            background: resolvedFlag ? '#ffffff' : '#3f37c9',
+            background: resolvedFlag || countryCode ? '#ffffff' : '#3f37c9',
             clipPath: isHexagon ? hexClip : undefined,
             borderRadius: isHexagon ? undefined : isSquare ? '25%' : '50%',
             display: 'flex',
