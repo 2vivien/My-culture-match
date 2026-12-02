@@ -42,7 +42,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
             className={cn(
               "w-2 h-2 rounded-full transition-all",
               step === stepNum
-                ? "bg-zinc-400 dark:bg-zinc-500 w-4"
+                ? "bg-zinc-600 dark:bg-zinc-400 w-4"
                 : "bg-zinc-200 dark:bg-zinc-800"
             )}
           />

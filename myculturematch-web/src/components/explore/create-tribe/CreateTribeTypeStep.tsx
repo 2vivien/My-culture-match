@@ -30,7 +30,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
           className={cn(
             "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
             tribeType === 'public'
-              ? "bg-zinc-100 dark:bg-zinc-800 border-zinc-800 dark:border-zinc-600"
+              ? "bg-zinc-300 dark:bg-zinc-600 border-zinc-600 dark:border-zinc-300"
               : "bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 hover:bg-zinc-100/50"
           )}
         >
@@ -47,7 +47,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
             "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
             tribeType === 'public' ? "border-zinc-800 dark:border-zinc-500" : "border-app-border dark:border-zinc-700"
           )}>
-            {tribeType === 'public' && <div className="w-2 h-2 rounded-full bg-zinc-500 dark:bg-zinc-400" />}
+            {tribeType === 'public' && <div className="w-2 h-2 rounded-full bg-zinc-700 dark:bg-zinc-300" />}
           </div>
         </div>
 
@@ -66,7 +66,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
           className={cn(
             "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer",
             tribeType === 'private'
-              ? "bg-zinc-100 dark:bg-zinc-800 border-zinc-800 dark:border-zinc-600"
+              ? "bg-zinc-300 dark:bg-zinc-600 border-zinc-600 dark:border-zinc-300"
               : "bg-zinc-50 dark:bg-zinc-900 border-app-border dark:border-zinc-800 hover:bg-zinc-100/50"
           )}
         >
@@ -83,7 +83,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
             "w-4 h-4 rounded-full border flex items-center justify-center transition-all",
             tribeType === 'private' ? "border-zinc-800 dark:border-zinc-500" : "border-app-border dark:border-zinc-700"
           )}>
-            {tribeType === 'private' && <div className="w-2 h-2 rounded-full bg-zinc-500 dark:bg-zinc-400" />}
+            {tribeType === 'private' && <div className="w-2 h-2 rounded-full bg-zinc-700 dark:bg-zinc-300" />}
           </div>
         </div>
       </div>
