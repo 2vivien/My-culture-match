@@ -14,7 +14,7 @@ export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo }) => {
 
   return (
     <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
-      <h3 className="font-extrabold text-sm text-app-black dark:text-zinc-200">
+      <h3 className="text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">
         À propos de {displayName}
       </h3>
       <p className="text-xs text-app-gray dark:text-zinc-400 leading-relaxed mt-2.5">

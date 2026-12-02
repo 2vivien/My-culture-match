@@ -1,5 +1,4 @@
 import React from 'react';
-import { Shield } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import type { TribeModerator } from '@/src/types/tribu';
 
@@ -10,10 +9,10 @@ interface TribuModsProps {
 export const TribuMods: React.FC<TribuModsProps> = ({ moderators }) => {
   return (
     <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
-      <h3 className="font-extrabold text-sm text-app-black dark:text-zinc-200 mb-4 border-b border-app-border/40 dark:border-zinc-800 pb-2 flex items-center gap-1.5">
-        <Shield className="w-4.5 h-4.5 text-[#e77259] dark:text-[#e77259]" />
-        Tribe Moderators
-      </h3>
+      <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">Moderators</h3>
+      <button type="button" className="mb-3 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2.5 text-xs font-bold text-app-black dark:text-zinc-100 cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700 flex items-center justify-center gap-2">
+        ✉ Message Mods
+      </button>
       <div className="flex flex-col gap-3.5">
         {moderators.length === 0 && (
           <p className="text-[11px] text-app-gray dark:text-zinc-500 py-2">Aucun modérateur.</p>
@@ -32,6 +31,9 @@ export const TribuMods: React.FC<TribuModsProps> = ({ moderators }) => {
           </div>
         ))}
       </div>
+      <button type="button" className="mt-4 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2.5 text-xs font-bold text-app-black dark:text-zinc-100 cursor-pointer hover:bg-zinc-200 dark:hover:bg-zinc-700">
+        View all moderators
+      </button>
     </div>
   );
 };
