@@ -25,14 +25,18 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
 }) => {
   const fileRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState('');
   const preview = tribeAvatar || fallbackAvatar(tribeName.trim()) || '';
 
   const upload = async (file?: File) => {
     if (!file) return;
     setUploading(true);
+    setUploadError('');
     try {
       const result = await uploadService.uploadFile(file, 'avatar');
       if (result?.objectKey) setTribeAvatar(mediaUrl(result.objectKey));
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : 'Upload impossible.');
     } finally { setUploading(false); }
   };
 
@@ -95,6 +99,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
               </button>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
               {uploading && <span className="text-[10px] text-zinc-500">Upload…</span>}
+              {uploadError && <span className="text-[10px] font-bold text-red-500">{uploadError}</span>}
               <div className="min-w-0">
                 <h4 className="font-extrabold text-sm text-app-black dark:text-zinc-100 truncate leading-tight">
                   {tribeName ? `v/${tribeName}` : 'v/tribename'}
