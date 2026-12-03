@@ -1,3 +1,4 @@
+import type { ProfileAvatarProps } from '@/src/components/ui/ProfileAvatar';
 export interface Conversation {
   id: string;
   name: string;
@@ -10,7 +11,7 @@ export interface Conversation {
   lastMsg: string;
   timeAgo: string;
   unreadCount: number;
-  glow: string;
+  glow: NonNullable<ProfileAvatarProps['glow']>;
   level: number;
   bio: string;
   country: string;

@@ -29,7 +29,7 @@ export const ConversationListItem: React.FC<ListItemProps> = ({
           src={conversation.avatar}
           alt={conversation.name}
           size="md"
-          glow={conversation.glow as any}
+          glow={conversation.glow}
         />
         {conversation.online && (
           <span className="absolute top-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-950 z-10" />

@@ -29,7 +29,7 @@ export const CulturalProfileColumn: React.FC<ProfileColumnProps> = ({ partner, o
             src={partner.avatar}
             alt={partner.name}
             size="lg"
-            glow={partner.glow as any}
+            glow={partner.glow}
             level={partner.level}
             className="border-4 border-white dark:border-zinc-950 bg-white dark:bg-zinc-950 shadow-md"
           />
