@@ -435,11 +435,11 @@ export async function promoteModerator(tribeId: string, ownerId: string, targetU
 
   await db
     .update(schema.tribeMembers)
-    .set({ role: (permissions.includes('deletePosts') ? 'moderator+delete' : 'moderator') as 'moderator' })
+    .set({ role: (permissions.includes('deletePosts') ? 'moderator_delete' : 'moderator') as 'moderator' })
     .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, targetUserId)));
 
   await recordAudit(ownerId, 'tribe.promote_moderator', { tribeId, targetUserId });
-  return { userId: targetUserId, role: permissions.includes('deletePosts') ? 'moderator+delete' : 'moderator' };
+  return { userId: targetUserId, role: permissions.includes('deletePosts') ? 'moderator_delete' : 'moderator' };
 }
 
 /** DELETE /api/tribes/:id/moderators/:userId — rétrogradation (owner). */

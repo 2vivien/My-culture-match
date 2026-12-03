@@ -2,7 +2,7 @@
 export type TribeRole = 'member' | 'moderator' | 'owner';
 export type SanctionKind = 'ban' | 'mute';
 
-/** Normalise un rôle stocké (ex. `moderator+delete`) vers un rôle métier. */
+/** Normalise un rôle stocké (ex. `moderator_delete`) vers un rôle métier. */
 export function asTribeRole(role: string | null | undefined): TribeRole | null {
   if (!role) return null;
   if (role === 'owner') return 'owner';
