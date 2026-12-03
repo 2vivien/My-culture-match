@@ -98,11 +98,11 @@ export const Header = () => {
             <button
               type="button"
               onClick={openAuthModal}
-              aria-label="Connexion"
-              title="Connexion"
+              aria-label="Se connecter"
+              title="Se connecter"
               className="h-10 flex items-center px-3 sm:px-4 rounded-md bg-[#e77259] hover:bg-[#cf6349] text-white font-bold text-sm transition-colors cursor-pointer shrink-0"
             >
-              Connexion
+              Se connecter
             </button>
           </>
         )}
