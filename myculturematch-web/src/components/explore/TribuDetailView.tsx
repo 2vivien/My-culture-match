@@ -179,7 +179,6 @@ export const TribuDetailView: React.FC = () => {
               <Fragment key={post.id}>
                 <PostCard
                   post={mapTribuPostToPost(post, tribeInfo ? { id: tribeInfo.id, name: tribeInfo.name, avatar: tribeInfo.avatar } : undefined)}
-                  flat
                   communityOnly
                   canDelete={canDeletePosts}
                   onDelete={() => { void postService.deletePost(post.id).then(() => refetchPosts()); }}
