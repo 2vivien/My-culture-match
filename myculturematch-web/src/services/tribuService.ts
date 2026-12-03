@@ -184,13 +184,13 @@ export const tribuService = {
     return data.members ?? [];
   },
 
-  async getSanctions(tribeId: string): Promise<Array<{ userId: string; kind: string; reason: string | null }>> {
-    const data = await api.get<Array<{ userId: string; kind: string; reason: string | null }> | { sanctions: Array<{ userId: string; kind: string; reason: string | null }> }>(`/api/tribes/${tribeId}/sanctions`);
+  async getSanctions(tribeId: string): Promise<Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }>> {
+    const data = await api.get<Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }> | { sanctions: Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }> }>(`/api/tribes/${tribeId}/sanctions`);
     return Array.isArray(data) ? data : (data.sanctions ?? []);
   },
 
-  async sanction(tribeId: string, userId: string, kind: 'ban' | 'mute', reason?: string): Promise<void> {
-    await api.post(`/api/tribes/${tribeId}/sanctions`, { userId, kind, reason });
+  async sanction(tribeId: string, userId: string, kind: 'ban' | 'mute', reason?: string, days?: number): Promise<void> {
+    await api.post(`/api/tribes/${tribeId}/sanctions`, { userId, kind, ...(reason ? { reason } : {}), ...(days ? { days } : {}) });
   },
 
   async liftSanction(tribeId: string, userId: string): Promise<void> {
