@@ -17,13 +17,16 @@ export const ManageCommunitiesPage: React.FC = () => {
     queryFn: postService.getMyTribes,
     staleTime: 1000 * 30,
   });
-  // Seulement les communautés que l'utilisateur a créées ou rejointes.
-  const items = useMemo(
-    () => mine.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())),
-    [mine, filter],
-  );
+  const { data: all = [] } = useQuery({
+    queryKey: ['tribe-options'],
+    queryFn: postService.getTribes,
+    staleTime: 1000 * 60,
+  });
 
-  const shown = items;
+  const shown = useMemo(
+    () => (tab === 'mine' ? mine : all).filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())),
+    [tab, mine, all, filter],
+  );
 
   const open = (id: string) => { setSelectedTribeId(id); navigate('Tribu'); };
 
@@ -55,7 +58,6 @@ export const ManageCommunitiesPage: React.FC = () => {
                     <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">v/{tribe.name}</span>
                   </span>
                 </button>
-                <button type="button" onClick={() => open(tribe.id)} className="rounded-full border border-app-border px-3 py-1.5 text-xs font-bold cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800">Rejoint</button>
               </div>
             ))}
           </div>
