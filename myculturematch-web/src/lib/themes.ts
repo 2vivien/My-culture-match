@@ -22,7 +22,7 @@ export const launchThemes = [
 ] as const;
 
 export const exploreCategories = ['All', ...launchThemes];
-export const feedThemeOptions = ['Toutes les thématiques', ...launchThemes];
+export const feedThemeOptions = ['Everywhere', ...launchThemes];
 
 export const themeIcons: Record<string, string> = {
   'Gastronomie Mondiale & Cuisine Culturelle': '🍲',

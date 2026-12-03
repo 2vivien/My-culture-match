@@ -63,7 +63,7 @@ export const useAppStore = create<AppState>()(
       theme: 'light',
       locale: 'English',
       feedSort: 'Best',
-      feedCulture: 'Toutes les thématiques',
+      feedCulture: 'Everywhere',
       currentUser: defaultUser,
       selectedProfileUserId: 'user-current',
   selectedTribeId: null,
