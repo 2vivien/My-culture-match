@@ -4,9 +4,13 @@ import { motion } from 'framer-motion';
 import { useFeed } from '@/src/hooks/useFeed';
 import { FeedFilterToggle } from './FeedFilterToggle';
 import { PostCard } from './PostCard';
-import { InlineCommunityRecommendation } from '@/src/components/follows/InlineCommunityRecommendation';
-import { postService } from '@/src/services/postService';
 import { fadeInUp, staggerChildren } from '@/src/lib/animations';
+import { InlineCommunityRecommendation } from '@/src/components/follows/InlineCommunityRecommendation';
+import { InlineFollowerRecommendation } from '@/src/components/follows/InlineFollowerRecommendation';
+import { postService } from '@/src/services/postService';
+import { useFollowSuggestions } from '@/src/hooks/useFollows';
+
+type RecommendationKind = 'people' | 'communities';
 
 export const MainFeedColumn = () => {
   const { posts, isLoading } = useFeed();
@@ -15,19 +19,28 @@ export const MainFeedColumn = () => {
     queryFn: postService.getTribes,
     staleTime: 1000 * 60,
   });
+  const { data: followData } = useFollowSuggestions();
+  const people = followData?.suggestions ?? [];
 
   // Espacement variable façon Facebook/Instagram : pas de position fixe (10/20/30),
   // un écart aléatoire entre chaque carte et un nombre limité d'insertions.
-  const recommendationPositions = useMemo(() => {
-    const positions = new Set<number>();
-    if (tribes.length === 0 || posts.length === 0) return positions;
-    let after = 3 + Math.floor(Math.random() * 4); // première carte après 3 à 6 posts
-    while (after < posts.length && positions.size < 3) {
-      positions.add(after - 1);
-      after += 5 + Math.floor(Math.random() * 10); // 5 à 14 posts entre deux cartes
+  // Le type alterne en partant d'un choix aléatoire : communautés ET personnes apparaissent.
+  const recommendations = useMemo(() => {
+    const map = new Map<number, RecommendationKind>();
+    const hasPeople = people.length > 0;
+    const hasTribes = tribes.length > 0;
+    if ((!hasPeople && !hasTribes) || posts.length === 0) return map;
+    const startWithPeople = hasPeople && (!hasTribes || Math.random() < 0.5);
+    let after = 3 + Math.floor(Math.random() * 4);
+    let slot = 0;
+    while (after < posts.length && map.size < 3) {
+      const usePeople = hasPeople && (hasTribes ? (slot + (startWithPeople ? 0 : 1)) % 2 === 0 : true);
+      map.set(after - 1, usePeople ? 'people' : 'communities');
+      slot += 1;
+      after += 5 + Math.floor(Math.random() * 10);
     }
-    return positions;
-  }, [posts.length, tribes.length]);
+    return map;
+  }, [posts.length, tribes.length, people.length]);
 
   return (
     <main className="flex-1 max-w-2xl mx-auto w-full flex flex-col min-h-0 pb-6">
@@ -49,7 +62,8 @@ export const MainFeedColumn = () => {
               <motion.div variants={fadeInUp} layout>
                 <PostCard post={post} flat communityOnly />
               </motion.div>
-              {recommendationPositions.has(index) && <InlineCommunityRecommendation tribes={tribes} />}
+              {recommendations.get(index) === 'people' && <InlineFollowerRecommendation suggestions={people} />}
+              {recommendations.get(index) === 'communities' && <InlineCommunityRecommendation tribes={tribes} />}
             </Fragment>
           ))}
           {posts.length === 0 && (
