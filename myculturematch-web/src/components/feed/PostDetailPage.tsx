@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowBigDown, FlagTriangleLeft, Smile, Loader2, X, Repeat2, Check, Users, Minus, Plus } from 'lucide-react';
+import { ArrowLeft, FlagTriangleLeft, Smile, Loader2, X, Repeat2, Check, Users, Minus, Plus } from 'lucide-react';
 import { IconMessageCircle, IconReplace, IconShare3 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/src/services/api';
@@ -97,16 +97,7 @@ const CommentItem: React.FC<{
               <FlagTriangleLeft className={cn("w-4 h-4", node.myVote === 1 && "fill-current")} />
             </button>
             <span className="min-w-4 text-center tabular-nums">{node.score}</span>
-            <button
-              type="button"
-              aria-label="Voter contre"
-              aria-pressed={node.myVote === -1}
-              disabled={voting}
-              onClick={() => onVote(node.id, -1)}
-              className={cn('cursor-pointer bg-transparent border-none p-0 transition-colors', node.myVote === -1 ? 'text-blue-500' : 'hover:text-app-black dark:hover:text-zinc-300')}
-            >
-              <ArrowBigDown className="w-4 h-4" />
-            </button>
+
           </span>
           <button type="button" onClick={() => onReply(node)} className={linkButton}>
             Répondre
