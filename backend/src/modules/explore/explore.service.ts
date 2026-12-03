@@ -139,7 +139,7 @@ export async function getExploreData(userId: string) {
     };
   });
 
-  // 4. Vidéos — même chose, on filtre les posts avec media
+  // 4. Vidéos — uniquement les publications de type vidéo (pas les images)
   const videoPosts = await db
     .select({
       id: schema.posts.id,
@@ -150,7 +150,7 @@ export async function getExploreData(userId: string) {
       tags: schema.posts.tags,
     })
     .from(schema.posts)
-    .where(and(eq(schema.posts.type, 'Images'), eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
+    .where(and(inArray(schema.posts.type, ['video', 'Video', 'reel', 'Reels']), eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
     .orderBy(desc(schema.posts.views))
     .limit(4);
 
@@ -162,7 +162,7 @@ export async function getExploreData(userId: string) {
       id: p.id,
       thumbnail,
       title: p.title ?? '',
-      duration: '0:00',
+      duration: '',
       plays: formatCount(p.views),
       category: tags[0] ?? 'Culture',
     };

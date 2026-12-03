@@ -31,7 +31,7 @@ export const ExploreVideosTab: React.FC<ExploreVideosTabProps> = ({ filteredVide
             />
             {/* Play counts / duration overlays */}
             <div className="absolute top-3 left-3 bg-black/45 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-black text-white">
-              {video.duration}
+              {video.duration || ''}
             </div>
             <div className="absolute bottom-3 left-3 bg-black/45 backdrop-blur-md px-2 py-0.5 rounded-full text-[9px] font-black text-white flex items-center gap-1">
               <Play className="w-2.5 h-2.5 fill-white text-white" />
