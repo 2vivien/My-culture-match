@@ -6,7 +6,7 @@ export type PostType = (typeof POST_TYPES)[number];
 const TAG_REGEX = /^[a-z0-9-]+$/;
 
 const basePostFields = {
-  title: z.string().trim().min(3, 'Titre : 3 caractères minimum').max(200, 'Titre : 200 caractères maximum').optional(),
+  title: z.string().trim().min(3, 'Titre : 3 caractères minimum').max(1000, 'Titre : 1000 caractères maximum').optional(),
   body: z.string().trim().max(5000, 'Contenu : 5000 caractères maximum').optional(),
   mediaUrls: z.array(z.string().url()).min(1, 'Au moins un média requis').max(10, '10 médias maximum').optional(),
   linkUrl: z.string().url('URL invalide').optional(),
@@ -15,7 +15,7 @@ const basePostFields = {
   flairId: z.string().trim().min(1).optional(),
   tags: z.array(z.string().regex(TAG_REGEX, 'Tag : lettres minuscules, chiffres ou tirets uniquement')).max(5, '5 tags maximum').optional(),
   /** Champs spécifiques au type `poll`. */
-  pollQuestion: z.string().trim().min(3, 'Question du sondage : 3 caractères minimum').max(300, 'Question du sondage : 300 caractères maximum').optional(),
+  pollQuestion: z.string().trim().min(3, 'Question du sondage : 3 caractères minimum').max(1000, 'Question du sondage : 1000 caractères maximum').optional(),
   pollOptions: z.array(z.string().trim().min(1, 'Option vide').max(100, 'Option : 100 caractères maximum')).min(2, 'Au moins 2 options').max(6, '6 options maximum').optional(),
   pollClosesAt: z.string().datetime({ offset: true }).optional(),
 };

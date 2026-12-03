@@ -79,7 +79,7 @@ export const CreatePostPollForm: React.FC<CreatePostPollFormProps> = ({
           id={questionId}
           type="text"
           value={pollQuestion}
-          onChange={(event) => setPollQuestion(event.target.value.slice(0, 300))}
+          onChange={(event) => setPollQuestion(event.target.value.slice(0, 1000))}
           placeholder="Which cultural tradition should we explore next?"
           aria-required
           aria-invalid={questionTooShort}
@@ -93,9 +93,9 @@ export const CreatePostPollForm: React.FC<CreatePostPollFormProps> = ({
         />
         <div className="mt-1 flex items-center justify-between gap-3">
           <span id={questionHelpId} className="text-[10px] font-medium text-app-gray dark:text-zinc-500">
-            Between 3 and 300 characters.
+            Between 3 and 1000 characters.
           </span>
-          <span className="text-[10px] font-bold text-app-gray dark:text-zinc-500">{pollQuestion.length}/300</span>
+          <span className="text-[10px] font-bold text-app-gray dark:text-zinc-500">{pollQuestion.length}/1000</span>
         </div>
         {questionTooShort && (
           <p id={`${questionId}-error`} role="alert" className="mt-1 flex items-center gap-1 text-[10px] font-bold text-red-500">

@@ -140,7 +140,7 @@ export const CreatePostStructuredForm: React.FC<CreatePostStructuredFormProps> =
           id={titleId}
           type="text"
           value={title}
-          onChange={(event) => setTitle(event.target.value.slice(0, 200))}
+          onChange={(event) => setTitle(event.target.value.slice(0, 1000))}
           placeholder={TITLE_PLACEHOLDER[type]}
           aria-required={titleRequired}
           aria-invalid={titleTooShort}
@@ -154,9 +154,9 @@ export const CreatePostStructuredForm: React.FC<CreatePostStructuredFormProps> =
         />
         <div className="mt-1 flex items-center justify-between gap-3">
           <span id={titleHelpId} className="text-[10px] font-medium text-app-gray dark:text-zinc-500">
-            {titleRequired ? 'Between 3 and 200 characters.' : 'Leave empty or use at least 3 characters.'}
+            {titleRequired ? 'Between 3 and 1000 characters.' : 'Leave empty or use at least 3 characters.'}
           </span>
-          <span className="text-[10px] font-bold text-app-gray dark:text-zinc-500">{title.length}/200</span>
+          <span className="text-[10px] font-bold text-app-gray dark:text-zinc-500">{title.length}/1000</span>
         </div>
         {titleTooShort && (
           <p id={`${titleId}-error`} role="alert" className="mt-1 flex items-center gap-1 text-[10px] font-bold text-red-500">
