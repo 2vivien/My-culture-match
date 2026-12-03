@@ -42,7 +42,7 @@ export const InlineCommunityRecommendation = ({ tribes }: Props) => {
           <h3 className="text-sm font-black text-app-black dark:text-zinc-100">Communautés recommandées</h3>
           <button
             type="button"
-            onClick={() => navigate('CommunitiesManage')}
+            onClick={() => navigate('Explore')}
             className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer"
           >
             Tout voir
