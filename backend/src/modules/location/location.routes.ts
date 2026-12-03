@@ -10,19 +10,36 @@ import { geocode } from './geocode.service';
 import { createMapNote, deleteMapNote, listMapNotes } from './map-notes.service';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { AppError } from '../../shared/utils/AppError';
+import { locationVisibility, locationPrecision, audienceModes } from './location.schema';
 
 const locationRoutes = new Hono();
 locationRoutes.use('*', requireAuth);
+
+const locationSettingsPatchSchema = z.object({
+  sharingEnabled: z.boolean().optional(),
+  consent: z.boolean().optional(),
+  visibility: z.enum(locationVisibility).optional(),
+  precision: z.enum(locationPrecision).optional(),
+  audienceMode: z.enum(audienceModes).optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
+  ghostMode: z.boolean().optional(),
+  showDistance: z.boolean().optional(),
+  showActiveStatus: z.boolean().optional(),
+}).strict();
+
+const heartbeatSchema = z.object({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+}).strict();
 
 locationRoutes.get('/location/settings', async (c) => {
   const { userId } = c.get('auth');
   return c.json({ success: true, settings: await getLocationSettings(userId) });
 });
 
-locationRoutes.patch('/location/settings', async (c) => {
+locationRoutes.patch('/location/settings', zValidator('json', locationSettingsPatchSchema), async (c) => {
   const { userId } = c.get('auth');
-  const body = await c.req.json();
-  return c.json({ success: true, settings: await updateLocationSettings(userId, body) });
+  return c.json({ success: true, settings: await updateLocationSettings(userId, c.req.valid('json')) });
 });
 
 /** Opt-in « quelqu'un est près de toi » (désactivé par défaut). Booléen explicite requis. */
@@ -93,15 +110,12 @@ locationRoutes.delete('/location/notes/:id', async (c) => {
   return c.json(await deleteMapNote(userId, c.req.param('id')));
 });
 
-locationRoutes.post('/location/heartbeat', async (c) => {
+locationRoutes.post('/location/heartbeat', zValidator('json', heartbeatSchema), async (c) => {
   const { userId } = c.get('auth');
   const rate = await rateLimitHit(`location:heartbeat:${userId}`, 120, 60);
   if (!rate.allowed) throw AppError.tooMany('Trop de mises à jour de position, réessaie dans un instant', 'RATE_LIMITED');
-  const body = await c.req.json() as { latitude?: number; longitude?: number };
-  if (typeof body.latitude !== 'number' || typeof body.longitude !== 'number') {
-    return c.json({ error: { code: 'INVALID_COORDINATES', message: 'latitude et longitude sont requises' } }, 400);
-  }
-  return c.json(await updateLocationHeartbeat(userId, body.latitude, body.longitude));
+  const { latitude, longitude } = c.req.valid('json');
+  return c.json(await updateLocationHeartbeat(userId, latitude, longitude));
 });
 
 locationRoutes.get('/location/nearby', async (c) => {
