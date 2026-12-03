@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { useAppStore } from '@/src/stores/useAppStore';
 import { useSearch } from '@/src/hooks/useSearch';
 import { tribuService } from '@/src/services/tribuService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
@@ -11,12 +12,14 @@ type Tab = typeof TABS[number];
 
 /** Vraie page de recherche, avec onglets et panneau de communautés à droite. */
 export const SearchPage: React.FC = () => {
-  const { searchQuery, setSearchQuery } = useUIStore();
+  const { searchQuery, setSearchQuery, openAuthModal } = useUIStore();
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const [tab, setTab] = useState<Tab>('All');
   const [joined, setJoined] = useState<string[]>([]);
   const { data, hasQuery, isLoading } = useSearch(searchQuery, 'all');
 
   const join = async (id: string) => {
+    if (!isAuthenticated) { openAuthModal(); return; }
     try {
       await tribuService.join(id);
       setJoined((prev) => [...prev, id]);

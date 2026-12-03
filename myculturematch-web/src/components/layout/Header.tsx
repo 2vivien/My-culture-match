@@ -48,7 +48,7 @@ export const Header = () => {
       <div className="flex items-center gap-1 sm:gap-2 md:gap-3 relative shrink-0">
         {/* Recherche mobile */}
         <button
-          onClick={() => isAuthenticated ? setActiveTab('Search') : openAuthModal()}
+          onClick={() => setActiveTab('Search')}
           className={`${iconButton} md:hidden`}
           title="Search"
         >
