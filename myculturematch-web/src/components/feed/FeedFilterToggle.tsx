@@ -20,7 +20,7 @@ export const FeedFilterToggle = () => {
   const countryRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    void GetCountries().then((list) => setCountries(list.map((c) => c.name)));
+    void GetCountries('/countriesminified.json').then((list) => setCountries(list.map((c) => c.name)));
   }, []);
 
   useEffect(() => {
