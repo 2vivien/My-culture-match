@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, ArrowBigUp, ArrowBigDown, FlagTriangleLeft, Smile, Loader2, X, Repeat2, Check, Users } from 'lucide-react';
+import { ArrowLeft, ArrowBigDown, FlagTriangleLeft, Smile, Loader2, X, Repeat2, Check, Users, Minus, Plus } from 'lucide-react';
 import { IconMessageCircle, IconReplace, IconShare3 } from '@tabler/icons-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/src/services/api';
@@ -56,8 +56,19 @@ const CommentItem: React.FC<{
   const { node, depth, descendants, collapsed, continueThread } = item;
   const hasReplies = node.replies.length > 0;
   return (
-  <div className="flex flex-col" style={{ marginLeft: indentPx(depth) }}>
+  <div className={cn('flex flex-col', depth > 0 && 'border-l border-app-border/70 pl-3')} style={{ marginLeft: indentPx(depth) }}>
     <div className="flex items-start gap-3">
+      {hasReplies && (
+        <button
+          type="button"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? `Déplier ${descendants} réponses` : 'Replier les réponses'}
+          onClick={() => onToggle(node.id)}
+          className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-app-border bg-white text-app-gray hover:text-app-black dark:bg-zinc-900 dark:hover:text-white cursor-pointer"
+        >
+          {collapsed ? <Plus className="h-3 w-3" /> : <Minus className="h-3 w-3" />}
+        </button>
+      )}
       {/* Style Instagram : avatar · username en gras · texte · date dessous · Répondre */}
       <ProfileAvatar
         src={node.author.avatar ?? fallbackAvatar(node.author.name)}
@@ -83,7 +94,7 @@ const CommentItem: React.FC<{
               onClick={() => onVote(node.id, 1)}
               className={cn('cursor-pointer bg-transparent border-none p-0 transition-colors', node.myVote === 1 ? 'text-[#e77259]' : 'hover:text-app-black dark:hover:text-zinc-300')}
             >
-              <ArrowBigUp className="w-4 h-4" />
+              <FlagTriangleLeft className={cn("w-4 h-4", node.myVote === 1 && "fill-current")} />
             </button>
             <span className="min-w-4 text-center tabular-nums">{node.score}</span>
             <button
@@ -108,7 +119,7 @@ const CommentItem: React.FC<{
               onClick={() => onToggle(node.id)}
               className={linkButton}
             >
-              {collapsed ? `${descendants} ${descendants > 1 ? 'réponses' : 'réponse'}` : 'Replier'}
+              {collapsed ? `+ ${descendants} ${descendants > 1 ? 'more replies' : 'reply'}` : 'Replier'}
             </button>
           )}
         </div>
