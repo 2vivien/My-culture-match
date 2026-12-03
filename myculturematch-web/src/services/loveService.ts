@@ -9,9 +9,16 @@ type LoveRequestPayload = { userId: string; name: string; avatar: string | null;
 
 export const LOVE_REQUEST_PREFIX = 'love:';
 
-function mapResult(c: any): LoveSearchResult {
-  const country = (c.country as string) ?? '';
-  return { id: c.id as string, name: (c.name as string) ?? 'Profil', age: (c.age as number) ?? 0, gender: (c.gender as LoveMatch['gender']) ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: (c.avatar as string) || fallbackAvatar(c.name as string) || '', matchScore: (c.matchScore as number) ?? 0, online: Boolean(c.online ?? c.connected), interest: ((c.sharedValues as string[]) ?? []).join(', '), about: (c.bio as string) ?? '', tribes: (c.sharedValues as string[]) ?? [], languages: (c.languages as string[]) ?? [], rank: (c.rank as number) ?? 0, reasons: (c.reasons as string[]) ?? [], breakdown: (c.breakdown as LoveSearchResult['breakdown']) ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 } };
+type LoveRawResult = Partial<{
+  id: string; name: string; age: number; gender: LoveMatch['gender']; country: string;
+  avatar: string | null; matchScore: number; online: boolean; connected: boolean;
+  sharedValues: string[]; bio: string; languages: string[]; rank: number;
+  reasons: string[]; breakdown: LoveSearchResult['breakdown'];
+}>;
+
+function mapResult(c: LoveRawResult): LoveSearchResult {
+  const country = c.country ?? '';
+  return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 } };
 }
 
 export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'results'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; results?: LoveSearchResult[] };
