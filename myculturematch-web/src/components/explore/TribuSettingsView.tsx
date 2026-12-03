@@ -84,15 +84,26 @@ export const TribuSettingsView: React.FC = () => {
 
   const handleToggleMute = (member: Member) => setMemberToMute(member);
 
-  const handleOpenPermissions = (member: Member) => {
-    setPermissionsMember(member);
-    setTempPermissions(memberPermissions[member.id] ?? { canDeletePosts: false, canEditNameEmblem: false, canEditBanner: false });
+  const handleConfirmMute = async () => {
+    if (!memberToMute || !selectedTribeId) return;
+    try {
+      await tribuService.sanction(selectedTribeId, memberToMute.id, 'mute');
+      setSuccessMsg(`${memberToMute.name} est désormais en mute.`);
+    } catch { setErrorMsg('Impossible de mettre ce membre en mute.'); }
+    setMemberToMute(null);
   };
 
-  const savePermissions = () => {
-    if (!permissionsMember) return;
-    setMemberPermissions((prev) => ({ ...prev, [permissionsMember.id]: tempPermissions }));
-    setSuccessMsg(`Permissions updated for ${permissionsMember.name}.`);
+  const handleOpenPermissions = (member: Member) => {
+    setPermissionsMember(member);
+    setTempPermissions({ canDeletePosts: false, canEditNameEmblem: false, canEditBanner: false });
+  };
+
+  const savePermissions = async () => {
+    if (!permissionsMember || !selectedTribeId) return;
+    try {
+      await tribuService.promoteModerator(selectedTribeId, permissionsMember.id, tempPermissions.canDeletePosts ? ['deletePosts'] : []);
+      setSuccessMsg(`Permissions enregistrées pour ${permissionsMember.name}.`);
+    } catch { setErrorMsg('Impossible de mettre à jour les permissions.'); }
     setPermissionsMember(null);
     setTimeout(() => setSuccessMsg(null), 3000);
   };
@@ -300,8 +311,7 @@ export const TribuSettingsView: React.FC = () => {
               <span>Forbid Publishing?</span>
             </h3>
             <p className="text-xs text-app-gray dark:text-zinc-400 font-semibold leading-relaxed">
-              La gestion des permissions de publication (mute) sera appliquée via l'API tribu.
-              Cette confirmation est visuelle pour l'instant.
+              Le membre ne pourra plus publier dans cette communauté tant que la sanction n'aura pas été levée depuis la page de modération.
             </p>
             <div className="flex gap-3 mt-2">
               <Button
@@ -313,10 +323,10 @@ export const TribuSettingsView: React.FC = () => {
               </Button>
               <button
                 type="button"
-                onClick={() => setMemberToMute(null)}
+                onClick={() => void handleConfirmMute()}
                 className="flex-1 py-2 text-xs font-black bg-red-600 hover:bg-red-700 text-white rounded-xl cursor-pointer border-none"
               >
-                Close
+                Confirmer le mute
               </button>
             </div>
           </div>
@@ -393,7 +403,7 @@ export const TribuSettingsView: React.FC = () => {
               </Button>
               <button
                 type="button"
-                onClick={savePermissions}
+                onClick={() => void savePermissions()}
                 className="flex-1 py-2 text-xs font-black bg-[#e77259] hover:bg-[#cf6349] text-white rounded-xl cursor-pointer border-none"
               >
                 Apply Rights
