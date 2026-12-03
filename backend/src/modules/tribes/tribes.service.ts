@@ -147,28 +147,31 @@ export async function createTribe(userId: string, input: CreateTribeInput): Prom
     throw AppError.badRequest(`Maximum ${MAX_TRIBES_PER_USER} tribus créées par utilisateur`, 'TRIBE_LIMIT_REACHED');
   }
 
-  const [tribe] = await db
-    .insert(schema.tribes)
-    .values({
-      name: input.name,
-      tag: input.tag,
-      topic: input.topic,
-      desc: input.description ?? null,
-      avatar: input.avatar ?? null,
-      banner: input.banner ?? null,
-      createdById: userId,
-      visibility: input.visibility,
-      memberCount: 1,
-    })
-    .returning();
-  if (!tribe) throw AppError.badRequest('Échec de création de la tribu', 'TRIBE_CREATE_FAILED');
+  // Toutes les écritures SQL dans une transaction : jamais de communauté à moitié créée.
+  const tribe = await db.transaction(async (tx) => {
+    const [created] = await tx
+      .insert(schema.tribes)
+      .values({
+        name: input.name,
+        tag: input.tag,
+        topic: input.topic,
+        desc: input.description ?? null,
+        avatar: input.avatar ?? null,
+        banner: input.banner ?? null,
+        createdById: userId,
+        visibility: input.visibility,
+        memberCount: 1,
+      })
+      .returning();
+    if (!created) throw AppError.badRequest('Échec de création de la tribu', 'TRIBE_CREATE_FAILED');
 
-  await db.insert(schema.tribeMembers).values({ tribeId: tribe.id, userId, role: 'owner' });
+    await tx.insert(schema.tribeMembers).values({ tribeId: created.id, userId, role: 'owner' });
+    if (input.rules) {
+      await tx.insert(schema.tribeRules).values(input.rules.map((r, i) => ({ tribeId: created.id, number: i + 1, title: r.title, desc: r.description })));
+    }
+    return created;
+  });
   await redis.sadd(tribeMembersKey(tribe.id), userId);
-
-  if (input.rules) {
-    await db.insert(schema.tribeRules).values(input.rules.map((r, i) => ({ tribeId: tribe.id, number: i + 1, title: r.title, desc: r.description })));
-  }
 
   return getTribeDetail(tribe.id, userId);
 }
