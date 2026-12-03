@@ -33,7 +33,7 @@ export type CreateTribeInput = z.infer<typeof createTribeSchema>;
 /** PATCH /api/tribes/:id. */
 export const patchTribeSchema = z
   .object({
-    name: z.string().trim().min(3).max(50).optional(),
+    name: z.string().trim().min(3).max(300).optional(),
     description: z.string().trim().max(1000).optional(),
     topic: z.enum(TRIBE_TOPICS).optional(),
     avatar: z.string().url().optional(),
