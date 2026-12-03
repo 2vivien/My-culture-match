@@ -30,7 +30,6 @@ export const ConversationListItem: React.FC<ListItemProps> = ({
           alt={conversation.name}
           size="md"
           glow={conversation.glow as any}
-          level={conversation.level}
         />
         {conversation.online && (
           <span className="absolute top-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-950 z-10" />
@@ -38,24 +37,20 @@ export const ConversationListItem: React.FC<ListItemProps> = ({
       </div>
 
       <div className="flex-1 min-w-0">
-        <div className="flex justify-between items-baseline mb-0.5">
-          <span className="font-bold text-sm truncate text-app-black dark:text-zinc-100 group-hover:text-[#e77259] transition-colors">
+        <div className="flex justify-between items-center mb-0.5">
+          <span className="font-black text-base truncate text-app-black dark:text-zinc-100 group-hover:text-[#e77259] transition-colors">
             {conversation.name}
           </span>
-          <span className="text-[11px] text-app-gray dark:text-zinc-500 shrink-0">
+          <span className="text-xs font-bold text-app-gray dark:text-zinc-400 shrink-0 ml-2">
             {conversation.timeAgo}
           </span>
         </div>
-        <p className="text-[13px] text-app-gray dark:text-zinc-400 truncate leading-snug">
+        <p className="text-sm font-semibold text-app-gray dark:text-zinc-400 truncate leading-snug mt-0.5">
           {conversation.lastMsg}
         </p>
       </div>
 
-      {conversation.unreadCount > 0 && (
-        <span className="w-4 h-4 rounded-full bg-[#e77259] text-[9px] font-bold text-white flex items-center justify-center shrink-0">
-          {conversation.unreadCount}
-        </span>
-      )}
+
     </button>
   );
 };

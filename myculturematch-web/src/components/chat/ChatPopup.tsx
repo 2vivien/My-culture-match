@@ -105,6 +105,16 @@ export const ChatPopup: React.FC = () => {
       {tab === 'messages' && (activeConversation ? <ActiveChatColumn partner={activeConversation} messages={activeMessages} onSendMessage={handleSendMessage} onRefresh={refreshActive} onBack={() => { setActiveId(null); setExpanded(false); }} /> : <div className="flex flex-col h-full"><div className="flex items-center gap-2 px-4 pt-3 pb-2 shrink-0"><div className="relative flex-1"><Search className="absolute left-3 top-2.5 w-4 h-4 text-app-gray" /><input type="text" placeholder="Rechercher..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full bg-zinc-50 dark:bg-zinc-900 border border-app-border/60 dark:border-zinc-800 rounded-full py-2.5 pl-10 pr-4 text-sm outline-none" /></div><button type="button" onClick={() => setTab('profils')} title="Nouveau message" className="w-9 h-9 rounded-full bg-[#e77259] text-white flex items-center justify-center"><PenSquare className="w-4 h-4" /></button></div><div className="flex-1 overflow-y-auto px-2 pb-3 hide-scrollbar">{loadingConversations ? <div className="text-center py-10 text-sm text-app-gray">Chargement...</div> : filteredConversations.length > 0 ? filteredConversations.map((c) => <ConversationListItem key={c.id} conversation={c} isActive={c.id === activeId} onClick={() => openConversation(c.id)} />) : <div className="text-center py-10 text-sm text-app-gray">Aucune conversation trouvée.</div>}</div></div>)}
       {tab === 'profils' && <ProfilesTab conversations={conversations} onMessage={openConversation} onBack={() => setTab('messages')} />}
     </div>
+    {!activeConversation && tab === 'messages' && (
+      <form onSubmit={(e) => { e.preventDefault(); setTab('profils'); }} className="shrink-0 flex items-center gap-2 px-4 py-3 bg-zinc-50 dark:bg-zinc-900/60 border-t border-app-border dark:border-zinc-800">
+        <div className="flex-1 bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-full px-4 py-2.5 text-sm font-semibold text-app-gray">
+          Écrire un message…
+        </div>
+        <button type="submit" title="Nouveau message" className="w-9 h-9 rounded-full bg-[#e77259] text-white flex items-center justify-center cursor-pointer">
+          <PenSquare className="w-4 h-4" />
+        </button>
+      </form>
+    )}
   </div> : null;
 };
 
