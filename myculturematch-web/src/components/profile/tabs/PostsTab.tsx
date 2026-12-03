@@ -38,7 +38,7 @@ export const PostsTab: React.FC<PostsTabProps> = ({ user, posts }) => {
     >
       {userPosts.map((post) => (
         <motion.div key={post.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-          <PostCard post={post} />
+          <PostCard post={post} flat communityOnly />
         </motion.div>
       ))}
     </motion.div>

@@ -48,7 +48,7 @@ export const SavesTab: React.FC = () => {
 
       {savedPosts.map((post) => (
         <motion.div key={post.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}>
-          <PostCard post={post} />
+          <PostCard post={post} flat communityOnly />
         </motion.div>
       ))}
     </motion.div>
