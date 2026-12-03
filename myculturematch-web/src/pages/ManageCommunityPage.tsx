@@ -13,17 +13,6 @@ import { mediaUrl } from '@/src/lib/media';
 
 type Tab = 'Profil' | 'Membres' | 'Demandes' | 'Activité';
 
-const DEMO_JOIN = [
-  { id: 'demo-join-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed' },
-  { id: 'demo-join-2', userId: 'b78c524267ff88cdd369822e1725625c', name: 'Yamato', username: 'yamato-seed' },
-];
-const DEMO_REPORTS = [
-  { id: 'demo-report-1', targetId: 'e9a15f54a9288408be94f7cdb22f4ce3', reason: 'Contenu signalé par un membre', status: 'open', createdAt: new Date().toISOString(), reporterName: 'awa-seed' },
-];
-const DEMO_MOD = [
-  { id: 'demo-mod-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed', comment: 'Je veux aider à modérer cette communauté.' },
-];
-
 const CountBadge = ({ count }: { count: number }) => count === 0 ? null : (
   <span className="ml-2 rounded-full bg-[#e77259] px-2 py-0.5 text-[10px] font-black text-white">{count > 99 ? '99+' : count}</span>
 );
@@ -80,15 +69,12 @@ export const ManageCommunityPage: React.FC = () => {
     queryFn: () => tribuService.getMembers(tribeInfo!.id),
     enabled: canManage && !!tribeInfo,
   });
-  const joinList = joinRequests.length > 0
-    ? joinRequests.map((r) => ({ id: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', userId: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', name: (r as { name?: string }).name ?? 'Membre', username: '' }))
-    : DEMO_JOIN;
-  const modList = modRequests.length > 0 ? modRequests : DEMO_MOD;
+  const joinList = joinRequests.map((r) => ({ id: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', userId: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', name: (r as { name?: string }).name ?? 'Membre', username: '' }));
+  const modList = modRequests;
   const visibleJoin = joinList.filter((r) => !hiddenJoin.includes(r.id));
   const visibleMod = modList.filter((r) => !hiddenMod.includes(r.id));
   const requestsCount = visibleJoin.length + visibleMod.length;
-  const reportList = reports.length > 0 ? reports : DEMO_REPORTS;
-  const visibleReports = reportList.filter((r) => !hiddenReports.includes(r.id));
+  const visibleReports = reports.filter((r) => !hiddenReports.includes(r.id));
 
 
   const refresh = () => queryClient.invalidateQueries();
