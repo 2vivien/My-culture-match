@@ -16,7 +16,7 @@ import {
   createFlairSchema,
   setPostFlairSchema,
 } from './tribes.schemas';
-import { sanctionMember, liftSanction, listSanctions } from './tribes.sanctions.service';
+import { sanctionMember, liftSanction, listSanctions, listTribeMembers } from './tribes.sanctions.service';
 import {
   requestModerator,
   listModeratorRequests,
@@ -283,6 +283,12 @@ tribesModule.get('/:id/reports', zValidator('query', listTribesQuerySchema), asy
   const { cursor, limit } = c.req.valid('query');
   const result = await listTribeReports(c.req.param('id'), userId, cursor, limit);
   return c.json(result, 200);
+});
+
+// Membres de la tribu (modérateur+)
+tribesModule.get('/:id/members', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await listTribeMembers(c.req.param('id'), userId), 200);
 });
 
 // Sanctions de tribu (modérateur+)

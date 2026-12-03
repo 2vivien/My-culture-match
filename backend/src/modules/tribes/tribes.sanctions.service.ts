@@ -107,3 +107,20 @@ export async function listSanctions(tribeId: string, actorId: string): Promise<{
     sanctions: rows.filter((r) => isSanctionActive(r.expiresAt)).map((r) => ({ userId: r.userId, name: r.name, kind: r.kind as SanctionKind, reason: r.reason, expiresAt: r.expiresAt?.toISOString() ?? null })),
   };
 }
+
+
+/** GET /api/tribes/:id/members — membres de la communauté (modérateur+). */
+export async function listTribeMembers(tribeId: string, actorId: string): Promise<{ members: Array<{ userId: string; name: string; username: string; avatar: string | null; role: string }> }> {
+  requireModerator(await roleOf(tribeId, actorId));
+  const rows = await db.select({
+    userId: schema.tribeMembers.userId,
+    role: schema.tribeMembers.role,
+    name: schema.users.name,
+    username: schema.users.username,
+    avatar: schema.users.avatar,
+  }).from(schema.tribeMembers)
+    .innerJoin(schema.users, eq(schema.users.id, schema.tribeMembers.userId))
+    .where(eq(schema.tribeMembers.tribeId, tribeId))
+    .limit(100);
+  return { members: rows.map((r) => ({ userId: r.userId, name: r.name, username: r.username, avatar: r.avatar ?? null, role: r.role })) };
+}
