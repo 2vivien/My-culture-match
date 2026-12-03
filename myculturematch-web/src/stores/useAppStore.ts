@@ -109,6 +109,16 @@ export const useAppStore = create<AppState>()(
         }
       })),
     }),
-    { name: 'app-store' }
+    {
+      name: 'app-store',
+      // Ne persister que les préférences : jamais de données personnelles d'onboarding.
+      partialize: (state) => ({
+        theme: state.theme,
+        locale: state.locale,
+        feedSort: state.feedSort,
+        feedCulture: state.feedCulture,
+        feedCountry: state.feedCountry,
+      }),
+    }
   )
 );
