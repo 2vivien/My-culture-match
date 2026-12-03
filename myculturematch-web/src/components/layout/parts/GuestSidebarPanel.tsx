@@ -32,7 +32,7 @@ const SLIDES: Array<{
     subtitle: 'CONNECT WITH PEOPLE WHO TRULY UNDERSTAND YOU.', subtitleColor: '#ffffff',
   },
   {
-    image: slide2, bg: '#4f5fe0', brand: '#ffffff',
+    image: slide2, bg: '#5c6bc0', brand: '#ffffff',
     lines: [
       { text: 'DIFFERENT', color: '#111111' },
       { text: 'CULTURES', color: '#111111' },
@@ -43,24 +43,24 @@ const SLIDES: Array<{
   {
     image: slide3, bg: '#e6a7c2', brand: '#111111',
     lines: [
-      { text: 'SAME', color: '#b3261e' },
-      { text: 'CULTURE', color: '#b3261e' },
+      { text: 'SAME', color: '#c1443b' },
+      { text: 'CULTURE', color: '#c1443b' },
       { text: 'REAL STORIES', color: '#111111' },
     ],
-    subtitle: 'DISCOVER RELATIONSHIPS BUILT ON RESPECT & VALUES.', subtitleColor: '#b3261e',
+    subtitle: 'DISCOVER RELATIONSHIPS BUILT ON RESPECT & VALUES.', subtitleColor: '#c1443b',
   },
   {
-    image: slide4, bg: '#4f46e5', brand: '#ffffff',
+    image: slide4, bg: '#5b5fc7', brand: '#ffffff',
     lines: [
-      { text: 'FRIENDSHIP', color: '#f5c518' },
+      { text: 'FRIENDSHIP', color: '#e8b93b' },
       { text: 'LOVE', color: '#111111' },
-      { text: 'EVERYTHING', color: '#f5c518' },
-      { text: 'IN BETWEEN', color: '#f5c518' },
+      { text: 'EVERYTHING', color: '#e8b93b' },
+      { text: 'IN BETWEEN', color: '#e8b93b' },
     ],
-    subtitle: "MORE THAN DATING. IT'S ABOUT REAL CONNECTION.", subtitleColor: '#f5c518',
+    subtitle: "MORE THAN DATING. IT'S ABOUT REAL CONNECTION.", subtitleColor: '#e8b93b',
   },
   {
-    image: slide5, bg: '#ffffff', brand: '#0f1f4f',
+    image: slide5, bg: '#e9eef2', brand: '#0f1f4f',
     lines: [
       { text: 'YOUR CULTURE', color: '#0f1f4f' },
       { text: 'YOUR', color: '#0f1f4f' },
@@ -71,7 +71,7 @@ const SLIDES: Array<{
   {
     image: slide6, bg: '#1f6b82', brand: '#ffffff',
     lines: [
-      { text: 'UNITED', color: '#e05a1e' },
+      { text: 'UNITED', color: '#d9713f' },
       { text: 'BY RESPECT', color: '#ffffff' },
       { text: 'CONNECTED', color: '#0f1f4f' },
       { text: 'BY HEART', color: '#ffffff' },
@@ -125,7 +125,7 @@ export const GuestSidebarPanel = () => {
     <div className="flex h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-hidden" style={{ backgroundColor: slide.bg }}>
       <div className="mb-4 flex items-center gap-2">
         <img src={logoMyCultureMatch} alt="MyCultureMatch" className="h-6 w-6 rounded-lg object-contain" />
-        <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>My Match Culture</span>
+        <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>MyCultureMatch</span>
       </div>
 
       <h3 className="text-[28px] sm:text-[32px] font-black uppercase leading-[0.88] tracking-tight">
