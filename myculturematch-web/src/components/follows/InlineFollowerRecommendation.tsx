@@ -14,7 +14,7 @@ export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const picked = useMemo(() => {
     const pool = suggestions.filter((u) => !dismissed.includes(u.id));
-    return [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    return [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
   }, [suggestions, dismissed]);
 
   if (picked.length === 0) return null;

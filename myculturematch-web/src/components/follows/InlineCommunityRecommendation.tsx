@@ -20,7 +20,7 @@ export const InlineCommunityRecommendation = ({ tribes }: Props) => {
 
   const picked = useMemo(() => {
     const pool = tribes.filter((t) => !dismissed.includes(t.id));
-    return [...pool].sort(() => Math.random() - 0.5).slice(0, 3);
+    return [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
   }, [tribes, dismissed]);
 
   if (picked.length === 0) return null;
