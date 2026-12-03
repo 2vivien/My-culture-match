@@ -18,6 +18,7 @@ function getFeedFilter(sort: string): 'for-you' | 'popular' | 'new' | 'tribes' {
 
 export function useFeed() {
   const feedSort = useAppStore((s) => s.feedSort);
+  const feedCountry = useAppStore((s) => s.feedCountry);
   const queryClient = useQueryClient();
   const likedPosts = useUIStore((s) => s.likedPosts);
   const toggleLikedPost = useUIStore((s) => s.toggleLikedPost);
@@ -28,6 +29,13 @@ export function useFeed() {
     queryKey,
     queryFn: () => feedService.getPosts(getFeedFilter(feedSort)),
     staleTime: 1000 * 60 * 2,
+    select: (list) => {
+      if (!feedCountry || feedCountry === 'Everywhere') return list;
+      const needle = feedCountry.toLowerCase();
+      return list.filter((p) =>
+        (p.author?.location ?? '').toLowerCase().includes(needle) ||
+        (p.author as { country?: string } | undefined)?.country?.toLowerCase().includes(needle));
+    },
   });
 
   // Réconciliation : si le serveur dit likedByMe mais que le local ne le sait

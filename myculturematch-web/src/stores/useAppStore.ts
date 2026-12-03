@@ -11,6 +11,7 @@ interface AppState {
   locale: string;
   feedSort: string;
   feedCulture: string;
+  feedCountry: string;
   currentUser: CurrentUser;
   selectedProfileUserId: string;
   selectedTribeId: string | null;
@@ -25,6 +26,7 @@ interface AppState {
   setLocale: (locale: string) => void;
   setFeedSort: (sort: string) => void;
   setFeedCulture: (culture: string) => void;
+  setFeedCountry: (country: string) => void;
   setSelectedProfileUserId: (id: string) => void;
   setSelectedTribeId: (id: string | null) => void;
   setSelectedPostId: (id: string | null) => void;
@@ -64,6 +66,7 @@ export const useAppStore = create<AppState>()(
       locale: 'English',
       feedSort: 'Best',
       feedCulture: 'Everywhere',
+      feedCountry: 'Everywhere',
       currentUser: defaultUser,
       selectedProfileUserId: 'user-current',
   selectedTribeId: null,
@@ -78,6 +81,7 @@ export const useAppStore = create<AppState>()(
       setLocale: (locale) => set({ locale }),
       setFeedSort: (feedSort) => set({ feedSort }),
       setFeedCulture: (feedCulture) => set({ feedCulture }),
+      setFeedCountry: (feedCountry) => set({ feedCountry }),
       setSelectedProfileUserId: (id) => set({ selectedProfileUserId: id }),
   setSelectedTribeId: (id) => set({ selectedTribeId: id }),
       setProfileActiveTab: (profileActiveTab) => set({ profileActiveTab }),
