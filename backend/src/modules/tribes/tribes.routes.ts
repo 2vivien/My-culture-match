@@ -41,6 +41,8 @@ import {
   pinTribePost,
   promoteModerator,
   resolveModeratorRequest,
+  getTribeNotifications,
+  setTribeNotifications,
   demoteModerator,
   addTribeRule,
   updateTribeRule,
@@ -294,6 +296,15 @@ tribesModule.get('/:id/reports', zValidator('query', listTribesQuerySchema), asy
 });
 
 // Membres de la tribu (modérateur+)
+tribesModule.get('/:id/notifications', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json({ enabled: await getTribeNotifications(c.req.param('id'), userId) }, 200);
+});
+tribesModule.patch('/:id/notifications', zValidator('json', z.object({ enabled: z.boolean() }).strict()), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json({ enabled: await setTribeNotifications(c.req.param('id'), userId, c.req.valid('json').enabled) }, 200);
+});
+
 tribesModule.get('/:id/members', async (c) => {
   const { userId } = c.get('auth');
   return c.json(await listTribeMembers(c.req.param('id'), userId), 200);

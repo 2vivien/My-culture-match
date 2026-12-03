@@ -296,6 +296,7 @@ export const tribeMembers = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     role: tribeRoleEnum('role').notNull().default('member'),
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
+    notificationsEnabled: boolean('notifications_enabled').notNull().default(true),
   },
   (t) => [
     primaryKey({ columns: [t.tribeId, t.userId] }),

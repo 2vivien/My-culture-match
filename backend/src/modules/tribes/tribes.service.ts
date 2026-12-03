@@ -278,6 +278,21 @@ export async function deleteTribe(tribeId: string, userId: string): Promise<void
 }
 
 /** POST /api/tribes/:id/join. */
+/** Préférence de notifications d'une communauté pour le membre. */
+export async function getTribeNotifications(tribeId: string, userId: string): Promise<boolean> {
+  const [row] = await db.select({ enabled: schema.tribeMembers.notificationsEnabled })
+    .from(schema.tribeMembers)
+    .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, userId)))
+    .limit(1);
+  return row?.enabled ?? true;
+}
+
+export async function setTribeNotifications(tribeId: string, userId: string, enabled: boolean): Promise<boolean> {
+  await db.update(schema.tribeMembers).set({ notificationsEnabled: enabled })
+    .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, userId)));
+  return enabled;
+}
+
 export async function joinTribe(tribeId: string, userId: string): Promise<{ joined: boolean; requested?: boolean; membersCount: number }> {
   await assertCanJoinTribe(tribeId, userId);
   const existing = await isMember(tribeId, userId);
