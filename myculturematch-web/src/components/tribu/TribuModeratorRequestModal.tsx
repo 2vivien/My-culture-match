@@ -32,7 +32,7 @@ export const TribuModeratorRequestModal: React.FC<Props> = ({ open, tribeName, o
         <div className="flex items-start justify-between gap-4">
           <div>
             <h3 className="text-lg font-black text-app-black dark:text-white">Demande de modérateur</h3>
-            <p className="mt-1 text-xs text-zinc-500">v/{tribeName}</p>
+            <p className="mt-1 text-xs text-zinc-500">t/{tribeName}</p>
           </div>
           <button onClick={onClose} aria-label="Fermer" className="rounded-full p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"><X className="h-5 w-5" /></button>
         </div>

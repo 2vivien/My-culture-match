@@ -60,7 +60,7 @@ export const TribuSettingsView: React.FC = () => {
     },
   });
 
-  const tribeName = tribeInfo?.name ? `v/${tribeInfo.name}` : 'Tribu';
+  const tribeName = tribeInfo?.name ? `t/${tribeInfo.name}` : 'Tribu';
 
   // Modals
   const [memberToMute, setMemberToMute] = useState<Member | null>(null);

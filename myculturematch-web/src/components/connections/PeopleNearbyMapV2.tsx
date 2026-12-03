@@ -23,8 +23,8 @@ import{getMapStyle}from'@/src/lib/mapStyle';
 import{buildClusterMarker,buildEventMarker,buildPersonMarker,buildPlaceMarker,buildStoryMarker,clearMarkers,initials,syncMarkers,type WantedMarker}from'./mapMarkers';
 import{coarsePositionQuery}from'@/src/lib/geoPrivacy';
 import{createLatestGuard}from'@/src/lib/latestGuard';
-import maplibreWorkerUrl from'maplibre-gl/disv/maplibre-gl-worker.mjs?url';
-import'maplibre-gl/disv/maplibre-gl.css';
+import maplibreWorkerUrl from'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
+import'maplibre-gl/dist/maplibre-gl.css';
 
 // MapLibre 6 cherche son worker à côté du bundle pré-optimisé par Vite (404 en dev).
 // On lui fournit explicitement l'URL du worker fourni par le paquet.

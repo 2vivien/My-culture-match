@@ -19,7 +19,7 @@ import { cn } from '@/src/lib/utils';
 import type { Post } from '@/src/types/post';
 
 /**
- * Page détail d'une publication (#/posv/:id) : post complet (titre, image,
+ * Page détail d'une publication (#/post/:id) : post complet (titre, image,
  * tags, like réel) + TOUS les commentaires (arbre avec réponses), réponse par
  * commentaire, emoji picker complet.
  */
@@ -476,7 +476,7 @@ export const PostDetailPage: React.FC = () => {
       {/* Popup Partager : identique à PostActions */}
       <ShareModal
         open={showShare}
-        shareUrl={`${window.location.origin}${window.location.pathname}#/posv/${postId}`}
+        shareUrl={`${window.location.origin}${window.location.pathname}#/post/${postId}`}
         shareText="À voir sur My Culture Match :"
         onClose={() => setShowShare(false)}
       />

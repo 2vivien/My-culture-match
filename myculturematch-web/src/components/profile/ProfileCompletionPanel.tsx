@@ -104,7 +104,7 @@ export const ProfileCompletionPanel: React.FC = () => {
                 key={id}
                 className={cn(
                   'rounded-2xl border transition-colors',
-                  open ? 'border-primary/40 bg-primary-lighv/20 dark:bg-primary/5' : 'border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900'
+                  open ? 'border-primary/40 bg-primary-light/20 dark:bg-primary/5' : 'border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900'
                 )}
               >
                 <button
@@ -164,7 +164,7 @@ function SectionEditor({
     cn(
       'px-3 py-2 border rounded-xl text-xs font-bold transition-all cursor-pointer text-left',
       selected
-        ? 'border-primary bg-primary-lighv/40 dark:bg-primary/10 text-primary'
+        ? 'border-primary bg-primary-light/40 dark:bg-primary/10 text-primary'
         : 'border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 hover:border-zinc-300'
     );
 

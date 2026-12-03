@@ -70,7 +70,7 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
             {communityOnly && original.tribe ? (
               <>
                 <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-zinc-100 text-[10px] font-black uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{(original.tribe?.name ?? 'mc').slice(0, 2)}</span>
-                <p className="min-w-0 truncate text-xs font-black text-app-black dark:text-zinc-100">v/{original.tribe?.name ?? 'myculturematch'}</p>
+                <p className="min-w-0 truncate text-xs font-black text-app-black dark:text-zinc-100">t/{original.tribe?.name ?? 'myculturematch'}</p>
               </>
             ) : (
               <>

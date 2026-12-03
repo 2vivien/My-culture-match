@@ -98,7 +98,7 @@ export const SearchPage: React.FC = () => {
                       <button key={t.id} type="button" onClick={() => navigate('Tribu', t.id)} className="flex w-full items-center gap-3 rounded-xl border border-app-border bg-white dark:bg-zinc-900 p-3 text-left cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
                         <ProfileAvatar src={t.avatar} alt={t.name} size="sm" glow="brand" shape="cloud" />
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-bold">v/{t.name}</span>
+                          <span className="block truncate text-sm font-bold">t/{t.name}</span>
                           <span className="block truncate text-xs text-zinc-500">{t.memberCount} membres</span>
                         </span>
                       </button>

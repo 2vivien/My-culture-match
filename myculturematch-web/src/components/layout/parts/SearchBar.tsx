@@ -71,7 +71,7 @@ export const SearchBar = () => {
             {tribes.slice(0, 6).map((t) => (
               <button key={t.id} type="button" onClick={() => pick(t.name)} className="flex w-16 shrink-0 flex-col items-center gap-1 cursor-pointer">
                 <ProfileAvatar src={t.avatar} alt={t.name} size="md" glow="brand" shape="cloud" />
-                <span className="w-full truncate text-center text-[10px] font-bold text-zinc-600 dark:text-zinc-300">v/{t.name}</span>
+                <span className="w-full truncate text-center text-[10px] font-bold text-zinc-600 dark:text-zinc-300">t/{t.name}</span>
               </button>
             ))}
           </div>
@@ -93,7 +93,7 @@ export const SearchBar = () => {
                 {tribes.slice(0, 4).map((t) => (
                   <button key={t.id} type="button" onClick={() => pick(t.name)} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-bold text-app-black dark:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
                     <ProfileAvatar src={t.avatar} alt={t.name} size="xs" glow="brand" shape="cloud" />
-                    <span className="truncate">v/{t.name}</span>
+                    <span className="truncate">t/{t.name}</span>
                   </button>
                 ))}
               </div>

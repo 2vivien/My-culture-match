@@ -52,7 +52,7 @@ export const ManageCommunitiesPage: React.FC = () => {
                 <button type="button" onClick={() => open(tribe.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left cursor-pointer">
                   {tribe.avatar ? <img src={tribe.avatar} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" /> : <span className="h-10 w-10 shrink-0 rounded-full bg-zinc-100" />}
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">v/{tribe.name}</span>
+                    <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">t/{tribe.name}</span>
                   </span>
                 </button>
                 <button type="button" onClick={() => open(tribe.id)} className="rounded-full border border-app-border px-3 py-1.5 text-xs font-bold cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800">Rejoint</button>

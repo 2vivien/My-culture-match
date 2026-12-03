@@ -45,7 +45,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
             <ProfileAvatar alt={`${displayName} Tribe Logo`} size="lg" glow="brand" shape="cloud" />
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-app-black dark:text-zinc-100 flex items-center gap-2">
-              v/{displayName}
+              t/{displayName}
               {isPrivate ? (
                 <span
                   className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-app-gray dark:text-zinc-300"
