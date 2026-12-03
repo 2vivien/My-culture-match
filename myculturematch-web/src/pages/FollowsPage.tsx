@@ -21,7 +21,7 @@ export const FollowsPage = () => {
   const ownState = useFollowState(currentUser.id);
   const { acceptAsync, decline, dismiss, setPrivacy } = useFollowActions();
   const [accepted, setAccepted] = useState<FollowUser[]>([]);
-  const [view, setView] = useState<'requests' | 'suggestions'>('requests');
+  const [view, setView] = useState<'requests' | 'suggestions'>('suggestions');
 
   const requests = requestsQuery.data?.requests ?? [];
   const suggestions = suggestionsQuery.data?.suggestions ?? [];
