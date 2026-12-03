@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
+import { z } from 'zod';
 import { moderatorRequestSchema } from './tribes.schemas';
 import { requireAuth } from '../auth/require-auth';
 import {
@@ -39,6 +40,7 @@ import {
   votePost,
   pinTribePost,
   promoteModerator,
+  resolveModeratorRequest,
   demoteModerator,
   addTribeRule,
   updateTribeRule,
@@ -255,6 +257,12 @@ tribesModule.post('/:id/moderator-request', zValidator('json', moderatorRequestS
   const { userId } = c.get('auth');
   const input = c.req.valid('json');
   return c.json(await requestModerator(c.req.param('id'), userId, input.comment), 201);
+});
+
+tribesModule.post('/:id/moderator-requests/:requestId/resolve', zValidator('json', z.object({ action: z.enum(['accept', 'decline']), permissions: z.array(z.enum(['deletePosts'])).optional() }).strict()), async (c) => {
+  const { userId } = c.get('auth');
+  const { action, permissions } = c.req.valid('json');
+  return c.json(await resolveModeratorRequest(c.req.param('id'), userId, c.req.param('requestId'), action, permissions), 200);
 });
 
 tribesModule.get('/:id/moderator-requests', async (c) => {

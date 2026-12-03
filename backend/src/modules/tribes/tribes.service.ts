@@ -744,6 +744,37 @@ export async function setPostFlair(tribeId: string, postId: string, userId: stri
 
 
 /** POST /api/tribes/:id/moderator-request — candidature de modération (commentaire facultatif). */
+/** POST /api/tribes/:id/moderator-requests/:requestId/resolve — accepte ou refuse une candidature (owner/mod). */
+export async function resolveModeratorRequest(
+  tribeId: string, actorId: string, requestId: string, action: 'accept' | 'decline', permissions: string[] = [],
+): Promise<{ resolved: boolean }> {
+  const membership = await isMember(tribeId, actorId);
+  if (membership?.role !== 'owner' && !membership?.role?.startsWith('moderator')) {
+    throw AppError.forbidden('Accès réservé aux modérateurs', 'TRIBE_MOD_REQUIRED');
+  }
+  const [request] = await db.select({ id: schema.reports.id, userId: schema.reports.reporterId })
+    .from(schema.reports)
+    .where(and(eq(schema.reports.id, requestId), eq(schema.reports.targetType, 'moderator_request'), eq(schema.reports.targetId, tribeId), eq(schema.reports.status, 'open')))
+    .limit(1);
+  if (!request) throw AppError.notFound('Candidature introuvable', 'MOD_REQUEST_NOT_FOUND');
+
+  if (action === 'accept') {
+    const target = await isMember(tribeId, request.userId);
+    if (!target) throw AppError.badRequest('Ce membre a quitté la communauté', 'NOT_A_MEMBER');
+    await db.update(schema.tribeMembers)
+      .set({ role: (permissions.includes('deletePosts') ? 'moderator_delete' : 'moderator') as 'moderator' })
+      .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, request.userId)));
+  }
+  await db.update(schema.reports).set({
+    status: action === 'accept' ? 'actioned' : 'dismissed',
+    moderatorId: actorId,
+    resolution: action === 'accept' ? 'Promu modérateur' : 'Candidature refusée',
+    resolvedAt: new Date(),
+  }).where(eq(schema.reports.id, requestId));
+  await recordAudit(actorId, action === 'accept' ? 'tribe.mod_request_accepted' : 'tribe.mod_request_declined', { tribeId, requestId, targetUserId: request.userId });
+  return { resolved: true };
+}
+
 export async function requestModerator(tribeId: string, userId: string, comment?: string): Promise<{ requested: boolean }> {
   await assertCanReadTribe(tribeId, userId);
   const membership = await isMember(tribeId, userId);
@@ -766,7 +797,7 @@ export async function listModeratorRequests(tribeId: string, userId: string): Pr
     .select({ id: schema.reports.id, userId: schema.reports.reporterId, comment: schema.reports.reason, createdAt: schema.reports.createdAt, name: schema.users.name })
     .from(schema.reports)
     .innerJoin(schema.users, eq(schema.users.id, schema.reports.reporterId))
-    .where(and(eq(schema.reports.targetType, 'moderator_request'), eq(schema.reports.targetId, tribeId)))
+    .where(and(eq(schema.reports.targetType, 'moderator_request'), eq(schema.reports.targetId, tribeId), eq(schema.reports.status, 'open')))
     .orderBy(schema.reports.createdAt);
   return rows.map((r) => ({ id: r.id, userId: r.userId, name: r.name, comment: r.comment, createdAt: r.createdAt.toISOString() }));
 }
