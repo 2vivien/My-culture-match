@@ -66,7 +66,7 @@ async function getTribesHome(userId: string, limit: number, offset: number): Pro
  */
 export async function getGuestFeed(
   filter: 'for-you' | 'popular' | 'new' = 'for-you',
-  limit = 20,
+  limit = 30,
   cursor?: string,
 ): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null }> {
   const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
@@ -138,7 +138,7 @@ async function followingCandidates(userId: string): Promise<string[]> {
 export async function getFeed(
   userId: string,
   requested: FeedFilter = 'following',
-  limit = 20,
+  limit = 30,
   cursor?: string,
 ): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null }> {
   const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
