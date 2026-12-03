@@ -81,7 +81,7 @@ export const RecentPostsPanel = () => {
                       glow="none"
                     />
                     <span className="font-bold text-zinc-800 dark:text-zinc-200 truncate">
-                      {post.author.username || post.author.name}
+                      u/{post.author.username || post.author.name}
                     </span>
                     <span>•</span>
                     <span className="shrink-0">{ago(post.createdAt)}</span>
