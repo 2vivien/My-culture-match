@@ -312,7 +312,7 @@ export const PostDetailPage: React.FC = () => {
         {tags.length > 0 && (
           <div className="flex flex-wrap gap-2 mt-3">
             {tags.map((tag) => (
-              <button type="button" key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-black text-[#e77259] hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">#{tag}</button>
+              <button type="button" key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-black text-app-gray dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">#{tag}</button>
             ))}
           </div>
         )}
