@@ -36,7 +36,7 @@ export function useCreateTribe() {
   };
 
   const handleSubmit = async () => {
-    if (!tribeName.trim() || !tribeDescription.trim()) return;
+    if (isSubmitting || !tribeName.trim() || !tribeDescription.trim()) return;
     setIsSubmitting(true);
     const submission: TribeSubmission = {
       topics: selectedTopics,
