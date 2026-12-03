@@ -2,7 +2,7 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 
 /**
- * Routeur SPA avec de vraies URLs (History API) : /profil/:id, /tribu/:id,
+ * Routeur SPA avec de vraies URLs (History API) : /profil/:id, /community/:id,
  * /post/:id, /explore, /love… Aucun '#' dans l'adresse.
  * Les stores restent la source de vérité ; l'URL se synchronise dans les deux sens.
  */
@@ -19,10 +19,10 @@ const TAB_SEGMENTS: Record<string, string> = {
   Love: 'love',
   LoveRequests: 'love/requests',
   Maps: 'maps',
-  Tribu: 'tribu',
+  Tribu: 'community',
   CommunitiesManage: 'communities/manage',
   CommunityManage: 'community/manage',
-  TribuSettings: 'tribu/settings',
+  TribuSettings: 'community/settings',
   Profil: 'profil',
   Messages: 'messages',
   Create: 'create',
@@ -42,7 +42,7 @@ const SEGMENT_TO_TAB: Record<string, string> = Object.fromEntries(
 export function buildPath(tab: string, id?: string | null): string {
   const seg = TAB_SEGMENTS[tab] ?? tab.toLowerCase();
   if (tab === 'Profil' && id && id !== 'user-current') return `/profil/${id}`;
-  if (tab === 'Tribu' && id) return `/tribu/${id}`;
+  if (tab === 'Tribu' && id) return `/community/${id}`;
   if (tab === 'PostDetail' && id) return `/post/${id}`;
   return seg ? `/${seg}` : '/';
 }
