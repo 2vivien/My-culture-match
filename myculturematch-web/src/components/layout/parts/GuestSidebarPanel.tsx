@@ -10,15 +10,93 @@ import slide6 from '@/assets/screensplash/img-u7532529069045057930-6-non-916-oui
 import slide7 from '@/assets/screensplash/img-u7532529069045057930-7-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
 import slide8 from '@/assets/screensplash/img-u7532529069045057930-8-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
 
-const SLIDES = [
-  { image: slide1, title: 'Where culture meets connection', subtitle: 'Connect with people who truly understand you.' },
-  { image: slide2, title: 'Different cultures, one connection', subtitle: 'Find love, friendship & meaningful bonds.' },
-  { image: slide3, title: 'Same culture, real stories', subtitle: 'Discover relationships built on respect & values.' },
-  { image: slide4, title: 'Friendship, love, everything in between', subtitle: "More than dating. It's about real connection." },
-  { image: slide5, title: 'Your culture, your match', subtitle: 'Match with people who share your values.' },
-  { image: slide6, title: 'United by respect, connected by heart', subtitle: 'Cultures may differ, but hearts speak the same language.' },
-  { image: slide7, title: 'From friendship to forever', subtitle: 'Build friendships today, create memories for life.' },
-  { image: slide8, title: 'One world, many cultures, endless possibilities', subtitle: 'Your journey to love, friendship & belonging starts here.' },
+type Line = { text: string; color: string };
+
+const SLIDES: Array<{
+  image: string;
+  bg: string;
+  brand: string;
+  lines: Line[];
+  subtitle: string;
+  subtitleColor: string;
+}> = [
+  {
+    image: slide1, bg: '#2f7d5b', brand: '#ffffff',
+    lines: [
+      { text: 'WHERE', color: '#efb3c6' },
+      { text: 'CULTURE', color: '#111111' },
+      { text: 'MEETS', color: '#efb3c6' },
+      { text: 'CONNECTION', color: '#efb3c6' },
+    ],
+    subtitle: 'CONNECT WITH PEOPLE WHO TRULY UNDERSTAND YOU.', subtitleColor: '#ffffff',
+  },
+  {
+    image: slide2, bg: '#4f5fe0', brand: '#ffffff',
+    lines: [
+      { text: 'DIFFERENT', color: '#111111' },
+      { text: 'CULTURES', color: '#111111' },
+      { text: 'ONE CONNECTION', color: '#111111' },
+    ],
+    subtitle: 'FIND LOVE, FRIENDSHIP & MEANINGFUL BONDS.', subtitleColor: '#111111',
+  },
+  {
+    image: slide3, bg: '#e6a7c2', brand: '#111111',
+    lines: [
+      { text: 'SAME', color: '#b3261e' },
+      { text: 'CULTURE', color: '#b3261e' },
+      { text: 'REAL STORIES', color: '#111111' },
+    ],
+    subtitle: 'DISCOVER RELATIONSHIPS BUILT ON RESPECT & VALUES.', subtitleColor: '#b3261e',
+  },
+  {
+    image: slide4, bg: '#4f46e5', brand: '#ffffff',
+    lines: [
+      { text: 'FRIENDSHIP', color: '#f5c518' },
+      { text: 'LOVE', color: '#111111' },
+      { text: 'EVERYTHING', color: '#f5c518' },
+      { text: 'IN BETWEEN', color: '#f5c518' },
+    ],
+    subtitle: "MORE THAN DATING. IT'S ABOUT REAL CONNECTION.", subtitleColor: '#f5c518',
+  },
+  {
+    image: slide5, bg: '#ffffff', brand: '#0f1f4f',
+    lines: [
+      { text: 'YOUR CULTURE', color: '#0f1f4f' },
+      { text: 'YOUR', color: '#0f1f4f' },
+      { text: 'MATCH', color: '#0f1f4f' },
+    ],
+    subtitle: 'MATCH WITH PEOPLE WHO SHARE YOUR VALUES.', subtitleColor: '#0f1f4f',
+  },
+  {
+    image: slide6, bg: '#1f6b82', brand: '#ffffff',
+    lines: [
+      { text: 'UNITED', color: '#e05a1e' },
+      { text: 'BY RESPECT', color: '#ffffff' },
+      { text: 'CONNECTED', color: '#0f1f4f' },
+      { text: 'BY HEART', color: '#ffffff' },
+    ],
+    subtitle: 'CULTURES MAY DIFFER, BUT HEARTS SPEAK THE SAME LANGUAGE.', subtitleColor: '#ffffff',
+  },
+  {
+    image: slide7, bg: '#141a3a', brand: '#ffffff',
+    lines: [
+      { text: 'FROM', color: '#ffffff' },
+      { text: 'FRIENDSHIP', color: '#efb3c6' },
+      { text: 'TO', color: '#ffffff' },
+      { text: 'FOREVER', color: '#efb3c6' },
+    ],
+    subtitle: 'BUILD FRIENDSHIPS TODAY, CREATE MEMORIES FOR LIFE.', subtitleColor: '#ffffff',
+  },
+  {
+    image: slide8, bg: '#ffffff', brand: '#0f1f4f',
+    lines: [
+      { text: 'ONE WORLD', color: '#1a8a9a' },
+      { text: 'MANY CULTURES', color: '#0f1f4f' },
+      { text: 'ENDLESS', color: '#1a8a9a' },
+      { text: 'POSSIBILITIES', color: '#0f1f4f' },
+    ],
+    subtitle: 'YOUR JOURNEY TO LOVE, FRIENDSHIP & BELONGING STARTS HERE.', subtitleColor: '#0f1f4f',
+  },
 ];
 
 const GoogleIcon = () => (
@@ -32,82 +110,66 @@ const GoogleIcon = () => (
 
 const AppleIcon = () => (
   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.21.67-2.93 1.49-.62.69-1.16 1.84-1.01 2.96 1.12.09 2.27-.57 2.95-1.39z" />
+    <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2.77 0-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 4.17c.66-.81 1.11-1.93.99-3.06-1 .04-2.21.67-2.93 1.49-.62.69-1.16 1.84-1.01 2.96 1.12.09 2.27-.57 2.95-1.39z" />
   </svg>
 );
 
-/** Bloc d'accueil et carrousel éditorial affichés en bas de la sidebar pour un visiteur. */
+/** Panneau d'accueil visiteur : titres géants colorés façon splash screen. */
 export const GuestSidebarPanel = () => {
   const [index, setIndex] = useState(0);
   const { openAuthModal } = useUIStore();
   const slide = SLIDES[index]!;
 
   return (
-    <div className="flex h-full min-h-full flex-col rounded-[20px] border border-app-border bg-[#FAF8F4] p-4 shadow-sm">
-      {/* Titre et sous-titre de l'écran actif, avant les boutons. */}
-      <h3 className="pt-2 text-center text-[17px] font-black uppercase leading-tight text-app-black">
-        {slide.title}
-      </h3>
-      <p className="mt-1 text-center text-[11px] leading-snug text-app-gray">
-        {slide.subtitle}
-      </p>
+    <div className="flex h-full min-h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-y-auto hide-scrollbar" style={{ backgroundColor: slide.bg }}>
+      <div className="mb-4 flex items-center gap-2">
+        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e77259] text-white text-[10px]">♥</span>
+        <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>My Match Culture</span>
+      </div>
 
-      <div className="mt-5 space-y-3">
-        <button
-          type="button"
-          onClick={openAuthModal}
-          className="w-full py-2 px-3 rounded-xl border border-app-border bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2"
-        >
+      <h3 className="text-[28px] sm:text-[32px] font-black uppercase leading-[0.88] tracking-tight">
+        {slide.lines.map((line, i) => (
+          <span key={i} className="block" style={{ color: line.color }}>{line.text}</span>
+        ))}
+      </h3>
+
+      <div className="mt-5 space-y-2.5">
+        <button type="button" onClick={openAuthModal} className="w-full py-2 px-3 rounded-xl border border-white/40 bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2">
           <GoogleIcon /> Continuer avec Google
         </button>
-        <button
-          type="button"
-          onClick={openAuthModal}
-          className="w-full py-2 px-3 rounded-xl border border-app-border bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2"
-        >
+        <button type="button" onClick={openAuthModal} className="w-full py-2 px-3 rounded-xl border border-white/40 bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2">
           <AppleIcon /> Continuer avec Apple
         </button>
-        <button
-          type="button"
-          onClick={openAuthModal}
-          className="w-full py-2 px-3 rounded-xl border border-app-border bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2"
-        >
+        <button type="button" onClick={openAuthModal} className="w-full py-2 px-3 rounded-xl border border-white/40 bg-white text-xs font-bold text-app-black hover:bg-zinc-50 transition-colors cursor-pointer flex items-center justify-center gap-2">
           <Mail className="w-4 h-4" /> Utiliser une adresse email
         </button>
       </div>
 
-      <p className="mt-4 text-[10px] leading-snug text-app-gray text-center">
+      <p className="mt-3 text-[9px] leading-snug text-center" style={{ color: slide.brand }}>
         En continuant, tu acceptes notre{" "}
-        <button type="button" onClick={openAuthModal} className="text-blue-600 underline hover:text-blue-700 cursor-pointer">
-          Contrat d&apos;utilisation
-        </button>{" "}
+        <button type="button" onClick={openAuthModal} className="underline cursor-pointer">Contrat d&apos;utilisation</button>{" "}
         et reconnais que tu comprends notre{" "}
-        <button type="button" onClick={openAuthModal} className="text-blue-600 underline hover:text-blue-700 cursor-pointer">
-          Politique de confidentialité
-        </button>
-        .
+        <button type="button" onClick={openAuthModal} className="underline cursor-pointer">Politique de confidentialité</button>.
       </p>
 
-      <div className="mt-6 h-px bg-app-border" />
+      <div className="mt-4 h-px bg-white/30" />
 
-      {/* L'image occupe toute la hauteur restante, sans vide en bas. */}
-      <div className="relative mt-6 min-h-[280px] flex-1">
-        <img
-          src={slide.image}
-          alt={slide.title}
-          className="h-full w-full object-cover object-center rounded-2xl"
-        />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-12 rounded-t-2xl bg-gradient-to-b from-[#FAF8F4] to-transparent" />
+      <div className="relative mt-4 h-40 shrink-0">
+        <img src={slide.image} alt={slide.lines.map((l) => l.text).join(' ')} className="h-full w-full object-cover object-center rounded-2xl" />
       </div>
+
+      <p className="mt-3 text-sm font-black uppercase leading-tight" style={{ color: slide.subtitleColor }}>
+        {slide.subtitle}
+      </p>
 
       <div className="mt-3 flex items-center justify-center gap-1.5">
         {SLIDES.map((item, dot) => (
           <button
-            key={item.title}
+            key={dot}
             type="button"
             onClick={() => setIndex(dot)}
             aria-label={`Voir l'écran ${dot + 1}`}
-            className={`h-2.5 rounded-full cursor-pointer transition-all ${dot === index ? 'w-5 bg-[#e77259]' : 'w-2.5 bg-zinc-300 hover:bg-zinc-400'}`}
+            className={`h-2.5 rounded-full cursor-pointer transition-all ${dot === index ? 'w-5 bg-[#e77259]' : 'w-2.5 bg-white/50 hover:bg-white'}`}
           />
         ))}
       </div>
