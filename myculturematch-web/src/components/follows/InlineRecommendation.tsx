@@ -1,23 +1,25 @@
 import { useMemo } from 'react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from './FollowButton';
-import { useFollowSuggestions } from '@/src/hooks/useFollows';
+import type { FollowUser } from '@/src/services/followService';
 import { navigate } from '@/src/lib/router';
+
+interface InlineRecommendationProps {
+  suggestions: FollowUser[];
+}
 
 /**
  * Carte de recommandation insérée dans le fil, façon Facebook : une seule
  * personne, choisie au hasard, et uniquement s'il existe des recommandations.
+ * La liste est chargée en amont par le feed, en parallèle des publications.
  */
-export const InlineRecommendation = () => {
-  const { data, isLoading } = useFollowSuggestions();
-  const suggestions = data?.suggestions ?? [];
-
+export const InlineRecommendation = ({ suggestions }: InlineRecommendationProps) => {
   const user = useMemo(() => {
     if (suggestions.length === 0) return undefined;
     return suggestions[Math.floor(Math.random() * suggestions.length)];
   }, [suggestions]);
 
-  if (isLoading || !user) return null;
+  if (!user) return null;
 
   const openProfile = () => navigate('Profil', user.id);
 
