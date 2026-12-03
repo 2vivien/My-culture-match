@@ -9,6 +9,7 @@ import { TribuModeratorRequestModal } from './TribuModeratorRequestModal';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { useUIStore } from '@/src/stores/useUIStore';
 
 interface TribuHeaderProps {
   joinAction: JoinAction | null;
@@ -32,9 +33,16 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const displayName = tribeInfo?.name ?? 'Tribu';
   const memberCount = tribeInfo?.membersCount ?? 0;
   const [reportOpen, setReportOpen] = useState(false);
-  const { setSelectedTribeId } = useAppStore();
+  const { setSelectedTribeId, isAuthenticated } = useAppStore();
+  const { setActiveTab, openAuthModal } = useUIStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
+  const openCreatePost = () => {
+    if (!isAuthenticated) { openAuthModal(); return; }
+    if (tribeInfo?.id) setSelectedTribeId(tribeInfo.id);
+    setActiveTab('Create');
+  };
+
 
   return (
     <>
@@ -66,7 +74,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
 
           {/* Buttons Controls */}
           <div className="flex items-center gap-2">
-            <Button variant="outline" className="text-xs font-black rounded-full px-4.5 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 dark:border-zinc-800 dark:text-zinc-200">
+            <Button variant="outline" onClick={openCreatePost} className="text-xs font-black rounded-full px-4.5 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer">
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               Create Post
             </Button>
