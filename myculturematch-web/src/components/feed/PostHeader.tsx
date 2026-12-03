@@ -6,6 +6,7 @@ import { PostAuthor } from '@/src/types/post';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { navigate } from '@/src/lib/router';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { ShareModal } from './ShareModal';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface PostHeaderProps {
@@ -53,6 +54,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
 
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [shareCommunityOpen, setShareCommunityOpen] = useState(false);
   const [saved, setSaved] = useState(false);
   const [muted, setMuted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -129,6 +131,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
                 <button onClick={() => { setIsOpen(false); onEdit?.(); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><Pencil className="h-4 w-4 text-app-gray" /> Edit post</button>
               )}
               <button onClick={handleSavePost} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500 text-amber-500' : 'text-app-gray'}`} />{saved ? 'Post Saved!' : 'Save this Post'}</span>{saved && <Check className="h-3.5 w-3.5 text-amber-500" />}</button>
+              <button type="button" onClick={() => { setIsOpen(false); setShareCommunityOpen(true); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><Share2 className="h-4 w-4 text-app-gray" />Partager la communauté</button>
               <button onClick={handleCopyLink} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-app-gray" />{copied ? 'Copied Link!' : 'Copy Link'}</span>{copied && <Check className="h-3.5 w-3.5 text-zinc-500" />}</button>
               <div className="my-1 border-t border-app-border/60 dark:border-zinc-800/60" />
               {canDelete && (
@@ -138,6 +141,12 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
             </motion.div>
           )}
         </div>
+      <ShareModal
+        open={shareCommunityOpen}
+        shareUrl={`${window.location.origin}/community/${tribe?.id ?? ''}`}
+        shareText={communityName}
+        onClose={() => setShareCommunityOpen(false)}
+      />
       </div>
     );
   }
