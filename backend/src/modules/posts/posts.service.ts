@@ -34,7 +34,7 @@ export interface HydratedPost {
     level: number;
     glow: string;
   };
-  tribe: { id: string; name: string; tag: string } | null;
+  tribe: { id: string; name: string; tag: string; avatar: string | null } | null;
   flair: { id: string; name: string; color: string } | null;
   type: string;
   title: string | null;
@@ -230,7 +230,7 @@ async function hydratePost(
     author: author
       ? { id: author.id, name: author.name, username: author.username, avatar: author.avatar, level: author.level, glow: author.glow }
       : { id: post.authorId, name: 'Utilisateur', username: 'user', avatar: null, level: 1, glow: 'none' },
-    tribe: tribe ? { id: tribe.id, name: tribe.name, tag: tribe.tag ?? '' } : null,
+    tribe: tribe ? { id: tribe.id, name: tribe.name, tag: tribe.tag ?? '', avatar: tribe.avatar ?? null } : null,
     flair,
     type: post.type,
     title: post.title,
