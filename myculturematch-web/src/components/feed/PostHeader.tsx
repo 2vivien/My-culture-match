@@ -55,10 +55,6 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
   const menuRef = useRef<HTMLDivElement>(null);
 
   const handleClick = () => {
-    if (!isAuthenticated) {
-      openAuthModal();
-      return;
-    }
     setSelectedProfileUserId(author.id);
     setActiveTab('Profil');
   };
