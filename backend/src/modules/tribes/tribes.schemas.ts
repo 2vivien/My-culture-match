@@ -88,6 +88,7 @@ export const voteSchema = z
 export const promoteModeratorSchema = z
   .object({
     userId: z.string().trim().min(1, 'userId requis'),
+    permissions: z.array(z.enum(['deletePosts'])).optional(),
   })
   .strict();
 

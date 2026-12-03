@@ -3,12 +3,12 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { recordAudit } from '../audit/audit.service';
-import { blocksMembership, blocksWriting, canSanction, expiryFromDays, isSanctionActive, type SanctionKind, type TribeRole } from './tribes.sanctions.policy';
+import { asTribeRole, blocksMembership, blocksWriting, canSanction, expiryFromDays, isSanctionActive, type SanctionKind, type TribeRole } from './tribes.sanctions.policy';
 
 async function roleOf(tribeId: string, userId: string): Promise<TribeRole | null> {
   const [row] = await db.select({ role: schema.tribeMembers.role }).from(schema.tribeMembers)
     .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, userId))).limit(1);
-  return row?.role ?? null;
+  return row ? asTribeRole(row.role) : null;
 }
 
 /** Sanction active (non expirée) d'un utilisateur dans une tribu, sinon null. */

@@ -638,7 +638,7 @@ export async function deletePost(userId: string, postId: string): Promise<void> 
       .from(schema.tribeMembers)
       .where(and(eq(schema.tribeMembers.tribeId, post.tribeId), eq(schema.tribeMembers.userId, userId)))
       .limit(1);
-    isModerator = membership?.role === 'moderator' || membership?.role === 'owner';
+    isModerator = Boolean(membership?.role === 'owner' || (membership?.role?.startsWith('moderator') && membership.role.includes('delete')));
   }
 
   if (!isAuthor && !isModerator) {

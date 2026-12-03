@@ -2,6 +2,14 @@
 export type TribeRole = 'member' | 'moderator' | 'owner';
 export type SanctionKind = 'ban' | 'mute';
 
+/** Normalise un rôle stocké (ex. `moderator+delete`) vers un rôle métier. */
+export function asTribeRole(role: string | null | undefined): TribeRole | null {
+  if (!role) return null;
+  if (role === 'owner') return 'owner';
+  if (role.startsWith('moderator')) return 'moderator';
+  return 'member';
+}
+
 /**
  * Qui peut sanctionner qui :
  * - jamais soi-même, jamais l'owner ;
@@ -12,8 +20,8 @@ export type SanctionKind = 'ban' | 'mute';
 export function canSanction(actorRole: TribeRole | null, targetRole: TribeRole | null, actorId: string, targetId: string): boolean {
   if (actorId === targetId) return false;
   if (targetRole === 'owner') return false;
-  if (actorRole === 'owner') return true;
-  if (actorRole === 'moderator') return targetRole === null || targetRole === 'member';
+  if (asTribeRole(actorRole) === 'owner') return true;
+  if (asTribeRole(actorRole) === 'moderator') return targetRole === null || targetRole === 'member';
   return false;
 }
 

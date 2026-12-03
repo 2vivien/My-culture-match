@@ -215,8 +215,8 @@ tribesModule.delete('/:id/posts/:postId/pin', async (c) => {
 // POST /api/tribes/:id/moderators — promotion (owner)
 tribesModule.post('/:id/moderators', zValidator('json', promoteModeratorSchema), async (c) => {
   const { userId } = c.get('auth');
-  const { userId: targetUserId } = c.req.valid('json');
-  const result = await promoteModerator(c.req.param('id'), userId, targetUserId);
+  const { userId: targetUserId, permissions } = c.req.valid('json');
+  const result = await promoteModerator(c.req.param('id'), userId, targetUserId, permissions);
   return c.json(result, 200);
 });
 

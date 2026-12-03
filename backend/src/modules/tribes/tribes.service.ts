@@ -56,7 +56,7 @@ async function findTribe(tribeId: string): Promise<TribeRow> {
 }
 
 function hasModRole(role: string | null | undefined): boolean {
-  return role === 'moderator' || role === 'owner';
+  return role === 'owner' || Boolean(role?.startsWith('moderator'));
 }
 
 /** GET /api/tribes — liste paginée + recherche. */
@@ -426,20 +426,20 @@ export async function pinTribePost(tribeId: string, postId: string, userId: stri
 // ── Modérateurs ─────────────────────────────────────────────
 
 /** POST /api/tribes/:id/moderators — promotion d'un membre (owner). */
-export async function promoteModerator(tribeId: string, ownerId: string, targetUserId: string): Promise<{ userId: string; role: string }> {
+export async function promoteModerator(tribeId: string, ownerId: string, targetUserId: string, permissions: string[] = []): Promise<{ userId: string; role: string }> {
   await requireOwner(tribeId, ownerId);
 
   const membership = await isMember(tribeId, targetUserId);
   if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la tribu', 'NOT_A_MEMBER');
-  if (membership.role === 'owner') throw AppError.badRequest('L’owner est déjà administrateur', 'OWNER_NOT_PROMOTABLE');
+  if (membership.role?.startsWith('owner')) throw AppError.badRequest('L’owner est déjà administrateur', 'OWNER_NOT_PROMOTABLE');
 
   await db
     .update(schema.tribeMembers)
-    .set({ role: 'moderator' })
+    .set({ role: (permissions.includes('deletePosts') ? 'moderator+delete' : 'moderator') as 'moderator' })
     .where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, targetUserId)));
 
   await recordAudit(ownerId, 'tribe.promote_moderator', { tribeId, targetUserId });
-  return { userId: targetUserId, role: 'moderator' };
+  return { userId: targetUserId, role: permissions.includes('deletePosts') ? 'moderator+delete' : 'moderator' };
 }
 
 /** DELETE /api/tribes/:id/moderators/:userId — rétrogradation (owner). */
@@ -748,7 +748,7 @@ export async function requestModerator(tribeId: string, userId: string, comment?
   await assertCanReadTribe(tribeId, userId);
   const membership = await isMember(tribeId, userId);
   if (!membership) throw AppError.forbidden('Vous devez être membre pour postuler', 'TRIBE_MEMBER_REQUIRED');
-  if (membership.role === 'owner' || membership.role === 'moderator') {
+  if (hasModRole(membership.role)) {
     throw AppError.badRequest('Vous êtes déjà modérateur', 'ALREADY_MODERATOR');
   }
   const reason = comment?.trim() || 'Je souhaite devenir modérateur de cette communauté.';
