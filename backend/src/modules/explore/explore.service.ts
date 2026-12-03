@@ -150,7 +150,7 @@ export async function getExploreData(userId: string) {
       tags: schema.posts.tags,
     })
     .from(schema.posts)
-    .where(and(inArray(schema.posts.type, ['video', 'Video', 'reel', 'Reels']), eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
+    .where(and(sql`${schema.posts.type} in ('video', 'Video', 'reel', 'Reels')`, eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
     .orderBy(desc(schema.posts.views))
     .limit(4);
 
