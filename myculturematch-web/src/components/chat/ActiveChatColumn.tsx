@@ -114,16 +114,16 @@ export const ActiveChatColumn: React.FC<ActiveChatProps> = ({ partner, messages,
       <div ref={messagesEndRef} />
     </div>
 
-    <form onSubmit={(e) => void handleSend(e)} className="p-4 border-t border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 shrink-0">
+    <form onSubmit={(e) => void handleSend(e)} className="p-4 border-t border-app-border dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 shrink-0">
       {(replyingTo || editing) && <div className="mb-2 flex items-center gap-2 rounded-xl border border-app-border dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900 px-3 py-2"><div className="flex-1 min-w-0"><p className="text-[10px] uppercase font-bold text-app-gray">{editing ? 'Modification' : 'Réponse à'}</p><p className="text-xs truncate">{(editing ?? replyingTo)?.text || 'Message'}</p></div><button type="button" onClick={() => { setEditing(null); setReplyingTo(null); setInput(''); }}><X className="w-4 h-4 text-app-gray" /></button></div>}
-      <div className="flex items-center gap-2 bg-[#FCFCFC] dark:bg-zinc-900 border border-[#ECECEC] dark:border-zinc-800 rounded-2xl px-3 py-2 focus-within:ring-1 focus-within:ring-[#e77259]">
+      <div className="flex items-center gap-2 bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded-full px-3 py-2 shadow-sm focus-within:ring-1 focus-within:ring-[#e77259]">
         <button type="button" title="Pièce jointe" className="text-app-gray p-1" onClick={() => setTimelineOpen(true)}><Paperclip className="w-4 h-4" /></button>
         <button type="button" title="Écrire pour plus tard" onClick={openTemporalComposer} className="text-app-gray p-1 hover:text-[#e77259]"><Clock3 className="w-4 h-4" /></button>
         <input ref={inputRef} type="text" placeholder={editing ? 'Modifier le message…' : `Écrire à ${partner.name.split(' ')[0]}…`} value={input} onChange={(e) => handleInput(e.target.value)} className="flex-1 bg-transparent text-sm text-app-black dark:text-zinc-200 placeholder:text-app-gray outline-none font-medium h-8" />
         <button type="button" title="Emoji" className="text-app-gray p-1"><Smile className="w-4 h-4" /></button>
         <AssistantPanel partner={partner} lastMessage={lyraContext?.text ?? lastMessage} onPick={(suggestion) => { setInput(suggestion.trim()); setLyraOpen(false); setLyraContext(null); inputRef.current?.focus(); }} open={lyraOpen} onOpenChange={setLyraOpen} />
         <button type="button" title="Note vocale" className="text-app-gray p-1"><Mic className="w-4 h-4" /></button>
-        <button type="submit" disabled={!input.trim() || saving} className="w-8 h-8 rounded-xl bg-[#e77259] text-white flex items-center justify-center disabled:opacity-50">{saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : editing ? <Pencil className="w-3.5 h-3.5" /> : replyingTo ? <Reply className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}</button>
+        <button type="submit" disabled={!input.trim() || saving} className="w-8 h-8 rounded-full bg-[#e77259] text-white flex items-center justify-center disabled:opacity-50">{saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : editing ? <Pencil className="w-3.5 h-3.5" /> : replyingTo ? <Reply className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />}</button>
       </div>
     </form>
     <RelationshipTimeline conversationId={partner.id} partnerName={partner.name} open={timelineOpen} onClose={() => setTimelineOpen(false)} />
