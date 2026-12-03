@@ -162,6 +162,11 @@ export const tribuService = {
       : [];
   },
 
+  /** POST /api/tribes/:id/report — signaler la communauté. */
+  async reportTribe(tribeId: string, reason: string): Promise<void> {
+    await api.post(`/api/tribes/${enc(tribeId)}/report`, { reason });
+  },
+
   /** POST /api/tribu/posts/:id/upvote — toggle upvote, renvoie le nouveau score. */
   /** POST /api/tribes/:id/moderators — nommer un modérateur avec ses droits. */
   async promoteModerator(tribeId: string, userId: string, permissions: string[] = []): Promise<void> {

@@ -171,7 +171,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
         onClose={() => setLeaveOpen(false)}
         onConfirm={() => { setLeaveOpen(false); onJoinAction('leave'); }}
       />
-      <TribuReportModal open={reportOpen} tribeName={displayName} onClose={() => setReportOpen(false)} />
+      <TribuReportModal open={reportOpen} tribeId={tribeInfo?.id ?? ''} tribeName={displayName} onClose={() => setReportOpen(false)} />
       <TribuModeratorRequestModal
         open={requestOpen}
         tribeName={displayName}

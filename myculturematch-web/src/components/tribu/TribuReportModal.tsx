@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { X } from 'lucide-react';
+import { tribuService } from '@/src/services/tribuService';
 
 interface TribuReportModalProps {
   open: boolean;
+  tribeId: string;
   tribeName: string;
   onClose: () => void;
 }
@@ -16,16 +18,27 @@ const REASONS = [
 ];
 
 /** Popup « Signaler la communauté » ouverte depuis le bouton « … ». */
-export const TribuReportModal: React.FC<TribuReportModalProps> = ({ open, tribeName, onClose }) => {
+export const TribuReportModal: React.FC<TribuReportModalProps> = ({ open, tribeId, tribeName, onClose }) => {
   const [reason, setReason] = useState<string | null>(null);
   const [detail, setDetail] = useState('');
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState('');
 
   if (!open) return null;
 
-  const submit = () => {
-    if (!reason) return;
-    setSent(true);
+  const submit = async () => {
+    if (!reason || sending) return;
+    setSending(true);
+    setError('');
+    try {
+      await tribuService.reportTribe(tribeId, `${reason}${detail.trim() ? ` — ${detail.trim()}` : ''}`);
+      setSent(true);
+    } catch {
+      setError('Impossible d’envoyer le signalement. Réessaie.');
+    } finally {
+      setSending(false);
+    }
   };
 
   return (
@@ -39,6 +52,7 @@ export const TribuReportModal: React.FC<TribuReportModalProps> = ({ open, tribeN
           <button onClick={onClose} aria-label="Fermer" className="rounded-full p-1 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"><X className="h-5 w-5" /></button>
         </div>
 
+        {error && <p className="mt-4 text-xs font-bold text-red-500">{error}</p>}
         {sent ? (
           <p className="mt-6 rounded-xl bg-zinc-100 dark:bg-zinc-800 px-4 py-4 text-sm font-bold text-app-black dark:text-zinc-100">
             Merci, votre signalement a été enregistré.
@@ -70,8 +84,8 @@ export const TribuReportModal: React.FC<TribuReportModalProps> = ({ open, tribeN
             />
             <button
               type="button"
-              onClick={submit}
-              disabled={!reason}
+              onClick={() => void submit()}
+              disabled={!reason || sending}
               className="mt-4 w-full rounded-full bg-zinc-900 dark:bg-zinc-100 px-6 py-3 text-sm font-black text-white dark:text-zinc-900 cursor-pointer disabled:opacity-40"
             >
               Envoyer le signalement
