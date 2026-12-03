@@ -37,62 +37,65 @@ export async function createOtp(email: string): Promise<{ code: string; cooldown
  * - code correct → supprime la clé, retourne { ok: true }
  * - code faux → incrémente les tentatives ; après 3 échecs, invalide le code
  */
+// Vérification atomique : lecture + comparaison + incrément/suppression en une commande Redis.
+const OTP_VERIFY_LUA = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {0, 0} end
+local ok, record = pcall(cjson.decode, raw)
+if not ok then redis.call('DEL', KEYS[1]); return {0, 0} end
+if record.code == ARGV[1] then redis.call('DEL', KEYS[1]); return {1, 0} end
+local max = tonumber(ARGV[2])
+local attempts = (tonumber(record.attempts) or 0) + 1
+if attempts >= max then redis.call('DEL', KEYS[1]); return {0, 0} end
+record.attempts = attempts
+redis.call('SET', KEYS[1], cjson.encode(record), 'EX', tonumber(ARGV[3]))
+return {0, max - attempts}
+`;
+
 export async function verifyOtp(email: string, code: string): Promise<{ ok: boolean; attemptsLeft?: number }> {
-  const raw = await redis.get(otpKey(email));
-  if (!raw) return { ok: false, attemptsLeft: 0 };
-
-  const record = JSON.parse(raw) as OtpRecord;
-
-  if (record.code === code) {
-    await redis.del(otpKey(email));
-    return { ok: true };
-  }
-
-  const attempts = record.attempts + 1;
-  if (attempts >= OTP_MAX_ATTEMPTS) {
-    await redis.del(otpKey(email));
-    return { ok: false, attemptsLeft: 0 };
-  }
-
-  record.attempts = attempts;
-  await redis.set(otpKey(email), JSON.stringify(record), 'EX', OTP_TTL_SECONDS);
-  return { ok: false, attemptsLeft: OTP_MAX_ATTEMPTS - attempts };
+  const [ok, left] = await redis.eval(
+    OTP_VERIFY_LUA, 1, otpKey(email), code, String(OTP_MAX_ATTEMPTS), String(OTP_TTL_SECONDS),
+  ) as [number, number];
+  return ok === 1 ? { ok: true } : { ok: false, attemptsLeft: left };
 }
 
-/**
- * Rate limiting anti-spam sur l'envoi d'OTP.
- * - 3 envois / heure / email
- * - 10 envois / heure / IP
- */
+// Tentatives de ticket 2FA : incrément atomique, même logique que l'OTP.
+const TICKET_ATTEMPT_LUA = `
+local raw = redis.call('GET', KEYS[1])
+if not raw then return {0, 0} end
+local ok, record = pcall(cjson.decode, raw)
+if not ok then redis.call('DEL', KEYS[1]); return {0, 0} end
+local max = tonumber(ARGV[1])
+local attempts = (tonumber(record.attempts) or 0) + 1
+if attempts >= max then redis.call('DEL', KEYS[1]); return {0, max} end
+record.attempts = attempts
+redis.call('SET', KEYS[1], cjson.encode(record), 'EX', tonumber(ARGV[2]))
+return {1, max - attempts}
+`;
+
+export async function consumeTicketAttempt(key: string, max: number, ttl: number): Promise<{ exhausted: boolean; attemptsLeft: number }> {
+  const [, left] = await redis.eval(TICKET_ATTEMPT_LUA, 1, key, String(max), String(ttl)) as [number, number];
+  return { exhausted: left === max, attemptsLeft: left };
+}
+
+const SEND_LIMIT_LUA = `
+local emailCount = tonumber(redis.call('GET', KEYS[1]) or '0')
+local ipCount = tonumber(redis.call('GET', KEYS[2]) or '0')
+local hour = tonumber(ARGV[3])
+if emailCount >= tonumber(ARGV[1]) then return {0, redis.call('TTL', KEYS[1])} end
+if ipCount >= tonumber(ARGV[2]) then return {0, redis.call('TTL', KEYS[2])} end
+local n = redis.call('INCR', KEYS[1])
+if n == 1 then redis.call('EXPIRE', KEYS[1], hour) end
+local m = redis.call('INCR', KEYS[2])
+if m == 1 then redis.call('EXPIRE', KEYS[2], hour) end
+return {1, 0}
+`;
+
+/** Limite d'envoi atomique : 3 envois/heure/email, 10/heure/IP. */
 export async function checkOtpSendLimit(email: string, ip: string): Promise<{ allowed: boolean; cooldownSeconds?: number }> {
-  const emailKey = sendEmailKey(email);
-  const ipKey = sendIpKey(ip);
-
-  const emailCount = Number((await redis.get(emailKey)) ?? 0);
-  const ipCount = Number((await redis.get(ipKey)) ?? 0);
-
-  if (emailCount >= OTP_SEND_PER_EMAIL_HOUR) {
-    const ttl = (await redis.ttl(emailKey)) || HOUR;
-    return { allowed: false, cooldownSeconds: ttl };
-  }
-  if (ipCount >= OTP_SEND_PER_IP_HOUR) {
-    const ttl = (await redis.ttl(ipKey)) || HOUR;
-    return { allowed: false, cooldownSeconds: ttl };
-  }
-
-  // Incrément + TTL 1h (INCR + EXPIRE si clé nouvelle)
-  const [newEmail, newIp] = await Promise.all([
-    redis.incr(emailKey).then((n) => {
-      if (n === 1) return redis.expire(emailKey, HOUR).then(() => n);
-      return n;
-    }),
-    redis.incr(ipKey).then((n) => {
-      if (n === 1) return redis.expire(ipKey, HOUR).then(() => n);
-      return n;
-    }),
-  ]);
-  void newEmail;
-  void newIp;
-
-  return { allowed: true };
+  const [allowed, ttl] = await redis.eval(
+    SEND_LIMIT_LUA, 2, sendEmailKey(email), sendIpKey(ip),
+    String(OTP_SEND_PER_EMAIL_HOUR), String(OTP_SEND_PER_IP_HOUR), String(HOUR),
+  ) as [number, number];
+  return allowed === 1 ? { allowed: true } : { allowed: false, cooldownSeconds: ttl > 0 ? ttl : HOUR };
 }

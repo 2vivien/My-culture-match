@@ -1,9 +1,9 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { checkOtpSendLimit, createOtp, verifyOtp } from './otp.service';
+import { checkOtpSendLimit, consumeTicketAttempt, createOtp, verifyOtp } from './otp.service';
 import { createSession, revokeSession, verifySession } from './session.service';
 import { verifyIdToken, type OAuthProvider } from './oauth.service';
 import { sendOtpEmail } from '../email/otp.templates';
@@ -123,11 +123,14 @@ export async function verifyOtpAndLogin(
   if (!otpResult.ok) {
     // Comptabilise l'échec sur le compte existant uniquement
     if (existing) {
-      const attempts = existing.failedLoginAttempts + 1;
-      const lock = attempts >= LOCK_THRESHOLD ? new Date(Date.now() + LOCK_DURATION_MS) : null;
+      // Incrément atomique en SQL : deux échecs simultanés ne peuvent pas lire le même compteur.
       await db
         .update(schema.users)
-        .set({ failedLoginAttempts: lock ? 0 : attempts, lockedUntil: lock, updatedAt: new Date() })
+        .set({
+          failedLoginAttempts: sql`CASE WHEN ${schema.users.failedLoginAttempts} + 1 >= ${LOCK_THRESHOLD} THEN 0 ELSE ${schema.users.failedLoginAttempts} + 1 END`,
+          lockedUntil: sql`CASE WHEN ${schema.users.failedLoginAttempts} + 1 >= ${LOCK_THRESHOLD} THEN ${new Date(Date.now() + LOCK_DURATION_MS)} ELSE ${schema.users.lockedUntil} END`,
+          updatedAt: new Date(),
+        })
         .where(eq(schema.users.id, existing.id));
     }
     if (otpResult.attemptsLeft === 0) {
@@ -174,13 +177,9 @@ export async function verifyTwoFactorLogin(
   }
 
   if (!verifyTotpCode(user.twoFactorSecret, code)) {
-    const attempts = record.attempts + 1;
-    if (attempts >= TWO_FA_MAX_ATTEMPTS) {
-      await redis.del(twoFaTicketKey(ticket));
-      throw AppError.badRequest('Trop de tentatives. Recommencez la connexion.', 'TWO_FACTOR_EXHAUSTED');
-    }
-    await redis.set(twoFaTicketKey(ticket), JSON.stringify({ userId: user.id, attempts }), 'EX', TWO_FA_TICKET_TTL);
-    throw AppError.badRequest(`Code de double authentification invalide (${TWO_FA_MAX_ATTEMPTS - attempts} essai(s) restant).`, 'TWO_FACTOR_CODE_INVALID');
+    const attempt = await consumeTicketAttempt(twoFaTicketKey(ticket), TWO_FA_MAX_ATTEMPTS, TWO_FA_TICKET_TTL);
+    if (attempt.exhausted) throw AppError.badRequest('Trop de tentatives. Recommencez la connexion.', 'TWO_FACTOR_EXHAUSTED');
+    throw AppError.badRequest(`Code de double authentification invalide (${attempt.attemptsLeft} essai(s) restant).`, 'TWO_FACTOR_CODE_INVALID');
   }
 
   await redis.del(twoFaTicketKey(ticket));
