@@ -43,10 +43,13 @@ export interface UploadStatusResult {
   height?: number;
 }
 
-function assertSupported(file: File): void {
+function assertSupported(file: File, purpose: UploadPurpose): void {
   const mime = MIME_WHITELIST[file.type];
   if (!mime) {
     throw new Error(`Type de fichier non supporté : ${file.type || 'inconnu'}`);
+  }
+  if (purpose === 'avatar' && file.size > 3 * 1024 * 1024) {
+    throw new Error('Image trop volumineuse (max 3 Mo)');
   }
   if (file.size > mime.maxBytes) {
     const maxMb = Math.round(mime.maxBytes / 1024 / 1024);
@@ -83,7 +86,7 @@ export const uploadService = {
   },
 
   async uploadFile(file: File, purpose: UploadPurpose): Promise<UploadCompleteResult> {
-    assertSupported(file);
+    assertSupported(file, purpose);
     const request = await this.requestUpload(file.type, file.size, purpose);
     await this.uploadToPresigned(request.presignedUrl, file);
     return this.completeUpload(request.uploadId);
