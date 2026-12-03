@@ -7,7 +7,6 @@ import { TribuAbout } from '../tribu/TribuAbout';
 import { TribuRules } from '../tribu/TribuRules';
 import { TribuMods } from '../tribu/TribuMods';
 import { TribuPrivateNotice } from '../tribu/TribuPrivateNotice';
-import { TribuFlairBar } from '../tribu/TribuFlairBar';
 import { TribuJoinRequests } from '../tribu/TribuJoinRequests';
 
 /** Libellés français des tris (les valeurs internes restent celles du hook). */
@@ -116,17 +115,6 @@ export const TribuDetailView: React.FC = () => {
             />
           ) : (
           <>
-          <TribuFlairBar
-            flairs={flairs}
-            activeFlairId={flairFilter}
-            onSelect={setFlairFilter}
-            canManage={isMod}
-            onCreate={createFlair}
-            creating={creatingFlair}
-            onDelete={deleteFlair}
-            deletingId={deletingFlairId}
-          />
-
           {/* Tri : Meilleurs / Tendance / Récents / Controversés */}
           <div role="group" aria-label="Trier les publications" className="bg-white dark:bg-zinc-900/60 p-2.5 border border-app-border dark:border-zinc-800 rounded-[16px] flex items-center gap-1.5 shadow-xs w-fit">
             {(['Best', 'Hot', 'New'] as const).map((type) => {
