@@ -162,6 +162,11 @@ export const tribuService = {
       : [];
   },
 
+  /** POST /api/tribes/:id/moderator-requests/:requestId/resolve — accepter ou refuser une candidature. */
+  async resolveModeratorRequest(tribeId: string, requestId: string, action: 'accept' | 'decline', permissions: string[] = []): Promise<void> {
+    await api.post(`/api/tribes/${enc(tribeId)}/moderator-requests/${enc(requestId)}/resolve`, { action, permissions });
+  },
+
   /** POST /api/tribes/:id/report — signaler la communauté. */
   async reportTribe(tribeId: string, reason: string): Promise<void> {
     await api.post(`/api/tribes/${enc(tribeId)}/report`, { reason });

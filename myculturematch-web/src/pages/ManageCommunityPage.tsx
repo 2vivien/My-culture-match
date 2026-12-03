@@ -212,8 +212,8 @@ export const ManageCommunityPage: React.FC = () => {
                   <span className="block text-[11px] text-app-gray">Demande de rejoindre v/{tribeInfo?.name}</span>
                 </button>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, true).catch(() => undefined); setHiddenJoin((prev) => [...prev, r.id]); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
-                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, false).catch(() => undefined); setHiddenJoin((prev) => [...prev, r.id]); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
+                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, true).then(() => { setHiddenJoin((prev) => [...prev, r.id]); refresh(); }).catch(() => setFeedback('Impossible d’accepter la demande.')); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
+                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, false).then(() => { setHiddenJoin((prev) => [...prev, r.id]); refresh(); }).catch(() => setFeedback('Impossible de refuser la demande.')); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
                 </div>
               </div>
             ))}
@@ -232,7 +232,7 @@ export const ManageCommunityPage: React.FC = () => {
                 </button>
                 <div className="flex gap-2">
                   <button type="button" onClick={() => { setPermissionFor({ id: r.id, userId: r.userId, name: r.name }); setGrantDelete(false); setGrantAll(false); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
-                  <button type="button" onClick={() => setHiddenMod((prev) => [...prev, r.id])} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
+                  <button type="button" onClick={() => { void tribuService.resolveModeratorRequest(tribeInfo!.id, r.id, 'decline').then(() => { setHiddenMod((prev) => [...prev, r.id]); refresh(); }).catch(() => setFeedback('Impossible de refuser la candidature.')); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
                 </div>
               </div>
             ))}
@@ -256,8 +256,10 @@ export const ManageCommunityPage: React.FC = () => {
                 <button type="button" onClick={() => {
                   const p = permissionFor;
                   setPermissionFor(null);
-                  setHiddenMod((prev) => [...prev, p.id]);
-                  void tribuService.promoteModerator(tribeInfo!.id, p.userId, grantAll || grantDelete ? ['deletePosts'] : []).then(refresh).catch(() => undefined);
+                  const permissions = grantAll || grantDelete ? ['deletePosts'] : [];
+                  void tribuService.resolveModeratorRequest(tribeInfo!.id, p.id, 'accept', permissions)
+                    .then(() => { setHiddenMod((prev) => [...prev, p.id]); refresh(); })
+                    .catch(() => setFeedback('Impossible d’accepter la candidature.'));
                 }} className="rounded-full bg-[#e77259] px-4 py-2 text-xs font-black text-white cursor-pointer">Confirmer</button>
               </div>
             </section>
