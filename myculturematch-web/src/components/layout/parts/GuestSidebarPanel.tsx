@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Mail } from 'lucide-react';
+import logoMyCultureMatch from '@/assets/logo-myculturematch.png';
 import { useUIStore } from '@/src/stores/useUIStore';
 import slide1 from '@/assets/screensplash/img-u7532529069045057930-1-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
 import slide2 from '@/assets/screensplash/img-u7532529069045057930-2-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
@@ -88,14 +89,14 @@ const SLIDES: Array<{
     subtitle: 'BUILD FRIENDSHIPS TODAY, CREATE MEMORIES FOR LIFE.', subtitleColor: '#ffffff',
   },
   {
-    image: slide8, bg: '#ffffff', brand: '#0f1f4f',
+    image: slide8, bg: '#1a8a9a', brand: '#ffffff',
     lines: [
-      { text: 'ONE WORLD', color: '#1a8a9a' },
+      { text: 'ONE WORLD', color: '#ffffff' },
       { text: 'MANY CULTURES', color: '#0f1f4f' },
-      { text: 'ENDLESS', color: '#1a8a9a' },
+      { text: 'ENDLESS', color: '#ffffff' },
       { text: 'POSSIBILITIES', color: '#0f1f4f' },
     ],
-    subtitle: 'YOUR JOURNEY TO LOVE, FRIENDSHIP & BELONGING STARTS HERE.', subtitleColor: '#0f1f4f',
+    subtitle: 'YOUR JOURNEY TO LOVE, FRIENDSHIP & BELONGING STARTS HERE.', subtitleColor: '#ffffff',
   },
 ];
 
@@ -123,7 +124,7 @@ export const GuestSidebarPanel = () => {
   return (
     <div className="flex h-full min-h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-y-auto hide-scrollbar" style={{ backgroundColor: slide.bg }}>
       <div className="mb-4 flex items-center gap-2">
-        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#e77259] text-white text-[10px]">♥</span>
+        <img src={logoMyCultureMatch} alt="MyCultureMatch" className="h-6 w-6 rounded-lg object-contain" />
         <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>My Match Culture</span>
       </div>
 
