@@ -13,6 +13,7 @@ interface BackendTribeDetail {
   createdAt: string;
   joined: boolean;
   socialLinks?: Record<string, string>;
+  avatar?: string | null;
   visibility?: TribeVisibility;
   requestPending?: boolean;
   role?: string | null;
@@ -119,6 +120,7 @@ export const tribuService = {
       createdAt: t.createdAt,
       joined: Boolean(t.joined),
       socialLinks: t.socialLinks ?? {},
+      avatar: t.avatar ?? null,
       visibility: t.visibility === 'private' ? 'private' : 'public',
       requestPending: Boolean(t.requestPending),
       role: normalizeRole(t.role),

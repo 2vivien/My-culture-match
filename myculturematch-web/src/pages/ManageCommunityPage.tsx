@@ -5,6 +5,9 @@ import { useTribu } from '@/src/hooks/useTribu';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { SocialLinksModal } from '@/src/components/profile/SocialLinksModal';
+import { uploadService } from '@/src/services/uploadService';
+import { mediaUrl } from '@/src/lib/media';
 
 type Tab = 'Profil' | 'Membres' | 'Demandes' | 'Activité';
 
@@ -16,6 +19,8 @@ export const ManageCommunityPage: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [socials, setSocials] = useState<Record<string, string>>({});
+  const [avatar, setAvatar] = useState('');
+  const [linksOpen, setLinksOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState('');
 
@@ -24,6 +29,7 @@ export const ManageCommunityPage: React.FC = () => {
       setName(tribeInfo.name);
       setDescription(tribeInfo.description ?? '');
       setSocials(tribeInfo.socialLinks ?? {});
+      setAvatar(tribeInfo.avatar ?? '');
     }
   }, [tribeInfo]);
 
@@ -53,14 +59,11 @@ export const ManageCommunityPage: React.FC = () => {
 
   const refresh = () => queryClient.invalidateQueries();
 
-  if (!canManage) {
-    return (
-      <main className="flex-1 flex flex-col items-center justify-center gap-4">
-        <ShieldCheck className="h-10 w-10 text-zinc-400" />
-        <p className="text-sm font-bold text-zinc-500">Accès réservé aux modérateurs de cette communauté.</p>
-      </main>
-    );
-  }
+  React.useEffect(() => {
+    if (tribeInfo && !canManage) navigate('Tribu');
+  }, [tribeInfo, canManage]);
+
+  if (!canManage) return null;
 
   const saveProfil = async () => {
     try {
@@ -70,12 +73,26 @@ export const ManageCommunityPage: React.FC = () => {
     } catch { setFeedback('Impossible de mettre à jour.'); }
   };
 
-  const saveSocials = async () => {
+  const saveSocials = async (next: Record<string, string> = socials) => {
     try {
-      await tribuService.updateTribe(tribeInfo!.id, { socialLinks: socials });
+      await tribuService.updateTribe(tribeInfo!.id, { socialLinks: next });
       setFeedback('Liens sociaux enregistrés.');
       refresh();
     } catch { setFeedback('Impossible d’enregistrer les liens.'); }
+  };
+
+  const uploadAvatar = async (file?: File) => {
+    if (!file) return;
+    try {
+      const result = await uploadService.uploadFile(file, 'avatar');
+      if (result?.objectKey) {
+        const url = mediaUrl(result.objectKey);
+        setAvatar(url);
+        await tribuService.updateTribe(tribeInfo!.id, { avatar: url });
+        setFeedback('Image de la communauté mise à jour.');
+        refresh();
+      }
+    } catch { setFeedback('Impossible de changer l’image.'); }
   };
 
   return (
@@ -102,6 +119,13 @@ export const ManageCommunityPage: React.FC = () => {
         <div className="space-y-6">
           <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5 space-y-4">
             <h2 className="text-lg font-black">À propos</h2>
+            <div className="flex items-center gap-4">
+              <ProfileAvatar src={avatar} alt={tribeInfo?.name ?? ''} size="lg" glow="brand" shape="cloud" />
+              <label className="rounded-full border border-app-border px-4 py-2 text-xs font-bold cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800">
+                Changer l’image
+                <input type="file" accept="image/*" className="hidden" onChange={(e) => void uploadAvatar(e.target.files?.[0])} />
+              </label>
+            </div>
             <label className="block text-xs font-bold text-zinc-500 uppercase">Nom</label>
             <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 outline-none" />
             <label className="block text-xs font-bold text-zinc-500 uppercase">Description</label>
@@ -111,16 +135,12 @@ export const ManageCommunityPage: React.FC = () => {
 
           <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5">
             <h2 className="mb-3 text-lg font-black">Liens sociaux</h2>
-            {Object.keys(socials).length === 0 && <p className="mb-3 text-xs text-zinc-500">Aucun lien ajouté.</p>}
-            <div className="space-y-2">
-              {['instagram', 'x', 'site'].map((key) => (
-                <div key={key} className="flex items-center gap-3">
-                  <span className="w-24 text-xs font-bold text-zinc-500">{key}</span>
-                  <input value={socials[key] ?? ''} onChange={(e) => setSocials((p) => ({ ...p, [key]: e.target.value }))} placeholder="https://…" className="flex-1 rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-2.5 text-sm outline-none" />
-                </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {Object.entries(socials).filter(([, v]) => v).map(([key, value]) => (
+                <span key={key} className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-300">{key}: {value}</span>
               ))}
+              <button type="button" onClick={() => setLinksOpen(true)} className="flex items-center gap-2 rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 px-4 py-2 text-xs font-bold cursor-pointer">+ Ajouter un lien</button>
             </div>
-            <button type="button" onClick={() => void saveSocials()} className="mt-4 rounded-full bg-zinc-200 border border-zinc-400 px-5 py-2.5 text-xs font-black cursor-pointer">Enregistrer les liens</button>
           </section>
         </div>
       )}
@@ -196,6 +216,12 @@ export const ManageCommunityPage: React.FC = () => {
           ))}
         </section>
       )}
+      <SocialLinksModal
+        open={linksOpen}
+        socials={socials}
+        onClose={() => setLinksOpen(false)}
+        onSave={(next) => { setSocials(next); void saveSocials(next); }}
+      />
     </main>
   );
 };
