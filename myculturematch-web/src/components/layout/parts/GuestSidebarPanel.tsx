@@ -122,7 +122,7 @@ export const GuestSidebarPanel = () => {
   const slide = SLIDES[index]!;
 
   return (
-    <div className="flex min-h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-y-auto hide-scrollbar" style={{ backgroundColor: slide.bg }}>
+    <div className="flex h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-hidden" style={{ backgroundColor: slide.bg }}>
       <div className="mb-4 flex items-center gap-2">
         <img src={logoMyCultureMatch} alt="MyCultureMatch" className="h-6 w-6 rounded-lg object-contain" />
         <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>My Match Culture</span>
@@ -155,9 +155,10 @@ export const GuestSidebarPanel = () => {
 
       <div className="mt-4 h-px bg-white/30" />
 
-      <div className="relative mt-4 aspect-[9/16] w-full shrink-0 overflow-hidden rounded-2xl">
+      <div className="relative mt-3 h-32 w-full shrink-0 overflow-hidden rounded-2xl lg:h-36">
         <img src={slide.image} alt={slide.lines.map((l) => l.text).join(' ')} className="h-full w-full object-cover object-center" />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24" style={{ background: `linear-gradient(to top, ${slide.bg}, transparent)` }} />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-10" style={{ background: `linear-gradient(to bottom, ${slide.bg}, transparent)` }} />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10" style={{ background: `linear-gradient(to top, ${slide.bg}, transparent)` }} />
       </div>
 
       <p className="mt-3 text-sm font-black uppercase leading-tight" style={{ color: slide.subtitleColor }}>
