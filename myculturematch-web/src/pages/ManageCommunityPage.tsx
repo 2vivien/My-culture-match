@@ -86,7 +86,7 @@ export const ManageCommunityPage: React.FC = () => {
         </button>
         <div>
           <h1 className="text-2xl font-black">Manage community</h1>
-          <p className="text-xs text-zinc-500">t/{tribeInfo?.name} · {tribeInfo?.role}</p>
+          <p className="text-xs text-zinc-500">v/{tribeInfo?.name} · {tribeInfo?.role}</p>
         </div>
       </div>
 

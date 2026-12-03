@@ -17,7 +17,7 @@ export const CreateTribeSuccessStep: React.FC<CreateTribeSuccessStepProps> = ({
         Community Setup Complete!
       </h4>
       <p className="text-xs text-app-gray dark:text-zinc-400 max-w-sm leading-relaxed">
-        The community <span className="font-extrabold text-app-black dark:text-white">t/{tribeName}</span> has been successfully registered. You are now the official moderator of this guild!
+        The community <span className="font-extrabold text-app-black dark:text-white">v/{tribeName}</span> has been successfully registered. You are now the official moderator of this guild!
       </p>
     </div>
   );

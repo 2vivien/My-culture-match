@@ -77,7 +77,7 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
 
           <div className="flex items-center gap-1.5 text-xs text-app-gray dark:text-zinc-400 font-medium">
             <span className="font-black text-[#e77259] dark:text-[#e77259]">
-              t/{tribeName ?? 'Communauté'}
+              v/{tribeName ?? 'Communauté'}
             </span>
             <span>•</span>
             <span className="font-extrabold text-app-black dark:text-zinc-300">
