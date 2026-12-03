@@ -6,6 +6,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import type { SearchUser, SearchTribe, SearchPost } from '@/src/types/search';
+import { navigate } from '@/src/lib/router';
 
 interface ExploreSearchResultsProps {
   query: string;
@@ -16,7 +17,7 @@ const fallbackAvatar = (seed: string) =>
 
 export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ query }) => {
   const { data, hasQuery, isLoading, error } = useSearch(query);
-  const { setSelectedProfileUserId } = useAppStore();
+  const { setSelectedProfileUserId, setSelectedTribeId, setSelectedPostId } = useAppStore();
   const { setActiveTab } = useUIStore();
 
   const openUser = (user: SearchUser) => {
@@ -103,7 +104,7 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
             {data.tribes.map((tribe: SearchTribe) => (
               <button
                 key={tribe.id}
-                onClick={() => setActiveTab('Tribu')}
+                onClick={() => { setSelectedTribeId(tribe.id); navigate('Tribu', tribe.id); }}
                 className="w-full flex items-center gap-3.5 px-5 py-3.5 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
               >
                 <ProfileAvatar src={tribe.avatar ?? fallbackAvatar(tribe.name)} alt={tribe.name} size="sm" glow="none" />
@@ -128,7 +129,7 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
             {data.posts.map((post: SearchPost) => (
               <button
                 key={post.id}
-                onClick={() => setActiveTab('Feed')}
+                onClick={() => { setSelectedPostId(post.id); setActiveTab('PostDetail'); }}
                 className="w-full flex flex-col gap-1 px-5 py-3.5 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/40 transition-colors cursor-pointer"
               >
                 <p className="font-extrabold text-sm text-app-black dark:text-zinc-100 line-clamp-1">
