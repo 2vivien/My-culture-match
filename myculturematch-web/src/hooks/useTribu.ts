@@ -260,10 +260,10 @@ export function useTribu() {
   const submitComment = (postId: string) => {
     const text = (commentInputs[postId] || '').trim();
     if (!text) return;
-    setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
     tribuService
       .addComment(postId, text)
       .then(() => {
+        setCommentInputs((prev) => ({ ...prev, [postId]: '' }));
         setLocalPosts((prev) => {
           const base = prev.length > 0 ? prev : posts;
           return base.map((p) =>
@@ -272,7 +272,7 @@ export function useTribu() {
         });
         queryClient.invalidateQueries({ queryKey: ['tribu-posts', tribeId] });
       })
-      .catch(() => undefined);
+      .catch(() => setFeedback({ type: 'error', text: 'Commentaire non envoyé — ton texte est conservé.' }));
   };
 
   const safeRules = Array.isArray(rules) ? rules : [];
