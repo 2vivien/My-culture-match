@@ -28,7 +28,7 @@ services:
       API_URL: '${API_URL:-http://localhost:3000}'
       FRONTEND_URL: '${FRONTEND_URL:-http://localhost:5173}'
       LOG_LEVEL: '${LOG_LEVEL:-info}'
-      DATABASE_URL: 'postgresql://mcm:${POSTGRES_PASSWORD:-mcm_secret}@postgres:5432/mcm?sslmode=disable'
+      DATABASE_URL: 'postgresql://mcm:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire en production}@postgres:5432/mcm?sslmode=disable'
       DATABASE_POOL_SIZE: '${DATABASE_POOL_SIZE:-20}'
       REDIS_URL: 'redis://redis:6379'
       REDIS_POOL_SIZE: '${REDIS_POOL_SIZE:-10}'
@@ -41,7 +41,7 @@ services:
       MINIO_SECRET_KEY: '${S3_SECRET_KEY}'
       MINIO_BUCKET_NAME: '${S3_BUCKET_NAME:-mcm-media}'
       MEILISEARCH_HOST: 'http://meilisearch:7700'
-      MEILISEARCH_API_KEY: '${MEILISEARCH_API_KEY:-masterKey}'
+      MEILISEARCH_API_KEY: '${MEILISEARCH_API_KEY:?MEILISEARCH_API_KEY est obligatoire en production}'
       BREVO_API_KEY: '${BREVO_API_KEY}'
       BREVO_SENDER_EMAIL: '${BREVO_SENDER_EMAIL:-noreply@myculturematch.com}'
       BREVO_SENDER_NAME: '${BREVO_SENDER_NAME:-My Culture Match}'
@@ -65,7 +65,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: mcm
-      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:-mcm_secret}'
+      POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est obligatoire en production}'
       POSTGRES_DB: mcm
     volumes:
       - mcm_pg_data:/var/lib/postgresql/data
@@ -91,7 +91,7 @@ services:
     image: getmeili/meilisearch:v1.11
     restart: unless-stopped
     environment:
-      MEILI_MASTER_KEY: '${MEILISEARCH_API_KEY:-masterKey}'
+      MEILI_MASTER_KEY: '${MEILISEARCH_API_KEY:?MEILISEARCH_API_KEY est obligatoire en production}'
       MEILI_NO_ANALYTICS: 'true'
     volumes:
       - mcm_meili_data:/meili_data

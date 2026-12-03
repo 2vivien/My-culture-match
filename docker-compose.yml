@@ -6,6 +6,9 @@
 #   docker compose down                       # arrêt
 # Frontend local (port 5173) → Backend local (port 3000) → Services (DB, Redis, etc.)
 # ─────────────────────────────────────────────────────────────
+# ⚠️ Les identifiants par défaut de ce compose sont réservés au développement local.
+# En production, utiliser backend/docker-compose.prod.yml avec de vrais secrets.
+
 name: my-culture-match
 
 services:

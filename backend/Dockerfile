@@ -1,11 +1,11 @@
 # ─────────────────────────────────────────────────────────────
 # My Culture Match — Backend (MP20 : Deploy & Ops)
 # Multi-stage : build (dev deps) → production (deps seules)
-# Image finale : node:20-alpine, non-root, healthcheck intégré
+# Image finale : node:22-alpine, non-root, healthcheck intégré
 # ─────────────────────────────────────────────────────────────
 
 # ── Étape 1 : build ───────────────────────────────────────────
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 
 WORKDIR /app
 
@@ -18,7 +18,7 @@ COPY scripts ./scripts
 RUN npm run build
 
 # ── Étape 2 : production ─────────────────────────────────────
-FROM node:20-alpine AS production
+FROM node:22-alpine AS production
 
 ENV NODE_ENV=production \
     PORT=3000

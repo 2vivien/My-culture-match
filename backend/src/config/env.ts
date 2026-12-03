@@ -78,6 +78,14 @@ const envSchema = z.object({
   // 0 = illimité ; le compteur repart à zéro à minuit UTC.
   LOVE_DAILY_SEARCH_LIMIT: z.coerce.number().int().min(0).default(20),
   LOVE_DAILY_REQUEST_LIMIT: z.coerce.number().int().min(0).default(30),
+}).superRefine((value, ctx) => {
+  if (value.NODE_ENV !== 'production') return;
+  if (value.MINIO_ACCESS_KEY === 'minioadmin' || value.MINIO_SECRET_KEY === 'minioadmin') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['MINIO_ACCESS_KEY'], message: 'Identifiants MinIO de développement interdits en production' });
+  }
+  if (value.MEILISEARCH_API_KEY === 'masterKey') {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['MEILISEARCH_API_KEY'], message: 'Clé Meilisearch par défaut interdite en production' });
+  }
 });
 
 export type Env = z.infer<typeof envSchema>;
