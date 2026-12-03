@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2, Share2 } from 'lucide-react';
+import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2, Share2, Flag } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
@@ -132,12 +132,13 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               </button>
               {menuOpen && (
                 <div className="absolute right-0 top-full mt-2 w-56 rounded-xl border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-900 shadow-xl z-20 py-1">
-                  <button type="button" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
-                    Signaler la communauté
-                  </button>
                   <button type="button" onClick={() => { setMenuOpen(false); setShareOpen(true); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
                     <Share2 className="h-4 w-4 text-app-gray" />
                     Partager la communauté
+                  </button>
+                  <button type="button" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                    <Flag className="h-4 w-4 text-app-gray" />
+                    Signaler la communauté
                   </button>
                   {isMember && tribeInfo?.role !== 'owner' && tribeInfo?.role !== 'moderator' && (
                     <button type="button" onClick={() => { setMenuOpen(false); setRequestOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
