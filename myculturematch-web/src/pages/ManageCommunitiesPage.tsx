@@ -17,15 +17,9 @@ export const ManageCommunitiesPage: React.FC = () => {
     queryFn: postService.getMyTribes,
     staleTime: 1000 * 30,
   });
-  const { data: all = [] } = useQuery({
-    queryKey: ['tribe-options'],
-    queryFn: postService.getTribes,
-    staleTime: 1000 * 60,
-  });
-
   const shown = useMemo(
-    () => (tab === 'mine' ? mine : all).filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())),
-    [tab, mine, all, filter],
+    () => mine.filter((t) => t.name.toLowerCase().includes(filter.trim().toLowerCase())),
+    [mine, filter],
   );
 
   const open = (id: string) => { setSelectedTribeId(id); navigate('Tribu'); };
@@ -58,6 +52,7 @@ export const ManageCommunitiesPage: React.FC = () => {
                     <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">v/{tribe.name}</span>
                   </span>
                 </button>
+                <span className="rounded-full border border-app-border px-3 py-1.5 text-xs font-bold text-app-gray">Rejoint</span>
               </div>
             ))}
           </div>
@@ -65,7 +60,7 @@ export const ManageCommunitiesPage: React.FC = () => {
 
         <aside className="w-full sm:w-56 shrink-0">
           <div className="space-y-1 rounded-xl bg-zinc-100 dark:bg-zinc-800/60 p-1">
-            <button type="button" onClick={() => setTab('all')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'all' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Toutes les communautés</button>
+            <button type="button" onClick={() => setTab('all')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'all' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Communautés rejointes</button>
             <button type="button" onClick={() => setTab('mine')} className={`w-full rounded-lg px-3 py-2 text-left text-sm font-bold cursor-pointer ${tab === 'mine' ? 'bg-white dark:bg-zinc-900 shadow-sm' : 'text-zinc-500'}`}>Mes communautés</button>
           </div>
         </aside>
