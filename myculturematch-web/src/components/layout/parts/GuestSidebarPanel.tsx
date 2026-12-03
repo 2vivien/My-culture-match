@@ -34,11 +34,11 @@ const SLIDES: Array<{
   {
     image: slide2, bg: '#6a7bc4', brand: '#ffffff',
     lines: [
-      { text: 'DIFFERENT', color: '#111111' },
-      { text: 'CULTURES', color: '#111111' },
-      { text: 'ONE CONNECTION', color: '#111111' },
+      { text: 'DIFFERENT', color: '#ffffff' },
+      { text: 'CULTURES', color: '#f2d7a0' },
+      { text: 'ONE CONNECTION', color: '#ffffff' },
     ],
-    subtitle: 'FIND LOVE, FRIENDSHIP & MEANINGFUL BONDS.', subtitleColor: '#111111',
+    subtitle: 'FIND LOVE, FRIENDSHIP & MEANINGFUL BONDS.', subtitleColor: '#ffffff',
   },
   {
     image: slide3, bg: '#e6b0c6', brand: '#111111',
@@ -62,9 +62,9 @@ const SLIDES: Array<{
   {
     image: slide5, bg: '#e6e3f2', brand: '#0f1f4f',
     lines: [
-      { text: 'YOUR CULTURE', color: '#0f1f4f' },
+      { text: 'YOUR CULTURE', color: '#2b7f96' },
       { text: 'YOUR', color: '#0f1f4f' },
-      { text: 'MATCH', color: '#0f1f4f' },
+      { text: 'MATCH', color: '#2b7f96' },
     ],
     subtitle: 'MATCH WITH PEOPLE WHO SHARE YOUR VALUES.', subtitleColor: '#0f1f4f',
   },
