@@ -147,9 +147,12 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
           onClick={handleClick}
         />
         <div>
-          <h3 onClick={handleClick} className="font-bold text-sm cursor-pointer text-app-black dark:text-zinc-300">
-            {author.username || author.name}
-          </h3>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <h3 onClick={handleClick} className="font-bold text-sm cursor-pointer text-app-black dark:text-zinc-300">
+              {author.username || author.name}
+            </h3>
+            <span className="whitespace-nowrap text-[11px] font-semibold text-app-gray">• {formatDate(date)}</span>
+          </div>
           <p className="text-xs text-app-gray">{author.location}</p>
         </div>
       </div>
@@ -172,8 +175,6 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
             {isMember ? 'Joined' : 'Join'}
           </button>
         )}
-        <span className="whitespace-nowrap">{formatDate(date)}</span>
-        
         {/* Toggle standard menu */}
         <Button 
           variant="ghost" 
