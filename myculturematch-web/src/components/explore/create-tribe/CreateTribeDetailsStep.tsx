@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Landmark } from 'lucide-react';
+import { Camera } from 'lucide-react';
+import { CommunitiesIcon } from '@/src/components/ui/CommunitiesIcon';
 import { uploadService } from '@/src/services/uploadService';
 import { mediaUrl, fallbackAvatar } from '@/src/lib/media';
 import type { TribeType } from '@/src/types/createTribe';
@@ -94,7 +95,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
           <div>
             <div className="flex items-center gap-3.5 mb-3.5">
               <button type="button" onClick={() => fileRef.current?.click()} title="Ajouter une image (facultatif)" className="relative w-12 h-12 rounded-2xl bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center border border-app-border dark:border-zinc-700 cursor-pointer shrink-0 overflow-hidden">
-                {preview ? <img src={preview} alt="" className="w-full h-full object-cover" /> : <Landmark className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />}
+                {preview ? <img src={preview} alt="" className="w-full h-full object-cover" /> : <CommunitiesIcon className="w-6 h-6 text-zinc-900 dark:text-zinc-100" />}
                 <span className="absolute inset-0 bg-black/30 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity"><Camera className="w-5 h-5 text-white" /></span>
               </button>
               <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void upload(e.target.files?.[0])} />
