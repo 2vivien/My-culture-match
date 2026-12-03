@@ -38,7 +38,7 @@ export const Sidebar = () => {
         )}>
           {/* Visiteur : toute la sidebar est le panneau d'accueil + carrousel. */}
           {!isAuthenticated && !isCollapsed ? (
-            <div className="h-full overflow-y-auto hide-scrollbar py-4">
+            <div className="w-full overflow-y-auto hide-scrollbar py-4">
               <GuestSidebarPanel />
             </div>
           ) : (

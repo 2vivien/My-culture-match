@@ -122,7 +122,7 @@ export const GuestSidebarPanel = () => {
   const slide = SLIDES[index]!;
 
   return (
-    <div className="flex h-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm overflow-hidden" style={{ backgroundColor: slide.bg }}>
+    <div className="flex w-full flex-col rounded-[20px] border border-app-border p-4 shadow-sm" style={{ backgroundColor: slide.bg }}>
       <div className="mb-4 flex items-center gap-2">
         <img src={logoMyCultureMatch} alt="MyCultureMatch" className="h-6 w-6 rounded-lg object-contain" />
         <span className="text-[10px] font-black uppercase tracking-wider" style={{ color: slide.brand }}>MyCultureMatch</span>
