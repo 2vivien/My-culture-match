@@ -9,6 +9,7 @@ import { hashEmbedding, tokenize, cosineSimilarity } from '../culture-engine/emb
 import { emitToUser } from '../../infrastructure/websocket';
 import { locationAudience } from '../location/location.schema';
 import { loveCachesToInvalidate } from '../love/love.blocks';
+import { blockedCounterparts } from '../../shared/utils/blocks';
 
 const SUGGESTIONS_PER_DAY = 20;
 const DECLINED_TTL = 30 * 24 * 60 * 60; // 30j
@@ -67,8 +68,7 @@ async function blockedIds(userId: string): Promise<string[]> {
   const cached = await redis.smembers(blockedKey(userId));
   if (cached.length > 0) return cached;
 
-  const rows = await db.select({ blockedId: schema.blocks.blockedId }).from(schema.blocks).where(eq(schema.blocks.blockerId, userId));
-  const ids = rows.map((r) => r.blockedId);
+  const ids = [...await blockedCounterparts(userId)];
   if (ids.length > 0) await redis.sadd(blockedKey(userId), ids);
   return ids;
 }

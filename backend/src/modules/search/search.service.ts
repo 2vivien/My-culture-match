@@ -3,6 +3,7 @@ import { readablePostCondition } from '../tribes/tribes.access';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { blockedCounterparts } from '../../shared/utils/blocks';
 
 const RATE_LIMIT = 30; // requêtes / min / user
 const rlKey = (userId: string) => `rl:search:${userId}`;
@@ -159,7 +160,4 @@ export async function search(
   return results;
 }
 
-async function blockedIds(userId: string): Promise<string[]> {
-  const rows = await db.select({ blockedId: schema.blocks.blockedId }).from(schema.blocks).where(eq(schema.blocks.blockerId, userId));
-  return rows.map((r) => r.blockedId);
-}
+async function blockedIds(userId: string): Promise<string[]> { return [...await blockedCounterparts(userId)]; }

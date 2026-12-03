@@ -2,6 +2,7 @@ import { and, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { blockedCounterparts } from '../../shared/utils/blocks';
 import { CELEBRITY_FOLLOWER_THRESHOLD, followingKey } from './fanout';
 import { mergeFollowingCandidates, pairsFromWithScores } from './following.merge';
 import { getPostsByIds, type HydratedPost } from '../posts/posts.service';
@@ -12,10 +13,7 @@ import { scoreFeed, type FeedContext, type PostFeatures, type UserFeatures } fro
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
-async function blockedIds(userId: string): Promise<Set<string>> {
-  const rows = await db.select({ blockedId: schema.blocks.blockedId }).from(schema.blocks).where(eq(schema.blocks.blockerId, userId));
-  return new Set(rows.map((r) => r.blockedId));
-}
+async function blockedIds(userId: string): Promise<Set<string>> { return blockedCounterparts(userId); }
 
 function toFeatures(post: HydratedPost): PostFeatures {
   return {
