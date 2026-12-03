@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, Pencil } from 'lucide-react';
+import { MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, Pencil, Trash2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import { PostAuthor } from '@/src/types/post';
@@ -16,6 +16,9 @@ interface PostHeaderProps {
   communityOnly?: boolean;
   /** Auteur : ouvre l'édition du post depuis le menu. */
   onEdit?: () => void;
+  /** Modérateur autorisé : action Supprimer ce post dans le menu. */
+  canDelete?: boolean;
+  onDelete?: () => void;
 }
 
 function formatDate(value: string): string {
@@ -31,7 +34,7 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
-export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit }: PostHeaderProps) => {
+export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit, canDelete, onDelete }: PostHeaderProps) => {
   const { setSelectedProfileUserId, setSelectedTribeId, currentUser, joinTribe, isAuthenticated } = useAppStore();
   const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
@@ -128,6 +131,9 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
               <button onClick={handleSavePost} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Bookmark className={`h-4 w-4 ${saved ? 'fill-amber-500 text-amber-500' : 'text-app-gray'}`} />{saved ? 'Post Saved!' : 'Save this Post'}</span>{saved && <Check className="h-3.5 w-3.5 text-amber-500" />}</button>
               <button onClick={handleCopyLink} className="flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-app-black hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-900 cursor-pointer"><span className="flex items-center gap-2"><Share2 className="h-4 w-4 text-app-gray" />{copied ? 'Copied Link!' : 'Copy Link'}</span>{copied && <Check className="h-3.5 w-3.5 text-zinc-500" />}</button>
               <div className="my-1 border-t border-app-border/60 dark:border-zinc-800/60" />
+              {canDelete && (
+                <button onClick={() => { setIsOpen(false); onDelete?.(); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><Trash2 className="h-4 w-4" /> Supprimer ce post</button>
+              )}
               <button onClick={() => { alert('Thank you for making this community safe. The cultural guardians team will review this post.'); setIsOpen(false); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><AlertTriangle className="h-4 w-4" />Report Content</button>
             </motion.div>
           )}
@@ -241,6 +247,9 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
 
               <div className="border-t border-app-border/60 dark:border-zinc-800/60 my-1" />
 
+                {canDelete && (
+                  <button type="button" onClick={() => { setIsOpen(false); onDelete?.(); }} className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 flex items-center gap-2 cursor-pointer transition-colors"><Trash2 className="h-4 w-4" /><span>Supprimer ce post</span></button>
+                )}
               <button
                 onClick={() => {
                   alert('Thank you for making this community safe. The cultural guardians team will review this post.');

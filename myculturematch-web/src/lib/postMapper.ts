@@ -38,3 +38,36 @@ export function mapHydratedPost(p: Record<string, unknown>): Post {
     originalPost: p.originalPost ? mapHydratedPost(p.originalPost as Record<string, unknown>) : null,
   };
 }
+
+/** Convertit un post de communauté (type Tribu) en Post du feed, pour un rendu identique partout. */
+export function mapTribuPostToPost(
+  p: import('@/src/types/tribu').PostItem,
+  tribe?: { id: string; name: string; avatar?: string | null },
+): import('@/src/types/post').Post {
+  const createdAt = p.createdAt ?? new Date().toISOString();
+  return {
+    id: p.id,
+    author: {
+      id: p.authorId ?? '',
+      name: p.author,
+      username: p.authorUsername ?? p.author,
+      avatar: p.authorAvatar ?? '',
+      location: '',
+    },
+    text: p.body ?? '',
+    title: p.title,
+    image: p.mediaUrl,
+    likes: p.upvotes,
+    comments: p.commentsCount,
+    views: 0,
+    date: createdAt,
+    createdAt,
+    tribe,
+    tags: p.tags ?? [],
+    type: p.type,
+    linkUrl: p.linkUrl,
+    pollQuestion: p.pollQuestion,
+    pollOptions: p.pollOptions,
+    pollClosesAt: p.pollClosesAt,
+  };
+}

@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { Fragment } from 'react';
 import { Award, Flame, TrendingUp } from 'lucide-react';
 import { useTribu } from '@/src/hooks/useTribu';
 import { postService } from '@/src/services/postService';
 import { TribuHeader } from '../tribu/TribuHeader';
-import { TribuPostCard } from '../tribu/TribuPostCard';
+import { PostCard } from '../feed/PostCard';
+import { mapTribuPostToPost } from '@/src/lib/postMapper';
 import { TribuAbout } from '../tribu/TribuAbout';
 import { TribuRules } from '../tribu/TribuRules';
 import { TribuMods } from '../tribu/TribuMods';
@@ -175,49 +176,15 @@ export const TribuDetailView: React.FC = () => {
             )}
 
             {sortedPosts.map((post) => (
-              <TribuPostCard
-                key={post.id}
-                post={post}
-                flairs={isMod ? flairs : undefined}
-                onSetFlair={isMod ? (flairId) => setPostFlair(post.id, flairId) : undefined}
-                canModerate={isMod}
-                canDelete={canDeletePosts}
-                onDelete={() => { void postService.deletePost(post.id).then(() => refetchPosts()); }}
-                onTogglePin={isMod ? () => pinPost(post.id, !post.pinned) : undefined}
-                tribeName={tribeInfo?.name}
-                commentInput={commentInputs[post.id] || ''}
-                isMenuOpen={openMenuPostId === post.id}
-                isSaved={!!savedPostIds[post.id]}
-                isMuted={!!mutedPostIds[post.id]}
-                isCopied={copiedPostId === post.id}
-                onFlagClick={() => handleFlagClick(post.id)}
-                onMenuToggle={(e) => {
-                  e.stopPropagation();
-                  setOpenMenuPostId(openMenuPostId === post.id ? null : post.id);
-                }}
-                onSaveToggle={() => {
-                  setSavedPostIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }));
-                  setOpenMenuPostId(null);
-                }}
-                onMuteToggle={() => {
-                  setMutedPostIds((prev) => ({ ...prev, [post.id]: !prev[post.id] }));
-                  setOpenMenuPostId(null);
-                }}
-                onCopyLink={() => {
-                  setCopiedPostId(post.id);
-                  navigator.clipboard.writeText(window.location.href);
-                  setTimeout(() => {
-                    setCopiedPostId(null);
-                    setOpenMenuPostId(null);
-                  }, 1200);
-                }}
-                onReport={() => {
-                  alert('Thank you for making this community safe. The cultural guardians team will review this post.');
-                  setOpenMenuPostId(null);
-                }}
-                onCommentChange={(text) => handleCommentChange(post.id, text)}
-                onCommentSubmit={() => submitComment(post.id)}
-              />
+              <Fragment key={post.id}>
+                <PostCard
+                  post={mapTribuPostToPost(post, tribeInfo ? { id: tribeInfo.id, name: tribeInfo.name, avatar: tribeInfo.avatar } : undefined)}
+                  flat
+                  communityOnly
+                  canDelete={canDeletePosts}
+                  onDelete={() => { void postService.deletePost(post.id).then(() => refetchPosts()); }}
+                />
+              </Fragment>
             ))}
           </div>
           </>

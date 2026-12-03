@@ -17,9 +17,11 @@ interface PostCardProps {
   flat?: boolean;
   /** Flux général Reddit-style : communauté visible, auteur masqué. */
   communityOnly?: boolean;
+  canDelete?: boolean;
+  onDelete?: () => void;
 }
 
-export const PostCard = ({ post, flat = false, communityOnly = false }: PostCardProps) => {
+export const PostCard = ({ post, flat = false, communityOnly = false, canDelete, onDelete }: PostCardProps) => {
   const { likePost, isPostLiked } = useFeed();
   const [editing, setEditing] = useState(false);
   const liked = isPostLiked(post.id);
@@ -34,7 +36,7 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
   if (post.type === 'Repost' && !post.originalPost) {
     return (
       <article className={cardClass}>
-        <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} />
+        <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} canDelete={canDelete} onDelete={onDelete} />
         <div className="flex items-center gap-2 mb-3 -mt-1 px-1 text-app-gray">
           <Repeat2 className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
           <span className="text-xs font-bold">a reposté</span>
@@ -51,7 +53,7 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
 
     return (
       <article className={cardClass}>
-        <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} />
+        <PostHeader author={post.author} date={post.date} tribe={post.tribe} communityOnly={communityOnly} canDelete={canDelete} onDelete={onDelete} />
 
         {/* Bandeau repost */}
         <div className="flex items-center gap-2 mb-3 -mt-1 px-1 text-app-gray">
@@ -126,6 +128,8 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
         tribe={post.tribe}
         communityOnly={communityOnly}
         onEdit={() => setEditing(true)}
+        canDelete={canDelete}
+        onDelete={onDelete}
       />
 
       {editing && <EditPostModal post={post} onClose={() => setEditing(false)} />}
