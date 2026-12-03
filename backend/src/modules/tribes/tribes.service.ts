@@ -193,7 +193,7 @@ export async function getTribeDetail(tribeId: string, viewerId: string | null): 
     })
     .from(schema.tribeMembers)
     .innerJoin(schema.users, eq(schema.users.id, schema.tribeMembers.userId))
-    .where(and(eq(schema.tribeMembers.tribeId, tribeId), sql`${schema.tribeMembers.role} in ('owner', 'moderator')`));
+    .where(and(eq(schema.tribeMembers.tribeId, tribeId), sql`${schema.tribeMembers.role} in ('owner', 'moderator', 'moderator_delete')`));
 
   const membership = viewerId ? await isMember(tribeId, viewerId) : null;
   const isPrivate = tribe.visibility === 'private';
@@ -448,7 +448,7 @@ export async function demoteModerator(tribeId: string, ownerId: string, targetUs
 
   const membership = await isMember(tribeId, targetUserId);
   if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la tribu', 'NOT_A_MEMBER');
-  if (membership.role !== 'moderator') throw AppError.badRequest('Cet utilisateur n’est pas modérateur', 'NOT_A_MODERATOR');
+  if (!membership.role?.startsWith('moderator')) throw AppError.badRequest('Cet utilisateur n’est pas modérateur', 'NOT_A_MODERATOR');
 
   await db
     .update(schema.tribeMembers)
