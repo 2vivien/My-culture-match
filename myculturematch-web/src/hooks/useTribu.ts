@@ -31,6 +31,7 @@ export interface TribeInfo {
   visibility?: TribeVisibility;
   requestPending?: boolean;
   role?: string | null;
+  canDeletePosts?: boolean;
 }
 
 /** Requêtes à rafraîchir après un changement d'adhésion (l'état réel est celui du serveur). */

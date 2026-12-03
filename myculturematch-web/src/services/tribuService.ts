@@ -102,7 +102,9 @@ function relativeDays(dateStr: string): string {
 }
 
 function normalizeRole(role: unknown): TribeRole {
-  return role === 'owner' || role === 'moderator' || role === 'member' ? role : null;
+  if (role === 'owner') return 'owner';
+  if (typeof role === 'string' && role.startsWith('moderator')) return 'moderator';
+  return role === 'member' ? 'member' : null;
 }
 
 const enc = encodeURIComponent;
@@ -124,6 +126,7 @@ export const tribuService = {
       visibility: t.visibility === 'private' ? 'private' : 'public',
       requestPending: Boolean(t.requestPending),
       role: normalizeRole(t.role),
+      canDeletePosts: typeof t.role === 'string' && (t.role === 'owner' || t.role.includes('delete')),
     };
   },
 
@@ -157,6 +160,11 @@ export const tribuService = {
   },
 
   /** POST /api/tribu/posts/:id/upvote — toggle upvote, renvoie le nouveau score. */
+  /** POST /api/tribes/:id/moderators — nommer un modérateur avec ses droits. */
+  async promoteModerator(tribeId: string, userId: string, permissions: string[] = []): Promise<void> {
+    await api.post(`/api/tribes/${enc(tribeId)}/moderators`, { userId, permissions });
+  },
+
   /** Modération : sanctions et signalements. */
   async getMembers(tribeId: string): Promise<Array<{ userId: string; name: string; username: string; avatar: string | null; role: string }>> {
     const data = await api.get<{ members: Array<{ userId: string; name: string; username: string; avatar: string | null; role: string }> }>(`/api/tribes/${enc(tribeId)}/members`);

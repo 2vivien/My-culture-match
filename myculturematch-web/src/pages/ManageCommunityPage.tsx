@@ -43,6 +43,9 @@ export const ManageCommunityPage: React.FC = () => {
   const [hiddenJoin, setHiddenJoin] = useState<string[]>([]);
   const [hiddenMod, setHiddenMod] = useState<string[]>([]);
   const [hiddenReports, setHiddenReports] = useState<string[]>([]);
+  const [permissionFor, setPermissionFor] = useState<{ id: string; userId: string; name: string } | null>(null);
+  const [grantDelete, setGrantDelete] = useState(false);
+  const [grantAll, setGrantAll] = useState(false);
   const { setSelectedProfileUserId, setSelectedPostId } = useAppStore();
 
   React.useEffect(() => {
@@ -242,12 +245,37 @@ export const ManageCommunityPage: React.FC = () => {
                   <span className="block text-[11px] text-app-gray">{r.comment ?? 'Candidature de modérateur'}</span>
                 </button>
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setHiddenMod((prev) => [...prev, r.id])} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
+                  <button type="button" onClick={() => { setPermissionFor({ id: r.id, userId: r.userId, name: r.name }); setGrantDelete(false); setGrantAll(false); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
                   <button type="button" onClick={() => setHiddenMod((prev) => [...prev, r.id])} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
                 </div>
               </div>
             ))}
           </section>
+
+          {permissionFor && (
+            <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5">
+              <h3 className="text-sm font-black">Droits du modérateur · {permissionFor.name}</h3>
+              <div className="mt-3 space-y-2">
+                <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
+                  <input type="checkbox" checked={grantAll} onChange={(e) => setGrantAll(e.target.checked)} className="cursor-pointer" />
+                  Tout donner
+                </label>
+                <label className="flex items-center gap-2 text-sm font-bold cursor-pointer">
+                  <input type="checkbox" checked={grantAll || grantDelete} onChange={(e) => setGrantDelete(e.target.checked)} disabled={grantAll} className="cursor-pointer" />
+                  Supprimer les posts de la communauté
+                </label>
+              </div>
+              <div className="mt-4 flex gap-2">
+                <button type="button" onClick={() => setPermissionFor(null)} className="rounded-full border border-zinc-400 px-4 py-2 text-xs font-bold cursor-pointer">Annuler</button>
+                <button type="button" onClick={() => {
+                  const p = permissionFor;
+                  setPermissionFor(null);
+                  setHiddenMod((prev) => [...prev, p.id]);
+                  void tribuService.promoteModerator(tribeInfo!.id, p.userId, grantAll || grantDelete ? ['deletePosts'] : []).then(refresh).catch(() => undefined);
+                }} className="rounded-full bg-[#e77259] px-4 py-2 text-xs font-black text-white cursor-pointer">Confirmer</button>
+              </div>
+            </section>
+          )}
         </div>
       )}
 
