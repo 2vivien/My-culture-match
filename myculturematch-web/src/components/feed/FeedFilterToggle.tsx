@@ -3,15 +3,10 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { cn } from '@/src/lib/utils';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { Globe, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
+import { GetCountries } from 'react-country-state-city';
 
 const sortOptions = ['Best', 'Popular', 'New', 'Hot'];
-const COUNTRIES = [
-  'Bénin', 'France', 'Sénégal', 'Côte d’Ivoire', 'Ghana', 'Nigeria', 'Cameroun',
-  'Japon', 'Chine', 'Corée du Sud', 'Inde', 'Maroc', 'Algérie', 'Tunisie',
-  'Égypte', 'Brésil', 'Canada', 'États-Unis', 'Royaume-Uni', 'Allemagne',
-  'Espagne', 'Italie', 'Australie', 'Nouvelle-Zélande',
-];
 
 export const FeedFilterToggle = () => {
   const { feedSort, feedCountry, setFeedSort, setFeedCountry } = useAppStore();
@@ -19,9 +14,14 @@ export const FeedFilterToggle = () => {
   const isSortDisabled = activeTab === 'Popular' || activeTab === 'New';
   const [openSort, setOpenSort] = useState(false);
   const [openCountry, setOpenCountry] = useState(false);
+  const [countries, setCountries] = useState<string[]>([]);
 
   const sortRef = useRef<HTMLDivElement>(null);
   const countryRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    void GetCountries().then((list) => setCountries(list.map((c) => c.name)));
+  }, []);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -91,14 +91,13 @@ export const FeedFilterToggle = () => {
           className="bg-white dark:bg-zinc-950 px-4 py-2 rounded-full shadow-sm border border-app-border dark:border-zinc-800 text-sm font-bold text-app-black dark:text-white hover:shadow-md transition-all focus:outline-none"
         >
           <span className="flex items-center gap-1.5">
-            <Globe className="w-4 h-4 text-app-gray" />
             {feedCountry === 'Everywhere' ? 'Everywhere' : feedCountry}
             <Play className={cn('w-3 h-3 rotate-90 text-app-gray', openCountry && 'rotate-[270deg]')} />
           </span>
         </button>
         {openCountry && (
           <motion.div initial={{ opacity: 0, y: -10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.95 }} transition={{ duration: 0.15 }} className="absolute top-full left-0 mt-2 w-64 max-h-72 overflow-y-auto no-scrollbar bg-white dark:bg-zinc-900 rounded-2xl shadow-xl border border-app-border dark:border-zinc-800 py-2 z-50">
-            {['Everywhere', ...COUNTRIES].map((option) => (
+            {['Everywhere', ...countries].map((option) => (
               <div key={option} onClick={() => { setFeedCountry(option); setOpenCountry(false); }} className={cn('px-4 py-2 text-sm font-semibold cursor-pointer', feedCountry === option ? 'bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white' : 'text-app-black dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800')}>
                 {option}
               </div>
