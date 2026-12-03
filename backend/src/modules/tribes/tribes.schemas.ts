@@ -17,9 +17,9 @@ const ruleSchema = z.object({
 /** POST /api/tribes — création. */
 export const createTribeSchema = z
   .object({
-    name: z.string().trim().min(3, 'Nom : 3 caractères minimum').max(50, 'Nom : 50 caractères maximum'),
+    name: z.string().trim().min(3, 'Nom : 3 caractères minimum').max(300, 'Nom : 300 caractères maximum'),
     tag: z.string().trim().toLowerCase().min(3, 'Tag : 3 caractères minimum').max(30, 'Tag : 30 caractères maximum').regex(/^[a-z0-9-]+$/, 'Tag : minuscules, chiffres, tirets'),
-    description: z.string().trim().max(500).optional(),
+    description: z.string().trim().max(1000).optional(),
     topic: z.enum(TRIBE_TOPICS),
     rules: z.array(ruleSchema).min(2, 'Au moins 2 règles requises').max(10).optional(),
     avatar: z.string().url().optional(),
@@ -34,7 +34,7 @@ export type CreateTribeInput = z.infer<typeof createTribeSchema>;
 export const patchTribeSchema = z
   .object({
     name: z.string().trim().min(3).max(50).optional(),
-    description: z.string().trim().max(500).optional(),
+    description: z.string().trim().max(1000).optional(),
     topic: z.enum(TRIBE_TOPICS).optional(),
     avatar: z.string().url().optional(),
     banner: z.string().url().optional(),

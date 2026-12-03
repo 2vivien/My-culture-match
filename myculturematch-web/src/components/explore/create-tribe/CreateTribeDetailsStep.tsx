@@ -48,7 +48,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
             type="text"
             placeholder="v/tribename"
             value={tribeName}
-            maxLength={21}
+            maxLength={300}
             onChange={(e) => {
               const val = e.target.value;
               if (!val.startsWith(' ')) {
@@ -58,7 +58,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
             className="w-full bg-[#FCFCFC] dark:bg-zinc-900 text-sm text-app-black dark:text-white border border-app-border dark:border-zinc-800 rounded-2xl py-3 px-4 outline-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-300 transition-all placeholder:text-app-gray/50"
           />
           <span className="text-[9px] text-app-gray dark:text-zinc-500 text-right font-black tracking-wider">
-            {tribeName.length}/21
+            {tribeName.length}/300
           </span>
         </div>
 
@@ -70,12 +70,13 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
           <textarea
             placeholder="Tell members what your community is all about..."
             value={tribeDescription}
+            maxLength={1000}
             onChange={(e) => setTribeDescription(e.target.value)}
             rows={4}
             className="w-full bg-[#FCFCFC] dark:bg-zinc-900 text-sm text-app-black dark:text-white border border-app-border dark:border-zinc-800 rounded-2xl py-3 px-4 outline-none resize-none focus:border-zinc-500 focus:ring-1 focus:ring-zinc-300 transition-all placeholder:text-app-gray/50"
           />
           <span className="text-[9px] text-app-gray dark:text-zinc-500 text-right font-black tracking-wider">
-            {tribeDescription.length} characters
+            {tribeDescription.length}/1000 characters
           </span>
         </div>
       </div>
