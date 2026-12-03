@@ -160,9 +160,11 @@ export const ManageCommunityPage: React.FC = () => {
               </label>
             </div>
             <label className="block text-xs font-bold text-zinc-500 uppercase">Nom</label>
-            <input value={name} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 outline-none" />
+            <input value={name} maxLength={300} onChange={(e) => setName(e.target.value)} className="w-full rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 outline-none" />
+            <p className="text-right text-[10px] font-bold text-app-gray">{name.length}/300</p>
             <label className="block text-xs font-bold text-zinc-500 uppercase">Description</label>
-            <textarea value={description} onChange={(e) => setDescription(e.target.value)} className="w-full h-24 resize-none rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 outline-none" />
+            <textarea value={description} maxLength={1000} onChange={(e) => setDescription(e.target.value)} className="w-full h-24 resize-none rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 outline-none" />
+            <p className="text-right text-[10px] font-bold text-app-gray">{description.length}/1000</p>
             {isOwner && <button type="button" onClick={() => void saveProfil()} className="rounded-full bg-zinc-200 border border-zinc-400 px-5 py-2.5 text-xs font-black cursor-pointer">Enregistrer</button>}
           </section>
 
