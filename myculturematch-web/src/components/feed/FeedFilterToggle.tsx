@@ -5,14 +5,19 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { launchThemes, feedThemeOptions } from '@/src/lib/themes';
 import { Globe, Play } from 'lucide-react';
-import { useCountries } from '@/src/services/geo.service';
 
 const sortOptions = ['Best', 'Popular', 'New', 'Hot'];
+const COUNTRIES = [
+  'Bénin', 'France', 'Sénégal', 'Côte d’Ivoire', 'Ghana', 'Nigeria', 'Cameroun',
+  'Japon', 'Chine', 'Corée du Sud', 'Inde', 'Maroc', 'Algérie', 'Tunisie',
+  'Égypte', 'Brésil', 'Canada', 'États-Unis', 'Royaume-Uni', 'Allemagne',
+  'Espagne', 'Italie', 'Australie', 'Nouvelle-Zélande',
+];
+
 const themeOptions = feedThemeOptions;
 
 export const FeedFilterToggle = () => {
   const { feedSort, feedCulture, feedCountry, setFeedSort, setFeedCulture, setFeedCountry } = useAppStore();
-  const { data: countries = [] } = useCountries();
   const { activeTab } = useUIStore();
   const isSortDisabled = activeTab === 'Popular' || activeTab === 'New';
   const [openSort, setOpenSort] = useState(false);
@@ -140,7 +145,7 @@ export const FeedFilterToggle = () => {
         </button>
         {openCountry && (
           <motion.div initial={{ opacity: 0, y: -10, scale: 0.95 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -10, scale: 0.95 }} transition={{ duration: 0.15 }} className="absolute top-full left-0 mt-2 w-64 max-h-72 overflow-y-auto no-scrollbar bg-white dark:bg-zinc-900 rounded-2xl shadow-xl border border-app-border dark:border-zinc-800 py-2 z-50">
-            {['Everywhere', ...countries.map((c) => c.name)].map((option) => (
+            {['Everywhere', ...COUNTRIES].map((option) => (
               <div key={option} onClick={() => { setFeedCountry(option); setOpenCountry(false); }} className={cn('px-4 py-2 text-sm font-semibold cursor-pointer', feedCountry === option ? 'bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white' : 'text-app-black dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800')}>
                 {option}
               </div>
