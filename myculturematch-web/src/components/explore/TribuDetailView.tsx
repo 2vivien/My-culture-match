@@ -205,7 +205,7 @@ export const TribuDetailView: React.FC = () => {
 
           {/* Une seule carte douce pour les infos de la communauté */}
           <div className="rounded-[20px] border border-app-border bg-zinc-50 dark:bg-zinc-900/50 p-5 space-y-5">
-          <TribuAbout tribeInfo={tribeInfo} postsCount={sortedPosts.length} weeklyVisitors={300000} bare />
+          <TribuAbout tribeInfo={tribeInfo} postsCount={tribeInfo?.postsCount ?? sortedPosts.length} weeklyVisitors={tribeInfo?.visitorsCount ?? 0} bare />
 
           {tribeInfo && Object.entries(tribeInfo.socialLinks ?? {}).some(([, v]) => v) && (
             <section>

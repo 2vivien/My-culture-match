@@ -24,6 +24,8 @@ export interface TribeInfo {
   tag: string;
   description: string | null;
   membersCount: number;
+  visitorsCount?: number;
+  postsCount?: number;
   createdAt: string;
   joined: boolean;
   socialLinks: Record<string, string>;

@@ -10,6 +10,8 @@ interface BackendTribeDetail {
   tag: string;
   description: string | null;
   membersCount: number;
+  visitorsCount?: number;
+  postsCount?: number;
   createdAt: string;
   joined: boolean;
   socialLinks?: Record<string, string>;
@@ -122,6 +124,8 @@ export const tribuService = {
       tag: t.tag ?? '',
       description: t.description ?? null,
       membersCount: t.membersCount ?? 0,
+      visitorsCount: t.visitorsCount ?? 0,
+      postsCount: t.postsCount ?? 0,
       createdAt: t.createdAt,
       joined: Boolean(t.joined),
       socialLinks: t.socialLinks ?? {},
