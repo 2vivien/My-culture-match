@@ -50,7 +50,7 @@ export default function App() {
   // Un visiteur non connecté qui ouvre une page réservée aux membres est
   // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
   useEffect(() => {
-    if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail'].includes(activeTab)) {
+    if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu'].includes(activeTab)) {
       navigate('Home');
     }
   }, [isAuthenticated, isFeedTab, activeTab]);
