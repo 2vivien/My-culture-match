@@ -37,7 +37,7 @@ export const ActiveChatColumn: React.FC<ActiveChatProps> = ({ partner, messages,
 
   useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages.length]);
   useEffect(() => { let mounted = true; chatService.getPins(partner.id).then((rows) => { if (mounted) setPins(new Set(rows.map((r) => r.messageId))); }).catch(() => undefined); return () => { mounted = false; }; }, [partner.id]);
-  useEffect(() => { const timer = window.setInterval(() => onRefresh?.(), 5000); return () => window.clearInterval(timer); }, [onRefresh]);
+  useEffect(() => { const timer = window.setInterval(() => { if (document.visibilityState === 'visible') onRefresh?.(); }, 30000); return () => window.clearInterval(timer); }, [onRefresh]);
 
   const handleSend = async (e?: React.FormEvent) => {
     e?.preventDefault();
