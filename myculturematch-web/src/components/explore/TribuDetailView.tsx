@@ -1,6 +1,7 @@
 import React from 'react';
 import { Award, Flame, TrendingUp } from 'lucide-react';
 import { useTribu } from '@/src/hooks/useTribu';
+import { postService } from '@/src/services/postService';
 import { TribuHeader } from '../tribu/TribuHeader';
 import { TribuPostCard } from '../tribu/TribuPostCard';
 import { TribuAbout } from '../tribu/TribuAbout';
@@ -64,6 +65,8 @@ export const TribuDetailView: React.FC = () => {
     handleCommentChange,
     submitComment,
   } = useTribu();
+
+  const canDeletePosts = tribeInfo?.role === 'owner' || Boolean(tribeInfo?.canDeletePosts);
 
   // Évite d'afficher le contenu générique (« Communauté », 0 membres, etc.)
   // avant que la vraie tribu soit chargée.
@@ -178,6 +181,8 @@ export const TribuDetailView: React.FC = () => {
                 flairs={isMod ? flairs : undefined}
                 onSetFlair={isMod ? (flairId) => setPostFlair(post.id, flairId) : undefined}
                 canModerate={isMod}
+                canDelete={canDeletePosts}
+                onDelete={() => { void postService.deletePost(post.id).then(() => refetchPosts()); }}
                 onTogglePin={isMod ? () => pinPost(post.id, !post.pinned) : undefined}
                 tribeName={tribeInfo?.name}
                 commentInput={commentInputs[post.id] || ''}

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin, Pencil } from 'lucide-react';
+import { FlagTriangleLeft, MoreHorizontal, Bookmark, Share2, BellOff, AlertTriangle, Check, MessageCircle, Pin, Pencil, Trash2 } from 'lucide-react';
 import type { PostItem } from '@/src/types/tribu';
 import type { Flair } from '@/src/lib/tribeAccess';
 import { isStructuredPost } from '@/src/lib/postTypeMeta';
@@ -30,6 +30,8 @@ interface TribuPostCardProps {
   onMuteToggle: () => void;
   onCopyLink: () => void;
   onReport: () => void;
+  canDelete?: boolean;
+  onDelete?: () => void;
   onCommentChange: (text: string) => void;
   onCommentSubmit: () => void;
 }
@@ -52,6 +54,8 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
   onMuteToggle,
   onCopyLink,
   onReport,
+  canDelete,
+  onDelete,
   onCommentChange,
   onCommentSubmit,
 }) => {
@@ -178,6 +182,16 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
                 )}
 
                 <div className="border-t border-app-border/60 dark:border-zinc-800/60 my-1" />
+
+                {canDelete && (
+                  <button
+                    onClick={() => onDelete?.()}
+                    className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 flex items-center gap-2 cursor-pointer transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Supprimer ce post
+                  </button>
+                )}
 
                 <button
                   onClick={onReport}
