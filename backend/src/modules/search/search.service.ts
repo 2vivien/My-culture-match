@@ -47,17 +47,17 @@ function escapeLike(input: string): string {
 
 /** GET /api/search — recherche multi-entités (rate limit 30/min). */
 export async function search(
-  userId: string,
+  userId: string | undefined,
   q: string,
   type: 'users' | 'posts' | 'tribes' | 'all',
   limit: number,
   offset: number,
 ): Promise<SearchResults> {
-  const count = await redis.incr(rlKey(userId));
-  if (count === 1) await redis.expire(rlKey(userId), 60);
+  const count = await redis.incr(rlKey(userId ?? 'guest'));
+  if (count === 1) await redis.expire(rlKey(userId ?? 'guest'), 60);
   if (count > RATE_LIMIT) throw AppError.tooMany('Limite de recherche atteinte (30/min)', 'SEARCH_RATE_LIMITED');
 
-  const blocked = await blockedIds(userId);
+  const blocked = userId ? await blockedIds(userId) : [];
   const pattern = `%${escapeLike(q)}%`;
 
   const results: SearchResults = { users: [], posts: [], tribes: [] };
@@ -76,7 +76,7 @@ export async function search(
       .where(
         and(
           eq(schema.users.profileCompleted, true),
-          ne(schema.users.id, userId),
+          ...(userId ? [ne(schema.users.id, userId)] : []),
           or(ilike(schema.users.name, pattern), ilike(schema.users.username, pattern)),
         ),
       )
@@ -100,7 +100,7 @@ export async function search(
       .where(
         and(
           eq(schema.posts.status, 'published'),
-          readablePostCondition(userId),
+          readablePostCondition(userId ?? ''),
           or(ilike(schema.posts.title, pattern), ilike(schema.posts.body, pattern)),
         ),
       )
@@ -139,7 +139,7 @@ export async function search(
       .from(schema.tribes)
       .where(and(
         // Une tribu privée n'apparaît pas dans la recherche, sauf pour ses membres.
-        sql`(${schema.tribes.visibility} = 'public' OR EXISTS (SELECT 1 FROM tribe_members m WHERE m.tribe_id = ${schema.tribes.id} AND m.user_id = ${userId}))`,
+        sql`(${schema.tribes.visibility} = 'public' OR EXISTS (SELECT 1 FROM tribe_members m WHERE m.tribe_id = ${schema.tribes.id} AND m.user_id = ${userId ?? ''}))`,
         or(ilike(schema.tribes.name, pattern), ilike(schema.tribes.tag, pattern), ilike(schema.tribes.desc, pattern)),
       ))
       .orderBy(desc(schema.tribes.memberCount))
