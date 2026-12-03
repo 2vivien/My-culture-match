@@ -4,12 +4,13 @@ import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import type { TribeModerator } from '@/src/types/tribu';
 
 interface TribuModsProps {
+  bare?: boolean;
   moderators: TribeModerator[];
 }
 
-export const TribuMods: React.FC<TribuModsProps> = ({ moderators }) => {
+export const TribuMods: React.FC<TribuModsProps> = ({ moderators, bare = false }) => {
   return (
-    <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
+    <div className={bare ? "" : "bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs"}>
       <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">Moderators</h3>
       <div className="flex flex-col gap-3.5">
         {moderators.length === 0 && (

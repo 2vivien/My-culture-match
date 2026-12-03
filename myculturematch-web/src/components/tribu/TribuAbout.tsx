@@ -2,19 +2,20 @@ import React from 'react';
 import type { TribeInfo } from '@/src/hooks/useTribu';
 
 interface TribuAboutProps {
+  bare?: boolean;
   tribeInfo?: TribeInfo | null;
   postsCount?: number;
   weeklyVisitors?: number;
 }
 
-export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo, postsCount = 0, weeklyVisitors = 0 }) => {
+export const TribuAbout: React.FC<TribuAboutProps> = ({ tribeInfo, postsCount = 0, weeklyVisitors = 0, bare = false }) => {
   const displayName = tribeInfo?.name ?? 'Communauté';
   const createdDate = tribeInfo?.createdAt
     ? new Date(tribeInfo.createdAt).toLocaleDateString('fr-FR', { year: 'numeric', month: 'short', day: 'numeric' })
     : null;
 
   return (
-    <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
+    <div className={bare ? "" : "bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs"}>
       <h3 className="text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">
         À propos de {displayName}
       </h3>

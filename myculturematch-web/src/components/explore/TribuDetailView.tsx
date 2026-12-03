@@ -204,16 +204,16 @@ export const TribuDetailView: React.FC = () => {
             />
           )}
 
-          {/* About Community Card */}
-          <TribuAbout tribeInfo={tribeInfo} postsCount={sortedPosts.length} weeklyVisitors={300000} />
+          {/* Une seule carte douce pour les infos de la communauté */}
+          <div className="rounded-[20px] border border-app-border bg-zinc-50 dark:bg-zinc-900/50 p-5 space-y-5">
+          <TribuAbout tribeInfo={tribeInfo} postsCount={sortedPosts.length} weeklyVisitors={300000} bare />
 
-          {/* Liens sociaux de la communauté (ajoutés par l'admin/modérateur) */}
           {tribeInfo && Object.entries(tribeInfo.socialLinks ?? {}).some(([, v]) => v) && (
-            <section className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
+            <section>
               <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">Social links</h3>
               <div className="flex flex-wrap gap-2">
                 {Object.entries(tribeInfo.socialLinks ?? {}).filter(([, v]) => v).map(([key, value]) => (
-                  <a key={key} href={value} target="_blank" rel="noreferrer" className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-app-black dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700">
+                  <a key={key} href={value} target="_blank" rel="noreferrer" className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-xs font-bold text-app-black dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700">
                     {key}
                   </a>
                 ))}
@@ -221,16 +221,16 @@ export const TribuDetailView: React.FC = () => {
             </section>
           )}
 
-          {/* Tribe Rules Card Accordion */}
           <TribuRules
             rules={rules}
             tribeName={tribeInfo?.name}
             expandedRule={expandedRule}
             setExpandedRule={setExpandedRule}
+            bare
           />
 
-          {/* Tribe Moderators Card */}
-          <TribuMods moderators={moderators} />
+          <TribuMods moderators={moderators} bare />
+          </div>
         </div>
       </div>
     </div>

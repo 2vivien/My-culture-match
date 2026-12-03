@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import type { TribeRule } from '@/src/types/tribu';
 
 interface TribuRulesProps {
+  bare?: boolean;
   rules: TribeRule[];
   tribeName?: string;
   expandedRule: number | null;
@@ -14,9 +15,10 @@ export const TribuRules: React.FC<TribuRulesProps> = ({
   tribeName,
   expandedRule,
   setExpandedRule,
+  bare = false,
 }) => {
   return (
-    <div className="bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs">
+    <div className={bare ? "" : "bg-white dark:bg-zinc-900/60 border border-app-border dark:border-zinc-800 rounded-[20px] p-5 shadow-xs"}>
       <h3 className="mb-3 text-xs font-black uppercase tracking-wider text-app-gray dark:text-zinc-400">
         MyCultureMatch Rules for community
       </h3>
