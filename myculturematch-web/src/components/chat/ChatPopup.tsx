@@ -106,8 +106,8 @@ export const ChatPopup: React.FC = () => {
       {tab === 'profils' && <ProfilesTab conversations={conversations} onMessage={openConversation} onBack={() => setTab('messages')} />}
     </div>
     {!activeConversation && tab === 'messages' && (
-      <div className="shrink-0 flex justify-end px-4 py-3 bg-zinc-50 dark:bg-zinc-900/60 border-t border-app-border dark:border-zinc-800">
-        <button type="button" onClick={() => setTab('profils')} title="Nouveau message" className="w-10 h-10 rounded-full bg-white dark:bg-zinc-950 border-2 border-black text-black dark:border-zinc-100 dark:text-zinc-100 flex items-center justify-center cursor-pointer shadow-sm">
+      <div className="shrink-0 flex justify-end px-4 py-3 bg-white dark:bg-zinc-950 border-t border-app-border/60 dark:border-zinc-800">
+        <button type="button" onClick={() => setTab('profils')} title="Nouveau message" className="w-10 h-10 rounded-full bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 text-black dark:text-zinc-100 flex items-center justify-center cursor-pointer shadow-lg">
           <PenSquare className="w-4 h-4" />
         </button>
       </div>
