@@ -6,13 +6,13 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import type { Post } from '@/src/types/post';
 
 /**
- * Accueil (« Best ») = posts des tribus rejointes, classés Hot. Un compte sans tribu reçoit côté serveur
- * le feed « for-you » (repli), jamais un fil vide. « Popular » et « New » restent globaux.
+ * Accueil (« Best ») = tous les posts publics récents (« for-you »), pour les membres comme pour les
+ * visiteurs. « Popular » et « New » restent globaux.
  */
 function getFeedFilter(sort: string): 'for-you' | 'popular' | 'new' | 'tribes' {
   if (sort === 'Popular') return 'popular'
   if (sort === 'New') return 'new'
-  if (sort === 'Best') return 'tribes'
+  if (sort === 'Best') return 'for-you'
   return 'for-you'
 }
 
