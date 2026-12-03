@@ -10,6 +10,7 @@ import { motion } from 'framer-motion';
 import { SandboxIcon } from '@/src/components/ui/SandboxIcon';
 import { LoveIcon } from '@/src/components/ui/LoveIcon';
 import { loveService } from '@/src/services/loveService';
+import { LOVE_SAMPLE_REQUEST_COUNT } from '@/src/pages/LoveRequestsPage';
 
 /** Icône Tabler "cloud-heart" (ti-cloud-heart, unicode f853) pour Love. */
 const CloudHeartIcon = (props: any) => (
@@ -54,7 +55,7 @@ export const SidebarNav = () => {
     staleTime: 30_000,
     retry: false,
   });
-  const loveBadge = loveRequests.length;
+  const loveBadge = loveRequests.length + LOVE_SAMPLE_REQUEST_COUNT;
   const queryClient = useQueryClient();
   const isCollapsed = isSidebarCollapsed;
 
