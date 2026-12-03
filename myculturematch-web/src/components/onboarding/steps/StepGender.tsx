@@ -31,7 +31,7 @@ export const StepGender: React.FC<StepGenderProps> = ({ gender, updateField }) =
               onClick={() => updateField('gender', g)}
               className={`py-5 border-2 rounded-2xl flex flex-col items-center gap-2 transition-all font-bold cursor-pointer ${
                 gender === g
-                  ? 'border-primary bg-primary-light/30 dark:bg-primary/10 text-primary'
+                  ? 'border-primary bg-primary-lighv/30 dark:bg-primary/10 text-primary'
                   : 'border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300'
               }`}
             >

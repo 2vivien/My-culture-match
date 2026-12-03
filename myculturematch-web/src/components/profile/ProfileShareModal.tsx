@@ -153,7 +153,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
       ),
       onClick: () => {
         navigator.clipboard.writeText(shareUrl).catch(() => undefined);
-        window.open('https://www.threads.net/', '_blank');
+        window.open('https://www.threads.nev/', '_blank');
       },
     },
     {
@@ -163,7 +163,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
           <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.29 19.5h2.04L6.49 3.24H4.3l13.3 17.41Z" />
         </svg>
       ),
-      onClick: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText ?? '')}&url=${encodeURIComponent(shareUrl)}`, '_blank'),
+      onClick: () => window.open(`https://twitter.com/intenv/tweet?text=${encodeURIComponent(shareText ?? '')}&url=${encodeURIComponent(shareUrl)}`, '_blank'),
     },
   ];
 

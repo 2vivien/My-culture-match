@@ -38,7 +38,7 @@ export const PrivacySection: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    api.get<{ success: boolean; settings: ConsentSettings }>('/api/consent/settings')
+    api.get<{ success: boolean; settings: ConsentSettings }>('/api/consenv/settings')
       .then((result) => { if (active) setSettings(result.settings); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -47,7 +47,7 @@ export const PrivacySection: React.FC = () => {
   const update = async (patch: Partial<ConsentSettings>) => {
     setSaving(true); setSaved(false);
     try {
-      const result = await api.patch<{ success: boolean; settings: ConsentSettings }>('/api/consent/settings', patch);
+      const result = await api.patch<{ success: boolean; settings: ConsentSettings }>('/api/consenv/settings', patch);
       setSettings(result.settings); setSaved(true);
       window.setTimeout(() => setSaved(false), 1800);
     } finally { setSaving(false); }

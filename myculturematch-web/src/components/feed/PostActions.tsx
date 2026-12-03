@@ -34,7 +34,7 @@ interface MyTribe {
 /**
  * Actions d'un post : like, commentaire (envoi réel à l'API), emoji picker
  * complet, Repost (popup avec sélecteur de communauté) + Share (popup Partager
- * à la Instagram), et ouverture de la page détail (/post/:id).
+ * à la Instagram), et ouverture de la page détail (/posv/:id).
  */
 export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onLike }: PostActionsProps) => {
   const { currentUser, isAuthenticated } = useAppStore();
@@ -108,7 +108,7 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
     setComment((prev) => prev + emoji);
   };
 
-  const shareUrl = `${window.location.origin}/post/${postId}`;
+  const shareUrl = `${window.location.origin}/posv/${postId}`;
   const formatLikes = (num: number) => {
     if (num >= 10000) return `${(num / 1000).toFixed(0)}k`;
     if (num >= 1000) return `${(num / 1000).toFixed(1)}k`.replace('.0', '');

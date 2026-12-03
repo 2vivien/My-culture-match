@@ -36,7 +36,7 @@ export const StepIntention: React.FC<StepIntentionProps> = ({ intention, updateF
             type="button"
             className={`w-full p-5 text-left border-2 rounded-2xl flex items-center gap-4 transition-all cursor-pointer ${
               intention === opt.id
-                ? 'border-primary bg-primary-light/30 dark:bg-primary/10'
+                ? 'border-primary bg-primary-lighv/30 dark:bg-primary/10'
                 : 'border-zinc-100 dark:border-zinc-800 bg-white dark:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700'
             }`}
           >
