@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ChevronLeft, Search, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, Search } from 'lucide-react';
 import { useTribu } from '@/src/hooks/useTribu';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
@@ -51,9 +51,9 @@ export const ManageCommunityPage: React.FC = () => {
     queryFn: () => tribuService.getReports(tribeInfo!.id),
     enabled: canManage && !!tribeInfo,
   });
-  const { data: sanctions = [] } = useQuery({
-    queryKey: ['tribe-sanctions', tribeInfo?.id],
-    queryFn: () => tribuService.getSanctions(tribeInfo!.id),
+  const { data: members = [] } = useQuery({
+    queryKey: ['tribe-members', tribeInfo?.id],
+    queryFn: () => tribuService.getMembers(tribeInfo!.id),
     enabled: canManage && !!tribeInfo,
   });
 
@@ -152,24 +152,24 @@ export const ManageCommunityPage: React.FC = () => {
             <Search className="h-4 w-4 text-zinc-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un membre" className="flex-1 bg-transparent outline-none text-sm" />
           </div>
-          {sanctions.length === 0 && <p className="text-xs text-zinc-500">Aucune sanction en cours.</p>}
-          {sanctions.filter((s) => s.userId.toLowerCase().includes(search.toLowerCase())).map((s) => (
-            <div key={s.userId} className="flex items-center justify-between border-b border-app-border py-3 text-sm last:border-0">
-              <span className="font-bold">{s.userId}</span>
-              <div className="flex items-center gap-2">
-                <span className="rounded-full bg-zinc-100 px-3 py-1 text-[11px] font-bold">{s.kind}</span>
-                <button type="button" onClick={() => { void tribuService.liftSanction(tribeInfo!.id, s.userId).then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1 text-[11px] font-bold cursor-pointer">Lever</button>
-              </div>
+          {members.length === 0 && <p className="text-xs text-zinc-500">Aucun membre.</p>}
+          {members.filter((m) => `${m.username} ${m.name}`.toLowerCase().includes(search.toLowerCase())).map((m) => (
+            <div key={m.userId} className="flex items-center gap-3 border-b border-app-border py-3 last:border-0">
+              <button type="button" onClick={() => navigate('Profil', m.userId)} className="shrink-0 cursor-pointer">
+                <ProfileAvatar src={m.avatar} alt={m.name} size="sm" glow="brand" shape="cloud" />
+              </button>
+              <button type="button" onClick={() => navigate('Profil', m.userId)} className="min-w-0 flex-1 text-left cursor-pointer">
+                <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">u/{m.username}</span>
+                <span className="block text-[11px] text-app-gray">{m.role}</span>
+              </button>
+              {m.role !== 'owner' && (
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, m.userId, 'mute').then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Mute</button>
+                  <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, m.userId, 'ban').then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Ban</button>
+                </div>
+              )}
             </div>
           ))}
-          <div className="mt-4 border-t border-app-border pt-4">
-            <p className="mb-2 text-xs font-bold text-zinc-500">Mettre en sanction</p>
-            <div className="flex flex-wrap gap-2">
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ID du membre" className="rounded-xl border border-app-border px-4 py-2 text-sm outline-none" />
-              <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, search, 'mute').then(refresh); }} className="rounded-full border border-zinc-400 px-4 py-2 text-xs font-bold cursor-pointer">Mute</button>
-              <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, search, 'ban').then(refresh); }} className="rounded-full border border-zinc-400 px-4 py-2 text-xs font-bold cursor-pointer">Ban</button>
-            </div>
-          </div>
         </section>
       )}
 

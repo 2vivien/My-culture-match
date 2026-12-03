@@ -158,6 +158,11 @@ export const tribuService = {
 
   /** POST /api/tribu/posts/:id/upvote — toggle upvote, renvoie le nouveau score. */
   /** Modération : sanctions et signalements. */
+  async getMembers(tribeId: string): Promise<Array<{ userId: string; name: string; username: string; avatar: string | null; role: string }>> {
+    const data = await api.get<{ members: Array<{ userId: string; name: string; username: string; avatar: string | null; role: string }> }>(`/api/tribes/${enc(tribeId)}/members`);
+    return data.members ?? [];
+  },
+
   async getSanctions(tribeId: string): Promise<Array<{ userId: string; kind: string; reason: string | null }>> {
     const data = await api.get<Array<{ userId: string; kind: string; reason: string | null }> | { sanctions: Array<{ userId: string; kind: string; reason: string | null }> }>(`/api/tribes/${tribeId}/sanctions`);
     return Array.isArray(data) ? data : (data.sanctions ?? []);
