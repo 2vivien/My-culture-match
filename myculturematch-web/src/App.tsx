@@ -33,6 +33,7 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { PeopleNearbyMapV2 } from './components/connections/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
+import { navigate } from './lib/router';
 
 export default function App() {
   const { theme, isAuthenticated, isOnboarded } = useAppStore();
@@ -45,6 +46,14 @@ export default function App() {
     // Les stores sont abonnés au routeur : l'URL se met à jour à chaque navigation.
     startRouter();
   }, []);
+
+  // Un visiteur non connecté qui ouvre une page réservée aux membres est
+  // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
+  useEffect(() => {
+    if (!isAuthenticated && !isFeedTab && activeTab !== 'About') {
+      navigate('Home');
+    }
+  }, [isAuthenticated, isFeedTab, activeTab]);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -76,18 +85,6 @@ export default function App() {
             className="w-full h-full overflow-y-auto bg-[#FEFEFE] dark:bg-[#0d1117]"
           >
             <AboutPage />
-          </motion.div>
-        ) : !isAuthenticated && !isFeedTab ? (
-          <motion.div
-            key="login-gate"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="h-screen w-full flex flex-col items-center justify-center gap-3 bg-[#FEFEFE] px-6 text-center dark:bg-[#0d1117]"
-          >
-            <h2 className="text-xl font-black text-zinc-900 dark:text-white">Connecte-toi pour continuer</h2>
-            <p className="max-w-sm text-sm text-zinc-500">Cette page est réservée aux membres. Le fil d’actualité reste accessible sans compte.</p>
-            <button type="button" onClick={openAuthModal} className="rounded-full bg-zinc-200/80 px-6 py-2.5 text-sm font-bold text-zinc-900 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white">Se connecter</button>
           </motion.div>
         ) : (
           <motion.div
