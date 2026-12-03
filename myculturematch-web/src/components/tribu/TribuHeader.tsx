@@ -94,7 +94,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               {notificationsOn ? <Bell className="w-4.5 h-4.5" /> : <BellOff className="w-4.5 h-4.5" />}
             </button>
 
-            {joinAction && (
+            {joinAction && joinAction.kind !== 'owner' && (
               <button
                 type="button"
                 data-testid="tribu-join-button"
