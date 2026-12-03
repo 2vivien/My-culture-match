@@ -35,6 +35,8 @@ export const ManageCommunityPage: React.FC = () => {
   const [permissionFor, setPermissionFor] = useState<{ id: string; userId: string; name: string } | null>(null);
   const [grantDelete, setGrantDelete] = useState(false);
   const [grantAll, setGrantAll] = useState(false);
+  const [sanctionReason, setSanctionReason] = useState('');
+  const [sanctionDays, setSanctionDays] = useState('');
   const { setSelectedProfileUserId, setSelectedPostId } = useAppStore();
 
   React.useEffect(() => {
@@ -67,6 +69,11 @@ export const ManageCommunityPage: React.FC = () => {
   const { data: members = [] } = useQuery({
     queryKey: ['tribe-members', tribeInfo?.id],
     queryFn: () => tribuService.getMembers(tribeInfo!.id),
+    enabled: canManage && !!tribeInfo,
+  });
+  const { data: sanctions = [] } = useQuery({
+    queryKey: ['tribe-sanctions', tribeInfo?.id],
+    queryFn: () => tribuService.getSanctions(tribeInfo!.id),
     enabled: canManage && !!tribeInfo,
   });
   const joinList = joinRequests.map((r) => ({ id: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', userId: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', name: (r as { name?: string }).name ?? 'Membre', username: '' }));
@@ -176,6 +183,15 @@ export const ManageCommunityPage: React.FC = () => {
             <Search className="h-4 w-4 text-zinc-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un membre" className="flex-1 bg-transparent outline-none text-sm" />
           </div>
+          <div className="mb-4 flex flex-wrap gap-2">
+            <input value={sanctionReason} onChange={(e) => setSanctionReason(e.target.value)} placeholder="Raison (facultatif)" className="flex-1 rounded-xl border border-app-border px-3 py-2 text-xs outline-none" />
+            <input type="number" min={1} max={3650} value={sanctionDays} onChange={(e) => setSanctionDays(e.target.value)} placeholder="Durée (jours, vide = permanent)" className="w-56 rounded-xl border border-app-border px-3 py-2 text-xs outline-none" />
+          </div>
+          {sanctions.length > 0 && (
+            <div className="mb-4 rounded-xl bg-zinc-50 dark:bg-zinc-900/50 p-3 text-xs text-zinc-500">
+              Sanctions en cours : {sanctions.length}
+            </div>
+          )}
           {members.length === 0 && <p className="text-xs text-zinc-500">Aucun membre.</p>}
           {members.filter((m) => `${m.username} ${m.name}`.toLowerCase().includes(search.toLowerCase())).map((m) => (
             <div key={m.userId} className="flex items-center gap-3 border-b border-app-border py-3 last:border-0">
@@ -188,8 +204,11 @@ export const ManageCommunityPage: React.FC = () => {
               </button>
               {m.role !== 'owner' && (
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, m.userId, 'mute').then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Mute</button>
-                  <button type="button" onClick={() => { void tribuService.sanction(tribeInfo!.id, m.userId, 'ban').then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Ban</button>
+                  {sanctions.some((s) => s.userId === m.userId) && (
+                    <button type="button" onClick={() => { void tribuService.liftSanction(tribeInfo!.id, m.userId).then(refresh).catch(() => setFeedback('Impossible de lever la sanction.')); }} className="rounded-full border border-emerald-500 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Lever</button>
+                  )}
+                  <button type="button" onClick={() => { if (!window.confirm(`Mettre ${m.username} en mute ?`)) return; const days = sanctionDays ? Number(sanctionDays) : undefined; void tribuService.sanction(tribeInfo!.id, m.userId, 'mute', sanctionReason || undefined, days).then(refresh).catch(() => setFeedback('Impossible de sanctionner.')); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Mute</button>
+                  <button type="button" onClick={() => { if (!window.confirm(`Bannir ${m.username} ?`)) return; const days = sanctionDays ? Number(sanctionDays) : undefined; void tribuService.sanction(tribeInfo!.id, m.userId, 'ban', sanctionReason || undefined, days).then(refresh).catch(() => setFeedback('Impossible de sanctionner.')); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Ban</button>
                 </div>
               )}
             </div>
