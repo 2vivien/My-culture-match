@@ -43,7 +43,7 @@ const COUNTRY_CODES: Record<string, string> = {
 };
 
 /** Code ISO à 2 lettres pour flagcdn, ou null si inconnu. */
-function flagCode(country?: string | null): string | null {
+export function flagCode(country?: string | null): string | null {
   if (!country) return null;
   const v = country.trim().toLowerCase();
   if (/^[a-z]{2}$/.test(v)) return v;

@@ -13,6 +13,7 @@ export interface FollowUser {
   reason?: string;
   myFollowStatus?: FollowStatus;
   createdAt?: string;
+  country?: string | null;
 }
 
 export interface FollowRequestsResponse {

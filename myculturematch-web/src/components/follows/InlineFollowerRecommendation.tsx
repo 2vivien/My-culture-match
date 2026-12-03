@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
-import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from './FollowButton';
 import type { FollowUser } from '@/src/services/followService';
 import { navigate } from '@/src/lib/router';
+import { flagCode } from '@/src/pages/LoveRequestsPage';
 
 interface Props {
   suggestions: FollowUser[];
@@ -44,7 +45,7 @@ export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
                 <X className="h-3.5 w-3.5" />
               </button>
               <button type="button" onClick={() => navigate('Profil', user.id)} className="mx-auto block cursor-pointer">
-                <ProfileAvatar src={user.avatar} alt={user.name} size="lg" glow="none" />
+                <ProfileAvatar src={user.avatar} alt={user.name} size="lg" glow="none" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} />
               </button>
               <button type="button" onClick={() => navigate('Profil', user.id)} className="mt-2 block w-full truncate text-sm font-bold text-app-black dark:text-zinc-100 cursor-pointer">
                 {user.username}
