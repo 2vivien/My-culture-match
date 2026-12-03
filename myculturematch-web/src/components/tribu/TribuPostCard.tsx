@@ -8,6 +8,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { PostTypeContent } from '../feed/post-type/PostTypeContent';
 import { EditPostModal } from '../feed/EditPostModal';
 import { FlairBadge } from './FlairBadge';
+import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 
 interface TribuPostCardProps {
   post: PostItem;
@@ -75,13 +76,10 @@ export const TribuPostCard: React.FC<TribuPostCardProps> = ({
             <span>{post.upvotes}</span>
           </button>
 
+          <ProfileAvatar alt={post.author} size="sm" glow="brand" shape="cloud" />
           <div className="flex items-center gap-1.5 text-xs text-app-gray dark:text-zinc-400 font-medium">
-            <span className="font-black text-[#e77259] dark:text-[#e77259]">
-              v/{tribeName ?? 'Communauté'}
-            </span>
-            <span>•</span>
             <span className="font-extrabold text-app-black dark:text-zinc-300">
-              {post.author}
+              u/{post.author}
             </span>
             <span>•</span>
             <span>{post.timeAgo}</span>
