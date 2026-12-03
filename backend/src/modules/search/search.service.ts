@@ -45,6 +45,14 @@ function escapeLike(input: string): string {
   return input.replace(/[\\%_]/g, (m) => `\\${m}`);
 }
 
+// Mots vides ignorés : « Culture et traditions » doit trouver « Culture & Traditions ».
+const STOP_WORDS = new Set(['et', 'de', 'des', 'du', 'la', 'le', 'les', 'un', 'une', 'au', 'aux', 'the', 'and', 'of', 'for']);
+
+function searchPatterns(query: string): string[] {
+  const terms = query.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((t) => t.length >= 2 && !STOP_WORDS.has(t)).slice(0, 8);
+  return (terms.length > 0 ? terms : [query.toLowerCase()]).map((t) => `%${escapeLike(t)}%`);
+}
+
 /** GET /api/search — recherche multi-entités (rate limit 30/min). */
 export async function search(
   userId: string | undefined,
@@ -58,7 +66,7 @@ export async function search(
   if (count > RATE_LIMIT) throw AppError.tooMany('Limite de recherche atteinte (30/min)', 'SEARCH_RATE_LIMITED');
 
   const blocked = userId ? await blockedIds(userId) : [];
-  const pattern = `%${escapeLike(q)}%`;
+  const patterns = searchPatterns(q);
 
   const results: SearchResults = { users: [], posts: [], tribes: [] };
 
@@ -77,7 +85,7 @@ export async function search(
         and(
           eq(schema.users.profileCompleted, true),
           ...(userId ? [ne(schema.users.id, userId)] : []),
-          or(ilike(schema.users.name, pattern), ilike(schema.users.username, pattern)),
+          or(...patterns.flatMap((p) => [ilike(schema.users.name, p), ilike(schema.users.username, p)])),
         ),
       )
       .orderBy(schema.users.name)
@@ -101,7 +109,7 @@ export async function search(
         and(
           eq(schema.posts.status, 'published'),
           readablePostCondition(userId ?? ''),
-          or(ilike(schema.posts.title, pattern), ilike(schema.posts.body, pattern)),
+          or(...patterns.flatMap((p) => [ilike(schema.posts.title, p), ilike(schema.posts.body, p)])),
         ),
       )
       .orderBy(desc(schema.posts.createdAt))
@@ -140,7 +148,7 @@ export async function search(
       .where(and(
         // Une tribu privée n'apparaît pas dans la recherche, sauf pour ses membres.
         sql`(${schema.tribes.visibility} = 'public' OR EXISTS (SELECT 1 FROM tribe_members m WHERE m.tribe_id = ${schema.tribes.id} AND m.user_id = ${userId ?? ''}))`,
-        or(ilike(schema.tribes.name, pattern), ilike(schema.tribes.tag, pattern), ilike(schema.tribes.desc, pattern)),
+        or(...patterns.flatMap((p) => [ilike(schema.tribes.name, p), ilike(schema.tribes.tag, p), ilike(schema.tribes.desc, p)])),
       ))
       .orderBy(desc(schema.tribes.memberCount))
       .limit(limit)
