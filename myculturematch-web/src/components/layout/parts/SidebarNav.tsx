@@ -9,6 +9,7 @@ import { cn } from '@/src/lib/utils';
 import { motion } from 'framer-motion';
 import { SandboxIcon } from '@/src/components/ui/SandboxIcon';
 import { LoveIcon } from '@/src/components/ui/LoveIcon';
+import { loveService } from '@/src/services/loveService';
 
 /** Icône Tabler "cloud-heart" (ti-cloud-heart, unicode f853) pour Love. */
 const CloudHeartIcon = (props: any) => (
@@ -46,6 +47,14 @@ export const SidebarNav = () => {
   const friendBadge = requestsData?.count ?? requestsData?.requests.length ?? 0;
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
   const { setSelectedProfileUserId, setFeedSort, currentUser, isAuthenticated } = useAppStore();
+  const { data: loveRequests = [] } = useQuery({
+    queryKey: ['love', 'requests'],
+    queryFn: loveService.getRequests,
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+    retry: false,
+  });
+  const loveBadge = loveRequests.length;
   const queryClient = useQueryClient();
   const isCollapsed = isSidebarCollapsed;
 
@@ -108,6 +117,11 @@ export const SidebarNav = () => {
               {item.name === 'Follows' && friendBadge > 0 && (
                 <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">
                   {friendBadge > 99 ? '99+' : friendBadge}
+                </span>
+              )}
+              {item.name === 'Love' && loveBadge > 0 && (
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">
+                  {loveBadge > 99 ? '99+' : loveBadge}
                 </span>
               )}
             </button>
