@@ -6,7 +6,7 @@
  * les posts des autres membres d'une tribu privée deviendraient publics. On transfère donc la propriété
  * avant la suppression, et à défaut on retire les posts de la tribu.
  */
-export type SuccessionRole = 'member' | 'moderator' | 'owner';
+export type SuccessionRole = 'member' | 'moderator' | 'moderator_delete' | 'owner';
 
 export interface SuccessionMember {
   userId: string;
@@ -21,7 +21,7 @@ export interface TribeSuccessionPlan {
   hidePosts: boolean;
 }
 
-const ROLE_RANK: Record<SuccessionRole, number> = { owner: 0, moderator: 1, member: 2 };
+const ROLE_RANK: Record<SuccessionRole, number> = { owner: 0, moderator: 1, moderator_delete: 1, member: 2 };
 
 /**
  * Successeur : un autre propriétaire éventuel, sinon le plus ancien modérateur, sinon le plus ancien membre.

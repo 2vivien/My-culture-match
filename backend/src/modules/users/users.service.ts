@@ -386,7 +386,7 @@ export async function getFollowState(viewerId: string, targetId: string): Promis
 export interface FollowRequestDto {
   id: string; name: string; username: string; avatar: string | null;
   isPrivate: boolean; myFollowStatus: FollowStatus; mutualCount: number;
-  mutualUsername: string | null; createdAt: string;
+  mutualUsername: string | null; createdAt: string; country: string | null;
 }
 
 /** GET /api/follows/requests — demandes en attente (+ 2 avatars pour la bannière). */
@@ -399,7 +399,7 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
 
   const ids = pending.map((r) => r.requesterId);
   const [profiles, myFollows, myFollowing] = await Promise.all([
-    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate })
+    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, country: schema.users.country })
       .from(schema.users).where(inArray(schema.users.id, ids)),
     db.select({ followingId: schema.follows.followingId, status: schema.follows.status }).from(schema.follows)
       .where(and(eq(schema.follows.followerId, currentUserId), inArray(schema.follows.followingId, ids))),
@@ -432,6 +432,7 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
       myFollowStatus: (myFollows.find((f) => f.followingId === p.id)?.status ?? 'NONE') as FollowStatus,
       mutualCount: mutual?.count ?? 0,
       mutualUsername: mutual?.username || null,
+      country: p.country,
       createdAt: pending.find((r) => r.requesterId === p.id)!.createdAt.toISOString(),
     };
   });
@@ -440,7 +441,7 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
 
 export interface FollowSuggestionDto {
   id: string; name: string; username: string; avatar: string | null;
-  isPrivate: boolean; mutualCount: number; mutualUsername: string | null; reason: string;
+  isPrivate: boolean; mutualCount: number; mutualUsername: string | null; reason: string; country: string | null;
 }
 
 /** Libellé de suggestion aligné sur le front (ams d'amis / nouveau sur l'app). */
@@ -487,7 +488,7 @@ export async function getFollowSuggestions(currentUserId: string): Promise<{ sug
   if (candidateIds.length === 0) return { suggestions: [] };
 
   const [candidates, known] = await Promise.all([
-    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, followersCount: schema.users.followersCount, createdAt: schema.users.createdAt })
+    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, followersCount: schema.users.followersCount, createdAt: schema.users.createdAt, country: schema.users.country })
       .from(schema.users).where(inArray(schema.users.id, candidateIds)),
     firstMutual.size > 0
       ? db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, [...firstMutual.values()]))
@@ -500,7 +501,7 @@ export async function getFollowSuggestions(currentUserId: string): Promise<{ sug
     const username = names.get(firstMutual.get(c.id) ?? '') ?? null;
     return {
       id: c.id, name: c.name, username: c.username, avatar: c.avatar, isPrivate: c.isPrivate,
-      mutualCount: count, mutualUsername: username,
+      mutualCount: count, mutualUsername: username, country: c.country,
       reason: formatSuggestionReason(username, count),
     };
   });
@@ -553,19 +554,19 @@ export async function blockFollowUser(blockerId: string, blockedId: string): Pro
   return { success: true };
 }
 
-export interface FollowListDto { id: string; name: string; username: string; avatar: string | null; createdAt: string }
+export interface FollowListDto { id: string; name: string; username: string; avatar: string | null; createdAt: string; country: string | null }
 
 /** GET /api/follows/(followers|following)/:id — pagination par curseur (created_at). */
 export async function listFollows(userId: string, direction: 'followers' | 'following', cursor?: string, limit = 30): Promise<{ items: FollowListDto[]; nextCursor: string | null }> {
   const targetCol = direction === 'followers' ? schema.follows.followingId : schema.follows.followerId;
   const otherCol = direction === 'followers' ? schema.follows.followerId : schema.follows.followingId;
-  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, createdAt: schema.follows.createdAt })
+  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, createdAt: schema.follows.createdAt, country: schema.users.country })
     .from(schema.follows)
     .innerJoin(schema.users, eq(schema.users.id, otherCol))
     .where(and(eq(targetCol, userId), eq(schema.follows.status, 'ACCEPTED'), cursor ? sql`${schema.follows.createdAt} < ${new Date(cursor)}` : undefined))
     .orderBy(desc(schema.follows.createdAt)).limit(limit + 1);
   const page = rows.slice(0, limit);
-  return { items: page.map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString() })), nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
+  return { items: page.map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString(), country: r.country })), nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
 }
 
 /** Récupère les IDs des utilisateurs suivis (pour tri de feed éventuel). */
