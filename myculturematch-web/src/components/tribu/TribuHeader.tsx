@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2 } from 'lucide-react';
+import { Plus, Bell, BellOff, MoreHorizontal, Lock, Loader2, Share2 } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { Button } from '@/src/components/ui/button';
 import type { TribeInfo } from '@/src/hooks/useTribu';
@@ -7,6 +7,7 @@ import type { JoinAction } from '@/src/lib/tribeAccess';
 import { TribuReportModal } from './TribuReportModal';
 import { TribuModeratorRequestModal } from './TribuModeratorRequestModal';
 import { TribuLeaveModal } from './TribuLeaveModal';
+import { ShareModal } from '@/src/components/feed/ShareModal';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -39,6 +40,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const openCreatePost = () => {
     if (!isAuthenticated) { openAuthModal(); return; }
     if (tribeInfo?.id) setSelectedTribeId(tribeInfo.id);
@@ -76,10 +78,12 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
 
           {/* Buttons Controls */}
           <div className="flex items-center gap-2">
+            {isMember && (
             <Button variant="outline" onClick={openCreatePost} className="text-xs font-black rounded-full px-4.5 py-2 hover:bg-zinc-50 dark:hover:bg-zinc-800 flex items-center gap-1.5 dark:border-zinc-800 dark:text-zinc-200 cursor-pointer">
               <Plus className="w-3.5 h-3.5 stroke-[3]" />
               Create Post
             </Button>
+            )}
 
             <button
               type="button"
@@ -131,6 +135,10 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
                   <button type="button" onClick={() => { setMenuOpen(false); setReportOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
                     Signaler la communauté
                   </button>
+                  <button type="button" onClick={() => { setMenuOpen(false); setShareOpen(true); }} className="w-full flex items-center gap-2 px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
+                    <Share2 className="h-4 w-4 text-app-gray" />
+                    Partager la communauté
+                  </button>
                   {isMember && tribeInfo?.role !== 'owner' && tribeInfo?.role !== 'moderator' && (
                     <button type="button" onClick={() => { setMenuOpen(false); setRequestOpen(true); }} className="w-full px-4 py-2.5 text-left text-sm font-bold hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
                       Demande de modérateur
@@ -149,6 +157,12 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
         </div>
       </div>
 
+      <ShareModal
+        open={shareOpen}
+        shareUrl={`${window.location.origin}/community/${tribeInfo?.id ?? ''}`}
+        shareText={displayName}
+        onClose={() => setShareOpen(false)}
+      />
       <TribuLeaveModal
         open={leaveOpen}
         tribeName={displayName}
