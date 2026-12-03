@@ -11,7 +11,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 interface PostHeaderProps {
   author: PostAuthor;
   date: string;
-  tribe?: { id: string; name: string };
+  tribe?: { id: string; name: string; avatar?: string | null };
   /** Flux général : met la communauté en avant, masque l'auteur. */
   communityOnly?: boolean;
   /** Auteur : ouvre l'édition du post depuis le menu. */
@@ -109,16 +109,18 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
   if (communityOnly && tribe) {
     const communityName = tribe.name;
     return (
-      <div className="flex items-center justify-between mb-4 relative">
+      <div className="flex items-start justify-between mb-4 relative">
         <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-zinc-100 text-sm font-black uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200">{communityName.slice(0, 2)}</span>
+          <ProfileAvatar src={tribe.avatar} alt={communityName} size="sm" glow="brand" shape="cloud" />
           <span className="min-w-0">
-            <span className="block truncate text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">v/{communityName}</span>
-            <span className="block text-[11px] text-app-gray">Communauté</span>
+            <span className="flex flex-wrap items-center gap-1.5 text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">
+              <span className="truncate">v/{communityName}</span>
+              <span className="whitespace-nowrap text-[11px] font-semibold text-app-gray">• {formatDate(date)}</span>
+            </span>
+            <span className="block truncate text-[11px] font-bold text-[#e77259]">u/{author.username || author.name}</span>
           </span>
         </button>
         <div className="flex items-center gap-3 text-xs text-zinc-500 relative" ref={menuRef}>
-          <span className="whitespace-nowrap">{formatDate(date)}</span>
           <Button variant="ghost" size="sm" aria-label="Options du post" onClick={() => (isAuthenticated ? setIsOpen(!isOpen) : openAuthModal())} className="p-1.5 hover:bg-zinc-100 dark:hover:bg-zinc-900 rounded-full cursor-pointer text-app-gray hover:text-app-black dark:hover:text-zinc-200">
             <MoreHorizontal className="w-5 h-5" />
           </Button>

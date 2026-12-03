@@ -18,7 +18,7 @@ export interface Post {
   views: number;
   date: string;
   createdAt: string;
-  tribe?: { id: string; name: string };
+  tribe?: { id: string; name: string; avatar?: string | null };
   tags?: string[];
   likedByMe?: boolean;
   /** Type de post ('Repost' pour un repost, types structurés Community V2). */

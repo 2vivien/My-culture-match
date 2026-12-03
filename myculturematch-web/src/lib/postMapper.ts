@@ -7,7 +7,7 @@ import { slugifyTag } from '@/src/lib/slug';
  */
 export function mapHydratedPost(p: Record<string, unknown>): Post {
   const author = (p.author ?? {}) as Record<string, string>;
-  const tribe = (p.tribe ?? null) as { id: string; name: string } | null;
+  const tribe = (p.tribe ?? null) as { id: string; name: string; avatar?: string | null } | null;
   return {
     id: p.id as string,
     author: {
@@ -25,7 +25,7 @@ export function mapHydratedPost(p: Record<string, unknown>): Post {
     views: (p.views as number) ?? 0,
     date: p.createdAt as string,
     createdAt: p.createdAt as string,
-    tribe: tribe ?? undefined,
+    tribe: tribe ? { id: tribe.id, name: tribe.name, avatar: tribe.avatar ?? null } : undefined,
     tags: ((p.tags as string[]) ?? []).map(slugifyTag),
     likedByMe: (p.likedByMe as boolean | undefined) ?? undefined,
     type: (p.type as string) || undefined,
