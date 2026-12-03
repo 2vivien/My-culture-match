@@ -50,9 +50,9 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ onClos
             <button onClick={() => go('Profil')} className="w-full flex items-center justify-between gap-3 px-4 py-3 bg-zinc-50 dark:bg-zinc-800/70 text-left cursor-pointer hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors">
               <div className="min-w-0">
                 <p className="text-sm font-bold text-zinc-700 dark:text-zinc-200 truncate">
-                  {currentUser.username || currentUser.name}
+                  {currentUser.name}
                 </p>
-                <p className="text-[11px] text-zinc-500 truncate"> Celebrity Profile</p>
+                <p className="text-[11px] text-zinc-500 truncate">u/{currentUser.username || currentUser.name}</p>
               </div>
               <div className="p-[2px] rounded-full ring-2 ring-pink-300 dark:ring-pink-400/70 shrink-0">
                 <ProfileAvatar

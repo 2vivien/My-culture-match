@@ -273,7 +273,8 @@ export const PostDetailPage: React.FC = () => {
               location: author.location ?? '',
             }}
             date={timeAgo((post as unknown as Record<string, unknown>).createdAt as string)}
-            tribe={(post as unknown as Record<string, unknown>).tribe as { id: string; name: string } | undefined}
+            tribe={(post as unknown as Record<string, unknown>).tribe as { id: string; name: string; avatar?: string | null } | undefined}
+            communityOnly
           />
         )}
         {isStructuredPost(p.type as string) ? (
