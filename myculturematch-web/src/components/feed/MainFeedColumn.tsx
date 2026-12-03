@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useFeed } from '@/src/hooks/useFeed';
 import { FeedFilterToggle } from './FeedFilterToggle';
@@ -11,6 +11,19 @@ export const MainFeedColumn = () => {
   const { posts, isLoading } = useFeed();
   const { data: suggestionsData } = useFollowSuggestions();
   const suggestions = suggestionsData?.suggestions ?? [];
+
+  // Espacement variable façon Facebook/Instagram : pas de position fixe (10/20/30),
+  // un écart aléatoire entre chaque carte et un nombre limité d'insertions.
+  const recommendationPositions = useMemo(() => {
+    const positions = new Set<number>();
+    if (suggestions.length === 0 || posts.length === 0) return positions;
+    let after = 3 + Math.floor(Math.random() * 4); // première carte après 3 à 6 posts
+    while (after < posts.length && positions.size < 3) {
+      positions.add(after - 1);
+      after += 5 + Math.floor(Math.random() * 10); // 5 à 14 posts entre deux cartes
+    }
+    return positions;
+  }, [posts.length, suggestions.length]);
 
   return (
     <main className="flex-1 max-w-2xl mx-auto w-full flex flex-col min-h-0 pb-6">
@@ -32,7 +45,7 @@ export const MainFeedColumn = () => {
               <motion.div variants={fadeInUp} layout>
                 <PostCard post={post} flat communityOnly />
               </motion.div>
-              {(index + 1) % 10 === 0 && <InlineRecommendation suggestions={suggestions} />}
+              {recommendationPositions.has(index) && <InlineRecommendation suggestions={suggestions} />}
             </Fragment>
           ))}
           {posts.length === 0 && (
