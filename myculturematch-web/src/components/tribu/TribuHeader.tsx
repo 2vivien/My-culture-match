@@ -6,6 +6,7 @@ import type { TribeInfo } from '@/src/hooks/useTribu';
 import type { JoinAction } from '@/src/lib/tribeAccess';
 import { TribuReportModal } from './TribuReportModal';
 import { TribuModeratorRequestModal } from './TribuModeratorRequestModal';
+import { TribuLeaveModal } from './TribuLeaveModal';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -37,6 +38,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
   const { setActiveTab, openAuthModal } = useUIStore();
   const [menuOpen, setMenuOpen] = useState(false);
   const [requestOpen, setRequestOpen] = useState(false);
+  const [leaveOpen, setLeaveOpen] = useState(false);
   const openCreatePost = () => {
     if (!isAuthenticated) { openAuthModal(); return; }
     if (tribeInfo?.id) setSelectedTribeId(tribeInfo.id);
@@ -102,7 +104,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
                 aria-busy={membershipPending}
                 aria-label={joinAction.hint}
                 title={joinAction.hint}
-                onClick={() => onJoinAction(joinAction.kind)}
+                onClick={() => (joinAction.kind === 'leave' ? setLeaveOpen(true) : onJoinAction(joinAction.kind))}
                 className={`px-5 py-2.5 rounded-full text-xs font-black tracking-wider transition-all flex items-center gap-1.5 ${
                   joinAction.disabled || membershipPending ? 'cursor-not-allowed opacity-70' : 'cursor-pointer'
                 } ${
@@ -147,6 +149,13 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
         </div>
       </div>
 
+      <TribuLeaveModal
+        open={leaveOpen}
+        tribeName={displayName}
+        pending={membershipPending}
+        onClose={() => setLeaveOpen(false)}
+        onConfirm={() => { setLeaveOpen(false); onJoinAction('leave'); }}
+      />
       <TribuReportModal open={reportOpen} tribeName={displayName} onClose={() => setReportOpen(false)} />
       <TribuModeratorRequestModal
         open={requestOpen}
