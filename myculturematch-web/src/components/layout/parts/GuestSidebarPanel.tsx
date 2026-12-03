@@ -22,7 +22,7 @@ const SLIDES: Array<{
   subtitleColor: string;
 }> = [
   {
-    image: slide1, bg: '#2f7d5b', brand: '#ffffff',
+    image: slide1, bg: '#3f8f6f', brand: '#ffffff',
     lines: [
       { text: 'WHERE', color: '#efb3c6' },
       { text: 'CULTURE', color: '#111111' },
@@ -32,7 +32,7 @@ const SLIDES: Array<{
     subtitle: 'CONNECT WITH PEOPLE WHO TRULY UNDERSTAND YOU.', subtitleColor: '#ffffff',
   },
   {
-    image: slide2, bg: '#5c6bc0', brand: '#ffffff',
+    image: slide2, bg: '#6a7bc4', brand: '#ffffff',
     lines: [
       { text: 'DIFFERENT', color: '#111111' },
       { text: 'CULTURES', color: '#111111' },
@@ -41,7 +41,7 @@ const SLIDES: Array<{
     subtitle: 'FIND LOVE, FRIENDSHIP & MEANINGFUL BONDS.', subtitleColor: '#111111',
   },
   {
-    image: slide3, bg: '#e6a7c2', brand: '#111111',
+    image: slide3, bg: '#e6b0c6', brand: '#111111',
     lines: [
       { text: 'SAME', color: '#c1443b' },
       { text: 'CULTURE', color: '#c1443b' },
@@ -50,7 +50,7 @@ const SLIDES: Array<{
     subtitle: 'DISCOVER RELATIONSHIPS BUILT ON RESPECT & VALUES.', subtitleColor: '#c1443b',
   },
   {
-    image: slide4, bg: '#5b5fc7', brand: '#ffffff',
+    image: slide4, bg: '#6a6dbf', brand: '#ffffff',
     lines: [
       { text: 'FRIENDSHIP', color: '#e8b93b' },
       { text: 'LOVE', color: '#111111' },
@@ -60,7 +60,7 @@ const SLIDES: Array<{
     subtitle: "MORE THAN DATING. IT'S ABOUT REAL CONNECTION.", subtitleColor: '#e8b93b',
   },
   {
-    image: slide5, bg: '#e9eef2', brand: '#0f1f4f',
+    image: slide5, bg: '#e6e3f2', brand: '#0f1f4f',
     lines: [
       { text: 'YOUR CULTURE', color: '#0f1f4f' },
       { text: 'YOUR', color: '#0f1f4f' },
@@ -69,7 +69,7 @@ const SLIDES: Array<{
     subtitle: 'MATCH WITH PEOPLE WHO SHARE YOUR VALUES.', subtitleColor: '#0f1f4f',
   },
   {
-    image: slide6, bg: '#1f6b82', brand: '#ffffff',
+    image: slide6, bg: '#2b7f96', brand: '#ffffff',
     lines: [
       { text: 'UNITED', color: '#d9713f' },
       { text: 'BY RESPECT', color: '#ffffff' },
@@ -79,7 +79,7 @@ const SLIDES: Array<{
     subtitle: 'CULTURES MAY DIFFER, BUT HEARTS SPEAK THE SAME LANGUAGE.', subtitleColor: '#ffffff',
   },
   {
-    image: slide7, bg: '#141a3a', brand: '#ffffff',
+    image: slide7, bg: '#202a4a', brand: '#ffffff',
     lines: [
       { text: 'FROM', color: '#ffffff' },
       { text: 'FRIENDSHIP', color: '#efb3c6' },
@@ -89,7 +89,7 @@ const SLIDES: Array<{
     subtitle: 'BUILD FRIENDSHIPS TODAY, CREATE MEMORIES FOR LIFE.', subtitleColor: '#ffffff',
   },
   {
-    image: slide8, bg: '#1a8a9a', brand: '#ffffff',
+    image: slide8, bg: '#c98a70', brand: '#ffffff',
     lines: [
       { text: 'ONE WORLD', color: '#ffffff' },
       { text: 'MANY CULTURES', color: '#0f1f4f' },
