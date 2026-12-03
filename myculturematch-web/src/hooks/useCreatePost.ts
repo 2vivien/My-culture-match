@@ -117,11 +117,7 @@ export function useCreatePost() {
     if (activeSubTab === 'Images' && !mediaPreview) return;
     if (activeSubTab === 'Link' && !linkUrl.trim()) return;
     if (activeSubTab === 'announcement' && titleTrimmed.length < 3) return;
-    if (activeSubTab === 'resource' && !linkUrl.trim() && !bodyTrimmed) return;
     if (activeSubTab === 'question' && !bodyTrimmed) return;
-    if (activeSubTab === 'discussion' && !bodyTrimmed) return;
-    if (activeSubTab === 'story' && !bodyTrimmed) return;
-    if (activeSubTab === 'recommendation' && !bodyTrimmed) return;
     if (isPoll && (pollQuestion.trim().length < 3 || cleanPollOptions.length < 2)) return;
 
     setIsSubmitting(true);
@@ -152,19 +148,12 @@ export function useCreatePost() {
       title: resolvedTitle,
       body:
         activeSubTab === 'Text' ||
-        activeSubTab === 'discussion' ||
         activeSubTab === 'question' ||
-        activeSubTab === 'story' ||
-        activeSubTab === 'recommendation' ||
-        activeSubTab === 'announcement' ||
-        activeSubTab === 'resource'
+        activeSubTab === 'announcement'
           ? bodyTrimmed || undefined
           : undefined,
       mediaUrl: activeSubTab === 'Images' ? resolvedMediaUrl : undefined,
-      linkUrl:
-        activeSubTab === 'Link' || activeSubTab === 'resource' || activeSubTab === 'recommendation'
-          ? linkUrl.trim() || undefined
-          : undefined,
+      linkUrl: activeSubTab === 'Link' ? linkUrl.trim() || undefined : undefined,
       tribeId: selectedTribe?.id,
       // Le flair n'a de sens que dans une tribu, et doit appartenir à cette tribu.
       flairId: selectedTribe && flairs.some((f) => f.id === selectedFlairId) ? (selectedFlairId ?? undefined) : undefined,

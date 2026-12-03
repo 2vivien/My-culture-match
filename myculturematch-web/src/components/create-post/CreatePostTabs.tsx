@@ -1,14 +1,10 @@
 import React from 'react';
 import {
   BarChart3,
-  BookOpen,
-  FolderOpen,
   HelpCircle,
   Image as ImageIcon,
-  Lightbulb,
   Link as LinkIcon,
   Megaphone,
-  MessageSquare,
   Type,
 } from 'lucide-react';
 import type { ComposerPostType } from '@/src/types/createPost';
@@ -22,11 +18,7 @@ const TABS: Array<{ value: ComposerPostType; label: string; icon: React.ElementT
   { value: 'Text', label: 'Text', icon: Type, hint: 'Plain text publication' },
   { value: 'Images', label: 'Images & Video', icon: ImageIcon, hint: 'Share media' },
   { value: 'Link', label: 'Link', icon: LinkIcon, hint: 'Share a link' },
-  { value: 'discussion', label: 'Discussion', icon: MessageSquare, hint: 'Start a conversation' },
   { value: 'question', label: 'Question', icon: HelpCircle, hint: 'Ask the community' },
-  { value: 'story', label: 'Story', icon: BookOpen, hint: 'Share a cultural story' },
-  { value: 'recommendation', label: 'Recommendation', icon: Lightbulb, hint: 'Recommend a discovery' },
-  { value: 'resource', label: 'Resource', icon: FolderOpen, hint: 'Share a useful resource' },
   { value: 'announcement', label: 'Announcement', icon: Megaphone, hint: 'Inform the community' },
   { value: 'poll', label: 'Poll', icon: BarChart3, hint: 'Ask a multiple-choice question' },
 ];

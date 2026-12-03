@@ -26,11 +26,7 @@ export const COMPOSER_POST_TYPES = [
   'Text',
   'Images',
   'Link',
-  'discussion',
   'question',
-  'story',
-  'recommendation',
-  'resource',
   'announcement',
   'poll',
 ] as const;
