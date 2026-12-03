@@ -156,7 +156,7 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
           {post.title && (
             <h3
               onClick={() => openPostDetail(post.id)}
-              className="text-base font-black text-app-black dark:text-zinc-100 leading-snug mb-1 cursor-pointer select-text hover:underline"
+              className="text-base font-black text-app-black dark:text-zinc-100 leading-snug mb-1 cursor-pointer select-text"
             >
               {post.title}
             </h3>

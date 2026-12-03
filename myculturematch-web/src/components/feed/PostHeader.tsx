@@ -109,11 +109,11 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
         <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">
           <ProfileAvatar src={tribe.avatar} alt={communityName} size="sm" glow="brand" shape="cloud" />
           <span className="min-w-0">
-            <span className="flex flex-wrap items-center gap-1.5 text-sm font-black text-app-black group-hover:underline dark:text-zinc-100">
+            <span className="flex flex-wrap items-center gap-1.5 text-sm font-black text-app-black dark:text-zinc-100">
               <span className="truncate">v/{communityName}</span>
               <span className="whitespace-nowrap text-[11px] font-semibold text-app-gray">• {formatDate(date)}</span>
             </span>
-            <span className="block truncate text-[11px] font-bold text-[#e77259]">u/{author.username || author.name}</span>
+            <span className="block truncate text-[11px] font-semibold text-app-gray">u/{author.username || author.name}</span>
           </span>
         </button>
         <div className="flex items-center gap-3 text-xs text-zinc-500 relative" ref={menuRef}>
@@ -147,7 +147,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit 
           onClick={handleClick}
         />
         <div>
-          <h3 onClick={handleClick} className="font-bold text-sm cursor-pointer hover:underline text-app-black dark:text-zinc-300">
+          <h3 onClick={handleClick} className="font-bold text-sm cursor-pointer text-app-black dark:text-zinc-300">
             {author.username || author.name}
           </h3>
           <p className="text-xs text-app-gray">{author.location}</p>

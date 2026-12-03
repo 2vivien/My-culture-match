@@ -86,7 +86,7 @@ export const RecentPostsPanel = () => {
                     <span>•</span>
                     <span className="shrink-0">{ago(post.createdAt)}</span>
                   </div>
-                  <p className="text-[13px] font-bold text-zinc-900 dark:text-zinc-100 leading-snug mt-1.5 line-clamp-2 group-hover:underline">
+                  <p className="text-[13px] font-bold text-zinc-900 dark:text-zinc-100 leading-snug mt-1.5 line-clamp-2">
                     {post.title || post.text}
                   </p>
                   <p className="text-[10px] text-zinc-500 mt-1">
