@@ -180,8 +180,9 @@ export async function createTribe(userId: string, input: CreateTribeInput): Prom
 export async function getTribeDetail(tribeId: string, viewerId: string | null): Promise<TribeDetail> {
   const tribe = await findTribe(tribeId);
 
-  const membersCount = await redis.scard(tribeMembersKey(tribeId));
-  const memberCount = membersCount > 0 ? membersCount : tribe.memberCount;
+  // Source de vérité = table des membres : un cache Redis partiel ne peut pas fausser le compteur affiché.
+  const memberRows = await db.select({ count: sql<number>`count(*)::int` }).from(schema.tribeMembers).where(eq(schema.tribeMembers.tribeId, tribeId));
+  const memberCount = memberRows[0]?.count ?? tribe.memberCount;
   const visitorsDelta = Number((await redis.get(tribeVisitorsKey(tribeId))) ?? 0);
 
   const postsCountRow = await db.select({ count: sql<number>`count(*)::int` }).from(schema.posts).where(eq(schema.posts.tribeId, tribeId));
