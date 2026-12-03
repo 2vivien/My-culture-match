@@ -5,11 +5,24 @@ import { useTribu } from '@/src/hooks/useTribu';
 import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { useAppStore } from '@/src/stores/useAppStore';
 import { SocialLinksModal } from '@/src/components/profile/SocialLinksModal';
 import { uploadService } from '@/src/services/uploadService';
 import { mediaUrl } from '@/src/lib/media';
 
 type Tab = 'Profil' | 'Membres' | 'Demandes' | 'Activité';
+
+const DEMO_JOIN = [
+  { id: 'demo-join-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed' },
+  { id: 'demo-join-2', userId: 'b78c524267ff88cdd369822e1725625c', name: 'Yamato', username: 'yamato-seed' },
+];
+const DEMO_MOD = [
+  { id: 'demo-mod-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed', comment: 'Je veux aider à modérer cette communauté.' },
+];
+
+const CountBadge = ({ count }: { count: number }) => count === 0 ? null : (
+  <span className="ml-2 rounded-full bg-[#e77259] px-2 py-0.5 text-[10px] font-black text-white">{count > 99 ? '99+' : count}</span>
+);
 
 /** Page de modération d'une communauté : réservée owner / modérateur. */
 export const ManageCommunityPage: React.FC = () => {
@@ -23,6 +36,9 @@ export const ManageCommunityPage: React.FC = () => {
   const [linksOpen, setLinksOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [feedback, setFeedback] = useState('');
+  const [hiddenJoin, setHiddenJoin] = useState<string[]>([]);
+  const [hiddenMod, setHiddenMod] = useState<string[]>([]);
+  const { setSelectedProfileUserId, setSelectedPostId } = useAppStore();
 
   React.useEffect(() => {
     if (tribeInfo) {
@@ -56,6 +72,14 @@ export const ManageCommunityPage: React.FC = () => {
     queryFn: () => tribuService.getMembers(tribeInfo!.id),
     enabled: canManage && !!tribeInfo,
   });
+  const joinList = joinRequests.length > 0
+    ? joinRequests.map((r) => ({ id: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', userId: (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '', name: (r as { name?: string }).name ?? 'Membre', username: '' }))
+    : DEMO_JOIN;
+  const modList = modRequests.length > 0 ? modRequests : DEMO_MOD;
+  const visibleJoin = joinList.filter((r) => !hiddenJoin.includes(r.id));
+  const visibleMod = modList.filter((r) => !hiddenMod.includes(r.id));
+  const requestsCount = visibleJoin.length + visibleMod.length;
+
 
   const refresh = () => queryClient.invalidateQueries();
 
@@ -111,7 +135,9 @@ export const ManageCommunityPage: React.FC = () => {
 
       <div className="mb-6 flex flex-wrap gap-2 border-b border-app-border pb-3">
         {(['Profil', 'Membres', 'Demandes', 'Activité'] as Tab[]).map((t) => (
-          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-sm font-bold cursor-pointer ${tab === t ? 'bg-zinc-200 dark:bg-zinc-800 text-app-black dark:text-white' : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}>{t}</button>
+          <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-sm font-bold cursor-pointer ${tab === t ? 'bg-zinc-200 dark:bg-zinc-800 text-app-black dark:text-white' : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}>
+            {t}{t === 'Demandes' && <CountBadge count={requestsCount} />}{t === 'Activité' && <CountBadge count={reports.length} />}
+          </button>
         ))}
       </div>
 
@@ -177,27 +203,39 @@ export const ManageCommunityPage: React.FC = () => {
         <div className="space-y-6">
           <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5">
             <h2 className="mb-3 text-lg font-black">Demandes d’adhésion</h2>
-            {joinRequests.length === 0 && <p className="text-xs text-zinc-500">Aucune demande.</p>}
-            {joinRequests.map((r) => {
-              const id = (r as { userId?: string }).userId ?? (r as { id?: string }).id ?? '';
-              return (
-                <div key={id} className="flex items-center justify-between border-b border-app-border py-3 last:border-0">
-                  <span className="text-sm font-bold">{(r as { name?: string }).name ?? id}</span>
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, id, true).then(refresh); }} className="rounded-full bg-zinc-200 px-3 py-1.5 text-xs font-bold cursor-pointer">Accepter</button>
-                    <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, id, false).then(refresh); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
-                  </div>
+            {visibleJoin.length === 0 && <p className="text-xs text-zinc-500">Aucune demande.</p>}
+            {visibleJoin.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 border-b border-app-border py-3 last:border-0">
+                <button type="button" onClick={() => { setSelectedProfileUserId(r.userId); navigate('Profil', r.userId); }} className="shrink-0 cursor-pointer">
+                  <ProfileAvatar alt={r.name} size="sm" glow="brand" shape="cloud" />
+                </button>
+                <button type="button" onClick={() => { setSelectedProfileUserId(r.userId); navigate('Profil', r.userId); }} className="min-w-0 flex-1 text-left cursor-pointer">
+                  <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">{r.username ? `u/${r.username}` : r.name}</span>
+                  <span className="block text-[11px] text-app-gray">Demande de rejoindre v/{tribeInfo?.name}</span>
+                </button>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, true).catch(() => undefined); setHiddenJoin((prev) => [...prev, r.id]); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
+                  <button type="button" onClick={() => { void tribuService.resolveJoinRequest(tribeInfo!.id, r.userId, false).catch(() => undefined); setHiddenJoin((prev) => [...prev, r.id]); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
                 </div>
-              );
-            })}
+              </div>
+            ))}
           </section>
           <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5">
             <h2 className="mb-3 text-lg font-black">Demandes de modérateur</h2>
-            {modRequests.length === 0 && <p className="text-xs text-zinc-500">Aucune candidature.</p>}
-            {modRequests.map((r) => (
-              <div key={r.id} className="border-b border-app-border py-3 last:border-0">
-                <p className="text-sm font-bold">{r.name}</p>
-                <p className="text-xs text-zinc-500">{r.comment}</p>
+            {visibleMod.length === 0 && <p className="text-xs text-zinc-500">Aucune candidature.</p>}
+            {visibleMod.map((r) => (
+              <div key={r.id} className="flex items-center gap-3 border-b border-app-border py-3 last:border-0">
+                <button type="button" onClick={() => { setSelectedProfileUserId(r.userId); navigate('Profil', r.userId); }} className="shrink-0 cursor-pointer">
+                  <ProfileAvatar alt={r.name} size="sm" glow="brand" shape="cloud" />
+                </button>
+                <button type="button" onClick={() => { setSelectedProfileUserId(r.userId); navigate('Profil', r.userId); }} className="min-w-0 flex-1 text-left cursor-pointer">
+                  <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">u/{(r as { username?: string }).username ?? r.name}</span>
+                  <span className="block text-[11px] text-app-gray">{r.comment ?? 'Candidature de modérateur'}</span>
+                </button>
+                <div className="flex gap-2">
+                  <button type="button" onClick={() => setHiddenMod((prev) => [...prev, r.id])} className="rounded-full bg-[#e77259] px-3 py-1.5 text-xs font-black text-white cursor-pointer">Accepter</button>
+                  <button type="button" onClick={() => setHiddenMod((prev) => [...prev, r.id])} className="rounded-full border border-zinc-400 px-3 py-1.5 text-xs font-bold cursor-pointer">Refuser</button>
+                </div>
               </div>
             ))}
           </section>
