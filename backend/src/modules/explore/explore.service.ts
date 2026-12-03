@@ -13,14 +13,14 @@ function formatCount(n: number): string {
 
 /** GET /api/explore — données agrégées pour la page Explorer. */
 export async function getExploreData(userId: string) {
-  // 1. Tribus populaires (top 8 par nombre de membres)
+  // 1. Tribus populaires (top 30 par nombre de membres)
   const tribesRaw = await db
     .select()
     .from(schema.tribes)
     // Une tribu privée n'apparaît qu'à ses membres.
     .where(sql`(${schema.tribes.visibility} = 'public' OR EXISTS (SELECT 1 FROM tribe_members m WHERE m.tribe_id = ${schema.tribes.id} AND m.user_id = ${userId}))`)
     .orderBy(desc(schema.tribes.memberCount))
-    .limit(8);
+    .limit(30);
 
   const tribeIds = tribesRaw.map((t) => t.id);
 
@@ -53,8 +53,8 @@ export async function getExploreData(userId: string) {
   }));
 
   // Diviser en tribes principales et "moreTribes"
-  const mainTribes = tribes.slice(0, 6);
-  const moreTribes = tribes.slice(6);
+  const mainTribes = tribes.slice(0, 12);
+  const moreTribes = tribes.slice(12, 30);
 
   // 2. Compagnons — top connections du user par matchScore
   const companionsRaw = await db
