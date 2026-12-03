@@ -13,9 +13,9 @@ import { cn } from '@/src/lib/utils';
 
 type Tab = 'messages' | 'profils';
 const DEMO_CONVERSATIONS: Conversation[] = [
-  { id: 'demo-awa', name: 'Awa Diallo', avatar: '', culture: 'Sénégal · Danse et poésie', lang: 'FR / WO', online: true, lastMsg: 'Tu as vu les photos du festival ?', timeAgo: '2 min', unreadCount: 2, glow: 'violet', level: 12, bio: 'J’aime les contes et les rythmes.', country: 'Sénégal', posts: [], tribes: ['Culture & Traditions'], sharedMedia: [] },
-  { id: 'demo-kofi', name: 'Kofi Mensah', avatar: '', culture: 'Ghana · Tissage et contes', lang: 'EN / FR', online: false, lastMsg: 'On partage une recette ce week-end ?', timeAgo: '1 h', unreadCount: 0, glow: 'turquoise', level: 8, bio: 'Tisserand, conteur.', country: 'Ghana', posts: [], tribes: ['Langues & Diaspora'], sharedMedia: [] },
-  { id: 'demo-lea', name: 'Léa Martin', avatar: '', culture: 'France · Cuisine du monde', lang: 'FR / EN', online: true, lastMsg: 'Merci pour la recommandation !', timeAgo: '1 j', unreadCount: 0, glow: 'orange', level: 5, bio: 'Musique et cuisine.', country: 'France', posts: [], tribes: ['Cuisine du Monde'], sharedMedia: [] },
+  { id: 'demo-awa', name: 'Awa Diallo', username: 'awa-seed', avatar: '', culture: 'Sénégal · Danse et poésie', lang: 'FR / WO', online: true, lastMsg: 'Tu as vu les photos du festival ?', timeAgo: '2 min', unreadCount: 2, glow: 'violet', level: 12, bio: 'J’aime les contes et les rythmes.', country: 'Sénégal', posts: [], tribes: ['Culture & Traditions'], sharedMedia: [] },
+  { id: 'demo-kofi', name: 'Kofi Mensah', username: 'kofi-seed', avatar: '', culture: 'Ghana · Tissage et contes', lang: 'EN / FR', online: false, lastMsg: 'On partage une recette ce week-end ?', timeAgo: '1 h', unreadCount: 0, glow: 'turquoise', level: 8, bio: 'Tisserand, conteur.', country: 'Ghana', posts: [], tribes: ['Langues & Diaspora'], sharedMedia: [] },
+  { id: 'demo-lea', name: 'Léa Martin', username: 'lea-seed', avatar: '', culture: 'France · Cuisine du monde', lang: 'FR / EN', online: true, lastMsg: 'Merci pour la recommandation !', timeAgo: '1 j', unreadCount: 0, glow: 'orange', level: 5, bio: 'Musique et cuisine.', country: 'France', posts: [], tribes: ['Cuisine du Monde'], sharedMedia: [] },
 ];
 
 const DEMO_MESSAGES: Record<string, ChatMessage[]> = {
@@ -107,7 +107,7 @@ export const ChatPopup: React.FC = () => {
     </div>
     {!activeConversation && tab === 'messages' && (
       <div className="shrink-0 flex justify-end px-4 py-3 bg-zinc-50 dark:bg-zinc-900/60 border-t border-app-border dark:border-zinc-800">
-        <button type="button" onClick={() => setTab('profils')} title="Nouveau message" className="w-10 h-10 rounded-full bg-[#e77259] text-white flex items-center justify-center cursor-pointer shadow-sm">
+        <button type="button" onClick={() => setTab('profils')} title="Nouveau message" className="w-10 h-10 rounded-full bg-white dark:bg-zinc-950 border-2 border-black text-black dark:border-zinc-100 dark:text-zinc-100 flex items-center justify-center cursor-pointer shadow-sm">
           <PenSquare className="w-4 h-4" />
         </button>
       </div>

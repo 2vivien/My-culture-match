@@ -38,8 +38,8 @@ export const ConversationListItem: React.FC<ListItemProps> = ({
 
       <div className="flex-1 min-w-0">
         <div className="flex justify-between items-center mb-0.5">
-          <span className="font-black text-base truncate text-app-black dark:text-zinc-100 group-hover:text-[#e77259] transition-colors">
-            {conversation.name}
+          <span className="font-black text-base truncate text-app-black dark:text-zinc-100">
+            {conversation.username || conversation.name}
           </span>
           <span className="text-xs font-bold text-app-gray dark:text-zinc-400 shrink-0 ml-2">
             {conversation.timeAgo}
