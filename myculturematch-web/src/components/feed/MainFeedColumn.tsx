@@ -1,7 +1,9 @@
+import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import { useFeed } from '@/src/hooks/useFeed';
 import { FeedFilterToggle } from './FeedFilterToggle';
 import { PostCard } from './PostCard';
+import { InlineRecommendation } from '@/src/components/follows/InlineRecommendation';
 import { fadeInUp, staggerChildren } from '@/src/lib/animations';
 
 export const MainFeedColumn = () => {
@@ -22,10 +24,13 @@ export const MainFeedColumn = () => {
           animate="visible"
           className="flex-1 min-h-0 overflow-y-auto hide-scrollbar bg-white dark:bg-zinc-950 rounded-xl border border-app-border dark:border-zinc-800 divide-y divide-zinc-200 dark:divide-zinc-800"
         >
-          {posts.map((post) => (
-            <motion.div key={post.id} variants={fadeInUp} layout>
-              <PostCard post={post} flat communityOnly />
-            </motion.div>
+          {posts.map((post, index) => (
+            <Fragment key={post.id}>
+              <motion.div variants={fadeInUp} layout>
+                <PostCard post={post} flat communityOnly />
+              </motion.div>
+              {(index + 1) % 10 === 0 && <InlineRecommendation />}
+            </Fragment>
           ))}
           {posts.length === 0 && (
             <p className="py-16 text-center text-sm text-zinc-500">No posts yet.</p>
