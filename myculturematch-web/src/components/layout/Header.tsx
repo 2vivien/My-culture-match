@@ -77,7 +77,7 @@ export const Header = () => {
             {/* Notifications — icône Tabler bell remplie, ouvre sa page */}
             <button onClick={() => setActiveTab('Notifications')} className={iconButton} title="Notifications">
               <IconBellFilled className="w-5 h-5" />
-              {notificationsCount > 0 && <span className={badge}>{String(notificationsCount)}</span>}
+              {notificationsCount > 0 && <span className={badge}>{notificationsCount > 99 ? '99+' : String(notificationsCount)}</span>}
             </button>
           </>
         )}
