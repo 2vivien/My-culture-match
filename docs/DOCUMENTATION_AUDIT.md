@@ -140,4 +140,25 @@ Quatre relectures en lecture seule (position, contrôle d'accès, Love et compte
 - **Élevés** : événements WebSocket de proximité diffusés à des personnes ayant bloqué l'émetteur ; libellé d'adresse d'une story ; blocage à sens unique et âge non vérifié dans Love ; quota IA contournable ; cache de posts contournant la modération ; banni devenant membre par une demande d'adhésion en attente.
 - **Défauts de `main` corrigés au passage** : seconde lecture d'un post répondant 500 (dates du cache JSON) ; table `user_location_settings` absente d'une base montée par `migrate` ; dates brutes dans une requête SQL.
 
-État des corrections (29 novembre 2026) : contrôle d'accès corrigé (PR #110) ; les branches `fix/review-web`, `fix/review-location` et `fix/review-love-account` ont été fusionnées dans `main`. **Trilatération (C2) corrigée** : `GET /api/location/nearby` n'accepte plus d'origine en query et la distance affichée dérive de la position obfusquée, en paliers grossiers (9 tests unitaires dédiés, typecheck vert). Décisions en attente de l'utilisateur : ré-authentification pour supprimer un compte, stockage objet de production, seuil de couverture.
+État des corrections (29 novembre 2026) : contrôle d'accès corrigé (PR #110) ; les branches `fix/review-web`, `fix/review-location` et `fix/review-love-account` ont été fusionnées dans `main`. **Trilatération (C2) corrigée** : `GET /api/location/nearby` n'accepte plus d'origine en query et la distance affichée dérive de la position obfusquée, en paliers grossiers (9 tests unitaires dédiés, typecheck vert). Ces points ont été traités par la suite — voir §8.
+
+
+---
+
+## 8. Mise à jour du 4 décembre 2026 — correction des constats techniques
+
+Rapport précédent à jour sur la structure, mais plusieurs constats de sécurité étaient encore ouverts. État réel à ce jour :
+
+| Constat | État |
+|---|---|
+| OTP : lecture/modification Redis non atomique | **Corrigé** — scripts Lua atomiques (`otp.service.ts`), comme le compteur de tentatives 2FA et les échecs de connexion en SQL atomique |
+| Suppression de compte : OTP sans limite dédiée | **Corrigé** — `POST /api/users/me/delete-otp` applique `checkOtpSendLimit` + une limite propre par compte |
+| Consentement / position : JSON non validé | **Corrigé** — `zValidator` strict sur les trois routes concernées (champs, enums, bornes latitude/longitude) |
+| Feed : blocages à sens unique | **Corrigé** — helper partagé `blockedCounterparts()` utilisé par feed, recherche et suivi ; test unitaire dédié |
+| Store Zustand persistant | **Corrigé** — `partialize` ne garde que les préférences ; `profileDetails`, `currentUser` et l'email ne sont plus écrits sur l'appareil |
+| Polling messagerie (5 s) | **Corrigé** — 30 s et suspendu quand l'onglet n'est pas visible |
+| `any` dans `loveService.ts` et le chat | **Corrigé** — types explicites pour les résultats Love et les `glow` du chat |
+| Dockerfile Node 20 / secrets par défaut | **Corrigé** — Node 22, secrets de production obligatoires, refus des identifiants de dev en production |
+| Branche `main` non protégée | **Corrigé** — protection activée sur GitHub (1 revue obligatoire, revues obsolètes rejetées) |
+
+Le routeur History API maison et la géolocalisation restent des points de vigilance : le premier gagne des tests au fil des correctifs, la seconde dispose déjà d'une suite de tests unitaires location (audience, visibilité, obfuscation, consentement).
