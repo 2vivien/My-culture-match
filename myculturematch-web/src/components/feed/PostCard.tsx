@@ -144,12 +144,8 @@ export const PostCard = ({ post, flat = false, communityOnly = false }: PostCard
             onOpen={() => openPostDetail(post.id)}
           />
           {post.tags && post.tags.length > 0 && (
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {post.tags.slice(0, 3).map((tag) => (
-                  <button type="button" key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-black text-app-gray dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">#{tag}</button>
-                ))}
-              </div>
-            )}
+            <p className="mt-1 text-xs font-bold text-app-gray dark:text-zinc-400">{post.tags.slice(0, 3).map((tag) => `#${tag}`).join(' ')}</p>
+          )}
         </>
       ) : (
         <>

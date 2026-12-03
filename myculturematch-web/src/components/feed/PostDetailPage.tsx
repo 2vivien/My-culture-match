@@ -295,8 +295,14 @@ export const PostDetailPage: React.FC = () => {
             )}
             <p className="text-sm font-semibold text-app-black dark:text-zinc-300 leading-relaxed whitespace-pre-wrap">
               {(p.body as string) || (p.text as string)}
+              {tags.length > 0 && (
+                <span className="ml-1.5 font-bold text-app-gray dark:text-zinc-400">{tags.map((t) => `#${t}`).join(' ')}</span>
+              )}
             </p>
           </>
+        )}
+        {isStructuredPost(p.type as string) && tags.length > 0 && (
+          <p className="mt-1 text-sm font-bold text-app-gray dark:text-zinc-400">{tags.map((t) => `#${t}`).join(' ')}</p>
         )}
         {images.length > 0 && (
           <div className="mt-3 flex flex-col gap-2">
@@ -307,13 +313,6 @@ export const PostDetailPage: React.FC = () => {
                 alt=""
                 className="rounded-2xl max-h-[420px] w-full object-cover border border-app-border dark:border-zinc-800"
               />
-            ))}
-          </div>
-        )}
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mt-3">
-            {tags.map((tag) => (
-              <button type="button" key={tag} className="rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-1 text-xs font-black text-app-gray dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-zinc-700 cursor-pointer">#{tag}</button>
             ))}
           </div>
         )}
