@@ -6,6 +6,7 @@ import { tribuService } from '@/src/services/tribuService';
 import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { postService } from '@/src/services/postService';
 import { SocialLinksModal } from '@/src/components/profile/SocialLinksModal';
 import { uploadService } from '@/src/services/uploadService';
 import { mediaUrl } from '@/src/lib/media';
@@ -15,6 +16,9 @@ type Tab = 'Profil' | 'Membres' | 'Demandes' | 'Activité';
 const DEMO_JOIN = [
   { id: 'demo-join-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed' },
   { id: 'demo-join-2', userId: 'b78c524267ff88cdd369822e1725625c', name: 'Yamato', username: 'yamato-seed' },
+];
+const DEMO_REPORTS = [
+  { id: 'demo-report-1', targetId: 'e9a15f54a9288408be94f7cdb22f4ce3', reason: 'Contenu signalé par un membre', status: 'open', createdAt: new Date().toISOString(), reporterName: 'awa-seed' },
 ];
 const DEMO_MOD = [
   { id: 'demo-mod-1', userId: 'a86d91995431087e71cd04ac18102248', name: 'Awa', username: 'awa-seed', comment: 'Je veux aider à modérer cette communauté.' },
@@ -38,6 +42,7 @@ export const ManageCommunityPage: React.FC = () => {
   const [feedback, setFeedback] = useState('');
   const [hiddenJoin, setHiddenJoin] = useState<string[]>([]);
   const [hiddenMod, setHiddenMod] = useState<string[]>([]);
+  const [hiddenReports, setHiddenReports] = useState<string[]>([]);
   const { setSelectedProfileUserId, setSelectedPostId } = useAppStore();
 
   React.useEffect(() => {
@@ -79,6 +84,8 @@ export const ManageCommunityPage: React.FC = () => {
   const visibleJoin = joinList.filter((r) => !hiddenJoin.includes(r.id));
   const visibleMod = modList.filter((r) => !hiddenMod.includes(r.id));
   const requestsCount = visibleJoin.length + visibleMod.length;
+  const reportList = reports.length > 0 ? reports : DEMO_REPORTS;
+  const visibleReports = reportList.filter((r) => !hiddenReports.includes(r.id));
 
 
   const refresh = () => queryClient.invalidateQueries();
@@ -136,7 +143,7 @@ export const ManageCommunityPage: React.FC = () => {
       <div className="mb-6 flex flex-wrap gap-2 border-b border-app-border pb-3">
         {(['Profil', 'Membres', 'Demandes', 'Activité'] as Tab[]).map((t) => (
           <button key={t} type="button" onClick={() => setTab(t)} className={`rounded-full px-4 py-2 text-sm font-bold cursor-pointer ${tab === t ? 'bg-zinc-200 dark:bg-zinc-800 text-app-black dark:text-white' : 'text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'}`}>
-            {t}{t === 'Demandes' && <CountBadge count={requestsCount} />}{t === 'Activité' && <CountBadge count={reports.length} />}
+            {t}{t === 'Demandes' && <CountBadge count={requestsCount} />}{t === 'Activité' && <CountBadge count={visibleReports.length} />}
           </button>
         ))}
       </div>
@@ -245,21 +252,20 @@ export const ManageCommunityPage: React.FC = () => {
       {tab === 'Activité' && (
         <section className="rounded-[20px] border border-app-border bg-white dark:bg-zinc-900 p-5">
           <h2 className="mb-3 text-lg font-black">Activité de modération</h2>
-          {reports.length === 0 && <p className="text-xs text-zinc-500">Aucune notification de modération.</p>}
-          {reports.map((r) => (
+          {visibleReports.length === 0 && <p className="text-xs text-zinc-500">Aucune notification de modération.</p>}
+          {visibleReports.map((r) => (
             <div key={r.id} className="border-b border-app-border py-3 last:border-0">
-              <p className="text-sm font-bold">{r.reason}</p>
-              <p className="text-[11px] text-zinc-500">{r.status} · {new Date(r.createdAt).toLocaleDateString('fr-FR')}</p>
+              <p className="text-sm font-bold">{r.reason ?? 'Signalement'}</p>
+              <p className="text-[11px] text-zinc-500">{(r as { reporterName?: string }).reporterName ?? 'Membre'} · {new Date(r.createdAt).toLocaleDateString('fr-FR')}</p>
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => { setSelectedPostId((r as { targetId?: string }).targetId ?? r.id); navigate('PostDetail'); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Voir le post</button>
+                <button type="button" onClick={() => { void postService.deletePost((r as { targetId?: string }).targetId ?? r.id).then(() => { setHiddenReports((prev) => [...prev, r.id]); refresh(); }).catch(() => undefined); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-[11px] font-black text-white cursor-pointer">Supprimer le post</button>
+              </div>
             </div>
           ))}
         </section>
       )}
-      <SocialLinksModal
-        open={linksOpen}
-        socials={socials}
-        onClose={() => setLinksOpen(false)}
-        onSave={(next) => { setSocials(next); void saveSocials(next); }}
-      />
-    </main>
+
+          </main>
   );
 };

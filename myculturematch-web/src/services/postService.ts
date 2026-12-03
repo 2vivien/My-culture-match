@@ -76,6 +76,11 @@ export const postService = {
     return api.post<{ success: boolean }>('/api/posts', payload);
   },
 
+  /** DELETE /api/posts/:id — suppression (modération). */
+  async deletePost(postId: string): Promise<void> {
+    await api.delete(`/api/posts/${postId}`);
+  },
+
   /** PATCH /api/posts/:id — édition par l'auteur (titre, contenu, lien, tags, sondage). */
   async updatePost(postId: string, payload: UpdatePostPayload): Promise<void> {
     await api.patch<unknown>(`/api/posts/${postId}`, payload);
