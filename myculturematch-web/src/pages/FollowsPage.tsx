@@ -81,7 +81,7 @@ export const FollowsPage = () => {
           <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
             {requests.map((user) => (
               <div key={user.id} className="flex items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 px-4 py-3 last:border-0">
-                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="sm" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
+                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="md" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
                 <button type="button" onClick={() => navigate('Profil', user.id)} className="min-w-0 flex-1 text-left cursor-pointer">
                   <p className="truncate text-sm font-bold text-app-black dark:text-zinc-100">{user.username}</p>
                   <p className="truncate text-xs text-zinc-500">{user.name}</p>
@@ -100,7 +100,7 @@ export const FollowsPage = () => {
           <div className="mt-2 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
             {accepted.map((user) => (
               <div key={user.id} className="flex items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 px-4 py-3 last:border-0">
-                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="sm" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
+                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="md" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-bold text-app-black dark:text-zinc-100">{user.username}</p>
                   <p className="truncate text-xs text-zinc-500">{user.name}</p>
@@ -121,7 +121,7 @@ export const FollowsPage = () => {
           <div className="overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
             {suggestions.map((user) => (
               <div key={user.id} className="flex items-center gap-3 border-b border-zinc-100 dark:border-zinc-800 px-4 py-3 last:border-0">
-                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="sm" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
+                <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="md" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
                 <button type="button" onClick={() => navigate('Profil', user.id)} className="min-w-0 flex-1 text-left cursor-pointer">
                   <p className="truncate text-sm font-bold text-app-black dark:text-zinc-100">{user.username}</p>
                   <p className="truncate text-[11px] text-zinc-500">{user.reason ?? reasonFor(user)}</p>
