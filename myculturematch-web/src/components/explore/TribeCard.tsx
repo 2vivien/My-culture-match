@@ -5,7 +5,7 @@ import { TribeItem } from '@/src/types/explore';
 interface TribeCardProps {
   item: TribeItem;
   onJoin: (id: string) => void;
-  onSelect: () => void;
+  onSelect: (id: string) => void;
   defaultLevel?: number;
 }
 
@@ -25,7 +25,7 @@ export const TribeCard: React.FC<TribeCardProps> = ({ item, onJoin, onSelect, de
 
       <div>
         <div 
-          onClick={onSelect}
+          onClick={() => onSelect(item.id)}
           className="flex items-center gap-3.5 mb-3.5 pr-24 cursor-pointer hover:opacity-90 transition-opacity"
         >
           <ProfileAvatar

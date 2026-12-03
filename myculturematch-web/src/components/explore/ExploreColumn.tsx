@@ -24,6 +24,10 @@ export const ExploreColumn: React.FC = () => {
     filteredPosts,
     filteredVideos,
     toggleJoinTribe,
+    openTribe,
+    showMore,
+    setShowMore,
+    joinError,
   } = useExplore(posts);
 
   const showSearchResults = searchQuery.trim().length >= 2;
@@ -50,6 +54,10 @@ export const ExploreColumn: React.FC = () => {
                   filteredTribes={filteredTribes}
                   moreTribes={moreTribes}
                   toggleJoinTribe={toggleJoinTribe}
+                  openTribe={openTribe}
+                  showMore={showMore}
+                  setShowMore={setShowMore}
+                  joinError={joinError}
                   setActiveTab={setActiveTab}
                 />
               )}

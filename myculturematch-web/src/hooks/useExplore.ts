@@ -4,6 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { exploreService } from '@/src/services/exploreService';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { useQueryClient } from '@tanstack/react-query';
+import { tribuService } from '@/src/services/tribuService';
+import { navigate } from '@/src/lib/router';
 import { launchThemes } from '@/src/lib/themes';
 import type { ExploreTab, TribeItem, VideoPost } from '@/src/types/explore';
 import type { Post } from '@/src/types/post';
@@ -15,6 +18,11 @@ export function useExplore(posts: Post[] = []) {
   const searchQuery = useUIStore((s) => s.searchQuery);
   const setSearchQuery = useUIStore((s) => s.setSearchQuery);
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const setSelectedTribeId = useAppStore((s) => s.setSelectedTribeId);
+  const openAuthModal = useUIStore((s) => s.openAuthModal);
+  const queryClient = useQueryClient();
+  const [joinError, setJoinError] = useState('');
+  const [showMore, setShowMore] = useState(false);
 
   const { data } = useQuery({
     queryKey: ['explore'],
@@ -36,15 +44,27 @@ export function useExplore(posts: Post[] = []) {
     if (moreTribes.length > 0 && localMoreTribes.length === 0) setLocalMoreTribes(moreTribes);
   }, [tribes, moreTribes, localTribes.length, localMoreTribes.length]);
 
-  const toggleJoinTribe = (id: string, isMore = false) => {
-    if (isMore) {
-      setLocalMoreTribes((prev) => prev.map((t) => (t.id === id ? { ...t, joined: !t.joined } : t)));
-    } else {
-      setLocalTribes((prev) => prev.map((t) => (t.id === id ? { ...t, joined: !t.joined } : t)));
-    }
+  const updateJoined = (id: string, joined: boolean, isMore: boolean) => {
+    const patch = (list: TribeItem[]) => list.map((t) => (t.id === id ? { ...t, joined } : t));
+    if (isMore) setLocalMoreTribes(patch); else setLocalTribes(patch);
   };
 
-  const filteredTribes = useMemo(() => localTribes.filter((t) => {
+  const toggleJoinTribe = (id: string, isMore = false) => {
+    if (!isAuthenticated) { openAuthModal(); return; }
+    const current = (isMore ? localMoreTribes : localTribes).find((t) => t.id === id);
+    const wasJoined = Boolean(current?.joined);
+    setJoinError('');
+    const call = wasJoined ? tribuService.leave(id) : tribuService.join(id);
+    void call.then(() => {
+      updateJoined(id, !wasJoined, isMore);
+      void queryClient.invalidateQueries({ queryKey: ['explore'] });
+      void queryClient.invalidateQueries({ queryKey: ['tribe-options'] });
+    }).catch(() => setJoinError(wasJoined ? 'Impossible de quitter la communauté.' : 'Impossible de rejoindre la communauté.'));
+  };
+
+  const openTribe = (id: string) => { setSelectedTribeId(id); navigate('Tribu', id); };
+
+  const filteredAllTribes = useMemo(() => localTribes.filter((t) => {
     const matchSearch = searchQuery.trim() === '' ||
       t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       t.desc.toLowerCase().includes(searchQuery.toLowerCase());
@@ -54,6 +74,8 @@ export function useExplore(posts: Post[] = []) {
     if (activeCategory === 'Most Visited') return t.visitors.endsWith('M');
     return t.desc.toLowerCase().includes(activeCategory.split(' ')[0].toLowerCase()) || t.name.toLowerCase().includes(activeCategory.split(' ')[0].toLowerCase());
   }), [localTribes, searchQuery, activeCategory]);
+
+  const filteredTribes = showMore ? filteredAllTribes : filteredAllTribes.slice(0, 6);
 
   // Posts : tous les posts du feed, filtrés par catégorie (tags) et recherche
   const filteredPosts = useMemo(() => posts.filter((p) => {
@@ -86,6 +108,10 @@ export function useExplore(posts: Post[] = []) {
     setSearchQuery,
     tribes: localTribes.length > 0 ? localTribes : tribes,
     filteredTribes,
+    showMore,
+    setShowMore,
+    joinError,
+    openTribe,
     moreTribes: localMoreTribes,
     filteredPosts,
     filteredVideos,
