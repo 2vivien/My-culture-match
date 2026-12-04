@@ -161,4 +161,6 @@ Rapport précédent à jour sur la structure, mais plusieurs constats de sécuri
 | Dockerfile Node 20 / secrets par défaut | **Corrigé** — Node 22, secrets de production obligatoires, refus des identifiants de dev en production |
 | Branche `main` non protégée | **Corrigé** — protection activée sur GitHub (1 revue obligatoire, revues obsolètes rejetées) |
 
+**Contrat de prévisualisation privée (#253)** : `GET /api/tribes/:id` renvoie, pour un non-membre d'une communauté privée, une liste blanche explicite — `id`, `name`, `tag`, `avatar`, `glow`, `visibility`, `joined`, `requestPending`, `createdAt` — et des valeurs neutres pour tous les autres champs (`description: null`, `rules: []`, `moderators: []`, `socialLinks: {}`, compteurs à 0). `GET /rules` et `GET /moderators` suivent la même politique via ce DTO, sans 403 aveugle : le parcours de demande d'adhésion reste intact.
+
 Le routeur History API maison et la géolocalisation restent des points de vigilance : le premier gagne des tests au fil des correctifs, la seconde dispose déjà d'une suite de tests unitaires location (audience, visibilité, obfuscation, consentement).

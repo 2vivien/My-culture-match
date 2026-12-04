@@ -98,6 +98,25 @@ describe('tribus privées', () => {
     expect((await app.request(`/api/tribes/${id}/posts`, { headers: auth(visitor) })).status).toBe(403);
   });
 
+  it('la prévisualisation privée expose uniquement les champs autorisés', async () => {
+    const owner = await login();
+    const visitor = await login();
+    const id = await privateTribe(owner);
+
+    const detail = await json<Record<string, unknown>>(await app.request(`/api/tribes/${id}`, { headers: auth(visitor) }));
+    expect(Object.keys(detail).sort()).toEqual([
+      'avatar', 'banner', 'createdAt', 'description', 'glow', 'id', 'joined', 'membersCount',
+      'moderators', 'name', 'postsCount', 'requestPending', 'role', 'rules', 'socialLinks',
+      'tag', 'topic', 'visitorsCount', 'visibility',
+    ].sort());
+    expect(detail).toMatchObject({ visibility: 'private', joined: false, role: null, description: null, socialLinks: {}, rules: [], moderators: [] });
+
+    const rules = await json<{ rules: unknown[] }>(await app.request(`/api/tribes/${id}/rules`, { headers: auth(visitor) }));
+    const mods = await json<{ moderators: unknown[] }>(await app.request(`/api/tribes/${id}/moderators`, { headers: auth(visitor) }));
+    expect(rules.rules).toEqual([]);
+    expect(mods.moderators).toEqual([]);
+  });
+
   it('un non-membre ne voit le post ni par id, ni commentaires, ni recherche, ni fil', async () => {
     const owner = await login();
     const outsider = await login();

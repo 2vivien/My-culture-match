@@ -180,6 +180,35 @@ export async function createTribe(userId: string, input: CreateTribeInput): Prom
 export async function getTribeDetail(tribeId: string, viewerId: string | null): Promise<TribeDetail> {
   const tribe = await findTribe(tribeId);
 
+  // Prévisualisation publique d'une communauté privée : liste blanche stricte.
+  // Identité + état d'adhésion uniquement ; contenu réservé aux membres (description,
+  // règles, modérateurs, liens, compteurs) volontairement omis.
+  const previewMembership = viewerId ? await isMember(tribeId, viewerId) : null;
+  if (tribe.visibility === 'private' && !previewMembership) {
+    return {
+      id: tribe.id,
+      name: tribe.name,
+      tag: tribe.tag ?? '',
+      topic: null,
+      description: null,
+      avatar: tribe.avatar,
+      banner: null,
+      glow: tribe.glow,
+      membersCount: 0,
+      visitorsCount: 0,
+      postsCount: 0,
+      role: null,
+      joined: false,
+      visibility: 'private',
+      socialLinks: {},
+      requestPending: Boolean(viewerId && await hasPendingRequest(tribeId, viewerId)),
+      rules: [],
+      moderators: [],
+      createdAt: tribe.createdAt.toISOString(),
+    };
+  }
+
+
   // Source de vérité = table des membres : un cache Redis partiel ne peut pas fausser le compteur affiché.
   const memberRows = await db.select({ count: sql<number>`count(*)::int` }).from(schema.tribeMembers).where(eq(schema.tribeMembers.tribeId, tribeId));
   const memberCount = memberRows[0]?.count ?? tribe.memberCount;
