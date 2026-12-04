@@ -117,6 +117,15 @@ describe('updateProfile', () => {
     expect(h.redis.del).toHaveBeenCalledWith('user:u1');
   });
 
+  it('refuse une date de naissance sous l’âge minimum', async () => {
+    h.select.mockReturnValueOnce(chain([userRow({ avatar: null })]));
+    const tooYoung = new Date(Date.now() - 10 * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    await expect(updateProfile('u1', { birthdate: tooYoung } as never)).rejects.toMatchObject({
+      status: 403, code: 'UNDERAGE',
+    });
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
   it('renvoie 404 quand aucune ligne n’est mise à jour', async () => {
     h.select.mockReturnValueOnce(chain([userRow({ avatar: null })]));
     h.update.mockReturnValue(chain([]));

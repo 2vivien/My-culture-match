@@ -395,6 +395,19 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
     expect(body.occupation.domain).toBe('Culture');
   });
 
+  it('refuse une date de naissance sous l’âge minimum (403)', async () => {
+    const { token } = await onboardNewUser();
+    const underage = new Date(Date.now() - 10 * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+    const res = await app.request('/api/users/me', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ birthdate: underage }),
+    });
+    expect(res.status).toBe(403);
+    const body = (await res.json()) as { error: { code: string } };
+    expect(body.error.code).toBe('UNDERAGE');
+  });
+
   it('rejette une bio trop courte (400)', async () => {
     const { token } = await onboardNewUser();
     const res = await app.request('/api/users/me', {

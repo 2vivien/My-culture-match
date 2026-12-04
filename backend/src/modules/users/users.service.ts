@@ -5,6 +5,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
 import { viewableFieldsFor } from '../consent/consent.service';
 import { computeAge } from '../love/love.rules';
+import { isAdult, MIN_AGE } from '../../shared/utils/age';
 import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
@@ -260,7 +261,14 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
   }
   if (birthdate) {
     const date = new Date(birthdate);
-    if (Number.isNaN(date.getTime())) throw AppError.badRequest('Date de naissance invalide', 'INVALID_BIRTHDATE');
+    if (Number.isNaN(date.getTime()) || date.getTime() > Date.now()) {
+      throw AppError.badRequest('Date de naissance invalide', 'INVALID_BIRTHDATE');
+    }
+    // Même règle métier que l'inscription : aucune mise à jour ne peut
+    // faire passer un compte sous l'âge minimum.
+    if (!isAdult(date)) {
+      throw AppError.forbidden(`Vous devez avoir au moins ${MIN_AGE} ans`, 'UNDERAGE');
+    }
     values.birthdate = date;
     values.age = computeAge(date);
   }
