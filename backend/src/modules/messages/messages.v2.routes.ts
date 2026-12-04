@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import { AppError } from '../../shared/utils/AppError';
 import { emitToUser } from '../../infrastructure/websocket';
 import { getMessages, markConversationRead } from './messages.service';
-import { isConversationParticipant, assertConversationAccess } from './conversation-access';
+import { isConversationParticipant, assertConversationAccess, accessibleRecipientIds } from './conversation-access';
 
 const routes = new Hono();
 routes.use('*', requireAuth);
@@ -20,6 +20,10 @@ const pinSchema = z.object({ pinned: z.boolean() }).strict();
 async function participantIds(conversationId: string) {
   const rows = await db.execute<{ user_id: string }>(sql`SELECT user_id FROM conversation_participants WHERE conversation_id = ${conversationId}`);
   return rows.map((r) => r.user_id);
+}
+
+async function eventRecipients(conversationId: string): Promise<string[]> {
+  return accessibleRecipientIds(conversationId, await participantIds(conversationId));
 }
 
 async function assertParticipant(conversationId: string, userId: string) {
@@ -62,7 +66,7 @@ routes.post('/conversations/:id/messages/:messageId/reactions', async (c) => {
   const existing = await db.execute(sql`SELECT 1 FROM message_reactions WHERE message_id=${messageId} AND user_id=${userId} AND reaction=${reaction} LIMIT 1`);
   if (existing.length) await db.execute(sql`DELETE FROM message_reactions WHERE message_id=${messageId} AND user_id=${userId} AND reaction=${reaction}`);
   else await db.execute(sql`INSERT INTO message_reactions(message_id,user_id,reaction) VALUES(${messageId},${userId},${reaction})`);
-  for (const id of await participantIds(conversationId)) emitToUser(id, 'message:reaction', { conversationId, messageId, userId, reaction, active: !existing.length });
+  for (const id of await eventRecipients(conversationId)) emitToUser(id, 'message:reaction', { conversationId, messageId, userId, reaction, active: !existing.length });
   return c.json({ active: !existing.length, reaction }, 200);
 });
 
@@ -77,7 +81,7 @@ routes.patch('/conversations/:id/messages/:messageId', async (c) => {
   if (Date.now() - new Date(row.created_at).getTime() > 15 * 60 * 1000) throw AppError.forbidden('Un message ne peut être modifié que pendant 15 minutes', 'MESSAGE_EDIT_WINDOW_EXPIRED');
   const updated = await db.execute(sql`UPDATE messages SET text=${text}, edited_at=NOW() WHERE id=${messageId} RETURNING id,text,edited_at`);
   const editedAt = (updated[0] as { edited_at: Date | string | null } | undefined)?.edited_at ?? null;
-  for (const id of await participantIds(conversationId)) emitToUser(id, 'message:updated', { conversationId, messageId, text, editedAt });
+  for (const id of await eventRecipients(conversationId)) emitToUser(id, 'message:updated', { conversationId, messageId, text, editedAt });
   return c.json({ id: messageId, text, editedAt });
 });
 
@@ -89,7 +93,7 @@ routes.delete('/conversations/:id/messages/:messageId', async (c) => {
   if (!row) throw AppError.notFound('Message introuvable', 'MESSAGE_NOT_FOUND');
   if (row.sender_id !== userId) throw AppError.forbidden('Vous ne pouvez supprimer que vos messages', 'MESSAGE_DELETE_FORBIDDEN');
   await db.execute(sql`UPDATE messages SET deleted_at=NOW(), text='Message supprimé', media_url=NULL, file=NULL WHERE id=${messageId}`);
-  for (const id of await participantIds(conversationId)) emitToUser(id, 'message:deleted', { conversationId, messageId });
+  for (const id of await eventRecipients(conversationId)) emitToUser(id, 'message:deleted', { conversationId, messageId });
   return c.json({ success: true });
 });
 
@@ -99,7 +103,7 @@ routes.post('/conversations/:id/messages/reply', async (c) => {
   const { sendMessage } = await import('./messages.service');
   const message = await sendMessage(conversationId, userId, { type: 'text', text });
   await db.execute(sql`UPDATE messages SET reply_to_id=${replyToId} WHERE id=${message.id}`);
-  for (const id of await participantIds(conversationId)) emitToUser(id, 'message:updated', { conversationId, messageId: message.id, replyToId });
+  for (const id of await eventRecipients(conversationId)) emitToUser(id, 'message:updated', { conversationId, messageId: message.id, replyToId });
   return c.json({ ...message, replyToId }, 201);
 });
 
@@ -116,7 +120,7 @@ routes.post('/conversations/:id/messages/:messageId/pin', async (c) => {
   const { pinned } = pinSchema.parse(await c.req.json());
   if (pinned) await db.execute(sql`INSERT INTO conversation_pins(conversation_id,message_id,pinned_by) VALUES(${conversationId},${messageId},${userId}) ON CONFLICT DO NOTHING`);
   else await db.execute(sql`DELETE FROM conversation_pins WHERE conversation_id=${conversationId} AND message_id=${messageId}`);
-  for (const id of await participantIds(conversationId)) emitToUser(id, 'message:pin', { conversationId, messageId, pinned });
+  for (const id of await eventRecipients(conversationId)) emitToUser(id, 'message:pin', { conversationId, messageId, pinned });
   return c.json({ pinned });
 });
 

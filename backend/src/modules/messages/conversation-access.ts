@@ -61,6 +61,17 @@ export async function canAccessConversation(conversationId: string, userId: stri
   return true;
 }
 
+/** Filtre les destinataires d'un événement selon leur accès courant à la conversation. */
+export async function accessibleRecipientIds(
+  conversationId: string,
+  candidateIds: Iterable<string>,
+): Promise<string[]> {
+  const checks = await Promise.all(
+    [...candidateIds].map(async (id) => (await canAccessConversation(conversationId, id) ? id : null)),
+  );
+  return checks.filter((id): id is string => id !== null);
+}
+
 export async function assertConversationAccess(conversationId: string, userId: string): Promise<void> {
   if (!(await canAccessConversation(conversationId, userId))) {
     throw AppError.forbidden(

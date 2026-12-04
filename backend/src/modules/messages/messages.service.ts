@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { canAccessConversation, isConversationParticipant } from './conversation-access';
+import { accessibleRecipientIds, canAccessConversation, isConversationParticipant } from './conversation-access';
 import type { SendMessageInput } from './messages.schemas';
 import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
@@ -270,8 +270,11 @@ export async function sendMessage(conversationId: string, userId: string, input:
   if (!message) throw AppError.badRequest('Échec d’envoi du message', 'MESSAGE_SEND_FAILED');
   messagesSentTotal.inc();
   const others = participants.filter((p) => p.userId !== userId);
-  if (others.length > 0) {
-    const otherIds = others.map((p) => p.userId);
+  // On ne notifie/incrémente que les participants qui ont toujours accès.
+  const otherIds = others.length > 0
+    ? await accessibleRecipientIds(conversationId, others.map((p) => p.userId))
+    : [];
+  if (otherIds.length > 0) {
     await db.update(schema.conversationParticipants).set({ unreadCount: sql`${schema.conversationParticipants.unreadCount} + 1` }).where(and(eq(schema.conversationParticipants.conversationId, conversationId), inArray(schema.conversationParticipants.userId, otherIds)));
     for (const o of otherIds) { await redis.incr(unreadTotalKey(o)); emitToUser(o, 'message:new', { conversationId, message: serializeMessage(message) }); }
   }
