@@ -5,7 +5,7 @@ import { profilePatchSchema, locationUpdateSchema } from './users.schemas';
 import { getCurrentUser, getPublicUser, updateProfile, updateLocation, followUser, unfollowUser } from './users.service';
 import { getKarma } from './users.karma';
 import { listUserPosts } from '../posts/posts.service';
-import { canDiscover, canViewField } from '../consent/consent.service';
+import { canViewField, canViewProfile } from '../consent/consent.service';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { exportUserData, deleteAccount } from './account.service';
@@ -74,7 +74,7 @@ usersModule.get('/me/karma', async (c) => { const { userId } = c.get('auth'); re
 usersModule.get('/:id/karma', async (c) => {
   const targetId = c.req.param('id');
   const viewerId = c.get('auth').userId;
-  if (viewerId !== targetId && !(await canDiscover(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_FORBIDDEN');
+  if (!(await canViewProfile(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_FORBIDDEN');
   return c.json(await getKarma(targetId), 200);
 });
 
@@ -82,7 +82,7 @@ usersModule.get('/:id/karma', async (c) => {
 usersModule.get('/:id/posts', async (c) => {
   const targetId = c.req.param('id');
   const viewerId = c.get('auth').userId;
-  if (!(await canDiscover(viewerId, targetId))) {
+  if (!(await canViewProfile(viewerId, targetId))) {
     throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_RESTRICTED');
   }
   const cursor = c.req.query('cursor');
@@ -93,7 +93,7 @@ usersModule.get('/:id/posts', async (c) => {
 usersModule.get('/:id', async (c) => {
   const targetId = c.req.param('id');
   const viewerId = c.get('auth').userId;
-  if (!(await canDiscover(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_RESTRICTED');
+  if (!(await canViewProfile(viewerId, targetId))) throw AppError.forbidden('Ce profil n’est pas accessible avec ses préférences de confidentialité', 'PROFILE_DISCOVERY_RESTRICTED');
   const profile = await getPublicUser(targetId, viewerId);
   if (viewerId === targetId) return c.json(profile, 200);
   const safe = { ...(profile as unknown as Record<string, unknown>) };

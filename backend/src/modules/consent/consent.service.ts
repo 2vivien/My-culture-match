@@ -24,6 +24,17 @@ export async function canContact(viewerId: string, targetId: string): Promise<bo
 export async function canViewField(viewerId: string, targetId: string, field: 'profile' | 'photos' | 'country'): Promise<boolean> { if (viewerId === targetId) return true; const settings = await getConsentSettings(targetId); const key = field === 'profile' ? settings.profileVisibility : field === 'photos' ? settings.photosVisibility : settings.countryVisibility; return visibilityAllows(key, await relationFlags(viewerId, targetId)); }
 
 /**
+ * Contrôle complet de consultation d'un profil : blocage/bannissement et
+ * découvrabilité d'abord (canDiscover), puis visibilité explicite du champ
+ * « profile ». Le propriétaire garde toujours accès à ses propres données.
+ */
+export async function canViewProfile(viewerId: string, targetId: string): Promise<boolean> {
+  if (viewerId === targetId) return true;
+  if (!(await canDiscover(viewerId, targetId))) return false;
+  return canViewField(viewerId, targetId, 'profile');
+}
+
+/**
  * Champs visibles pour un lecteur chez plusieurs personnes, en un nombre fixe de requêtes (listes Love :
  * 200 à 500 profils). Même règle que canViewField ; une personne sans réglages garde les valeurs par défaut.
  */

@@ -241,6 +241,66 @@ describe('GET /api/users/:id — profil public', () => {
   });
 });
 
+describe('Confidentialité — profileVisibility sur la consultation du profil', () => {
+  const setProfileVisibility = async (token: string, profileVisibility: string) => {
+    const res = await app.request('/api/consent/settings', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ profileVisibility }),
+    });
+    expect(res.status).toBe(200);
+  };
+
+  const profileRoutes = async (viewerToken: string, targetId: string) => {
+    const headers = { Authorization: `Bearer ${viewerToken}` };
+    return Promise.all([
+      app.request(`/api/users/${targetId}`, { headers }),
+      app.request(`/api/users/${targetId}/posts`, { headers }),
+      app.request(`/api/users/${targetId}/karma`, { headers }),
+    ]);
+  };
+
+  const currentUserId = async (token: string): Promise<string> => {
+    const res = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+    return ((await res.json()) as { id: string }).id;
+  };
+
+  it('refuse à un autre compte toutes les routes quand profileVisibility=nobody', async () => {
+    const owner = await onboardNewUser();
+    const viewer = await onboardNewUser();
+    const id = await currentUserId(owner.token);
+
+    await setProfileVisibility(owner.token, 'nobody');
+    for (const res of await profileRoutes(viewer.token, id)) expect(res.status).toBe(403);
+  });
+
+  it('autorise un autre compte quand profileVisibility=everyone', async () => {
+    const owner = await onboardNewUser();
+    const viewer = await onboardNewUser();
+    const id = await currentUserId(owner.token);
+
+    await setProfileVisibility(owner.token, 'everyone');
+    for (const res of await profileRoutes(viewer.token, id)) expect(res.status).toBe(200);
+  });
+
+  it('refuse un lecteur sans relation quand profileVisibility=friends', async () => {
+    const owner = await onboardNewUser();
+    const viewer = await onboardNewUser();
+    const id = await currentUserId(owner.token);
+
+    await setProfileVisibility(owner.token, 'friends');
+    for (const res of await profileRoutes(viewer.token, id)) expect(res.status).toBe(403);
+  });
+
+  it('laisse toujours le propriétaire consulter ses propres données', async () => {
+    const owner = await onboardNewUser();
+    const id = await currentUserId(owner.token);
+
+    await setProfileVisibility(owner.token, 'nobody');
+    for (const res of await profileRoutes(owner.token, id)) expect(res.status).toBe(200);
+  });
+});
+
 describe('PATCH /api/users/me — mise à jour du profil', () => {
   it('met à jour bio et occupation (200)', async () => {
     const { token } = await onboardNewUser();
