@@ -16,7 +16,10 @@ const ICONS: Record<NotificationItem['type'], typeof Award> = {
 };
 
 export const NotificationsPage = () => {
-  const { displayedNotifications, markAllRead, toggleReadState } = useNotifications();
+  const {
+    displayedNotifications, markAllRead, toggleReadState,
+    isLoading, error, refetch, fetchNextPage, hasNextPage, isFetchingNextPage,
+  } = useNotifications();
   const { data: followRequests } = useFollowRequests();
   const { setActiveTab } = useUIStore();
   const [cleared, setCleared] = useState(false);
@@ -58,7 +61,15 @@ export const NotificationsPage = () => {
         </div>
       </div>
 
-      {items.length === 0 ? (
+      {isLoading && <p className="py-8 text-center text-sm text-zinc-400">Chargement…</p>}
+      {error && !isLoading && (
+        <div className="py-6 text-center">
+          <p className="text-sm font-bold text-red-500">Chargement impossible.</p>
+          <button type="button" onClick={() => void refetch()} className="mt-2 cursor-pointer text-xs font-bold underline">Réessayer</button>
+        </div>
+      )}
+
+      {!isLoading && !error && items.length === 0 ? (
         <div className="rounded-lg bg-zinc-50 dark:bg-zinc-900/50 border border-zinc-200 dark:border-zinc-800 px-5 py-10 text-center">
           <CheckCheck className="w-6 h-6 mx-auto mb-3 text-zinc-400" />
           <p className="text-sm font-bold text-zinc-600 dark:text-zinc-300">
@@ -107,6 +118,17 @@ export const NotificationsPage = () => {
           })}
         </div>
       )}
+
+      {hasNextPage && !isFetchingNextPage && (
+        <button
+          type="button"
+          onClick={() => void fetchNextPage()}
+          className="mx-auto mt-4 block cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-2 text-xs font-bold"
+        >
+          Charger plus de notifications
+        </button>
+      )}
+      {isFetchingNextPage && <p className="mt-4 text-center text-xs text-zinc-400">Chargement…</p>}
 
       <footer className="mt-10 text-center text-[11px] text-zinc-400 dark:text-zinc-500">
         About · Privacy Policy · User Agreement · Accessibility · MyCultureMatch © 2026

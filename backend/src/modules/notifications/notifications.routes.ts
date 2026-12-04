@@ -19,7 +19,7 @@ notificationsRoutes.get('/notifications', zValidator('query', listNotificationsQ
   const { cursor, limit } = c.req.valid('query');
   const { userId } = c.get('auth');
   const result = await listNotifications(userId, cursor, limit);
-  return c.json(result.notifications, 200);
+  return c.json(result, 200);
 });
 
 /** GET /api/notifications/unread-count — badge. */

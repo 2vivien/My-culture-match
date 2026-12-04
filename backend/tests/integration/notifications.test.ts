@@ -87,7 +87,10 @@ describe('MP11 — Notifications', () => {
 
     const res = await app.request('/api/notifications', authed(b.token));
     expect(res.status).toBe(200);
-    const notifications = (await res.json()) as { id: string; type: string; user: { id: string } }[];
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ id: string; type: string; user: { id: string } }>;
+      nextCursor: string | null;
+    };
     const mine = notifications.find((n) => n.type === 'request' && n.user.id === a.userId);
     expect(mine).toBeDefined();
 
@@ -102,7 +105,10 @@ describe('MP11 — Notifications', () => {
     await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
-    const notifications = (await res.json()) as { id: string; type: string; user: { id: string } }[];
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ id: string; type: string; user: { id: string } }>;
+      nextCursor: string | null;
+    };
     const request = notifications.find((n) => n.type === 'request' && n.user.id === a.userId);
     expect(request).toBeDefined();
 
@@ -121,7 +127,10 @@ describe('MP11 — Notifications', () => {
     await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
-    const notifications = (await res.json()) as { id: string }[];
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ id: string }>;
+      nextCursor: string | null;
+    };
     const id = notifications[0]!.id;
 
     const patch = await app.request(`/api/notifications/${id}`, authedJson(b.token, { isUnread: false }, 'PATCH'));
@@ -144,6 +153,33 @@ describe('MP11 — Notifications', () => {
     expect(((await after.json()) as { unreadCount: number }).unreadCount).toBe(0);
   });
 
+  it('expose un curseur stable pour charger les notifications suivantes', async () => {
+    const a = await onboardUser('notif');
+    const c = await onboardUser('notif');
+    const b = await onboardUser('notif');
+    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await app.request(`/api/connections/${b.userId}/request`, authed(c.token, 'POST'));
+
+    const first = await app.request('/api/notifications?limit=1', authed(b.token));
+    const page1 = (await first.json()) as {
+      notifications: Array<{ id: string }>;
+      nextCursor: string | null;
+    };
+    expect(page1.notifications).toHaveLength(1);
+    expect(page1.nextCursor).toMatch(/\|/);
+
+    const second = await app.request(
+      `/api/notifications?limit=1&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+      authed(b.token),
+    );
+    const page2 = (await second.json()) as {
+      notifications: Array<{ id: string }>;
+      nextCursor: string | null;
+    };
+    expect(page2.notifications).toHaveLength(1);
+    expect(page2.notifications[0]?.id).not.toBe(page1.notifications[0]?.id);
+  });
+
   it('un like sur un post crée une notification groupée (déduplication 1h)', async () => {
     const a = await onboardUser('notif');
     const b = await onboardUser('notif');
@@ -155,7 +191,10 @@ describe('MP11 — Notifications', () => {
     await app.request(`/api/posts/${post.id}/like`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
-    const notifications = (await res.json()) as { id: string; type: string; user: { id: string } }[];
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ id: string; type: string; user: { id: string } }>;
+      nextCursor: string | null;
+    };
     const likes = notifications.filter((n) => n.type === 'like' && n.user.id === a.userId);
     expect(likes.length).toBe(1);
   });

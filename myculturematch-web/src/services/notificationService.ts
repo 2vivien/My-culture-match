@@ -55,10 +55,14 @@ function timeAgo(iso: string): string {
 }
 
 export const notificationService = {
-  async getNotifications(): Promise<NotificationItem[]> {
-    const data = await api.get<{ notifications: BackendNotification[]; nextCursor: string | null } | BackendNotification[]>('/api/notifications');
-    const raw = Array.isArray(data) ? data : (data.notifications ?? []);
-    return raw.map(mapNotification);
+  async getNotifications(cursor?: string): Promise<{ notifications: NotificationItem[]; nextCursor: string | null }> {
+    const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+    const data = await api.get<{ notifications: BackendNotification[]; nextCursor: string | null } | BackendNotification[]>(`/api/notifications${qs}`);
+    if (Array.isArray(data)) return { notifications: data.map(mapNotification), nextCursor: null };
+    return {
+      notifications: (data.notifications ?? []).map(mapNotification),
+      nextCursor: data.nextCursor ?? null,
+    };
   },
 
   async markAllAsRead(): Promise<void> {

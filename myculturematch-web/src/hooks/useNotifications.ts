@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notificationService } from '@/src/services/notificationService';
 import type { NotificationItem } from '@/src/types/notification';
 import { useUIStore } from '@/src/stores/useUIStore';
@@ -9,11 +9,28 @@ export function useNotifications() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const queryClient = useQueryClient();
 
-  const { data: notifications = [], isLoading, error } = useQuery<NotificationItem[]>({
+  const {
+    data,
+    isLoading,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<{ notifications: NotificationItem[]; nextCursor: string | null }>({
     queryKey: ['notifications'],
-    queryFn: notificationService.getNotifications,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => notificationService.getNotifications(
+      typeof pageParam === 'string' ? pageParam : undefined,
+    ),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 1000 * 60 * 2,
   });
+
+  // Les pages peuvent se chevaucher ; on dédoublonne par identifiant.
+  const notifications = [...new Map(
+    (data?.pages.flatMap((page) => page.notifications) ?? []).map((n) => [n.id, n]),
+  ).values()];
 
   // Sync unread count to global UI store — uniquement si la valeur change,
   // sinon zustand persist re-déclenche les abonnés et boucle infiniment.
@@ -58,6 +75,10 @@ export function useNotifications() {
     displayedNotifications,
     isLoading,
     error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
     handleAction: (id: string, action: 'accept' | 'decline') =>
       handleAction.mutate({ id, action }),
     markAllRead: () => markAllRead.mutate(),

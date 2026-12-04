@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, lt } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -110,11 +110,29 @@ async function toDto(row: schema.Notification): Promise<NotificationDto | null> 
   };
 }
 
+/** Curseur composite : date + id, pour ne pas sauter les notifications du même instant. */
+function parseNotificationCursor(raw?: string): { at: Date; id: string } | null {
+  if (!raw) return null;
+  const [date, id] = raw.split('|');
+  if (!date || !id) return null;
+  const at = new Date(date);
+  if (Number.isNaN(at.getTime())) return null;
+  return { at, id };
+}
+
 export async function listNotifications(userId: string, cursor?: string, limit = 20): Promise<{ notifications: NotificationDto[]; nextCursor: string | null }> {
-  const rows = await db.select().from(schema.notifications).where(and(eq(schema.notifications.userId, userId), cursor ? lt(schema.notifications.createdAt, new Date(cursor)) : undefined)).orderBy(desc(schema.notifications.createdAt)).limit(limit + 1);
+  const parsed = parseNotificationCursor(cursor);
+  const rows = await db.select().from(schema.notifications).where(and(
+    eq(schema.notifications.userId, userId),
+    parsed ? or(
+      lt(schema.notifications.createdAt, parsed.at),
+      and(eq(schema.notifications.createdAt, parsed.at), lt(schema.notifications.id, parsed.id)),
+    ) : undefined,
+  )).orderBy(desc(schema.notifications.createdAt), desc(schema.notifications.id)).limit(limit + 1);
   const hasMore = rows.length > limit;
   const page = rows.slice(0, limit);
-  const nextCursor = hasMore ? page[page.length - 1]?.createdAt.toISOString() ?? null : null;
+  const last = page[page.length - 1];
+  const nextCursor = hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null;
   const notifications: NotificationDto[] = [];
   for (const row of page) { const dto = await toDto(row); if (dto) notifications.push(dto); }
   return { notifications, nextCursor };
