@@ -189,6 +189,24 @@ export async function verifyTwoFactorLogin(
 }
 
 /** POST /google | /apple — vérifie le idToken et connecte le compte. */
+/** Finalise une connexion OAuth pour le propriétaire avéré du lien fournisseur. */
+async function finishOAuthLogin(
+  user: Awaited<ReturnType<typeof findUserByEmail>>,
+  meta: { ip?: string; userAgent?: string },
+  isNewUser: boolean,
+): Promise<LoginResult> {
+  if (!user) throw AppError.badRequest('Lien fournisseur orphelin : contactez le support', 'OAUTH_LINK_ORPHAN');
+  assertNotLocked(user);
+  await db
+    .update(schema.users)
+    .set({ lastLoginAt: new Date(), updatedAt: new Date() })
+    .where(eq(schema.users.id, user.id));
+  const twoFactor = await maybeRequireTwoFactor(user);
+  if (twoFactor) return twoFactor;
+  const token = await createSession(user.id, meta);
+  return { token, user: publicUser(user), isNewUser };
+}
+
 export async function loginWithOAuth(
   provider: OAuthProvider,
   idToken: string,
@@ -203,49 +221,52 @@ export async function loginWithOAuth(
     );
   }
 
-  const existing = await findUserByEmail(claims.email);
-  if (existing) assertNotLocked(existing);
-
-  // Lien OAuth (google/apple) si absent
+  // Le couple fournisseur/sujet identifie le compte lié : l'email du jeton ne
+  // doit jamais remplacer le propriétaire de ce lien.
+  const linkWhere = and(
+    eq(schema.userOAuthAccounts.provider, provider),
+    eq(schema.userOAuthAccounts.providerAccountId, claims.sub),
+  );
   const [oauthLink] = await db
-    .select({ id: schema.userOAuthAccounts.id })
+    .select({ id: schema.userOAuthAccounts.id, userId: schema.userOAuthAccounts.userId })
     .from(schema.userOAuthAccounts)
-    .where(and(
-      eq(schema.userOAuthAccounts.provider, provider),
-      eq(schema.userOAuthAccounts.providerAccountId, claims.sub),
-    ))
+    .where(linkWhere)
     .limit(1);
 
-  if (!oauthLink) {
-    const { user, isNewUser } = await ensureUser(claims.email, claims.name);
-    // Détection silencieuse de la localisation par IP (pré-remplissage, non bloquant)
-    void detectLocationForUser(user.id, meta.ip);
+  if (oauthLink) {
+    const [owner] = await db.select().from(schema.users).where(eq(schema.users.id, oauthLink.userId)).limit(1);
+    return finishOAuthLogin(owner ?? null, meta, false);
+  }
+
+  const existing = await findUserByEmail(claims.email);
+  if (existing) assertNotLocked(existing);
+  const { user, isNewUser } = await ensureUser(claims.email, claims.name);
+  // Détection silencieuse de la localisation par IP (pré-remplissage, non bloquant)
+  void detectLocationForUser(user.id, meta.ip);
+
+  try {
     await db.insert(schema.userOAuthAccounts).values({
       userId: user.id,
       provider,
       providerAccountId: claims.sub,
       email: claims.email,
     });
-    await db
-      .update(schema.users)
-      .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-      .where(eq(schema.users.id, user.id));
-    const twoFactor = await maybeRequireTwoFactor(user);
-    if (twoFactor) return twoFactor;
-    const token = await createSession(user.id, meta);
-    return { token, user: publicUser(user), isNewUser };
+  } catch (error) {
+    if ((error as { code?: string }).code !== '23505') throw error;
+    // Concurrence : un appel parallèle a créé le lien. On reprend son propriétaire
+    // réel au lieu d'ouvrir une session pour le compte retrouvé par email.
+    const [winner] = await db
+      .select({ userId: schema.userOAuthAccounts.userId })
+      .from(schema.userOAuthAccounts)
+      .where(linkWhere)
+      .limit(1);
+    const [owner] = winner
+      ? await db.select().from(schema.users).where(eq(schema.users.id, winner.userId)).limit(1)
+      : [];
+    return finishOAuthLogin(owner ?? null, meta, false);
   }
 
-  // Compte OAuth connu → on lie à l'email s'il existe déjà un compte email
-  const { user } = await ensureUser(claims.email, claims.name);
-  await db
-    .update(schema.users)
-    .set({ lastLoginAt: new Date(), updatedAt: new Date() })
-    .where(eq(schema.users.id, user.id));
-  const twoFactor = await maybeRequireTwoFactor(user);
-  if (twoFactor) return twoFactor;
-  const token = await createSession(user.id, meta);
-  return { token, user: publicUser(user), isNewUser: false };
+  return finishOAuthLogin(user, meta, isNewUser);
 }
 
 /** POST /logout — révoque immédiatement la session. */
