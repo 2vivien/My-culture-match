@@ -4,12 +4,12 @@ import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { MIME_WHITELIST, type UploadRequestInput } from './uploads.schemas';
+import { AVATAR_MAX_BYTES, MAGIC_HEAD_BYTES, matchesDeclaredType, maxBytesFor } from './file-validation';
 import { enqueueMediaProcess, type MediaProcessJob } from '../media/media.queue';
 
 export const UPLOAD_REQUESTS_PER_HOUR = 60;
 const UPLOAD_ID_TTL = 10 * 60; // 10 min
 const PRESIGNED_EXPIRY = 10 * 60; // 10 min
-const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 const uploadKey = (uploadId: string) => `upload:${uploadId}`;
 
@@ -32,6 +32,27 @@ export function sanitizeFileName(name: string): string {
     .replace(/-+/g, '-')
     .slice(0, 80)
     .replace(/\.{2,}/g, '.');
+}
+
+/** Lit uniquement l'en-tête de l'objet pour vérifier sa signature réelle. */
+async function readObjectHead(objectKey: string): Promise<Buffer | null> {
+  let stream: Awaited<ReturnType<typeof minio.getObject>> | null = null;
+  try {
+    stream = await minio.getPartialObject(mediaBucket, objectKey, 0, MAGIC_HEAD_BYTES);
+    const chunks: Buffer[] = [];
+    let total = 0;
+    for await (const chunk of stream) {
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk) : (chunk as Buffer);
+      chunks.push(buf);
+      total += buf.length;
+      if (total >= MAGIC_HEAD_BYTES) break;
+    }
+    return Buffer.concat(chunks).subarray(0, MAGIC_HEAD_BYTES);
+  } catch {
+    return null;
+  } finally {
+    stream?.destroy?.();
+  }
 }
 
 /**
@@ -100,10 +121,36 @@ export async function completeUpload(
     throw AppError.forbidden('Cette demande d’upload ne vous appartient pas', 'UPLOAD_FORBIDDEN');
   }
 
+  let actualSize: number;
   try {
-    await minio.statObject(mediaBucket, record.objectKey);
+    const stat = await minio.statObject(mediaBucket, record.objectKey);
+    actualSize = Number(stat.size);
   } catch {
     throw AppError.badRequest('Fichier introuvable sur le stockage. Re-téléversez.', 'OBJECT_NOT_FOUND');
+  }
+
+  // L'objet réellement stocké est la source de vérité, pas la requête du client.
+  const reject = async (code: string, message: string): Promise<never> => {
+    await Promise.allSettled([
+      minio.removeObject(mediaBucket, record.objectKey),
+      redis.del(uploadKey(uploadId)),
+    ]);
+    throw AppError.badRequest(message, code);
+  };
+
+  if (!Number.isFinite(actualSize) || actualSize <= 0) {
+    await reject('EMPTY_OBJECT', 'Le fichier envoyé est vide. Re-téléversez-le.');
+  }
+  const maxBytes = maxBytesFor(record.contentType, record.purpose);
+  if (maxBytes === 0 || actualSize > maxBytes) {
+    await reject('FILE_TOO_LARGE', 'Le fichier stocké dépasse la taille autorisée pour cet usage.');
+  }
+  if (actualSize !== record.size) {
+    await reject('SIZE_MISMATCH', 'La taille du fichier stocké ne correspond pas à la demande d’upload.');
+  }
+  const head = await readObjectHead(record.objectKey);
+  if (!head || !matchesDeclaredType(record.contentType, head)) {
+    await reject('CONTENT_MISMATCH', 'Le contenu du fichier ne correspond pas au format annoncé.');
   }
 
   const job: MediaProcessJob = {

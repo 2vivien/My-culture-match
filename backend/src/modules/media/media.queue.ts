@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { mediaBucket, minio } from '../../infrastructure/minio';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
+import { MAGIC_HEAD_BYTES, matchesDeclaredType, maxBytesFor } from '../uploads/file-validation';
 
 export const MEDIA_QUEUE_NAME = 'media.process';
 
@@ -75,8 +76,17 @@ async function processJob(job: MediaProcessJob): Promise<void> {
   }
   const body = Buffer.concat(chunks);
 
+  // Défense en profondeur : le worker ne traite jamais un objet qui n'a pas
+  // été validé, même si un job est réémis directement dans la file.
+  if (body.length === 0 || body.length > maxBytesFor(contentType, job.purpose)) {
+    throw new Error(`Objet invalide ou trop volumineux : ${objectKey}`);
+  }
+  if (!matchesDeclaredType(contentType, body.subarray(0, MAGIC_HEAD_BYTES))) {
+    throw new Error(`Type réel différent du type annoncé : ${objectKey}`);
+  }
+
   if (IMAGE_CONTENT_TYPES.has(contentType)) {
-    const image = sharp(body, { failOn: 'none' }).rotate();
+    const image = sharp(body, { failOn: 'error', limitInputPixels: 100_000_000 }).rotate();
     const metadata = await image.metadata();
     width = metadata.width ?? null;
     height = metadata.height ?? null;
