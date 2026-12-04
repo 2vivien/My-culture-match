@@ -34,6 +34,10 @@ export const ProfilePage: React.FC = () => {
   // `useFeed` exclut les posts de l'auteur : l'onglet Posts doit charger ses publications.
   const {
     posts,
+    isLoading: isPostsLoading,
+    isError: isPostsError,
+    error: postsError,
+    refetch: refetchPosts,
     hasNextPage,
     isFetchingNextPage,
     fetchNextPage,
@@ -86,12 +90,25 @@ export const ProfilePage: React.FC = () => {
               key="posts"
               user={user}
               posts={posts}
+              isLoading={isPostsLoading}
+              isError={isPostsError}
+              error={postsError}
+              onRetry={() => void refetchPosts()}
               hasMore={hasNextPage}
               isFetchingMore={isFetchingNextPage}
               onLoadMore={() => void fetchNextPage()}
             />
           )}
-          {activeTab === 'Comments' && <CommentsTab key="comments" user={user} />}
+          {activeTab === 'Comments' && (
+            <CommentsTab
+              key="comments"
+              user={user}
+              isPostsLoading={isPostsLoading}
+              isPostsError={isPostsError}
+              postsError={postsError}
+              onRetryPosts={() => void refetchPosts()}
+            />
+          )}
           {activeTab === 'Saved' && isOwnProfile && <SavesTab key="saved" />}
         </AnimatePresence>
       </div>

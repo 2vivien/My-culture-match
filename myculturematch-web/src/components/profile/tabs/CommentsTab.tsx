@@ -6,6 +6,10 @@ import { api } from '@/src/services/api';
 import { useAppStore } from '@/src/stores/useAppStore';
 interface CommentsTabProps {
   user: any;
+  isPostsLoading?: boolean;
+  isPostsError?: boolean;
+  postsError?: unknown;
+  onRetryPosts?: () => void;
 }
 
 interface UserComment {
@@ -15,7 +19,9 @@ interface UserComment {
   postTitle: string;
 }
 
-export const CommentsTab: React.FC<CommentsTabProps> = ({ user }) => {
+export const CommentsTab: React.FC<CommentsTabProps> = ({
+  user, isPostsLoading, isPostsError, postsError, onRetryPosts,
+}) => {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
 
   // Une seule requête paginée par lot : les commentaires sur les posts d'autres
@@ -23,12 +29,15 @@ export const CommentsTab: React.FC<CommentsTabProps> = ({ user }) => {
   const {
     data,
     isLoading,
+    isError,
+    error,
+    refetch,
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery<{ comments: UserComment[]; nextCursor: string | null }>({
     queryKey: ['profile-comments', user.id],
-    enabled: isAuthenticated && !!user.id,
+    enabled: isAuthenticated && !!user.id && !isPostsLoading && !isPostsError,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {
       const cursor = typeof pageParam === 'string' && pageParam
@@ -50,9 +59,24 @@ export const CommentsTab: React.FC<CommentsTabProps> = ({ user }) => {
       animate={{ opacity: 1, y: 0 }}
       className="max-w-2xl mx-auto w-full"
     >
-      {isLoading ? (
+      {isPostsLoading || isLoading ? (
         <div className="flex justify-center py-10">
           <div className="w-7 h-7 rounded-full border-4 border-zinc-200 dark:border-zinc-800 border-t-zinc-700 animate-spin" />
+        </div>
+      ) : isPostsError || isError ? (
+        <div className="py-10 text-center">
+          <p className="text-sm font-bold text-red-500">
+            {isPostsError
+              ? (postsError instanceof Error ? postsError.message : 'Impossible de charger les publications.')
+              : (error instanceof Error ? error.message : 'Impossible de charger les commentaires.')}
+          </p>
+          <button
+            type="button"
+            onClick={isPostsError ? onRetryPosts : () => void refetch()}
+            className="mt-3 cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold"
+          >
+            Réessayer
+          </button>
         </div>
       ) : comments.length === 0 ? (
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 py-12 text-center">

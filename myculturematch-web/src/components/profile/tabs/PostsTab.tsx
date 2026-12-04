@@ -6,13 +6,40 @@ import type { Post } from '@/src/types/post';
 interface PostsTabProps {
   user: any;
   posts: Post[];
+  isLoading?: boolean;
+  isError?: boolean;
+  error?: unknown;
+  onRetry?: () => void;
   hasMore?: boolean;
   isFetchingMore?: boolean;
   onLoadMore?: () => void;
 }
 
-export const PostsTab: React.FC<PostsTabProps> = ({ user, posts, hasMore, isFetchingMore, onLoadMore }) => {
+export const PostsTab: React.FC<PostsTabProps> = ({
+  user, posts, isLoading, isError, error, onRetry, hasMore, isFetchingMore, onLoadMore,
+}) => {
   const userPosts = posts.filter(p => p.author.id === user.id);
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-16">
+        <div className="w-7 h-7 rounded-full border-4 border-zinc-200 dark:border-zinc-800 border-t-zinc-700 animate-spin" />
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="py-16 text-center">
+        <p className="text-sm font-bold text-red-500">
+          {error instanceof Error ? error.message : 'Impossible de charger les publications.'}
+        </p>
+        <button type="button" onClick={onRetry} className="mt-3 cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold">
+          Réessayer
+        </button>
+      </div>
+    );
+  }
 
   if (userPosts.length === 0) {
     return (
