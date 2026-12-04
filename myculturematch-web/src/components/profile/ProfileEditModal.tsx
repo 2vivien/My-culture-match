@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Camera, Check, Loader2, X } from 'lucide-react';
 import { userService } from '@/src/services/userService';
-import { uploadService } from '@/src/services/uploadService';
+import { useUpload } from '@/src/hooks/useUpload';
 import { mediaUrl } from '@/src/lib/media';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
@@ -34,12 +34,14 @@ const SOCIAL_FIELDS = [
 /** Popup « Modifier le profil » : tout l'onboarding sauf l'intention (étape 6). */
 export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClose }) => {
   const { loginUser } = useAppStore();
+  const { uploadAndWait, isProcessing } = useUpload();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [username, setUsername] = useState(user.username ?? '');
   const [name, setName] = useState(user.name ?? '');
   const [bio, setBio] = useState(user.bio ?? '');
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
+  const [focalPoint, setFocalPoint] = useState({ x: 0.5, y: 0.5 });
   const [gender, setGender] = useState(user.gender ?? '');
   const [birthdate, setBirthdate] = useState(
     user.birthdate ? new Date(user.birthdate).toISOString().slice(0, 10) : '',
@@ -75,14 +77,23 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
   const handleAvatar = async (file: File | undefined) => {
     if (!file) return;
     setUploading(true);
+    setError(null);
     try {
-      const result = await uploadService.uploadFile(file, 'avatar');
-      if (result?.objectKey) setAvatar(mediaUrl(result.objectKey));
+      const uploaded = await uploadAndWait(file, 'avatar', focalPoint);
+      if (!uploaded) return;
+      // On n'associe que la variante produite par un traitement réussi.
+      const key = uploaded.status.avatarKey ?? uploaded.status.mainKey ?? uploaded.result.objectKey;
+      setAvatar(mediaUrl(key));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload impossible.');
     } finally {
       setUploading(false);
     }
+  };
+
+  const removeAvatar = () => {
+    setAvatar('');
+    setError(null);
   };
 
   const handleSave = async () => {
@@ -93,7 +104,7 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
       if (username.trim() && username.trim() !== user.username) patch.username = username.trim();
       if (name.trim() && name.trim() !== user.name) patch.name = name.trim();
       if (bio.trim() !== (user.bio ?? '')) patch.bio = bio.trim().length >= 10 ? bio.trim() : null;
-      if (avatar && avatar !== user.avatar) patch.avatar = avatar;
+      if (avatar !== (user.avatar ?? '')) patch.avatar = avatar || null;
       if (gender !== (user.gender ?? '')) patch.gender = gender || null;
       if (birthdate) patch.birthdate = new Date(`${birthdate}T00:00:00.000Z`).toISOString();
       if (country.trim() !== (user.country ?? '')) patch.country = country.trim() || null;
@@ -149,9 +160,28 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
             <div>
               <p className="font-black">Photo de profil</p>
               <p className="text-xs text-app-gray">Clique sur l’avatar pour en changer.</p>
-              {uploading && <p className="text-xs font-bold text-primary mt-1">Upload en cours…</p>}
+              {(uploading || isProcessing) && <p className="text-xs font-bold text-primary mt-1">Traitement de l’image en cours…</p>}
+              {avatar && (
+                <button type="button" onClick={removeAvatar} className="mt-1 text-xs font-bold text-red-500 cursor-pointer">
+                  Retirer la photo
+                </button>
+              )}
             </div>
             <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={(e) => void handleAvatar(e.target.files?.[0])} />
+          </div>
+          <div className="space-y-2 rounded-xl border border-app-border p-3">
+            <p className="text-xs font-bold">Cadrage de l’avatar</p>
+            <label className="flex items-center gap-2 text-xs">
+              Horizontal
+              <input type="range" min={0} max={1} step={0.05} value={focalPoint.x}
+                onChange={(e) => setFocalPoint((p) => ({ ...p, x: Number(e.target.value) }))} className="flex-1" />
+            </label>
+            <label className="flex items-center gap-2 text-xs">
+              Vertical
+              <input type="range" min={0} max={1} step={0.05} value={focalPoint.y}
+                onChange={(e) => setFocalPoint((p) => ({ ...p, y: Number(e.target.value) }))} className="flex-1" />
+            </label>
+            <p className="text-[11px] text-app-gray">Le cadrage est appliqué lors du traitement, puis conservé.</p>
           </div>
 
           {/* Identité */}

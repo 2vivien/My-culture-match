@@ -9,6 +9,9 @@ import type { ProfilePatchInput } from './users.schemas';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
 import { createNotification } from '../notifications/notifications.service';
 import { emitToUser } from '../../infrastructure/websocket';
+import { env } from '../../config/env';
+import { mediaBucket, minio } from '../../infrastructure/minio';
+import { buildMediaBases, objectKeyFromUrl, thumbKeyFor } from './account.media';
 
 const USER_CACHE_TTL = 60 * 60; // 1h
 const userCacheKey = (id: string) => `user:${id}`;
@@ -219,8 +222,35 @@ export async function getPublicUser(userId: string, viewerId?: string): Promise<
   return { ...profile, isFollowing: followRow?.status === 'ACCEPTED' };
 }
 
+/**
+ * Nettoie l'ancien avatar et ses variantes après la nouvelle association.
+ * Une URL externe ou un objet appartenant à un tiers n'est jamais supprimé.
+ */
+async function cleanupReplacedAvatar(userId: string, previous: string | null, next: string | null): Promise<void> {
+  if (!previous || previous === next) return;
+  const bases = buildMediaBases({
+    endpoint: env.MINIO_ENDPOINT,
+    port: env.MINIO_PORT,
+    useSSL: env.MINIO_USE_SSL,
+    bucket: env.MINIO_BUCKET_NAME,
+    publicBaseUrl: env.MEDIA_PUBLIC_URL,
+  });
+  const key = objectKeyFromUrl(previous, userId, bases);
+  if (!key) return;
+  const segments = key.split('/');
+  const dir = segments.slice(0, -1).join('/');
+  const base = (segments.at(-1) ?? '').replace(/\.[^.]+$/, '');
+  const keys = [key, `${dir}/${base}-main.webp`, `${dir}/${base}-crop.webp`, thumbKeyFor('avatar', userId)];
+  await Promise.allSettled(keys.map((name) => minio.removeObject(mediaBucket, name)));
+}
+
 /** PATCH /api/users/me — met à jour les champs ProfileDetails fournis. */
 export async function updateProfile(userId: string, patch: ProfilePatchInput): Promise<PublicUser> {
+  const [before] = await db
+    .select({ avatar: schema.users.avatar })
+    .from(schema.users)
+    .where(eq(schema.users.id, userId))
+    .limit(1);
   const { birthdate, ...rest } = patch;
   const values: Record<string, unknown> = { ...rest, updatedAt: new Date() };
   // social_links est NOT NULL avec une valeur par défaut : on efface avec {}.
@@ -241,6 +271,7 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
 
   if (!updated) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
 
+  await cleanupReplacedAvatar(userId, before?.avatar ?? null, updated.avatar);
   await redis.del(userCacheKey(userId));
 
   const tribes = await fetchUserTribes(userId);

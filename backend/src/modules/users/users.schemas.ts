@@ -26,8 +26,9 @@ export const profilePatchSchema = z
     /** `null` efface les liens sociaux (la colonne reste un objet non nul). */
     socialLinks: z.record(z.string().trim().max(200)).nullable().optional(),
     /** Photo de profil / bannière : URL publique (MinIO) produite par /api/uploads. */
-    avatar: z.string().trim().url('URL avatar invalide').max(2048).optional(),
-    banner: z.string().trim().url('URL bannière invalide').max(2048).optional(),
+    /** `null` retire la photo ; une URL est validée avant association. */
+    avatar: z.string().trim().url('URL avatar invalide').max(2048).nullable().optional(),
+    banner: z.string().trim().url('URL bannière invalide').max(2048).nullable().optional(),
     location: z.string().trim().max(100).nullable().optional(),
     /** Résidence déclarée/corrigée : ne jamais écrire dans les origines (`country`/`roots`). */
     residenceCountry: z.string().trim().max(80).nullable().optional(),

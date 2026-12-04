@@ -16,6 +16,8 @@ export interface MediaProcessJob {
   contentType: string;
   size: number;
   purpose: string;
+  /** Point focal du cadrage avatar, en proportions 0–1 de l'image source. */
+  focalPoint?: { x: number; y: number };
 }
 
 /** File BullMQ — traitement post-upload. */
@@ -34,7 +36,19 @@ export async function enqueueMediaProcess(job: MediaProcessJob): Promise<void> {
 }
 
 const doneKey = (uploadId: string) => `media:done:${uploadId}`;
+const failedKey = (uploadId: string) => `media:failed:${uploadId}`;
 const DONE_TTL = 24 * 60 * 60; // 24h
+
+/** Message d'échec du traitement, si le worker a définitivement échoué. */
+export async function getMediaProcessFailure(uploadId: string): Promise<{ userId: string; message: string } | null> {
+  const raw = await redis.get(failedKey(uploadId));
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as { userId: string; message: string };
+  } catch {
+    return null;
+  }
+}
 
 interface ProcessResult {
   uploadId: string;
@@ -42,6 +56,9 @@ interface ProcessResult {
   objectKey: string;
   contentType: string;
   thumbKey: string | null;
+  mainKey: string | null;
+  avatarKey: string | null;
+  focalPoint?: { x: number; y: number };
   width: number | null;
   height: number | null;
   status: 'done';
@@ -65,8 +82,12 @@ async function processJob(job: MediaProcessJob): Promise<void> {
   const { uploadId, objectKey, contentType } = job;
 
   let thumbKey: string | null = null;
+  let mainKey: string | null = null;
+  let avatarKey: string | null = null;
   let width: number | null = null;
   let height: number | null = null;
+
+  await redis.del(failedKey(uploadId));
 
   const file = await minio.getObject(mediaBucket, objectKey);
   const chunks: Buffer[] = [];
@@ -86,18 +107,49 @@ async function processJob(job: MediaProcessJob): Promise<void> {
   }
 
   if (IMAGE_CONTENT_TYPES.has(contentType)) {
-    const image = sharp(body, { failOn: 'error', limitInputPixels: 100_000_000 }).rotate();
+    const segments = objectKey.split('/');
+    const dir = segments.slice(0, -1).join('/');
+    const base = (segments.at(-1) ?? 'file').replace(/\.[^.]+$/, '');
+    const sharpOptions = { failOn: 'error' as const, limitInputPixels: 100_000_000 };
+
+    const image = sharp(body, sharpOptions).rotate();
     const metadata = await image.metadata();
     width = metadata.width ?? null;
     height = metadata.height ?? null;
 
+    // Variante principale optimisée, en plus de la miniature.
+    const main = await image
+      .clone()
+      .resize({ width: 1600, withoutEnlargement: true })
+      .webp({ quality: 82 })
+      .toBuffer();
+    mainKey = `${dir}/${base}-main.webp`;
+    await minio.putObject(mediaBucket, mainKey, main, main.length, { 'content-type': 'image/webp' });
+
     const thumb = await image
+      .clone()
       .resize({ width: 400, withoutEnlargement: true })
       .webp({ quality: 80 })
       .toBuffer();
 
-    thumbKey = `thumbs/${objectKey.replace(/\/[^/]+$/, '')}/thumb.webp`;
+    thumbKey = `thumbs/${dir}/thumb.webp`;
     await minio.putObject(mediaBucket, thumbKey, thumb, thumb.length, { 'content-type': 'image/webp' });
+
+    // Cadrage carré pour les avatars, centré sur le point focal transmis.
+    if (job.purpose === 'avatar' && width && height) {
+      const side = Math.min(width, height);
+      const focal = job.focalPoint ?? { x: 0.5, y: 0.5 };
+      const left = Math.max(0, Math.min(width - side, Math.round(focal.x * width - side / 2)));
+      const top = Math.max(0, Math.min(height - side, Math.round(focal.y * height - side / 2)));
+      const cropped = await image
+        .clone()
+        .extract({ left, top, width: side, height: side })
+        .resize(512, 512)
+        .webp({ quality: 85 })
+        .toBuffer();
+      avatarKey = `${dir}/${base}-crop.webp`;
+      await minio.putObject(mediaBucket, avatarKey, cropped, cropped.length, { 'content-type': 'image/webp' });
+    }
   } else {
     // vidéo/audio : pas de transcodage disponible — on valide et on garde l'objet
     if (body.length === 0) {
@@ -111,6 +163,9 @@ async function processJob(job: MediaProcessJob): Promise<void> {
     objectKey,
     contentType,
     thumbKey,
+    mainKey,
+    avatarKey,
+    focalPoint: job.focalPoint,
     width,
     height,
     status: 'done',
@@ -133,8 +188,20 @@ export function startMediaWorker(): Worker<MediaProcessJob> {
     { connection: { url: env.REDIS_URL }, concurrency: 2 },
   );
 
-  worker.on('failed', (job, err) => {
+  worker.on('failed', async (job, err) => {
     logger.error({ jobId: job?.id, err: { message: err.message } }, 'traitement média échoué');
+    if (job) {
+      try {
+        await redis.set(
+          failedKey(job.data.uploadId),
+          JSON.stringify({ userId: job.data.userId, message: err.message }),
+          'EX',
+          DONE_TTL,
+        );
+      } catch (cacheError) {
+        logger.error({ err: { message: String(cacheError) } }, 'impossible d’enregistrer l’échec média');
+      }
+    }
   });
 
   return worker;

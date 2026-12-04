@@ -19,6 +19,7 @@ interface UploadRecord {
   contentType: string;
   size: number;
   purpose: string;
+  focalPoint?: { x: number; y: number };
   createdAt: number;
 }
 
@@ -96,6 +97,7 @@ export async function requestUpload(userId: string, input: UploadRequestInput): 
     contentType: input.contentType,
     size: input.size,
     purpose: input.purpose,
+    focalPoint: input.focalPoint,
     createdAt: Date.now(),
   };
   await redis.set(uploadKey(uploadId), JSON.stringify(record), 'EX', UPLOAD_ID_TTL);
@@ -111,7 +113,7 @@ export async function requestUpload(userId: string, input: UploadRequestInput): 
 export async function completeUpload(
   userId: string,
   uploadId: string,
-): Promise<{ objectKey: string; contentType: string; status: 'processing' }> {
+): Promise<{ uploadId: string; objectKey: string; contentType: string; status: 'processing' }> {
   const raw = await redis.get(uploadKey(uploadId));
   if (!raw) {
     throw AppError.badRequest('Demande d’upload inconnue ou expirée', 'UPLOAD_NOT_FOUND');
@@ -160,11 +162,12 @@ export async function completeUpload(
     contentType: record.contentType,
     size: record.size,
     purpose: record.purpose,
+    focalPoint: record.focalPoint,
   };
   await enqueueMediaProcess(job);
 
   await redis.del(uploadKey(uploadId));
-  return { objectKey: record.objectKey, contentType: record.contentType, status: 'processing' };
+  return { uploadId, objectKey: record.objectKey, contentType: record.contentType, status: 'processing' };
 }
 
 export type { UploadRecord };

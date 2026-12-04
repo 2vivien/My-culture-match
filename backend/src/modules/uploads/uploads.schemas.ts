@@ -18,12 +18,18 @@ export const MIME_WHITELIST: Record<string, { ext: string; kind: (typeof UPLOAD_
   'audio/ogg': { ext: '.ogg', kind: 'audio', maxBytes: 25 * 1024 * 1024 },
 } as const;
 
+/** Point focal du cadrage, en proportions 0–1 de l'image source. */
+export const focalPointSchema = z
+  .object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) })
+  .strict();
+
 /** POST /api/uploads/request */
 export const uploadRequestSchema = z
   .object({
     contentType: z.string().trim().min(3).max(100),
     size: z.number().int().positive().max(200 * 1024 * 1024, 'Fichier trop volumineux'),
     purpose: z.enum(UPLOAD_PURPOSES).default('file'),
+    focalPoint: focalPointSchema.optional(),
   })
   .strict();
 

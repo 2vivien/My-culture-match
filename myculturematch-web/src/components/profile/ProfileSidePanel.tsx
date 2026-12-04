@@ -7,7 +7,7 @@ import { useCities, useCountries, useStates } from '@/src/services/geo.service';
 import { getEthnicities } from '@/src/lib/ethnic';
 import { getAllLanguageOptions, POPULAR_LANGUAGES } from '@/src/lib/languages';
 import { userService } from '@/src/services/userService';
-import { uploadService } from '@/src/services/uploadService';
+import { useUpload } from '@/src/hooks/useUpload';
 import { mediaUrl } from '@/src/lib/media';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { SocialLinksModal } from './SocialLinksModal';
@@ -49,6 +49,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   useEffect(() => { if (initialEditing) onEditHandled(); }, [initialEditing, onEditHandled]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { uploadAndWait, isProcessing } = useUpload();
 
   const [username, setUsername] = useState(user.username ?? '');
   const [name, setName] = useState(user.name ?? '');
@@ -64,6 +65,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [residenceCity, setResidenceCity] = useState(user.residenceCity ?? '');
   const [languages, setLanguages] = useState<string[]>(Array.isArray(user.languages) ? user.languages : []);
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
+  const [focalPoint, setFocalPoint] = useState({ x: 0.5, y: 0.5 });
   const [socials, setSocials] = useState<Record<string, string>>(user.socialLinks ?? {});
 
   // Resynchronise le formulaire quand les données réelles du profil arrivent.
@@ -99,11 +101,18 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const uploadAvatar = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const result = await uploadService.uploadFile(file, 'avatar');
-      if (result?.objectKey) setAvatar(mediaUrl(result.objectKey));
+      const uploaded = await uploadAndWait(file, 'avatar', focalPoint);
+      if (!uploaded) return;
+      const key = uploaded.status.avatarKey ?? uploaded.status.mainKey ?? uploaded.result.objectKey;
+      setAvatar(mediaUrl(key));
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload impossible.');
     }
+  };
+
+  const removeAvatar = () => {
+    setAvatar('');
+    setError(null);
   };
 
   const save = async () => {
@@ -116,7 +125,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       };
       if (bio.trim() !== (user.bio ?? '')) patch.bio = bio.trim().length >= 10 ? bio.trim() : null;
       if (gender !== (user.gender ?? '')) patch.gender = gender || null;
-      if (avatar) patch.avatar = avatar;
+      if (avatar !== (user.avatar ?? '')) patch.avatar = avatar || null;
       if (country.trim() !== (user.country ?? '')) patch.country = country.trim() || null;
       if (region.trim() !== (user.region ?? '')) patch.region = region.trim() || null;
       if (village.trim() !== (user.village ?? '')) patch.village = village.trim() || null;
@@ -165,7 +174,15 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     <ImageIcon className="w-3 h-3 text-zinc-600 dark:text-zinc-400" />
                   </span>
                 </button>
-                <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
+                <div className="min-w-0">
+                  <p className="text-xs text-zinc-500">Clique sur l’avatar pour en changer.</p>
+                  {isProcessing && <p className="text-xs font-bold text-primary">Traitement de l’image…</p>}
+                  {avatar && (
+                    <button type="button" onClick={removeAvatar} className="text-xs font-bold text-red-500 cursor-pointer">
+                      Retirer la photo
+                    </button>
+                  )}
+                </div>
               </div>
             ) : (
               <div className="bg-white dark:bg-zinc-800 dark:bg-zinc-950 px-5 py-6 text-center border-b border-zinc-200 dark:border-zinc-800">
@@ -249,6 +266,19 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                       <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région de résidence</label><input className={inputClass} value={residenceRegion} onChange={(e) => setResidenceRegion(e.target.value)} placeholder="Région" /></div>
                       <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ville de résidence</label><input className={inputClass} value={residenceCity} onChange={(e) => setResidenceCity(e.target.value)} placeholder="Ville" /></div>
                     </div>
+                  </div>
+                  <div className="space-y-2 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-zinc-500">Cadrage de l’avatar</p>
+                    <label className="flex items-center gap-2 text-[11px]">
+                      Horizontal
+                      <input type="range" min={0} max={1} step={0.05} value={focalPoint.x}
+                        onChange={(e) => setFocalPoint((p) => ({ ...p, x: Number(e.target.value) }))} className="flex-1" />
+                    </label>
+                    <label className="flex items-center gap-2 text-[11px]">
+                      Vertical
+                      <input type="range" min={0} max={1} step={0.05} value={focalPoint.y}
+                        onChange={(e) => setFocalPoint((p) => ({ ...p, y: Number(e.target.value) }))} className="flex-1" />
+                    </label>
                   </div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
