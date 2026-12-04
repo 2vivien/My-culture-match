@@ -7,6 +7,8 @@ import type { SendMessageInput } from './messages.schemas';
 import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
 import { refreshAfterMessage } from '../relationship-memory/relationship-memory.service';
+import { env } from '../../config/env';
+import { getMediaProcessResult } from '../media/media.queue';
 
 const MESSAGE_RATE_LIMIT = 60; // messages / min / user
 const messageRateKey = (userId: string) => `rl:messages:${userId}`;
@@ -226,13 +228,45 @@ export async function getMessages(conversationId: string, userId: string, cursor
   return { messages: page.map((m) => ({ id: m.id, conversationId: m.conversationId, senderId: m.senderId, senderName: m.senderName, type: m.type, text: m.text, mediaUrl: m.mediaUrl, audioDur: m.audioDur, file: (m.file as { name: string; size: number } | null) ?? null, isRead: m.isRead, createdAt: m.createdAt.toISOString() })), nextCursor };
 }
 
+const MEDIA_TYPES: Record<'image' | 'voice' | 'file', string[]> = {
+  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic'],
+  voice: ['audio/mpeg', 'audio/wav', 'audio/ogg'],
+  file: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'video/mp4', 'video/quicktime', 'video/webm', 'audio/mpeg', 'audio/wav', 'audio/ogg'],
+};
+
+/** URL publique construite côté serveur à partir d'une clé validée. */
+function publicMediaUrl(objectKey: string): string {
+  const base = env.MEDIA_PUBLIC_URL?.trim().replace(/\/+$/, '');
+  if (base) return `${base}/${objectKey}`;
+  return `http://${env.MINIO_ENDPOINT}:${env.MINIO_PORT}/${env.MINIO_BUCKET_NAME}/${objectKey}`;
+}
+
+/** Valide l'asset finalisé et renvoie l'URL à persister, ou null pour un texte. */
+async function validatedMediaUrl(userId: string, input: SendMessageInput): Promise<string | null> {
+  if (input.type === 'text') return null;
+  if (!input.uploadId) throw AppError.badRequest('Média requis', 'MESSAGE_MEDIA_REQUIRED');
+  const asset = await getMediaProcessResult(input.uploadId);
+  if (!asset || asset.status !== 'done') throw AppError.badRequest('Traitement du média non terminé', 'MEDIA_NOT_READY');
+  if (asset.userId !== userId) throw AppError.forbidden('Ce média ne vous appartient pas', 'MEDIA_FORBIDDEN');
+  const allowed = MEDIA_TYPES[input.type];
+  if (!allowed?.includes(asset.contentType)) {
+    throw AppError.badRequest('Le type du média ne correspond pas au message', 'MEDIA_TYPE_MISMATCH');
+  }
+  const objectKey = input.type === 'image' && asset.mainKey ? asset.mainKey : asset.objectKey;
+  return publicMediaUrl(objectKey);
+}
+
 export async function sendMessage(conversationId: string, userId: string, input: SendMessageInput): Promise<ChatMessageDto> {
   await isParticipant(conversationId, userId);
+  const mediaUrl = await validatedMediaUrl(userId, input);
   const count = await redis.incr(messageRateKey(userId));
   if (count === 1) await redis.expire(messageRateKey(userId), 60);
   if (count > MESSAGE_RATE_LIMIT) throw AppError.tooMany('Limite de messages atteinte (60/min)', 'MESSAGE_RATE_LIMITED');
   const participants = await db.select({ userId: schema.conversationParticipants.userId }).from(schema.conversationParticipants).where(eq(schema.conversationParticipants.conversationId, conversationId));
-  const [message] = await db.insert(schema.messages).values({ conversationId, senderId: userId, type: input.type, text: input.text, mediaUrl: input.mediaUrl ?? null, audioDur: input.audioDur ?? null, file: input.file ?? null }).returning();
+  const [message] = await db.insert(schema.messages).values({
+    conversationId, senderId: userId, type: input.type, text: input.text,
+    mediaUrl, audioDur: input.audioDur ?? null, file: null,
+  }).returning();
   if (!message) throw AppError.badRequest('Échec d’envoi du message', 'MESSAGE_SEND_FAILED');
   messagesSentTotal.inc();
   const others = participants.filter((p) => p.userId !== userId);

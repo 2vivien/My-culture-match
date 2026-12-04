@@ -182,6 +182,34 @@ describe('MP10 — Messagerie', () => {
     expect(conversations.some((c) => c.id === conversation.id)).toBe(false);
   });
 
+  it('n’accepte qu’un upload terminé appartenant à l’expéditeur', async () => {
+    const a = await onboardUser('msg');
+    const b = await onboardUser('msg');
+    await allowContact(b.token);
+    const conversation = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
+
+    const arbitrary = await app.request(`/api/conversations/${conversation.id}/messages`,
+      authedJson(a.token, { type: 'image', text: 'photo', mediaUrl: 'https://evil.example/x.png' }));
+    expect(arbitrary.status).toBe(400);
+
+    const uploadId = `test-upload-${unique()}`;
+    await redis.set(`media:done:${uploadId}`, JSON.stringify({
+      uploadId, userId: a.userId, objectKey: `post/${a.userId}/asset.jpg`,
+      mainKey: `post/${a.userId}/asset-main.webp`, contentType: 'image/jpeg',
+      thumbKey: null, width: 100, height: 100, status: 'done',
+    }), 'EX', 3600);
+
+    const foreign = await app.request(`/api/conversations/${conversation.id}/messages`,
+      authedJson(b.token, { type: 'image', text: 'photo', uploadId }));
+    expect(foreign.status).toBe(403);
+
+    const ok = await app.request(`/api/conversations/${conversation.id}/messages`,
+      authedJson(a.token, { type: 'image', text: 'photo', uploadId }));
+    expect(ok.status).toBe(201);
+    const body = (await ok.json()) as { mediaUrl: string };
+    expect(body.mediaUrl).toContain('asset-main.webp');
+  });
+
   it('refuse l’envoi à un non-participant (403)', async () => {
     const a = await onboardUser('msg');
     const b = await onboardUser('msg');
