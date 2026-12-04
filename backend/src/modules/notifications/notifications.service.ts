@@ -7,6 +7,7 @@ import type { NOTIFICATION_TYPE } from '../../shared/constants/enums';
 import { emitToUser } from '../../infrastructure/websocket';
 import { acceptRequest, declineRequest } from '../connections/connections.service';
 import { joinTribe } from '../tribes/tribes.service';
+import { acceptFollowRequest, declineFollowRequest } from '../users/users.service';
 
 type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 
@@ -165,7 +166,12 @@ export async function handleNotificationAction(userId: string, id: string, actio
   const [row] = await db.select().from(schema.notifications).where(and(eq(schema.notifications.id, id), eq(schema.notifications.userId, userId))).limit(1);
   if (!row) throw AppError.notFound('Notification introuvable', 'NOTIFICATION_NOT_FOUND');
   let effect: string | undefined;
-  if (row.type === 'request' && row.actorId) {
+  // `type: 'request'` recouvre deux métiers distincts : la route est déterminée
+  // par l'action, pas par le seul type de notification.
+  if (row.type === 'request' && row.actorId && row.action === 'follow_request') {
+    if (action === 'accept') { await acceptFollowRequest(userId, row.actorId); effect = 'following'; }
+    else { await declineFollowRequest(userId, row.actorId); effect = 'follow_declined'; }
+  } else if (row.type === 'request' && row.actorId) {
     if (action === 'accept') { await acceptRequest(userId, row.actorId); effect = 'companion'; }
     else { await declineRequest(userId, row.actorId); effect = 'declined'; }
   } else if (row.type === 'invite' && row.target) {

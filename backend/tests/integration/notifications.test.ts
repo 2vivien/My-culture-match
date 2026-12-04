@@ -153,6 +153,33 @@ describe('MP11 — Notifications', () => {
     expect(((await after.json()) as { unreadCount: number }).unreadCount).toBe(0);
   });
 
+  it('accepte une demande d’abonnement depuis sa notification', async () => {
+    const a = await onboardUser('notif');
+    const b = await onboardUser('notif');
+    await app.request('/api/follows/me/privacy', authedJson(b.token, { isPrivate: true }, 'PATCH'));
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+
+    const res = await app.request('/api/notifications', authed(b.token));
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ id: string; type: string; action: string | null; user: { id: string } }>;
+      nextCursor: string | null;
+    };
+    const followNotification = notifications.find(
+      (n) => n.type === 'request' && n.action === 'follow_request' && n.user.id === a.userId,
+    );
+    expect(followNotification).toBeDefined();
+
+    const accept = await app.request(
+      `/api/notifications/${followNotification!.id}/accept`,
+      authed(b.token, 'POST'),
+    );
+    expect(accept.status).toBe(200);
+
+    const followers = await app.request(`/api/follows/followers/${b.userId}`, authed(b.token));
+    const list = (await followers.json()) as { items: Array<{ id: string }> };
+    expect(list.items.some((u) => u.id === a.userId)).toBe(true);
+  });
+
   it('expose un curseur stable pour charger les notifications suivantes', async () => {
     const a = await onboardUser('notif');
     const c = await onboardUser('notif');
