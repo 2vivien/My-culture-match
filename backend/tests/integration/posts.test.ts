@@ -189,6 +189,74 @@ describe('Interactions', () => {
     expect(((await del.json()) as { saved: boolean }).saved).toBe(false);
   });
 
+  it('vote sur commentaire : ajout puis retrait du même vote', async () => {
+    const author = await login('cva');
+    const voter = await login('cvb');
+    const { id } = (await (await createPost(author)).json()) as { id: string };
+    const created = await app.request(`/api/posts/${id}/comments`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
+      body: JSON.stringify({ text: 'Un commentaire à voter' }),
+    });
+    const { commentId } = (await created.json()) as { commentId: string };
+    const vote = async () => ((await (await app.request(`/api/posts/${id}/comments/${commentId}/vote`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${voter}` },
+      body: JSON.stringify({ value: 1 }),
+    })).json()) as { myVote: number; score: number });
+    expect(await vote()).toMatchObject({ myVote: 1, score: 1 });
+    expect(await vote()).toMatchObject({ myVote: 0, score: 0 });
+  });
+
+  it("une réponse notifie l'auteur du commentaire parent", async () => {
+    const author = await login('cma');
+    const replier = await login('cmb');
+    const { id } = (await (await createPost(author)).json()) as { id: string };
+    const parent = await app.request(`/api/posts/${id}/comments`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${replier}` },
+      body: JSON.stringify({ text: 'Un premier commentaire' }),
+    });
+    const { commentId } = (await parent.json()) as { commentId: string };
+
+    const reply = await app.request(`/api/posts/${id}/comments`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
+      body: JSON.stringify({ text: 'Une réponse', parentId: commentId }),
+    });
+    expect(reply.status).toBe(201);
+
+    const notifs = (await (await app.request('/api/notifications', { headers: { Authorization: `Bearer ${replier}` } })).json()) as Array<{ action?: string }>;
+    expect(notifs.some((n) => n.action === 'comment_replied')).toBe(true);
+  });
+
+  it("modifier et supprimer un commentaire : auteur autorisé, tiers refusé", async () => {
+    const author = await login('cma');
+    const commenter = await login('cmc');
+    const outsider = await login('cmd');
+    const { id } = (await (await createPost(author)).json()) as { id: string };
+    const created = await app.request(`/api/posts/${id}/comments`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${commenter}` },
+      body: JSON.stringify({ text: 'Commentaire initial' }),
+    });
+    const { commentId } = (await created.json()) as { commentId: string };
+
+    const forbidden = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${outsider}` },
+      body: JSON.stringify({ text: 'Tentative' }),
+    });
+    expect(forbidden.status).toBe(403);
+
+    const edited = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+      method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${commenter}` },
+      body: JSON.stringify({ text: 'Commentaire modifié' }),
+    });
+    expect(edited.status).toBe(200);
+
+    const removed = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+      method: 'DELETE', headers: { Authorization: `Bearer ${commenter}` },
+    });
+    expect(removed.status).toBe(200);
+    const list = (await (await app.request(`/api/posts/${id}/comments`, { headers: { Authorization: `Bearer ${commenter}` } })).json()) as { comments: Array<{ id: string }> };
+    expect(list.comments.map((c) => c.id)).not.toContain(commentId);
+  });
+
   it('commentaire sur post supprimé → 404', async () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
