@@ -64,6 +64,7 @@ export function useFollowActions() {
       void queryClient.invalidateQueries({ queryKey: followKeys.status(variables.targetId) });
       void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
       void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
+      void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
     },
   });
 
@@ -81,6 +82,7 @@ export function useFollowActions() {
     onSettled: (_data, _error, targetId) => {
       void queryClient.invalidateQueries({ queryKey: followKeys.status(targetId) });
       void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
+      void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
     },
   });
 
@@ -120,7 +122,10 @@ export function useFollowActions() {
     onError: (_error, _requesterId, context) => {
       if (context?.previous) queryClient.setQueryData(followKeys.requests(), context.previous);
     },
-    onSettled: () => { void queryClient.invalidateQueries({ queryKey: followKeys.requests() }); },
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
+      void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
+    },
   });
 
   const dismiss = useMutation({

@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -597,17 +597,49 @@ export async function blockFollowUser(blockerId: string, blockedId: string): Pro
   return { success: true };
 }
 
-export interface FollowListDto { id: string; name: string; username: string; avatar: string | null; createdAt: string; country: string | null }
+export interface FollowListDto {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+  createdAt: string;
+  country: string | null;
+  isPrivate: boolean;
+  myFollowStatus: FollowStatus;
+  isFollowingMe: boolean;
+}
 
-/** GET /api/follows/(followers|following)/:id — pagination par curseur (created_at). */
+/** Curseur stable : date + identifiant, pour ne pas sauter les lignes de même timestamp. */
+function parseFollowCursor(raw?: string): { at: Date; id: string } | null {
+  if (!raw) return null;
+  const [date, id] = raw.split('|');
+  if (!date) return null;
+  const at = new Date(date);
+  if (Number.isNaN(at.getTime())) return null;
+  return { at, id: id ?? '' };
+}
+
+/** GET /api/follows/(followers|following)/:id — pagination par curseur stable. */
 export async function listFollows(userId: string, direction: 'followers' | 'following', viewerId: string, cursor?: string, limit = 30): Promise<{ items: FollowListDto[]; nextCursor: string | null }> {
   const targetCol = direction === 'followers' ? schema.follows.followingId : schema.follows.followerId;
   const otherCol = direction === 'followers' ? schema.follows.followerId : schema.follows.followingId;
-  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, createdAt: schema.follows.createdAt, country: schema.users.country })
+  const parsed = parseFollowCursor(cursor);
+  const rows = await db.select({
+    id: schema.users.id, name: schema.users.name, username: schema.users.username,
+    avatar: schema.users.avatar, createdAt: schema.follows.createdAt,
+    country: schema.users.country, isPrivate: schema.users.isPrivate,
+  })
     .from(schema.follows)
     .innerJoin(schema.users, eq(schema.users.id, otherCol))
-    .where(and(eq(targetCol, userId), eq(schema.follows.status, 'ACCEPTED'), cursor ? sql`${schema.follows.createdAt} < ${new Date(cursor)}` : undefined))
-    .orderBy(desc(schema.follows.createdAt)).limit(limit + 1);
+    .where(and(
+      eq(targetCol, userId),
+      eq(schema.follows.status, 'ACCEPTED'),
+      parsed ? or(
+        lt(schema.follows.createdAt, parsed.at),
+        parsed.id ? and(eq(schema.follows.createdAt, parsed.at), lt(otherCol, parsed.id)) : undefined,
+      ) : undefined,
+    ))
+    .orderBy(desc(schema.follows.createdAt), desc(otherCol)).limit(limit + 1);
   const page = rows.slice(0, limit);
   const ids = page.map((r) => r.id);
   const blocks = ids.length > 0
@@ -617,10 +649,30 @@ export async function listFollows(userId: string, direction: 'followers' | 'foll
       ))
     : [];
   const hidden = new Set(blocks.map((b) => (b.blockerId === viewerId ? b.blockedId : b.blockerId)));
+  const outgoing = ids.length > 0
+    ? await db.select({ otherId: schema.follows.followingId, status: schema.follows.status }).from(schema.follows)
+        .where(and(eq(schema.follows.followerId, viewerId), inArray(schema.follows.followingId, ids)))
+    : [];
+  const incoming = ids.length > 0
+    ? await db.select({ otherId: schema.follows.followerId }).from(schema.follows)
+        .where(and(eq(schema.follows.followingId, viewerId), inArray(schema.follows.followerId, ids)))
+    : [];
+  const myStatus = new Map(outgoing.map((f) => [f.otherId, f.status as FollowStatus]));
+  const followedBy = new Set(incoming.map((f) => f.otherId));
   const items = page
     .filter((r) => !hidden.has(r.id))
-    .map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString(), country: r.country }));
-  return { items, nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
+    .map((r) => ({
+      id: r.id, name: r.name, username: r.username, avatar: r.avatar,
+      createdAt: r.createdAt.toISOString(), country: r.country,
+      isPrivate: r.isPrivate,
+      myFollowStatus: myStatus.get(r.id) ?? 'NONE',
+      isFollowingMe: followedBy.has(r.id),
+    }));
+  const last = page[page.length - 1];
+  return {
+    items,
+    nextCursor: rows.length > limit && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
+  };
 }
 
 /** Récupère les IDs des utilisateurs suivis (pour tri de feed éventuel). */

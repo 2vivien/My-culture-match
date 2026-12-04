@@ -12,6 +12,7 @@ export interface FollowUser {
   mutualUsername: string | null;
   reason?: string;
   myFollowStatus?: FollowStatus;
+  isFollowingMe?: boolean;
   createdAt?: string;
   country?: string | null;
 }

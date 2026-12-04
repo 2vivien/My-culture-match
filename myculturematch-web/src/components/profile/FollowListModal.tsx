@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, X } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { followService, type FollowStatus, type FollowUser } from '@/src/services/followService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from '@/src/components/follows/FollowButton';
@@ -24,14 +24,33 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
     if (open) { setTab(initialTab); setSearch(''); }
   }, [open, initialTab]);
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<{ items: FollowUser[]; nextCursor: string | null }>({
     queryKey: ['follows', 'list', tab, userId],
-    queryFn: () => (tab === 'followers' ? followService.getFollowers(userId) : followService.getFollowing(userId)),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const cursor = typeof pageParam === 'string' ? pageParam : undefined;
+      return tab === 'followers'
+        ? followService.getFollowers(userId, cursor)
+        : followService.getFollowing(userId, cursor);
+    },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: open && !!userId,
     staleTime: 30_000,
   });
 
-  const items: FollowUser[] = data?.items ?? [];
+  // La pagination peut chevaucher deux pages : on dédoublonne par identifiant.
+  const items: FollowUser[] = [...new Map(
+    (data?.pages.flatMap((page) => page.items) ?? []).map((user) => [user.id, user]),
+  ).values()];
   const filtered = useMemo(
     () => items.filter((u) =>
       `${u.name} ${u.username}`.toLowerCase().includes(search.trim().toLowerCase())),
@@ -89,6 +108,15 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
             <div className="flex-1 min-h-0 overflow-y-auto px-4 pb-4 hide-scrollbar">
               {isLoading ? (
                 <p className="py-8 text-center text-sm text-zinc-400">Chargement…</p>
+              ) : isError ? (
+                <div className="py-8 text-center">
+                  <p className="text-sm font-semibold text-red-500">
+                    {error instanceof Error ? error.message : 'Chargement impossible.'}
+                  </p>
+                  <button type="button" onClick={() => void refetch()} className="mt-3 cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold">
+                    Réessayer
+                  </button>
+                </div>
               ) : filtered.length === 0 ? (
                 <p className="py-8 text-center text-sm text-zinc-400">
                   {search ? `Aucun résultat pour « ${search} ».` : 'Aucune personne pour le moment.'}
@@ -110,13 +138,23 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
                       <FollowButton
                         targetId={u.id}
                         status={(u.myFollowStatus ?? 'NONE') as FollowStatus}
-                        isFollowingMe={false}
+                        isFollowingMe={u.isFollowingMe ?? false}
                         isPrivate={u.isPrivate}
                         size="sm"
                       />
                     </div>
                   </div>
                 ))
+              )}
+              {hasNextPage && !isError && (
+                <button
+                  type="button"
+                  onClick={() => void fetchNextPage()}
+                  disabled={isFetchingNextPage}
+                  className="mx-auto mt-3 block cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-50"
+                >
+                  {isFetchingNextPage ? 'Chargement…' : 'Voir plus'}
+                </button>
               )}
             </div>
           </motion.div>
