@@ -62,6 +62,9 @@ export const TribuDetailView: React.FC = () => {
     moderators,
     tribeInfo,
     sortedPosts,
+    nextCursor,
+    loadMorePosts,
+    loadingMore,
     handleFlagClick,
     handleCommentChange,
     submitComment,
@@ -172,6 +175,14 @@ export const TribuDetailView: React.FC = () => {
                 {flairFilter
                   ? 'Aucune publication avec ce flair.'
                   : 'Aucune publication pour l’instant dans cette tribu.'}
+              </div>
+            )}
+
+            {nextCursor && (
+              <div className="mt-4 flex justify-center">
+                <button type="button" onClick={() => void loadMorePosts()} disabled={loadingMore} className="px-5 py-2.5 rounded-full border border-app-border text-xs font-black cursor-pointer disabled:opacity-50">
+                  {loadingMore ? 'Chargement…' : 'Voir plus de publications'}
+                </button>
               </div>
             )}
 

@@ -138,14 +138,17 @@ export const tribuService = {
   },
 
   /** GET /api/tribes/:id/posts[?sort=&flairId=] — tri côté serveur ; 403 TRIBE_PRIVATE pour un non-membre d'une tribu privée. */
+  async fetchPostsPage(tribeId: string, sort: 'new' | 'hot' | 'top' | 'controversial' = 'new', flairId?: string | null, cursor?: string): Promise<{ posts: PostItem[]; nextCursor: string | null }> {
+    const params = new URLSearchParams({ sort });
+    if (flairId) params.set('flairId', flairId);
+    if (cursor) params.set('cursor', cursor);
+    const data = await api.get<{ posts: BackendHydratedPost[]; nextCursor: string | null }>(`/api/tribes/${enc(tribeId)}/posts?${params.toString()}`);
+    return { posts: (data.posts ?? []).map(mapPost), nextCursor: data.nextCursor ?? null };
+  },
+
   async fetchPosts(tribeId?: string, sort: 'new' | 'hot' | 'top' | 'controversial' = 'new', flairId?: string | null): Promise<PostItem[]> {
     if (!tribeId) return [];
-    const qs = `?sort=${sort}${flairId ? `&flairId=${encodeURIComponent(flairId)}` : ''}`;
-    const data = await api.get<{ posts: BackendHydratedPost[] } | BackendHydratedPost[]>(
-      `/api/tribes/${tribeId}/posts${qs}`,
-    );
-    const list = Array.isArray(data) ? data : (data.posts ?? []);
-    return list.map(mapPost);
+    return (await this.fetchPostsPage(tribeId, sort, flairId)).posts;
   },
 
   async fetchRules(tribeId?: string): Promise<TribeRule[]> {

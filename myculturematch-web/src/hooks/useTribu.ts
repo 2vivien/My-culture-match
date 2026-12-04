@@ -67,20 +67,34 @@ export function useTribu() {
   const [mutedPostIds, setMutedPostIds] = useState<Record<string, boolean>>({});
 
   const {
-    data: posts = [],
+    data: postsPage,
     error: postsError,
     isLoading: postsLoading,
     isError: postsIsError,
     refetch: refetchPosts,
-  } = useQuery<PostItem[]>({
+  } = useQuery<{ posts: PostItem[]; nextCursor: string | null }>({
     queryKey: ['tribu-posts', tribeId, sortType, flairFilter],
-    queryFn: () => tribuService.fetchPosts(tribeId ?? undefined, SERVER_SORT[sortType], flairFilter),
+    queryFn: () => tribuService.fetchPostsPage(tribeId ?? '', SERVER_SORT[sortType], flairFilter),
     staleTime: 1000 * 60 * 5,
     enabled: !!tribeId,
     // Un 403 TRIBE_PRIVATE est un état normal (pas une panne) : inutile de réessayer.
     retry: (count, err) => !isTribePrivateError(err) && count < 1,
   });
+  const posts = postsPage?.posts ?? [];
   const postsPrivate = isTribePrivateError(postsError);
+  const [extraPosts, setExtraPosts] = useState<PostItem[]>([]);
+  const [loadingMore, setLoadingMore] = useState(false);
+  useEffect(() => { setExtraPosts([]); }, [tribeId, sortType, flairFilter]);
+
+  const loadMorePosts = async () => {
+    const cursor = postsPage?.nextCursor;
+    if (!tribeId || !cursor || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const page = await tribuService.fetchPostsPage(tribeId, SERVER_SORT[sortType], flairFilter, cursor);
+      setExtraPosts((prev) => [...prev, ...page.posts.filter((p) => !prev.some((x) => x.id === p.id) && !posts.some((x) => x.id === p.id))]);
+    } finally { setLoadingMore(false); }
+  };
 
   const { data: rules = [] } = useQuery<TribeRule[]>({
     queryKey: ['tribu-rules', tribeId],
@@ -220,7 +234,7 @@ export function useTribu() {
   }, []);
 
   const [localPosts, setLocalPosts] = useState<PostItem[]>([]);
-  const effectivePosts = localPosts.length > 0 ? localPosts : posts;
+  const effectivePosts = localPosts.length > 0 ? localPosts : [...posts, ...extraPosts];
 
   // Quand le serveur renvoie de nouveaux posts (refresh), on repart de ses données.
   useEffect(() => {
@@ -344,6 +358,9 @@ export function useTribu() {
     moderators,
     tribeInfo,
     sortedPosts,
+    nextCursor: postsPage?.nextCursor ?? null,
+    loadMorePosts,
+    loadingMore,
     handleFlagClick,
     handleCommentChange,
     submitComment,
