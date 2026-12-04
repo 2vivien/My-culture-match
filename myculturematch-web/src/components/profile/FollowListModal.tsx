@@ -5,6 +5,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { followService, type FollowStatus, type FollowUser } from '@/src/services/followService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from '@/src/components/follows/FollowButton';
+import { useAppStore } from '@/src/stores/useAppStore';
 
 interface FollowListModalProps {
   open: boolean;
@@ -19,6 +20,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
 }) => {
   const [tab, setTab] = useState<'followers' | 'following'>(initialTab);
   const [search, setSearch] = useState('');
+  const viewerId = useAppStore((s) => s.currentUser.id);
 
   useEffect(() => {
     if (open) { setTab(initialTab); setSearch(''); }
@@ -34,7 +36,7 @@ export const FollowListModal: React.FC<FollowListModalProps> = ({
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery<{ items: FollowUser[]; nextCursor: string | null }>({
-    queryKey: ['follows', 'list', tab, userId],
+    queryKey: ['follows', 'list', viewerId, tab, userId],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {
       const cursor = typeof pageParam === 'string' ? pageParam : undefined;

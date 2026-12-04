@@ -6,11 +6,13 @@ import { PostCard } from '@/src/components/feed/PostCard';
 import { api } from '@/src/services/api';
 import { mapHydratedPost } from '@/src/lib/postMapper';
 import type { Post } from '@/src/types/post';
+import { useAppStore } from '@/src/stores/useAppStore';
 
 /**
  * Onglet Enregistrements : vrais posts sauvegardés via /api/posts/saves/list.
  */
 export const SavesTab: React.FC = () => {
+  const viewerId = useAppStore((s) => s.currentUser.id);
   const {
     data,
     isLoading,
@@ -21,7 +23,7 @@ export const SavesTab: React.FC = () => {
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery<{ posts: Post[]; nextCursor: string | null }>({
-    queryKey: ['saves'],
+    queryKey: ['saves', viewerId],
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       const cursor = typeof pageParam === 'string' ? `&cursor=${encodeURIComponent(pageParam)}` : '';

@@ -2,6 +2,7 @@ import { api } from './api';
 import { setAuthToken, clearAuthToken } from './auth.token';
 import { userService } from './userService';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { clearPersonalCaches } from '@/src/lib/session-cache';
 
 export interface AuthUser {
   id: string;
@@ -38,6 +39,9 @@ export const authService = {
     // Le cookie HttpOnly authentifie la requête : aucun token persistant requis.
     this.getSession()
       .then((session) => {
+        // L'identité peut avoir changé depuis la dernière session : on ne
+        // réutilise jamais un cache produit sous un autre compte.
+        clearPersonalCaches();
         setAuthToken(session.token);
         const store = useAppStore.getState();
         store.loginUser({
@@ -114,6 +118,7 @@ export const authService = {
       // Session locale nettoyée même si le serveur est injoignable
     }
     clearAuthToken();
+    clearPersonalCaches();
     const store = useAppStore.getState();
     store.logout();
   },

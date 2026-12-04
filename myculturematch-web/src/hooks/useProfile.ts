@@ -141,9 +141,11 @@ export function useProfile() {
   const fallbackId = currentUser.id === 'user-current' ? selectedProfileUserId : currentUser.id;
   const targetId = selectedProfileUserId && selectedProfileUserId !== 'user-current' ? selectedProfileUserId : (fallbackId ?? 'user-current');
 
-  const profileCacheKey = `profile:${targetId}`;
+  // La réponse dépend des droits du lecteur : le cache doit être propre au
+  // couple (viewer, profil consulté), jamais seulement à la cible.
+  const profileCacheKey = `profile:${currentUser.id}:${targetId}`;
   const { data: apiUser, isLoading: isUserLoading, refetch: refetchUser } = useQuery<Partial<CurrentUser>>({
-    queryKey: ['user', targetId],
+    queryKey: ['user', currentUser.id, targetId],
     queryFn: async () => {
       const data = await userService.fetchUserById(targetId);
       try { localStorage.setItem(profileCacheKey, JSON.stringify(data)); } catch { /* cache indisponible */ }

@@ -23,6 +23,7 @@ export const CommentsTab: React.FC<CommentsTabProps> = ({
   user, isPostsLoading, isPostsError, postsError, onRetryPosts,
 }) => {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const viewerId = useAppStore((s) => s.currentUser.id);
 
   // Une seule requête paginée par lot : les commentaires sur les posts d'autres
   // membres sont inclus, sans N+1 ni limite arbitraire à 8 publications.
@@ -36,7 +37,7 @@ export const CommentsTab: React.FC<CommentsTabProps> = ({
     hasNextPage,
     isFetchingNextPage,
   } = useInfiniteQuery<{ comments: UserComment[]; nextCursor: string | null }>({
-    queryKey: ['profile-comments', user.id],
+    queryKey: ['profile-comments', viewerId, user.id],
     enabled: isAuthenticated && !!user.id && !isPostsLoading && !isPostsError,
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => {

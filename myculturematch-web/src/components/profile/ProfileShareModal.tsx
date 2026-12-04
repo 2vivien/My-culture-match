@@ -30,7 +30,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
 
   // Amis = compagnons (backend). Fallback : participants aux conversations.
   const { data: friends = [] } = useQuery<ConnectionUser[]>({
-    queryKey: ['friends-for-share'],
+    queryKey: ['friends-for-share', meId],
     queryFn: async () => {
       try {
         const companions = await connectionsService.getCompanions();
