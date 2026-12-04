@@ -43,6 +43,7 @@ import {
   resolveModeratorRequest,
   getTribeNotifications,
   setTribeNotifications,
+  inviteToTribe,
   demoteModerator,
   addTribeRule,
   updateTribeRule,
@@ -303,6 +304,11 @@ tribesModule.get('/:id/notifications', async (c) => {
 tribesModule.patch('/:id/notifications', zValidator('json', z.object({ enabled: z.boolean() }).strict()), async (c) => {
   const { userId } = c.get('auth');
   return c.json({ enabled: await setTribeNotifications(c.req.param('id'), userId, c.req.valid('json').enabled) }, 200);
+});
+
+tribesModule.post('/:id/invites', zValidator('json', z.object({ userId: z.string().trim().min(1) }).strict()), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await inviteToTribe(c.req.param('id'), userId, c.req.valid('json').userId), 200);
 });
 
 tribesModule.get('/:id/members', async (c) => {

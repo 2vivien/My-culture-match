@@ -3,6 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { recordAudit } from '../audit/audit.service';
+import { createNotification } from '../notifications/notifications.service';
 import { getPostsByIds } from '../posts/posts.service';
 import { assertCanJoinTribe, assertCanWriteInTribe } from './tribes.sanctions.service';
 import { canReadTribeContent, assertCanReadTribePost } from './tribes.access';
@@ -307,6 +308,21 @@ export async function deleteTribe(tribeId: string, userId: string): Promise<void
 }
 
 /** POST /api/tribes/:id/join. */
+/** Inviter un membre à rejoindre la communauté (notification de type invite). */
+export async function inviteToTribe(tribeId: string, actorId: string, targetUserId: string): Promise<{ invited: boolean }> {
+  const membership = await isMember(tribeId, actorId);
+  if (membership?.role !== 'owner' && !membership?.role?.startsWith('moderator')) {
+    throw AppError.forbidden('Accès réservé aux modérateurs', 'TRIBE_MOD_REQUIRED');
+  }
+  if (targetUserId === actorId) throw AppError.badRequest('Impossible de s’inviter soi-même', 'SELF_INVITE');
+  if (await isMember(tribeId, targetUserId)) throw AppError.badRequest('Cette personne est déjà membre', 'ALREADY_MEMBER');
+  const [tribe] = await db.select({ name: schema.tribes.name }).from(schema.tribes).where(eq(schema.tribes.id, tribeId)).limit(1);
+  if (!tribe) throw AppError.notFound('Communauté introuvable', 'TRIBE_NOT_FOUND');
+  await createNotification({ userId: targetUserId, actorId, type: 'invite', action: 'tribe_invite', target: tribeId, metadata: { tribeName: tribe.name } });
+  await recordAudit(actorId, 'tribe.invite_sent', { tribeId, targetUserId });
+  return { invited: true };
+}
+
 /** Préférence de notifications d'une communauté pour le membre. */
 export async function getTribeNotifications(tribeId: string, userId: string): Promise<boolean> {
   const [row] = await db.select({ enabled: schema.tribeMembers.notificationsEnabled })
