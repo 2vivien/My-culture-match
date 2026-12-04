@@ -16,7 +16,10 @@ export const SearchPage: React.FC = () => {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const [tab, setTab] = useState<Tab>('All');
   const [joined, setJoined] = useState<string[]>([]);
-  const { data, hasQuery, isLoading } = useSearch(searchQuery, 'all');
+  const {
+    data, hasQuery, isLoading, error, refetch,
+    hasNextPage, fetchNextPage, isFetchingNextPage,
+  } = useSearch(searchQuery, 'all');
 
   const join = async (id: string) => {
     if (!isAuthenticated) { openAuthModal(); return; }
@@ -132,6 +135,22 @@ export const SearchPage: React.FC = () => {
               </section>
             )}
 
+            {error && (
+              <div className="rounded-xl border border-red-200 px-4 py-4 text-center text-sm font-bold text-red-500">
+                Résultats indisponibles.
+                <button type="button" onClick={() => void refetch()} className="ml-2 cursor-pointer underline">Réessayer</button>
+              </div>
+            )}
+            {hasNextPage && (
+              <button
+                type="button"
+                onClick={() => void fetchNextPage()}
+                disabled={isFetchingNextPage}
+                className="mx-auto block cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-2 text-xs font-bold disabled:opacity-50"
+              >
+                {isFetchingNextPage ? 'Chargement…' : 'Charger plus de résultats'}
+              </button>
+            )}
           </div>
 
           <aside className="rounded-[20px] border border-app-border bg-zinc-50/70 dark:bg-zinc-900/50 p-4">

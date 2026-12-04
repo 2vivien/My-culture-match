@@ -16,7 +16,10 @@ const fallbackAvatar = (seed: string) =>
   `https://api.dicebear.com/9.x/adventurer/svg?seed=${encodeURIComponent(seed)}`;
 
 export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ query }) => {
-  const { data, hasQuery, isLoading, error } = useSearch(query);
+  const {
+    data, hasQuery, isLoading, error, refetch,
+    hasNextPage, fetchNextPage, isFetchingNextPage,
+  } = useSearch(query);
   const { setSelectedProfileUserId, setSelectedTribeId, setSelectedPostId } = useAppStore();
   const { setActiveTab } = useUIStore();
 
@@ -142,6 +145,23 @@ export const ExploreSearchResults: React.FC<ExploreSearchResultsProps> = ({ quer
             ))}
           </div>
         </section>
+      )}
+
+      {error && (
+        <p className="text-sm font-bold text-red-500">
+          Résultats indisponibles.
+          <button type="button" onClick={() => void refetch()} className="ml-2 cursor-pointer underline">Réessayer</button>
+        </p>
+      )}
+      {hasNextPage && (
+        <button
+          type="button"
+          onClick={() => void fetchNextPage()}
+          disabled={isFetchingNextPage}
+          className="mx-auto block cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-2 text-xs font-bold disabled:opacity-50"
+        >
+          {isFetchingNextPage ? 'Chargement…' : 'Charger plus de résultats'}
+        </button>
       )}
     </motion.div>
   );
