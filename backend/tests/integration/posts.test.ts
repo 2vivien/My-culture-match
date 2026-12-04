@@ -123,6 +123,29 @@ describe('GET /api/posts/:id', () => {
     expect(body.likedByMe).toBe(false);
   });
 
+  it('neutralise un auteur dont le profil est masqué', async () => {
+    const author = await login('author');
+    const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${author}` } });
+    const { id: authorId } = (await me.json()) as { id: string };
+    const patch = await app.request('/api/consent/settings', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
+      body: JSON.stringify({ profileVisibility: 'nobody' }),
+    });
+    expect(patch.status).toBe(200);
+
+    const created = await createPost(author);
+    const { id } = (await created.json()) as { id: string };
+    const viewer = await login('viewer');
+    const res = await app.request(`/api/posts/${id}`, { headers: { Authorization: `Bearer ${viewer}` } });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { author: { id: string; name: string; username: string; avatar: string | null } };
+    expect(body.author.id).toBe(authorId);
+    expect(body.author.name).toBe('Utilisateur');
+    expect(body.author.username).toBe('user');
+    expect(body.author.avatar).toBeNull();
+  });
+
   it('retourne 404 pour un post inconnu', async () => {
     const token = await login();
     const res = await app.request('/api/posts/inconnu', { headers: { Authorization: `Bearer ${token}` } });

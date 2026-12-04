@@ -14,7 +14,7 @@ import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.acc
 import { createPollForPost, updatePollForPost } from './polls.service';
 import type { CreatePostInput, CreateCommentInput, UpdatePostInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
-import { viewableFieldsFor } from '../consent/consent.service';
+import { canViewField, canViewProfile, viewableFieldsFor } from '../consent/consent.service';
 
 /** Nombre maximal de commentaires chargés pour un tri classé (arbre calculé en mémoire). */
 const MAX_RANKED_COMMENTS = 500;
@@ -207,6 +207,10 @@ async function hydratePost(
     getCounterDeltas(post.id),
   ]);
   const author = authorRows[0];
+  // L'auteur d'un post est un profil comme un autre : la carte ne doit pas
+  // exposer ce que GET /api/users/:id refuserait au même lecteur.
+  const canSeeProfile = await canViewProfile(viewerId, post.authorId);
+  const canSeePhotos = canSeeProfile && await canViewField(viewerId, post.authorId, 'photos');
   const tribe = tribeRows[0] ?? null;
   const flair = flairRows[0] ?? null;
 
@@ -228,8 +232,15 @@ async function hydratePost(
 
   return {
     id: post.id,
-    author: author
-      ? { id: author.id, name: author.name, username: author.username, avatar: author.avatar, level: author.level, glow: author.glow }
+    author: author && canSeeProfile
+      ? {
+          id: author.id,
+          name: author.name,
+          username: author.username,
+          avatar: canSeePhotos ? author.avatar : null,
+          level: author.level,
+          glow: author.glow,
+        }
       : { id: post.authorId, name: 'Utilisateur', username: 'user', avatar: null, level: 1, glow: 'none' },
     tribe: tribe ? { id: tribe.id, name: tribe.name, tag: tribe.tag ?? '', avatar: tribe.avatar ?? null } : null,
     flair,
@@ -456,12 +467,22 @@ export async function listComments(postId: string, cursor: string | undefined, l
     : [];
   const tallyBy = new Map(tallies.map((t) => [t.commentId, t]));
   const myVoteBy = new Map(mine.map((m) => [m.commentId, m.value]));
-  const withVotes = rows.map((r) => {
+  const withVotes = await Promise.all(rows.map(async (r) => {
     const t = tallyBy.get(r.id);
     const ups = t?.ups ?? 0;
     const downs = t?.downs ?? 0;
-    return { ...r, ups, downs, score: ups - downs, myVote: myVoteBy.get(r.id) ?? 0 };
-  });
+    const sanitized = await (async () => {
+      if (!r.author?.id || r.author.id === viewerId) return r.author;
+      if (!(await canViewProfile(viewerId, r.author.id))) {
+        return { ...r.author, name: 'Utilisateur', username: 'user', avatar: null };
+      }
+      if (!(await canViewField(viewerId, r.author.id, 'photos'))) {
+        return { ...r.author, avatar: null };
+      }
+      return r.author;
+    })();
+    return { ...r, author: sanitized, ups, downs, score: ups - downs, myVote: myVoteBy.get(r.id) ?? 0 };
+  }));
 
   const result = sort === 'new'
     ? { comments: withVotes, nextCursor }
