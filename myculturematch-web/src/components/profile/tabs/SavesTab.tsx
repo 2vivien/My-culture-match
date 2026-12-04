@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { Bookmark } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { PostCard } from '@/src/components/feed/PostCard';
 import { api } from '@/src/services/api';
 import { mapHydratedPost } from '@/src/lib/postMapper';
@@ -11,14 +11,35 @@ import type { Post } from '@/src/types/post';
  * Onglet Enregistrements : vrais posts sauvegardés via /api/posts/saves/list.
  */
 export const SavesTab: React.FC = () => {
-  const { data: savedPosts = [], isLoading } = useQuery<Post[]>({
+  const {
+    data,
+    isLoading,
+    isError,
+    error,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<{ posts: Post[]; nextCursor: string | null }>({
     queryKey: ['saves'],
-    queryFn: async () => {
-      const data = await api.get<{ posts: unknown[] }>('/api/posts/saves/list');
-      return (data.posts ?? []).map(mapHydratedPost);
+    initialPageParam: undefined as string | undefined,
+    queryFn: async ({ pageParam }) => {
+      const cursor = typeof pageParam === 'string' ? `&cursor=${encodeURIComponent(pageParam)}` : '';
+      const result = await api.get<{ posts: unknown[]; nextCursor: string | null }>(
+        `/api/posts/saves/list?limit=20${cursor}`,
+      );
+      return {
+        posts: (result.posts ?? []).map(mapHydratedPost),
+        nextCursor: result.nextCursor ?? null,
+      };
     },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 1000 * 60 * 2,
   });
+
+  const savedPosts = [...new Map(
+    (data?.pages.flatMap((page) => page.posts) ?? []).map((post) => [post.id, post]),
+  ).values()];
 
   return (
     <motion.div
@@ -40,7 +61,18 @@ export const SavesTab: React.FC = () => {
         </div>
       )}
 
-      {!isLoading && savedPosts.length === 0 && (
+      {isError && (
+        <div className="py-8 text-center">
+          <p className="text-sm font-semibold text-red-500">
+            {error instanceof Error ? error.message : 'Chargement impossible.'}
+          </p>
+          <button type="button" onClick={() => void refetch()} className="mt-3 cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold">
+            Réessayer
+          </button>
+        </div>
+      )}
+
+      {!isLoading && !isError && savedPosts.length === 0 && (
         <div className="text-center py-8 text-sm text-app-gray">
           Aucune post enregistrée. Utilisez « Save this Post » sur un post pour le retrouver ici.
         </div>
@@ -51,6 +83,16 @@ export const SavesTab: React.FC = () => {
           <PostCard post={post} flat communityOnly />
         </motion.div>
       ))}
+      {hasNextPage && !isError && (
+        <button
+          type="button"
+          onClick={() => void fetchNextPage()}
+          disabled={isFetchingNextPage}
+          className="mx-auto cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-50"
+        >
+          {isFetchingNextPage ? 'Chargement…' : 'Charger plus d’enregistrements'}
+        </button>
+      )}
     </motion.div>
   );
 };

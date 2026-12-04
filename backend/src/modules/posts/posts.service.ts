@@ -1,4 +1,4 @@
-import { eq, and, lt, desc, inArray, sql } from 'drizzle-orm';
+import { eq, and, lt, desc, inArray, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -633,19 +633,47 @@ export async function removeSave(userId: string, postId: string): Promise<{ save
   return { saved: false, saves: await counterValue(postId, 'saves') };
 }
 
-/** GET /api/posts/saves/list — posts enregistrés par l'utilisateur. */
-export async function listSaves(userId: string, limit = 50): Promise<HydratedPost[]> {
+/** Curseur stable des enregistrements : date de sauvegarde + identifiant de post. */
+function parseSaveCursor(raw?: string): { at: Date; postId: string } | null {
+  if (!raw) return null;
+  const [date, postId] = raw.split('|');
+  if (!date || !postId) return null;
+  const at = new Date(date);
+  if (Number.isNaN(at.getTime())) return null;
+  return { at, postId };
+}
+
+/** GET /api/posts/saves/list — posts enregistrés par l'utilisateur, paginés. */
+export async function listSaves(
+  userId: string,
+  limit = 20,
+  cursor?: string,
+): Promise<{ posts: HydratedPost[]; nextCursor: string | null }> {
+  const parsed = parseSaveCursor(cursor);
   const rows = await db
     .select({ postId: schema.saves.postId, createdAt: schema.saves.createdAt })
     .from(schema.saves)
-    .where(eq(schema.saves.userId, userId))
-    .orderBy(desc(schema.saves.createdAt))
-    .limit(limit);
-  if (rows.length === 0) return [];
-  return getPostsByIds(
-    rows.map((r) => r.postId),
-    userId,
-  );
+    .where(and(
+      eq(schema.saves.userId, userId),
+      parsed ? or(
+        lt(schema.saves.createdAt, parsed.at),
+        and(eq(schema.saves.createdAt, parsed.at), lt(schema.saves.postId, parsed.postId)),
+      ) : undefined,
+    ))
+    .orderBy(desc(schema.saves.createdAt), desc(schema.saves.postId))
+    .limit(limit + 1);
+  if (rows.length === 0) return { posts: [], nextCursor: null };
+
+  const page = rows.slice(0, limit);
+  const hydrated = await getPostsByIds(page.map((r) => r.postId), userId);
+  const byId = new Map(hydrated.map((post) => [post.id, post]));
+  // Les posts supprimés ou inaccessibles sont ignorés sans décaler le curseur.
+  const posts = page.map((r) => byId.get(r.postId)).filter((post): post is HydratedPost => Boolean(post));
+  const last = page[page.length - 1];
+  return {
+    posts,
+    nextCursor: rows.length > limit && last ? `${last.createdAt.toISOString()}|${last.postId}` : null,
+  };
 }
 
 /** GET /api/users/:id/posts — publications d'un auteur (visibilité de tribu appliquée). */

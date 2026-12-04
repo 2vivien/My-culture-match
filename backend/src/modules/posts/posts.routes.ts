@@ -56,8 +56,9 @@ postsModule.post('/', zValidator('json', createPostSchema), async (c) => {
 // (déclaré avant '/:id' pour que 'saves' ne soit pas intercepté comme id)
 postsModule.get('/saves/list', async (c) => {
   const { userId } = c.get('auth');
-  const saves = await listSaves(userId);
-  return c.json({ posts: saves }, 200);
+  const limit = Math.min(50, Math.max(1, Number(c.req.query('limit') ?? 20) || 20));
+  const saves = await listSaves(userId, limit, c.req.query('cursor'));
+  return c.json(saves, 200);
 });
 
 // GET /api/posts/:id — détail

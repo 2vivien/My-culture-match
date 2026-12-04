@@ -9,6 +9,7 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { postService } from '@/src/services/postService';
 import { reportService } from '@/src/services/reportService';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
 
 interface PostHeaderProps {
   postId: string;
@@ -40,6 +41,7 @@ function formatDate(value: string): string {
 export const PostHeader = ({ postId, author, date, tribe, communityOnly = false, onEdit, canDelete, onDelete }: PostHeaderProps) => {
   const { setSelectedProfileUserId, setSelectedTribeId, currentUser, joinTribe, isAuthenticated } = useAppStore();
   const { setActiveTab, openAuthModal } = useUIStore();
+  const queryClient = useQueryClient();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
   const canEdit = Boolean(onEdit && currentUser?.id === author.id);
 
@@ -90,6 +92,7 @@ export const PostHeader = ({ postId, author, date, tribe, communityOnly = false,
   const handleSavePost = () => {
     void postService.toggleSave(postId).then((result) => {
       setSaved(result.saved);
+      void queryClient.invalidateQueries({ queryKey: ['saves'] });
       setTimeout(() => setIsOpen(false), 800);
     }).catch(() => undefined);
   };
