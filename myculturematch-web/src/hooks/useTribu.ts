@@ -57,7 +57,6 @@ export function useTribu() {
   const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [flairFilter, setFlairFilter] = useState<string | null>(null);
-  const [notificationsOn, setNotificationsOn] = useState(true);
   const [sortType, setSortType] = useState<TribeSortType>('Best');
   const [commentInputs, setCommentInputs] = useState<Record<string, string>>({});
   const [expandedRule, setExpandedRule] = useState<number | null>(null);
@@ -106,6 +105,18 @@ export function useTribu() {
     staleTime: 1000 * 60 * 5,
     enabled: !!tribeId,
   });
+
+  const { data: notificationPref } = useQuery<boolean>({
+    queryKey: ['tribe-notifications', tribeId],
+    queryFn: () => tribuService.getTribeNotifications(tribeId!),
+    enabled: !!tribeId && Boolean(tribeInfo?.joined),
+  });
+  const notificationsOn = notificationPref ?? true;
+  const notificationsMutation = useMutation({
+    mutationFn: (enabled: boolean) => tribuService.setTribeNotifications(tribeId!, enabled),
+    onSuccess: (enabled) => queryClient.setQueryData(['tribe-notifications', tribeId], enabled),
+  });
+  const setNotificationsOn = (enabled: boolean) => notificationsMutation.mutate(enabled);
 
   const role = (tribeInfo?.role ?? null) as TribeRole;
   const isMod = canModerate(role);

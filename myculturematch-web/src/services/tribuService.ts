@@ -188,6 +188,16 @@ export const tribuService = {
     return data.members ?? [];
   },
 
+  async getTribeNotifications(tribeId: string): Promise<boolean> {
+    const data = await api.get<{ enabled: boolean }>(`/api/tribes/${enc(tribeId)}/notifications`);
+    return data.enabled;
+  },
+
+  async setTribeNotifications(tribeId: string, enabled: boolean): Promise<boolean> {
+    const data = await api.patch<{ enabled: boolean }>(`/api/tribes/${enc(tribeId)}/notifications`, { enabled });
+    return data.enabled;
+  },
+
   async getSanctions(tribeId: string): Promise<Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }>> {
     const data = await api.get<Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }> | { sanctions: Array<{ userId: string; kind: string; reason: string | null; expiresAt: string | null }> }>(`/api/tribes/${tribeId}/sanctions`);
     return Array.isArray(data) ? data : (data.sanctions ?? []);
