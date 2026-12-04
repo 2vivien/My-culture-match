@@ -10,7 +10,7 @@ import { userService } from '@/src/services/userService';
 import { useUpload } from '@/src/hooks/useUpload';
 import { mediaUrl } from '@/src/lib/media';
 import { useAppStore } from '@/src/stores/useAppStore';
-import { SocialLinksModal } from './SocialLinksModal';
+import { SocialLinksModal, socialHref } from './SocialLinksModal';
 import { ProfileShareModal } from './ProfileShareModal';
 
 interface ProfileSidePanelProps {
@@ -67,6 +67,8 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
   const [focalPoint, setFocalPoint] = useState({ x: 0.5, y: 0.5 });
   const [socials, setSocials] = useState<Record<string, string>>(user.socialLinks ?? {});
+  const [socialSaving, setSocialSaving] = useState(false);
+  const [socialError, setSocialError] = useState<string | null>(null);
 
   // Resynchronise le formulaire quand les données réelles du profil arrivent.
   useEffect(() => {
@@ -113,6 +115,24 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const removeAvatar = () => {
     setAvatar('');
     setError(null);
+  };
+
+  const saveSocials = async (next: Record<string, string>): Promise<boolean> => {
+    const previous = socials;
+    setSocialSaving(true);
+    setSocialError(null);
+    try {
+      await userService.updateProfile({ socialLinks: next });
+      setSocials(next);
+      onUpdated();
+      return true;
+    } catch (err) {
+      setSocials(previous);
+      setSocialError(err instanceof Error ? err.message : 'Sauvegarde impossible.');
+      return false;
+    } finally {
+      setSocialSaving(false);
+    }
   };
 
   const save = async () => {
@@ -293,7 +313,15 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Social Links</h3>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {Object.entries(socials).filter(([, v]) => v).map(([key, value]) => (
-                    <span key={key} className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-300">{key}: {value}</span>
+                    <a
+                      key={key}
+                      href={socialHref(key, String(value))}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold text-zinc-700 dark:text-zinc-300 hover:underline"
+                    >
+                      {key}: {value}
+                    </a>
                   ))}
                   {isOwn && <button className="flex items-center gap-2 rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 hover:bg-zinc-300 dark:hover:bg-zinc-600 px-4 py-2 text-xs font-bold text-zinc-800 dark:text-zinc-200 cursor-pointer transition-colors" onClick={() => setLinksOpen(true)}><Plus className="w-4 h-4" /> Add Social Link</button>}
                 </div>
@@ -325,8 +353,10 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       <SocialLinksModal
         open={linksOpen}
         socials={socials}
+        saving={socialSaving}
+        error={socialError}
         onClose={() => setLinksOpen(false)}
-        onSave={(next) => { setSocials(next); void userService.updateProfile({ socialLinks: next }).catch(() => undefined); }}
+        onSave={saveSocials}
       />
     </>
   );

@@ -14,6 +14,17 @@ describe('profilePatchSchema — convention d’effacement', () => {
     expect(profilePatchSchema.safeParse({ bio: null, languages: [] }).success).toBe(false);
   });
 
+  it('accepte au maximum cinq liens sociaux valides', () => {
+    const five = Object.fromEntries(
+      Array.from({ length: 5 }, (_, i) => [`platform${i}`, `user${i}`]),
+    );
+    expect(profilePatchSchema.safeParse({ socialLinks: five }).success).toBe(true);
+    expect(profilePatchSchema.safeParse({ socialLinks: { ...five, six: 'user6' } }).success).toBe(false);
+    expect(profilePatchSchema.safeParse({ socialLinks: { custom: 'javascript:alert(1)' } }).success).toBe(false);
+    expect(profilePatchSchema.safeParse({ socialLinks: { custom: 'http://localhost/x' } }).success).toBe(false);
+    expect(profilePatchSchema.safeParse({ socialLinks: { instagram: '@valid.handle' } }).success).toBe(true);
+  });
+
   it('exige au moins un champ présent', () => {
     expect(profilePatchSchema.safeParse({}).success).toBe(false);
   });

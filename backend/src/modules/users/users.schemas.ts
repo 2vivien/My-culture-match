@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidPublicUrl } from '../../shared/utils/content';
 
 /** Occupation professionnelle (domaine + titre). */
 const occupationSchema = z
@@ -7,6 +8,16 @@ const occupationSchema = z
     title: z.string().trim().min(1, 'Titre requis').max(100),
   })
   .strict();
+
+/** Liens sociaux : 5 maximum, URL publique ou identifiant de profil valide. */
+export const socialLinksSchema = z
+  .record(z.string().trim().min(1).max(200))
+  .refine((links) => Object.keys(links).length <= 5, 'Cinq liens sociaux maximum')
+  .refine(
+    (links) => Object.values(links).every((value) =>
+      isValidPublicUrl(value) || /^[A-Za-z0-9._-]{1,60}$/.test(value.replace(/^@/, ''))),
+    'Lien social invalide',
+  );
 
 /**
  * PATCH /api/users/me — mise à jour champ par champ des détails du profil
@@ -24,7 +35,7 @@ export const profilePatchSchema = z
     /** `null` efface la liste ; un tableau vide est refusé. */
     languages: z.array(z.string().trim().min(1).max(60)).min(1).max(5).nullable().optional(),
     /** `null` efface les liens sociaux (la colonne reste un objet non nul). */
-    socialLinks: z.record(z.string().trim().max(200)).nullable().optional(),
+    socialLinks: socialLinksSchema.nullable().optional(),
     /** Photo de profil / bannière : URL publique (MinIO) produite par /api/uploads. */
     /** `null` retire la photo ; une URL est validée avant association. */
     avatar: z.string().trim().url('URL avatar invalide').max(2048).nullable().optional(),
