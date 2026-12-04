@@ -262,10 +262,7 @@ export const PostHeader = ({ postId, author, date, tribe, communityOnly = false,
                   <button type="button" onClick={() => { setIsOpen(false); onDelete?.(); }} className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 flex items-center gap-2 cursor-pointer transition-colors"><Trash2 className="h-4 w-4" /><span>Supprimer ce post</span></button>
                 )}
               <button
-                onClick={() => {
-                  alert('Thank you for making this community safe. The cultural guardians team will review this post.');
-                  setIsOpen(false);
-                }}
+                onClick={handleReport}
                 className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 dark:hover:bg-[#e77259]/20 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <AlertTriangle className="w-4 h-4" />
