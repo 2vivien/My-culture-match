@@ -6,9 +6,12 @@ import { PostAuthor } from '@/src/types/post';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { navigate } from '@/src/lib/router';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { postService } from '@/src/services/postService';
+import { reportService } from '@/src/services/reportService';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface PostHeaderProps {
+  postId: string;
   author: PostAuthor;
   date: string;
   tribe?: { id: string; name: string; avatar?: string | null };
@@ -34,7 +37,7 @@ function formatDate(value: string): string {
   return new Date(value).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 
-export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit, canDelete, onDelete }: PostHeaderProps) => {
+export const PostHeader = ({ postId, author, date, tribe, communityOnly = false, onEdit, canDelete, onDelete }: PostHeaderProps) => {
   const { setSelectedProfileUserId, setSelectedTribeId, currentUser, joinTribe, isAuthenticated } = useAppStore();
   const { setActiveTab, openAuthModal } = useUIStore();
   const isMember = tribe ? currentUser.tribes.includes(tribe.name) : false;
@@ -53,6 +56,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
 
   const [isOpen, setIsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [reported, setReported] = useState(false);
   const [saved, setSaved] = useState(false);
   const [muted, setMuted] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -76,7 +80,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
 
   const handleCopyLink = () => {
     setCopied(true);
-    navigator.clipboard.writeText(window.location.href);
+    navigator.clipboard.writeText(`${window.location.origin}/post/${postId}`);
     setTimeout(() => {
       setCopied(false);
       setIsOpen(false);
@@ -84,10 +88,16 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
   };
 
   const handleSavePost = () => {
-    setSaved(!saved);
-    setTimeout(() => {
-      setIsOpen(false);
-    }, 800);
+    void postService.toggleSave(postId).then((result) => {
+      setSaved(result.saved);
+      setTimeout(() => setIsOpen(false), 800);
+    }).catch(() => undefined);
+  };
+
+  const handleReport = () => {
+    void reportService.create({ targetType: 'post', targetId: postId, reason: 'other' })
+      .then(() => { setReported(true); setTimeout(() => setIsOpen(false), 800); })
+      .catch(() => undefined);
   };
 
   const handleMute = () => {
@@ -135,7 +145,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
               {canDelete && (
                 <button onClick={() => { setIsOpen(false); onDelete?.(); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><Trash2 className="h-4 w-4" /> Supprimer ce post</button>
               )}
-              <button onClick={() => { alert('Thank you for making this community safe. The cultural guardians team will review this post.'); setIsOpen(false); }} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><AlertTriangle className="h-4 w-4" />Report Content</button>
+              <button onClick={handleReport} className="flex w-full items-center gap-2 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 cursor-pointer"><AlertTriangle className="h-4 w-4" />{reported ? 'Signalement envoyé' : 'Report Content'}</button>
             </motion.div>
           )}
         </div>
@@ -259,7 +269,7 @@ export const PostHeader = ({ author, date, tribe, communityOnly = false, onEdit,
                 className="w-full text-left px-3.5 py-2.5 rounded-xl text-xs font-bold text-[#e77259] hover:bg-[#e77259]/10 dark:hover:bg-[#e77259]/20 flex items-center gap-2 cursor-pointer transition-colors"
               >
                 <AlertTriangle className="w-4 h-4" />
-                <span>Report Content</span>
+                <span>{reported ? 'Signalement envoyé' : 'Report Content'}</span>
               </button>
             </motion.div>
           )}

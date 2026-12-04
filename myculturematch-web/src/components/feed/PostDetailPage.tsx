@@ -267,6 +267,7 @@ export const PostDetailPage: React.FC = () => {
       <article className="bg-white dark:bg-zinc-950 rounded-[24px] p-5 shadow-soft border border-app-border dark:border-zinc-800">
         {author && (
           <PostHeader
+            postId={postId ?? ''}
             author={{
               id: author.id ?? '',
               name: author.name ?? '',
