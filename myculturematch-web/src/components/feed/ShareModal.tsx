@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, Link2, Check, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatService } from '@/src/services/chat.service';
+import { postService } from '@/src/services/postService';
 import { connectionsService } from '@/src/services/connectionsService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -10,6 +11,7 @@ import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
 
 interface ShareModalProps {
   open: boolean;
+  postId?: string;
   /** Texte de partage (lien du post + titre éventuel). */
   shareUrl: string;
   shareText?: string;
@@ -21,11 +23,13 @@ interface ShareModalProps {
  * (envoi du post en message privé), puis rangée d'icônes de partage externes
  * (Copier le lien, Facebook, Messenger, WhatsApp, Email, Threads, X).
  */
-export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareText, onClose }) => {
+export const ShareModal: React.FC<ShareModalProps> = ({ open, postId, shareUrl, shareText, onClose }) => {
   const meId = useAppStore((s) => s.currentUser.id);
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sentTo, setSentTo] = useState<Record<string, 'sending' | 'sent'>>({});
+
+  const recordShare = () => { if (postId) void postService.sharePost(postId).then(() => queryClient.invalidateQueries()).catch(() => undefined); };
 
   // Amis = compagnons (backend). Fallback : participants aux conversations.
   const { data: friends = [] } = useQuery<ConnectionUser[]>({
@@ -95,6 +99,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
       label: 'Copier le lien',
       icon: <Link2 className="w-6 h-6 text-app-black dark:text-zinc-200" />,
       onClick: () => {
+        recordShare();
         navigator.clipboard.writeText(shareUrl).catch(() => undefined);
         setSentTo((prev) => ({ ...prev, __copied: 'sent' }));
         setTimeout(() => setSentTo((prev) => {
@@ -111,7 +116,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
           <path d="M22 12a10 10 0 1 0-11.56 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.5-3.89 3.77-3.89 1.1 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.45 2.89h-2.33v6.99A10 10 0 0 0 22 12Z" />
         </svg>
       ),
-      onClick: () => window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank'),
+      onClick: () => { recordShare(); window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank'); },
     },
     {
       label: 'Messenger',
@@ -120,7 +125,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
           <path d="M12 2C6.36 2 2 6.13 2 11.7c0 2.91 1.19 5.44 3.14 7.17.16.15.26.35.27.57l.05 1.78c.02.57.6.94 1.12.71l1.98-.87c.17-.08.36-.09.53-.04 1.15.32 2.37.48 3.66.48 5.64 0 10-4.13 10-9.7S17.64 2 12 2Zm5.86 7.36-2.72 4.31c-.44.69-1.38.86-2.03.37l-2.17-1.62a.48.48 0 0 0-.58 0l-2.93 2.23c-.39.3-.9-.17-.64-.6l2.72-4.31c.44-.69 1.38-.86 2.03-.37l2.17 1.62c.17.13.41.13.58 0l2.93-2.23c.39-.3.9.17.64.6Z" />
         </svg>
       ),
-      onClick: () => window.open(`https://www.facebook.com/dialog/send?link=${encodeURIComponent(shareUrl)}&app_id=0&redirect_uri=${encodeURIComponent(window.location.origin)}`, '_blank'),
+      onClick: () => { recordShare(); window.open(`https://www.facebook.com/dialog/send?link=${encodeURIComponent(shareUrl)}&app_id=0&redirect_uri=${encodeURIComponent(window.location.origin)}`, '_blank'); },
     },
     {
       label: 'WhatsApp',
@@ -129,7 +134,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
           <path d="M12.04 2a9.9 9.9 0 0 0-8.4 15.16L2.1 22l4.96-1.5A9.9 9.9 0 1 0 12.04 2Zm5.77 14.02c-.24.68-1.4 1.3-1.93 1.35-.5.05-.97.23-3.27-.68-2.76-1.09-4.51-3.93-4.65-4.11-.14-.18-1.11-1.48-1.11-2.82 0-1.34.7-2 .96-2.27.25-.27.55-.34.73-.34l.53.01c.17.01.4-.06.62.47.24.57.8 1.97.87 2.11.07.14.12.31.02.5-.09.18-.5.75-.68.97-.13.16-.27.34-.09.65.18.3.8 1.31 1.71 2.12 1.17 1.04 2.16 1.37 2.47 1.52.3.16.48.13.66-.08.18-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.7.8 2 .95.29.14.48.21.56.33.07.13.07.75-.17 1.43Z" />
         </svg>
       ),
-      onClick: () => window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText ?? ''} ${shareUrl}`.trim())}`, '_blank'),
+      onClick: () => { recordShare(); window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText ?? ''} ${shareUrl}`.trim())}`, '_blank'); },
     },
     {
       label: 'Email',
@@ -141,7 +146,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
           </svg>
         </span>
       ),
-      onClick: () => window.open(`mailto:?subject=${encodeURIComponent(shareText ?? 'Regarde ce post')}&body=${encodeURIComponent(shareUrl)}`, '_self'),
+      onClick: () => { recordShare(); window.open(`mailto:?subject=${encodeURIComponent(shareText ?? 'Regarde ce post')}&body=${encodeURIComponent(shareUrl)}`, '_self'); },
     },
     {
       label: 'Threads',
@@ -151,6 +156,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
         </svg>
       ),
       onClick: () => {
+        recordShare();
         navigator.clipboard.writeText(shareUrl).catch(() => undefined);
         window.open('https://www.threads.net/', '_blank');
       },
@@ -162,7 +168,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, shareUrl, shareTex
           <path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93Zm-1.29 19.5h2.04L6.49 3.24H4.3l13.3 17.41Z" />
         </svg>
       ),
-      onClick: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText ?? '')}&url=${encodeURIComponent(shareUrl)}`, '_blank'),
+      onClick: () => { recordShare(); window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText ?? '')}&url=${encodeURIComponent(shareUrl)}`, '_blank'); },
     },
   ];
 

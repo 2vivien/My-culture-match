@@ -316,6 +316,7 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
       {/* Popup Partager (amis + réseaux) */}
       <ShareModal
         open={showShare}
+        postId={postId}
         shareUrl={shareUrl}
         shareText="À voir sur My Culture Match :"
         onClose={() => setShowShare(false)}
