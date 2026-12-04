@@ -362,9 +362,12 @@ export async function addComment(userId: string, postId: string, input: CreateCo
   await assertCanReadTribePost(post.tribeId, userId);
   if (post.tribeId) await assertCanWriteInTribe(post.tribeId, userId);
 
+  let parentAuthorId: string | null = null;
   if (input.parentId) {
-    const [parent] = await db.select({ id: schema.comments.id }).from(schema.comments).where(and(eq(schema.comments.id, input.parentId), eq(schema.comments.postId, postId))).limit(1);
+    const [parent] = await db.select({ id: schema.comments.id, userId: schema.comments.userId }).from(schema.comments)
+      .where(and(eq(schema.comments.id, input.parentId), eq(schema.comments.postId, postId))).limit(1);
     if (!parent) throw AppError.notFound('Commentaire parent introuvable', 'PARENT_NOT_FOUND');
+    parentAuthorId = parent.userId;
   }
 
   const moderation = moderateText(input.text);
@@ -384,6 +387,16 @@ export async function addComment(userId: string, postId: string, input: CreateCo
     target: postId,
     metadata: { commentId: comment.id },
   });
+  if (parentAuthorId && parentAuthorId !== post.authorId) {
+    await createNotification({
+      userId: parentAuthorId,
+      actorId: userId,
+      type: 'comment',
+      action: 'comment_replied',
+      target: postId,
+      metadata: { commentId: comment.id, parentId: input.parentId },
+    });
+  }
   return { commentId: comment.id };
 }
 
@@ -460,6 +473,38 @@ export async function listComments(postId: string, cursor: string | undefined, l
 
   if (guestCacheKey) await redis.set(guestCacheKey, JSON.stringify(result), 'EX', 30);
   return result;
+}
+
+/** PATCH /api/posts/:id/comments/:commentId — auteur ou modérateur. */
+export async function updateComment(userId: string, postId: string, commentId: string, text: string): Promise<{ updated: boolean }> {
+  const [post] = await db.select({ status: schema.posts.status, tribeId: schema.posts.tribeId }).from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
+  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
+  await assertCanReadTribePost(post.tribeId, userId);
+  const [comment] = await db.select({ id: schema.comments.id, userId: schema.comments.userId, status: schema.comments.status }).from(schema.comments)
+    .where(and(eq(schema.comments.id, commentId), eq(schema.comments.postId, postId))).limit(1);
+  if (!comment || comment.status !== 'published') throw AppError.notFound('Commentaire introuvable', 'COMMENT_NOT_FOUND');
+  if (comment.userId !== userId && post.tribeId) await assertCanWriteInTribe(post.tribeId, userId);
+  else if (comment.userId !== userId) throw AppError.forbidden('Vous ne pouvez pas modifier ce commentaire', 'COMMENT_EDIT_FORBIDDEN');
+  const moderation = moderateText(text);
+  await db.update(schema.comments).set({ text, status: moderation.flag ? 'flagged' : 'published' }).where(eq(schema.comments.id, commentId));
+  await enqueueModerationScan('comment', commentId);
+  return { updated: true };
+}
+
+/** DELETE /api/posts/:id/comments/:commentId — auteur ou modérateur. */
+export async function deleteComment(userId: string, postId: string, commentId: string): Promise<{ deleted: boolean }> {
+  const [post] = await db.select({ status: schema.posts.status, tribeId: schema.posts.tribeId }).from(schema.posts).where(eq(schema.posts.id, postId)).limit(1);
+  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable', 'POST_NOT_FOUND');
+  await assertCanReadTribePost(post.tribeId, userId);
+  const [comment] = await db.select({ id: schema.comments.id, userId: schema.comments.userId, status: schema.comments.status }).from(schema.comments)
+    .where(and(eq(schema.comments.id, commentId), eq(schema.comments.postId, postId))).limit(1);
+  if (!comment || comment.status !== 'published') throw AppError.notFound('Commentaire introuvable', 'COMMENT_NOT_FOUND');
+  if (comment.userId !== userId && post.tribeId) await assertCanWriteInTribe(post.tribeId, userId);
+  else if (comment.userId !== userId) throw AppError.forbidden('Vous ne pouvez pas supprimer ce commentaire', 'COMMENT_DELETE_FORBIDDEN');
+  await db.update(schema.comments).set({ status: 'deleted' }).where(eq(schema.comments.id, commentId));
+  await decrementCounter(postId, 'comments');
+  await redis.del(`comments:guest:${postId}`);
+  return { deleted: true };
 }
 
 /** POST /api/posts/:id/comments/:commentId/vote — bascule +1 / -1 (même valeur = retrait). */
@@ -645,6 +690,6 @@ export async function deletePost(userId: string, postId: string): Promise<void> 
     throw AppError.forbidden('Vous ne pouvez pas supprimer ce post', 'POST_DELETE_FORBIDDEN');
   }
 
-  await db.update(schema.posts).set({ status: 'deleted', deletedAt: new Date(), updatedAt: new Date() }).where(eq(schema.posts.id, postId));
+  await db.update(schema.posts).set({ status: 'deleted' }).where(eq(schema.posts.id, postId));
   await redis.del(postCacheKey(postId));
 }

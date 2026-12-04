@@ -82,6 +82,8 @@ export const createCommentSchema = z
 
 export type CreateCommentInput = z.infer<typeof createCommentSchema>;
 
+export const updateCommentSchema = z.object({ text: z.string().trim().min(1).max(2000) }).strict();
+
 /** GET /api/posts/:id/comments — pagination cursor. */
 export const listCommentsQuerySchema = z.object({
   cursor: z.string().trim().optional(),

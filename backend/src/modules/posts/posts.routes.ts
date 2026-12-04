@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
-import { createPostSchema, updatePostSchema, createCommentSchema, listCommentsQuerySchema, commentVoteSchema } from './posts.schemas';
+import { createPostSchema, updatePostSchema, createCommentSchema, updateCommentSchema, listCommentsQuerySchema, commentVoteSchema } from './posts.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
 import { pollRoutes } from './polls.routes';
 import {
@@ -10,6 +10,8 @@ import {
   getPostById,
   toggleLike,
   addComment,
+  updateComment,
+  deleteComment,
   listComments,
   voteComment,
   sharePost,
@@ -86,6 +88,18 @@ postsModule.get('/:id/comments', zValidator('query', listCommentsQuerySchema), a
   const { userId } = c.get('auth');
   const result = await listComments(c.req.param('id'), cursor, limit, userId, sort);
   return c.json(result, 200);
+});
+
+// PATCH /api/posts/:id/comments/:commentId — auteur ou modérateur
+postsModule.patch('/:id/comments/:commentId', zValidator('json', updateCommentSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await updateComment(userId, c.req.param('id'), c.req.param('commentId'), c.req.valid('json').text), 200);
+});
+
+// DELETE /api/posts/:id/comments/:commentId — auteur ou modérateur
+postsModule.delete('/:id/comments/:commentId', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await deleteComment(userId, c.req.param('id'), c.req.param('commentId')), 200);
 });
 
 // POST /api/posts/:id/comments/:commentId/vote — vote +1 / -1 (même valeur = retrait)
