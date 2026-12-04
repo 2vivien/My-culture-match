@@ -4,6 +4,7 @@ import { FileText, MessageCircle, Bookmark, UserRound } from 'lucide-react';
 import { useProfile } from '@/src/hooks/useProfile';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useUserPosts } from '@/src/hooks/useUserPosts';
+import { chatService } from '@/src/services/chat.service';
 import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileCompletionPanel } from './ProfileCompletionPanel';
@@ -14,16 +15,27 @@ import { CommentsTab } from './tabs/CommentsTab';
 import { SavesTab } from './tabs/SavesTab';
 
 export const ProfilePage: React.FC = () => {
-  const { openChat } = useUIStore();
+  const { openChatWith } = useUIStore();
+  const [messageError, setMessageError] = useState<string | null>(null);
+
+  const openConversationWith = async () => {
+    if (user.id === currentUser.id) return;
+    setMessageError(null);
+    try {
+      const conversation = await chatService.ensureConversationWith(user.id);
+      openChatWith(conversation.id);
+    } catch (err) {
+      setMessageError(err instanceof Error ? err.message : 'Conversation impossible.');
+    }
+  };
   // Le panneau est présent à l'entrée sur son propre profil ; le hamburger le ferme/réouvre.
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelEditing, setPanelEditing] = useState(false);
   const {
     user,
+    currentUser,
     activeTab,
     setActiveTab,
-    connectionState,
-    toggleConnection,
     followStatus,
     isFollowingMe,
     isPrivateProfile,
@@ -71,18 +83,18 @@ export const ProfilePage: React.FC = () => {
       {!isUserLoading && (<>
       <ProfileHeader
         user={user}
-        connectionState={connectionState}
-        onToggleConnection={toggleConnection}
         followStatus={followStatus}
         isFollowingMe={isFollowingMe}
         isPrivateProfile={isPrivateProfile}
-        onSendMessage={openChat}
+        onSendMessage={() => void openConversationWith()}
         onTogglePanel={() => setPanelOpen((v) => !v)}
         onEdit={() => { setPanelOpen(true); setPanelEditing(true); }}
         getCountryCode={getCountryCode}
       />
 
       {isOwnProfile && <ProfileCompletionPanel user={user} onSaved={() => void refetchUser()} />}
+
+      {messageError && <p role="alert" className="mx-auto mb-3 max-w-2xl text-xs font-bold text-red-500">{messageError}</p>}
 
       <ProfileTabs tabs={profileTabs} activeTab={activeTab} setActiveTab={setActiveTab} />
 

@@ -21,6 +21,10 @@ interface UIState {
   toggleLikedPost: (postId: string) => void;
   isChatOpen: boolean;
   openChat: () => void;
+  /** Conversation à ouvrir directement (profil, partage, etc.). */
+  pendingConversationId: string | null;
+  openChatWith: (conversationId: string) => void;
+  clearPendingConversation: () => void;
   closeChat: () => void;
   /** Onglet actif du popup Messages : conversations Love ou Friends. */
   chatScope: 'friends' | 'love';
@@ -69,6 +73,11 @@ export const useUIStore = create<UIState>()(
       }),
       isChatOpen: false,
       openChat: () => set({ isChatOpen: true, chatScope: 'friends' }),
+      pendingConversationId: null,
+      openChatWith: (pendingConversationId) => set({
+        isChatOpen: true, chatScope: 'friends', pendingConversationId,
+      }),
+      clearPendingConversation: () => set({ pendingConversationId: null }),
       closeChat: () => set({ isChatOpen: false }),
       chatScope: 'friends',
       setChatScope: (chatScope) => set({ chatScope }),

@@ -13,8 +13,6 @@ const asFollowStatus = (value: string | FollowStatus): FollowStatus =>
 
 interface ProfileHeaderProps {
   user: any;
-  connectionState: 'none' | 'pending' | 'connected';
-  onToggleConnection: () => void;
   followStatus?: FollowStatus;
   isFollowingMe?: boolean;
   isPrivateProfile?: boolean;
@@ -33,8 +31,6 @@ const greyButton =
  */
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   user,
-  connectionState: _connectionState,
-  onToggleConnection: _onToggleConnection,
   followStatus = 'NONE',
   isFollowingMe = false,
   isPrivateProfile = false,

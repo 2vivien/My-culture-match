@@ -38,7 +38,10 @@ const DEMO_MESSAGES: Record<string, ChatMessage[]> = {
 
 
 export const ChatPopup: React.FC = () => {
-  const { isChatOpen, closeChat, chatScope, setChatScope, loveConversationIds, markLoveConversation } = useUIStore();
+  const {
+    isChatOpen, closeChat, chatScope, setChatScope, loveConversationIds, markLoveConversation,
+    pendingConversationId, clearPendingConversation,
+  } = useUIStore();
   const meId = useAppStore((s) => s.currentUser.id);
   const popupRef = useRef<HTMLDivElement>(null);
   const [tab, setTab] = useState<Tab>('messages');
@@ -82,6 +85,14 @@ export const ChatPopup: React.FC = () => {
 
   const openConversation = useCallback((id: string) => { setActiveId(id); setTab('messages'); if (!expanded) setExpanded(true); void loadMessages(id); }, [expanded, loadMessages]);
   const refreshActive = useCallback(() => { if (activeId) void loadMessages(activeId); void loadConversations(); }, [activeId, loadConversations, loadMessages]);
+
+  // Une action « Message » sur un profil ouvre directement la bonne conversation.
+  useEffect(() => {
+    if (!isChatOpen || !pendingConversationId || loadingConversations) return;
+    if (!conversations.some((c) => c.id === pendingConversationId)) return;
+    openConversation(pendingConversationId);
+    clearPendingConversation();
+  }, [isChatOpen, pendingConversationId, loadingConversations, conversations, openConversation, clearPendingConversation]);
 
   const handleSendMessage = async (text: string, replyToId?: string) => {
     if (!activeId) return;
