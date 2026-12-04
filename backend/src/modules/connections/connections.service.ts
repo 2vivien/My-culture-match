@@ -348,7 +348,18 @@ export async function getNearbyFriends(
     .limit(200);
 
   const access = await viewableFieldsFor(userId, rows.map((r) => r.id));
+  // Un blocage dans un sens comme dans l'autre annule le partage de position.
+  const ids = rows.map((r) => r.id);
+  const blocks = ids.length > 0
+    ? await db.select({ blockerId: schema.blocks.blockerId, blockedId: schema.blocks.blockedId }).from(schema.blocks).where(or(
+        and(eq(schema.blocks.blockerId, userId), inArray(schema.blocks.blockedId, ids)),
+        and(eq(schema.blocks.blockedId, userId), inArray(schema.blocks.blockerId, ids)),
+      ))
+    : [];
+  const hidden = new Set(blocks.map((b) => (b.blockerId === userId ? b.blockedId : b.blockerId)));
   const friends = rows
+    .filter((r) => !hidden.has(r.id))
+    .filter((r) => access.get(r.id)?.profile === true)
     .filter((r) => r.latitude !== null && r.longitude !== null)
     .map((r) => ({
       id: r.id,
