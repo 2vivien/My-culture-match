@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FileText, MessageCircle, Bookmark, UserRound } from 'lucide-react';
 import { useProfile } from '@/src/hooks/useProfile';
@@ -29,7 +29,16 @@ export const ProfilePage: React.FC = () => {
     }
   };
   // Le panneau est présent à l'entrée sur son propre profil ; le hamburger le ferme/réouvre.
-  const [panelOpen, setPanelOpen] = useState(true);
+  // Le panneau n'est ouvert par défaut que là où sa largeur peut être réservée.
+  const [panelOpen, setPanelOpen] = useState(
+    () => typeof window !== 'undefined' && window.innerWidth >= 1024,
+  );
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1024px)');
+    const onChange = () => { if (!desktop.matches) setPanelOpen(false); };
+    desktop.addEventListener('change', onChange);
+    return () => desktop.removeEventListener('change', onChange);
+  }, []);
   const [panelEditing, setPanelEditing] = useState(false);
   const {
     user,
@@ -71,8 +80,7 @@ export const ProfilePage: React.FC = () => {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -12 }}
       transition={{ duration: 0.3 }}
-      className="flex-1 flex flex-col h-full overflow-y-auto hide-scrollbar max-w-[1000px] mx-auto w-full gap-4 pb-20 transition-[padding] duration-300"
-      style={{ paddingRight: panelOpen ? 400 : 0 }}
+      className={`flex-1 flex flex-col h-full overflow-y-auto hide-scrollbar max-w-[1000px] mx-auto w-full gap-4 pb-20 transition-[padding] duration-300 ${panelOpen ? 'lg:pr-[400px]' : ''}`}
     >
       {isUserLoading && (
         <div className="flex flex-1 items-center justify-center py-24">
