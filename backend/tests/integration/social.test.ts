@@ -195,6 +195,24 @@ describe('MP10 — Messagerie', () => {
     expect(send.status).toBe(403);
   });
 
+  it('conserve le tri par dernier message avec plusieurs conversations', async () => {
+    const a = await onboardUser('msg');
+    const b = await onboardUser('msg');
+    const c = await onboardUser('msg');
+    await allowContact(b.token);
+    await allowContact(c.token);
+
+    const first = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
+    const second = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: c.userId }))).json()) as { id: string };
+    await app.request(`/api/conversations/${first.id}/messages`, authedJson(a.token, { text: 'ancien' }));
+    await app.request(`/api/conversations/${second.id}/messages`, authedJson(a.token, { text: 'récent' }));
+
+    const list = await app.request('/api/conversations', authed(a.token));
+    const conversations = (await list.json()) as Array<{ id: string; lastMessage: string | null }>;
+    expect(conversations[0]?.id).toBe(second.id);
+    expect(conversations[0]?.lastMessage).toBe('récent');
+  });
+
   it('liste les conversations et compte les non-lus après lecture', async () => {
     const a = await onboardUser('msg');
     const b = await onboardUser('msg');

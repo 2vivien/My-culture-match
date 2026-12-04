@@ -128,15 +128,94 @@ async function getConversationSummary(conversationId: string, userId: string): P
 
 async function isUserOnline(userId: string): Promise<boolean> { const cached = await redis.get(`presence:${userId}`); return cached === 'online'; }
 
+/**
+ * Liste des conversations en requêtes groupées : plus de getConversationSummary()
+ * en boucle (N+1 SQL + Redis). Le contrat ConversationSummary reste identique.
+ */
 export async function listConversations(userId: string, previewChars = 100): Promise<ConversationSummary[]> {
-  const rows = await db.select({ conversationId: schema.conversationParticipants.conversationId }).from(schema.conversationParticipants).where(eq(schema.conversationParticipants.userId, userId)).orderBy(desc(schema.conversations.lastMessageAt)).innerJoin(schema.conversations, eq(schema.conversations.id, schema.conversationParticipants.conversationId));
-  const summaries: ConversationSummary[] = [];
+  const rows = await db
+    .select({
+      conversationId: schema.conversationParticipants.conversationId,
+      unreadCount: schema.conversationParticipants.unreadCount,
+      lastMessageAt: schema.conversations.lastMessageAt,
+    })
+    .from(schema.conversationParticipants)
+    .innerJoin(schema.conversations, eq(schema.conversations.id, schema.conversationParticipants.conversationId))
+    .where(eq(schema.conversationParticipants.userId, userId))
+    .orderBy(desc(schema.conversations.lastMessageAt));
+  if (rows.length === 0) return [];
+
+  // Un blocage révoque l'accès aux conversations 1:1, y compris dans la liste.
+  const accessible: typeof rows = [];
   for (const row of rows) {
-    if (!(await canAccessConversation(row.conversationId, userId))) continue;
-    const summary = await getConversationSummary(row.conversationId, userId);
-    if (summary.lastMessage && summary.lastMessage.length > previewChars) summary.lastMessage = `${summary.lastMessage.slice(0, previewChars)}…`;
-    summaries.push(summary);
+    if (await canAccessConversation(row.conversationId, userId)) accessible.push(row);
   }
+  if (accessible.length === 0) return [];
+
+  const ids = accessible.map((r) => r.conversationId);
+  const inIds = sql.join(ids.map((id) => sql`${id}`), sql`, `);
+  const [conversations, others, lastMessages] = await Promise.all([
+    db.select().from(schema.conversations).where(inArray(schema.conversations.id, ids)),
+    db
+      .select({
+        conversationId: schema.conversationParticipants.conversationId,
+        userId: schema.users.id,
+        name: schema.users.name,
+        username: schema.users.username,
+        avatar: schema.users.avatar,
+      })
+      .from(schema.conversationParticipants)
+      .innerJoin(schema.users, eq(schema.users.id, schema.conversationParticipants.userId))
+      .where(and(
+        inArray(schema.conversationParticipants.conversationId, ids),
+        ne(schema.conversationParticipants.userId, userId),
+      )),
+    db.execute<{ conversation_id: string; text: string | null; created_at: Date }>(sql`
+      SELECT DISTINCT ON (conversation_id) conversation_id, text, created_at
+      FROM messages WHERE conversation_id IN (${inIds})
+      ORDER BY conversation_id, created_at DESC
+    `),
+  ]);
+
+  const conversationById = new Map(conversations.map((c) => [c.id, c]));
+  const otherByConversation = new Map<string, { id: string; name: string; username: string; avatar: string | null }>();
+  for (const other of others) {
+    if (!otherByConversation.has(other.conversationId)) {
+      otherByConversation.set(other.conversationId, {
+        id: other.userId, name: other.name, username: other.username, avatar: other.avatar,
+      });
+    }
+  }
+  const lastByConversation = new Map<string, { text: string | null; createdAt: Date }>();
+  for (const message of lastMessages) {
+    lastByConversation.set(message.conversation_id, { text: message.text, createdAt: message.created_at });
+  }
+
+  // Une seule lecture Redis pour toute la liste.
+  const otherIds = [...new Set(others.map((o) => o.userId))];
+  const presence = otherIds.length > 0
+    ? await redis.mget(...otherIds.map((id) => `presence:${id}`))
+    : [];
+  const onlineIds = new Set(otherIds.filter((_, index) => presence[index] === 'online'));
+
+  const summaries: ConversationSummary[] = accessible.map((row) => {
+    const conversation = conversationById.get(row.conversationId);
+    const other = otherByConversation.get(row.conversationId) ?? null;
+    const last = lastByConversation.get(row.conversationId);
+    let lastMessage = last?.text ?? null;
+    if (lastMessage && lastMessage.length > previewChars) lastMessage = `${lastMessage.slice(0, previewChars)}…`;
+    return {
+      id: row.conversationId,
+      name: conversation?.name ?? other?.name ?? 'Conversation',
+      avatar: conversation?.avatar ?? other?.avatar ?? null,
+      isGroup: conversation?.isGroup ?? false,
+      online: other ? onlineIds.has(other.id) : false,
+      lastMessage,
+      lastMessageAt: (last?.createdAt ?? conversation?.lastMessageAt ?? row.lastMessageAt).toISOString(),
+      unreadCount: row.unreadCount,
+      participant: other,
+    };
+  });
   return summaries.sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
 }
 
