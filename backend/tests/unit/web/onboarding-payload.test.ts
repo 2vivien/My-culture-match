@@ -29,7 +29,7 @@ describe('toOnboardingApiPayload — contrat complet', () => {
   it('transmet la résidence et tous les détails renseignés', () => {
     const payload = toOnboardingApiPayload(base);
     expect(payload).toMatchObject({
-      location: 'Bénin',
+      residenceCountry: 'Bénin',
       occupation: base.occupation,
       values: base.values,
       preference: 'same',
@@ -52,7 +52,7 @@ describe('toOnboardingApiPayload — contrat complet', () => {
       bio: 'court',
       preference: '   ',
     });
-    expect(payload).not.toHaveProperty('location');
+    expect(payload).not.toHaveProperty('residenceCountry');
     expect(payload).not.toHaveProperty('occupation');
     expect(payload).not.toHaveProperty('values');
     expect(payload).not.toHaveProperty('criteria');

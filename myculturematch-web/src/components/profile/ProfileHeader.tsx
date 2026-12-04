@@ -48,6 +48,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   const [shareOpen, setShareOpen] = useState(false);
   const [followTab, setFollowTab] = useState<'followers' | 'following' | null>(null);
   const isOwn = user.id === currentUser.id;
+  const residenceParts = [user.residenceCity, user.residenceRegion, user.residenceCountry].filter(Boolean);
+  const hasResidence = residenceParts.length > 0;
 
   const stats = [
     { label: 'Posts', value: user.postsCount ?? 0, tab: null as 'followers' | 'following' | null },
@@ -108,8 +110,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           src={user.avatar}
           alt={user.name}
           glow="none"
-          countryFlag={user.country || user.location}
-          countryCode={user.country ? getCountryCode(user.country) : undefined}
+          countryFlag={user.residenceCountry || user.country || user.location}
+          countryCode={user.residenceCountry || user.country ? getCountryCode(user.residenceCountry || user.country || '') : undefined}
         />
         <div className="flex flex-wrap items-center gap-6 text-center md:text-left">
           {stats.map((stat) => (
@@ -131,6 +133,18 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <div className="mt-5 text-sm text-app-black dark:text-zinc-100 space-y-0.5">
         <p className="font-bold">{user.name}</p>
         {user.bio && <p className="whitespace-pre-line text-zinc-700 dark:text-zinc-300">{user.bio}</p>}
+      </div>
+
+      {/* Résidence estimée ou déclarée : jamais confondue avec les origines. */}
+      <div className="mt-3 text-xs text-zinc-500 dark:text-zinc-400">
+        {hasResidence ? (
+          <p>
+            Résidence : {residenceParts.join(', ')}
+            {user.residenceSource === 'ip' ? ' (estimée)' : ''}
+          </p>
+        ) : isOwn ? (
+          <p>Aucune résidence renseignée.</p>
+        ) : null}
       </div>
 
       {/* Actions */}

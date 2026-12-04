@@ -59,6 +59,9 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [region, setRegion] = useState(user.region ?? '');
   const [village, setVillage] = useState(user.village ?? '');
   const [ethnicity, setEthnicity] = useState(user.ethnicity ?? '');
+  const [residenceCountry, setResidenceCountry] = useState(user.residenceCountry ?? '');
+  const [residenceRegion, setResidenceRegion] = useState(user.residenceRegion ?? '');
+  const [residenceCity, setResidenceCity] = useState(user.residenceCity ?? '');
   const [languages, setLanguages] = useState<string[]>(Array.isArray(user.languages) ? user.languages : []);
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
   const [socials, setSocials] = useState<Record<string, string>>(user.socialLinks ?? {});
@@ -74,10 +77,13 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setRegion(user.region ?? '');
     setVillage(user.village ?? '');
     setEthnicity(user.ethnicity ?? '');
+    setResidenceCountry(user.residenceCountry ?? '');
+    setResidenceRegion(user.residenceRegion ?? '');
+    setResidenceCity(user.residenceCity ?? '');
     setLanguages(Array.isArray(user.languages) ? user.languages : []);
     setAvatar(user.avatar ?? '');
     setSocials(user.socialLinks ?? {});
-  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.avatar, user.country, user.region, user.village, user.ethnicity, user.languages, user.socialLinks]);
+  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.avatar, user.country, user.region, user.village, user.ethnicity, user.residenceCountry, user.residenceRegion, user.residenceCity, user.languages, user.socialLinks]);
 
   const { data: countries } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
@@ -115,6 +121,10 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       if (region.trim() !== (user.region ?? '')) patch.region = region.trim() || null;
       if (village.trim() !== (user.village ?? '')) patch.village = village.trim() || null;
       if (ethnicity.trim() !== (user.ethnicity ?? '')) patch.ethnicity = ethnicity.trim() || null;
+      // Résidence : champs dédiés, sans jamais réécrire les origines ci-dessus.
+      if (residenceCountry.trim() !== (user.residenceCountry ?? '')) patch.residenceCountry = residenceCountry.trim() || null;
+      if (residenceRegion.trim() !== (user.residenceRegion ?? '')) patch.residenceRegion = residenceRegion.trim() || null;
+      if (residenceCity.trim() !== (user.residenceCity ?? '')) patch.residenceCity = residenceCity.trim() || null;
       // null = effacer la liste ; on envoie toujours l'état courant du formulaire.
       patch.languages = languages.length > 0 ? languages : null;
       const updated = await userService.updateProfile(patch);
@@ -231,6 +241,14 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région</label><SearchableSelect options={(states ?? []).map((s) => ({ value: s.name, label: s.name }))} value={region} onChange={(v) => { setRegion(v as string); setVillage(''); }} placeholder="Région…" disabled={!selectedCountry} /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ville</label><SearchableSelect options={(cities ?? []).map((c) => ({ value: c.name, label: c.name }))} value={village} onChange={(v) => setVillage(v as string)} placeholder="Ville…" disabled={!selectedCountry} /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ethnie</label><SearchableSelect options={ethnicOptions} value={ethnicity} onChange={(v) => setEthnicity(v as string)} placeholder="Ethnie…" disabled={!selectedCountry} /></div>
+                  </div>
+                  <div className="pt-2">
+                    <p className="text-[11px] font-black uppercase tracking-wider text-zinc-500">Résidence (distincte des origines)</p>
+                    <div className="mt-2 grid grid-cols-1 gap-2">
+                      <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pays de résidence</label><input className={inputClass} value={residenceCountry} onChange={(e) => setResidenceCountry(e.target.value)} placeholder="Pays où vous habitez" /></div>
+                      <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région de résidence</label><input className={inputClass} value={residenceRegion} onChange={(e) => setResidenceRegion(e.target.value)} placeholder="Région" /></div>
+                      <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ville de résidence</label><input className={inputClass} value={residenceCity} onChange={(e) => setResidenceCity(e.target.value)} placeholder="Ville" /></div>
+                    </div>
                   </div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}

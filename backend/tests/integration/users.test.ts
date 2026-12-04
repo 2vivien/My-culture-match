@@ -253,6 +253,9 @@ describe('Onboarding — persistance des champs du formulaire', () => {
       criteria: ['Respect', 'Humour'],
       bio: 'Passionnée de culture vodun et de cuisine béninoise.',
       location: 'Cotonou, Bénin',
+      residenceCountry: 'Bénin',
+      residenceRegion: 'Atlantique',
+      residenceCity: 'Cotonou',
     };
     const { token } = await onboardNewUser(details);
 
@@ -270,8 +273,12 @@ describe('Onboarding — persistance des champs du formulaire', () => {
     expect(body.criteria).toEqual(details.criteria);
     expect(body.bio).toBe(details.bio);
     expect(body.location).toBe(details.location);
+    expect(body.residenceCountry).toBe('Bénin');
+    expect(body.residenceRegion).toBe('Atlantique');
+    expect(body.residenceCity).toBe('Cotonou');
     // Les origines restent distinctes de la résidence déclarée.
     expect(body.country).toBe('Bénin');
+    expect(body.village).toBe('Abomey');
   });
 });
 

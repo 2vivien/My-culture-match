@@ -26,6 +26,11 @@ export interface CurrentUser {
   intention?: string | null;
   ethnicity?: string | null;
   socialLinks?: Record<string, string> | null;
+  /** Résidence estimée (IP) ou déclarée, distincte des origines. */
+  residenceCountry?: string | null;
+  residenceRegion?: string | null;
+  residenceCity?: string | null;
+  residenceSource?: string | null;
   /** Origines déclarées, distinctes de la résidence. */
   roots?: Record<string, unknown> | null;
   /** Détails de complétion du profil, persistés côté API. */
