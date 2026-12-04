@@ -18,6 +18,7 @@ export const profilePatchSchema = z
     name: z.string().trim().min(2, 'Nom : 2 caractères minimum').max(50).optional(),
     username: z.string().trim().min(3, 'Pseudo : 3 caractères minimum').max(30).regex(/^[a-zA-Z0-9._]+$/, 'Pseudo invalide').optional(),
     gender: z.string().trim().max(40).optional(),
+    glow: z.enum(['orange', 'red', 'blue', 'turquoise', 'violet', 'amber', 'emerald', 'none']).optional(),
     seeking: z.string().trim().max(40).optional(),
     birthdate: z.string().datetime({ offset: true }).or(z.string().date()).optional(),
     languages: z.array(z.string().trim().min(1).max(60)).min(1).max(5).optional(),

@@ -144,7 +144,7 @@ export async function swipe(userId: string, candidateId: string, action: 'like' 
 /** Durée de vie d'une requête Love en attente (jours). */
 export const LOVE_REQUEST_TTL_DAYS = 30;
 
-export interface LoveRequestDto { userId: string; name: string; username: string; avatar: string | null; bio: string | null; country: string | null; location: string | null; age: number | null; matchScore: number; receivedAt: string; }
+export interface LoveRequestDto { userId: string; name: string; username: string; avatar: string | null; avatarSeed: string | null; glow: string | null; bio: string | null; country: string | null; location: string | null; age: number | null; matchScore: number; receivedAt: string; }
 
 /**
  * Requêtes Love reçues et en attente : un like d'une personne vers moi, auquel je n'ai pas encore répondu.
@@ -170,14 +170,14 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
   for (const r of open) if (await canLikeForLove(userId, r.fromId)) pending.push(r);
   if (pending.length === 0) return { requests: [] };
 
-  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, bio: schema.users.bio, country: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate })
+  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, avatarSeed: schema.users.avatarSeed, glow: schema.users.glow, bio: schema.users.bio, country: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate })
     .from(schema.users).where(and(inArray(schema.users.id, pending.map((r) => r.fromId)), isNull(schema.users.bannedAt)));
   const access = await viewableFieldsFor(userId, rows.map((u) => u.id));
   const byId = new Map(rows.map((u) => [u.id, maskForViewer(u, access.get(u.id) ?? { profile: false, photos: false, country: false })]));
   const requests = pending.flatMap((r): LoveRequestDto[] => {
     const u = byId.get(r.fromId);
     if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
-    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString() }];
+    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString() }];
   }).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
   return { requests };
 }
