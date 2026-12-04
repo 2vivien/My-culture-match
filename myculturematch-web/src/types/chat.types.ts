@@ -1,6 +1,8 @@
 import type { ProfileAvatarProps } from '@/src/components/ui/ProfileAvatar';
 export interface Conversation {
   id: string;
+  /** Identifiant du participant (différent de `id` qui est l'id de conversation). */
+  participantId?: string;
   name: string;
   username?: string;
   avatar: string;

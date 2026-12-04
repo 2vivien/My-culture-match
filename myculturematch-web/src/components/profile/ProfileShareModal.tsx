@@ -6,7 +6,17 @@ import { chatService } from '@/src/services/chat.service';
 import { connectionsService } from '@/src/services/connectionsService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
-import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
+interface ShareTarget {
+  /** Clé stable de l'entrée, sans rapport avec un identifiant métier. */
+  key: string;
+  kind: 'user' | 'conversation';
+  /** Présent uniquement pour `kind: 'user'`. */
+  userId?: string;
+  /** Présent uniquement pour `kind: 'conversation'`. */
+  conversationId?: string;
+  name: string;
+  avatar: string | null;
+}
 
 interface ProfileShareModalProps {
   open: boolean;
@@ -27,28 +37,44 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [sentTo, setSentTo] = useState<Record<string, 'sending' | 'sent'>>({});
+  const [copyError, setCopyError] = useState<string | null>(null);
+
+  const copyLink = async () => {
+    setCopyError(null);
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setSentTo((prev) => ({ ...prev, __copied: 'sent' }));
+      setTimeout(() => setSentTo((prev) => {
+        const next = { ...prev };
+        delete next.__copied;
+        return next;
+      }), 1500);
+    } catch {
+      setCopyError('Copie impossible : autorisez l’accès au presse-papiers ou copiez le lien manuellement.');
+    }
+  };
 
   // Amis = compagnons (backend). Fallback : participants aux conversations.
-  const { data: friends = [] } = useQuery<ConnectionUser[]>({
+  const { data: friends = [] } = useQuery<ShareTarget[]>({
     queryKey: ['friends-for-share', meId],
     queryFn: async () => {
       try {
         const companions = await connectionsService.getCompanions();
-        if (companions.length > 0) return companions;
+        if (companions.length > 0) {
+          return companions.map((c) => ({
+            key: `user:${c.id}`, kind: 'user' as const, userId: c.id, name: c.name, avatar: c.avatar ?? null,
+          }));
+        }
       } catch {
         // fallback conversations
       }
       const convos = await chatService.getConversations();
       return convos.map((c) => ({
-        id: c.id,
+        key: `conversation:${c.id}`,
+        kind: 'conversation' as const,
+        conversationId: c.id,
         name: c.name,
-        avatar: c.avatar,
-        matchScore: 0,
-        country: c.country,
-        countryFlag: '🌍',
-        countryCode: '',
-        interestedCount: 0,
-        compagnonsCount: 0,
+        avatar: c.avatar ?? null,
       }));
     },
     enabled: open,
@@ -63,25 +89,26 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
   }, [open]);
 
   const shareMutation = useMutation({
-    mutationFn: async (friend: { id: string; name: string }) => {
-      // id de conversation si fallback, sinon userId → conversation 1:1
-      const isConversationId = friend.id.length === 32 && !friend.id.includes('-');
-      let conversationId = friend.id;
-      if (!isConversationId) {
-        const conv = await chatService.ensureConversationWith(friend.id);
+    mutationFn: async (target: ShareTarget) => {
+      // La nature de l'identifiant est explicite : jamais déduite de sa forme.
+      let conversationId = target.conversationId;
+      if (target.kind === 'user') {
+        if (!target.userId) throw new Error('Destinataire invalide');
+        const conv = await chatService.ensureConversationWith(target.userId);
         conversationId = conv.id;
       }
-      const text = shareText ? `${shareText}\n${shareUrl}` : shareUrl;
+      if (!conversationId) throw new Error('Conversation introuvable');
+      const text = `${shareText}\n${shareUrl}`;
       return chatService.sendMessage(conversationId, text);
     },
-    onSuccess: (_result, friend) => {
-      setSentTo((prev) => ({ ...prev, [friend.id]: 'sent' }));
+    onSuccess: (_result, target) => {
+      setSentTo((prev) => ({ ...prev, [target.key]: 'sent' }));
       queryClient.invalidateQueries({ queryKey: ['messages'] });
     },
-    onError: (_err, friend) => {
+    onError: (_err, target) => {
       setSentTo((prev) => {
         const next = { ...prev };
-        delete next[friend.id];
+        delete next[target.key];
         return next;
       });
     },
@@ -95,15 +122,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
     {
       label: 'Copier le lien',
       icon: <Link2 className="w-6 h-6 text-app-black dark:text-zinc-200" />,
-      onClick: () => {
-        navigator.clipboard.writeText(shareUrl).catch(() => undefined);
-        setSentTo((prev) => ({ ...prev, __copied: 'sent' }));
-        setTimeout(() => setSentTo((prev) => {
-          const next = { ...prev };
-          delete next.__copied;
-          return next;
-        }), 1500);
-      },
+      onClick: () => void copyLink(),
     },
     {
       label: 'Facebook',
@@ -151,10 +170,11 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
           <path className="text-app-black dark:text-zinc-200" d="M17.14 11.24c-.1-.05-.2-.09-.3-.13-.18-3.27-1.96-5.14-4.96-5.16h-.04c-1.79 0-3.27.76-4.19 2.15l1.64 1.13c.68-1.03 1.75-1.25 2.55-1.25h.03c.99.01 1.73.29 2.22.85.35.4.59.96.71 1.66a12.3 12.3 0 0 0-2.81-.13c-2.83.16-4.65 1.81-4.53 4.1.06 1.16.64 2.16 1.64 2.81.84.55 1.93.82 3.06.76 1.49-.08 2.65-.65 3.47-1.7.62-.79 1.01-1.81 1.18-3.09.71.43 1.24.99 1.53 1.67.5 1.16.53 3.06-1.02 4.61-1.35 1.35-2.97 1.93-5.42 1.95-2.73-.02-4.8-.89-6.15-2.6-1.26-1.59-1.91-3.88-1.94-6.81.03-2.93.68-5.22 1.94-6.81C6.43 4.94 8.5 4.07 11.23 4.05c2.75.02 4.85.9 6.24 2.6.68.84 1.2 1.9 1.54 3.13l1.93-.51c-.42-1.52-1.08-2.83-1.98-3.93C17.12 3.14 14.53 2.03 11.24 2h-.01C7.95 2.03 5.42 3.14 3.76 5.32 2.24 7.31 1.46 10.1 1.42 13.71v.02c.04 3.6.82 6.4 2.34 8.39C5.42 24.3 7.95 25.4 11.23 25.44h.01c3.05-.03 5.19-.84 6.98-2.63 2.3-2.3 2.23-5.18 1.47-6.95-.54-1.26-1.57-2.28-2.98-2.97Zm-5.04 5.16c-1.24.07-2.52-.49-2.58-1.68-.05-.88.63-1.87 2.65-1.98.23-.02.46-.02.68-.02.73 0 1.42.07 2.04.21-.23 2.91-1.59 3.4-2.79 3.47Z" />
         </svg>
       ),
-      onClick: () => {
-        navigator.clipboard.writeText(shareUrl).catch(() => undefined);
-        window.open('https://www.threads.net/', '_blank');
-      },
+      onClick: () => window.open(
+        `https://www.threads.net/intent/post?text=${encodeURIComponent(`${shareText} ${shareUrl}`)}`,
+        '_blank',
+        'noopener,noreferrer',
+      ),
     },
     {
       label: 'X',
@@ -220,15 +240,15 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
               ) : (
                 <div className="grid grid-cols-4 gap-3">
                   {filtered.map((f) => {
-                    const state = sentTo[f.id];
+                    const state = sentTo[f.key];
                     return (
                       <button
-                        key={f.id}
+                        key={f.key}
                         type="button"
                         disabled={state === 'sending' || state === 'sent'}
                         onClick={() => {
-                          setSentTo((prev) => ({ ...prev, [f.id]: 'sending' }));
-                          shareMutation.mutate({ id: f.id, name: f.name });
+                          setSentTo((prev) => ({ ...prev, [f.key]: 'sending' }));
+                          shareMutation.mutate(f);
                         }}
                         className="flex flex-col items-center gap-1.5 py-2 rounded-2xl hover:bg-zinc-50 dark:hover:bg-zinc-900 transition-colors cursor-pointer disabled:opacity-80 bg-transparent border-none"
                       >
@@ -278,6 +298,7 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
                   </button>
                 ))}
               </div>
+              {copyError && <p role="alert" className="mt-2 text-xs font-bold text-red-500">{copyError}</p>}
             </div>
           </motion.div>
         </motion.div>
