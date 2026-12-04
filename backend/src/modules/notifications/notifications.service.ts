@@ -8,6 +8,8 @@ import { emitToUser } from '../../infrastructure/websocket';
 import { acceptRequest, declineRequest } from '../connections/connections.service';
 import { joinTribe } from '../tribes/tribes.service';
 import { acceptFollowRequest, declineFollowRequest } from '../users/users.service';
+import { canViewField, canViewProfile } from '../consent/consent.service';
+import { blockedCounterparts } from '../../shared/utils/blocks';
 
 type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 
@@ -48,6 +50,8 @@ export interface NotificationDto {
   metadata: unknown;
   time: string;
   isUnread: boolean;
+  /** Vrai si l'action (accepter/refuser) est encore exécutable. */
+  actionable: boolean;
   user: {
     id: string;
     name: string;
@@ -91,13 +95,37 @@ export async function createNotification(input: CreateNotificationInput): Promis
 }
 
 async function toDto(row: schema.Notification): Promise<NotificationDto | null> {
+  const viewerId = row.userId;
   const actorId = row.actorId;
   const [actor] = actorId
     ? await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar }).from(schema.users).where(eq(schema.users.id, actorId)).limit(1)
     : [];
+  const blocked = actorId ? new Set(await blockedCounterparts(viewerId)) : new Set<string>();
+  const visible = Boolean(actor && actorId && !blocked.has(actorId) && await canViewProfile(viewerId, actorId!));
+  const canSeePhotos = visible && await canViewField(viewerId, actorId!, 'photos');
   const label = row.type === 'system'
     ? SYSTEM_ACTION_LABEL[row.action ?? ''] ?? row.action ?? ACTION_LABEL.system
     : actor ? ACTION_LABEL[row.type] ?? row.action ?? '' : '';
+
+  // Une notification ancienne ne doit plus proposer d'action si la relation a disparu.
+  let actionable = false;
+  if (row.type === 'request' && row.action === 'follow_request' && actorId) {
+    const [follow] = await db.select({ followerId: schema.follows.followerId }).from(schema.follows)
+      .where(and(
+        eq(schema.follows.followerId, actorId),
+        eq(schema.follows.followingId, viewerId),
+        eq(schema.follows.status, 'PENDING'),
+      )).limit(1);
+    actionable = Boolean(follow);
+  } else if (row.type === 'request' && actorId) {
+    const [request] = await db.select({ fromUserId: schema.connections.fromUserId }).from(schema.connections)
+      .where(and(
+        eq(schema.connections.fromUserId, actorId),
+        eq(schema.connections.toUserId, viewerId),
+        eq(schema.connections.status, 'request'),
+      )).limit(1);
+    actionable = Boolean(request);
+  }
 
   return {
     id: row.id,
@@ -107,7 +135,16 @@ async function toDto(row: schema.Notification): Promise<NotificationDto | null> 
     metadata: row.metadata,
     time: row.createdAt.toISOString(),
     isUnread: row.isUnread,
-    user: { id: actorId ?? '', name: actor?.name ?? 'My Culture Match', username: actor?.username ?? '', avatar: actor?.avatar ?? null, label, subText: row.action === 'accept' ? 'a accepté votre demande' : undefined },
+    actionable,
+    // Acteur supprimé, bloqué ou non consultable : identité neutre, pas de lien.
+    user: {
+      id: visible ? actorId! : '',
+      name: visible ? actor!.name : 'My Culture Match',
+      username: visible ? actor!.username : '',
+      avatar: visible && canSeePhotos ? actor!.avatar : null,
+      label,
+      subText: row.action === 'accept' ? 'a accepté votre demande' : undefined,
+    },
   };
 }
 

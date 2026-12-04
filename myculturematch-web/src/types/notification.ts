@@ -11,4 +11,6 @@ export interface NotificationItem {
   type: 'comment' | 'invite' | 'like' | 'generation';
   time: string;
   isUnread?: boolean;
+  /** Action encore valide côté backend (demande/invitation existante). */
+  actionable?: boolean;
 }

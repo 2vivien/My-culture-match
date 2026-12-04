@@ -3,6 +3,7 @@ import { MessageCircle, Bell, Heart, UserPlus } from 'lucide-react';
 import { IconMoodHeart, IconFriends } from '@tabler/icons-react';
 import type { NotificationItem } from '@/src/types/notification';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
+import { navigate } from '@/src/lib/router';
 
 interface NotificationItemViewProps {
   item: NotificationItem;
@@ -68,7 +69,16 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
       {/* Texte */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-extrabold text-sm truncate text-app-black dark:text-zinc-100">
+          <span
+            role={item.user.id ? 'link' : undefined}
+            tabIndex={item.user.id ? 0 : undefined}
+            onClick={(e) => {
+              if (!item.user.id) return;
+              e.stopPropagation();
+              navigate('Profil', item.user.id);
+            }}
+            className={`font-extrabold text-sm truncate text-app-black dark:text-zinc-100 ${item.user.id ? 'cursor-pointer hover:underline' : ''}`}
+          >
             {item.user.username || item.user.name}
           </span>
           <span className="text-xs text-app-gray dark:text-zinc-500 font-medium shrink-0">
@@ -83,7 +93,7 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
         </p>
 
         {/* Accept / Decline */}
-        {(item.type === 'invite' || item.type === 'request') && (
+        {(item.type === 'invite' || item.type === 'request') && item.actionable !== false && (
           <div className="flex gap-2.5 mt-3">
             <button
               type="button"

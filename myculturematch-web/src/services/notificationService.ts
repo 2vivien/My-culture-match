@@ -8,6 +8,7 @@ interface BackendNotification {
   target: string | null;
   time: string;
   isUnread: boolean;
+  actionable?: boolean;
   user: { id: string; name: string; username?: string; avatar: string | null; label: string; subText?: string };
 }
 
@@ -37,6 +38,7 @@ function mapNotification(n: BackendNotification): NotificationItem {
     type: n.type as NotificationItem['type'],
     time: timeAgo(n.time),
     isUnread: n.isUnread,
+    actionable: n.actionable,
   };
 }
 
