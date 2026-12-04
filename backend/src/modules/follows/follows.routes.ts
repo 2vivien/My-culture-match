@@ -1,8 +1,10 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { enforceFollowRateLimit } from './follows.rate';
+import { canViewFollowLists } from '../consent/consent.service';
+import { AppError } from '../../shared/utils/AppError';
 import {
   acceptFollowRequest,
   blockFollowUser,
@@ -63,14 +65,21 @@ followsRoutes.post('/follows/:id/block', zValidator('param', idParamSchema), asy
   return c.json(await blockFollowUser(userId, c.req.valid('param').id), 200);
 });
 
-followsRoutes.get('/follows/followers/:id', zValidator('param', idParamSchema), async (c) => {
+async function listVisibleFollows(c: Context, targetId: string, direction: 'followers' | 'following') {
+  const { userId } = c.get('auth');
+  if (!(await canViewFollowLists(userId, targetId))) {
+    throw AppError.forbidden('Cette liste de relations n’est pas accessible', 'FOLLOW_LIST_FORBIDDEN');
+  }
   const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') ?? 30) || 30));
-  return c.json(await listFollows(c.req.valid('param').id, 'followers', c.req.query('cursor'), limit), 200);
+  return c.json(await listFollows(targetId, direction, userId, c.req.query('cursor'), limit), 200);
+}
+
+followsRoutes.get('/follows/followers/:id', zValidator('param', idParamSchema), async (c) => {
+  return listVisibleFollows(c, c.req.valid('param').id, 'followers');
 });
 
 followsRoutes.get('/follows/following/:id', zValidator('param', idParamSchema), async (c) => {
-  const limit = Math.min(100, Math.max(1, Number(c.req.query('limit') ?? 30) || 30));
-  return c.json(await listFollows(c.req.valid('param').id, 'following', c.req.query('cursor'), limit), 200);
+  return listVisibleFollows(c, c.req.valid('param').id, 'following');
 });
 
 export { followsRoutes };

@@ -18,6 +18,36 @@ async function isBlockedEitherWay(a: string, b: string): Promise<boolean> { cons
 /** Un compte banni n'apparaît ni n'interagit dans Love (comme canDiscover). */
 async function anyBanned(ids: string[]): Promise<boolean> { const rows = await db.select({ id: schema.users.id }).from(schema.users).where(and(inArray(schema.users.id, ids), isNotNull(schema.users.bannedAt))).limit(1); return rows.length > 0; }
 export async function canDiscover(viewerId: string, targetId: string): Promise<boolean> { if (viewerId === targetId) return true; const [target] = await db.select({ bannedAt: schema.users.bannedAt }).from(schema.users).where(eq(schema.users.id, targetId)).limit(1); if (!target || target.bannedAt) return false; const blocked = await db.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks).where(or(and(eq(schema.blocks.blockerId, viewerId), eq(schema.blocks.blockedId, targetId)), and(eq(schema.blocks.blockerId, targetId), eq(schema.blocks.blockedId, viewerId)))).limit(1); if (blocked.length) return false; return visibilityAllows((await getConsentSettings(targetId)).discoveryVisibility, await relationFlags(viewerId, targetId)); }
+/**
+ * Visibilité des listes d'abonnés/abonnements : même socle que la consultation
+ * du profil (blocage, bannissement, découvrabilité, profileVisibility), plus la
+ * règle du compte privé réservé aux abonnés acceptés.
+ */
+export async function canViewFollowLists(viewerId: string, targetId: string): Promise<boolean> {
+  if (viewerId === targetId) return true;
+  if (!(await canDiscover(viewerId, targetId))) return false;
+  if (!(await canViewField(viewerId, targetId, 'profile'))) return false;
+
+  const [target] = await db
+    .select({ isPrivate: schema.users.isPrivate })
+    .from(schema.users)
+    .where(eq(schema.users.id, targetId))
+    .limit(1);
+  if (!target) return false;
+  if (!target.isPrivate) return true;
+
+  const [accepted] = await db
+    .select({ followerId: schema.follows.followerId })
+    .from(schema.follows)
+    .where(and(
+      eq(schema.follows.followerId, viewerId),
+      eq(schema.follows.followingId, targetId),
+      eq(schema.follows.status, 'ACCEPTED'),
+    ))
+    .limit(1);
+  return Boolean(accepted);
+}
+
 export async function canSendFriendRequest(viewerId: string, targetId: string): Promise<boolean> { const settings = await getConsentSettings(targetId); if (!settings.friendshipEnabled) return false; return visibilityAllows(settings.requestVisibility, await relationFlags(viewerId, targetId)); }
 export async function canLikeForLove(viewerId: string, targetId: string): Promise<boolean> { if (await isBlockedEitherWay(viewerId, targetId)) return false; if (await anyBanned([viewerId, targetId])) return false; const [viewer, target] = await Promise.all([getConsentSettings(viewerId), getConsentSettings(targetId)]); if (!viewer.loveEnabled || !target.loveEnabled || !target.loveProposalEnabled) return false; return visibilityAllows(target.loveLikeVisibility, await relationFlags(viewerId, targetId)); }
 export async function canContact(viewerId: string, targetId: string): Promise<boolean> { const settings = await getConsentSettings(targetId); return visibilityAllows(settings.contactVisibility, await relationFlags(viewerId, targetId)); }

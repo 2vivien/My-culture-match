@@ -83,6 +83,59 @@ afterAll(async () => {
   await redis.quit();
 });
 
+describe('Visibilité des listes abonnés/abonnements', () => {
+  const setPrivate = async (token: string, isPrivate: boolean) => {
+    const res = await app.request('/api/follows/me/privacy', {
+      ...authed(token, 'PATCH'), body: JSON.stringify({ isPrivate }),
+    });
+    expect(res.status).toBe(200);
+  };
+  const requestFollow = async (token: string, targetId: string) => {
+    const res = await app.request(`/api/users/${targetId}/follow`, authed(token, 'POST'));
+    expect([200, 201]).toContain(res.status);
+  };
+  const acceptFollow = async (token: string, followerId: string) => {
+    const res = await app.request(`/api/follows/requests/${followerId}/accept`, authed(token, 'POST'));
+    expect(res.status).toBe(200);
+  };
+  const listFollowers = (token: string, targetId: string) =>
+    app.request(`/api/follows/followers/${targetId}`, authed(token));
+
+  it('le propriétaire consulte toujours ses listes, même privées', async () => {
+    const owner = await onboardUser('fl');
+    await setPrivate(owner.token, true);
+    expect((await listFollowers(owner.token, owner.userId)).status).toBe(200);
+  });
+
+  it('un visiteur et un demandeur en attente sont refusés, un abonné accepté est autorisé', async () => {
+    const owner = await onboardUser('fl');
+    const visitor = await onboardUser('fl');
+    const follower = await onboardUser('fl');
+    await setPrivate(owner.token, true);
+
+    expect((await listFollowers(visitor.token, owner.userId)).status).toBe(403);
+    await requestFollow(follower.token, owner.userId);
+    expect((await listFollowers(follower.token, owner.userId)).status).toBe(403);
+    await acceptFollow(owner.token, follower.userId);
+    expect((await listFollowers(follower.token, owner.userId)).status).toBe(200);
+  });
+
+  it('un blocage unidirectionnel rend la liste inaccessible', async () => {
+    const owner = await onboardUser('fl');
+    const other = await onboardUser('fl');
+    expect((await listFollowers(other.token, owner.userId)).status).toBe(200);
+    await app.request(`/api/follows/${other.userId}/block`, authed(owner.token, 'POST'));
+    expect((await listFollowers(other.token, owner.userId)).status).toBe(403);
+  });
+
+  it('profileVisibility=nobody s’applique aussi aux listes', async () => {
+    const owner = await onboardUser('fl');
+    const viewer = await onboardUser('fl');
+    await patchConsent(owner.token, { profileVisibility: 'nobody' });
+    expect((await listFollowers(viewer.token, owner.userId)).status).toBe(403);
+  });
+});
+
 describe('MP10 — Messagerie', () => {
   it('crée une conversation 1:1 et envoie un message', async () => {
     const a = await onboardUser('msg');

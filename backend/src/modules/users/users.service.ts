@@ -600,7 +600,7 @@ export async function blockFollowUser(blockerId: string, blockedId: string): Pro
 export interface FollowListDto { id: string; name: string; username: string; avatar: string | null; createdAt: string; country: string | null }
 
 /** GET /api/follows/(followers|following)/:id — pagination par curseur (created_at). */
-export async function listFollows(userId: string, direction: 'followers' | 'following', cursor?: string, limit = 30): Promise<{ items: FollowListDto[]; nextCursor: string | null }> {
+export async function listFollows(userId: string, direction: 'followers' | 'following', viewerId: string, cursor?: string, limit = 30): Promise<{ items: FollowListDto[]; nextCursor: string | null }> {
   const targetCol = direction === 'followers' ? schema.follows.followingId : schema.follows.followerId;
   const otherCol = direction === 'followers' ? schema.follows.followerId : schema.follows.followingId;
   const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, createdAt: schema.follows.createdAt, country: schema.users.country })
@@ -609,7 +609,18 @@ export async function listFollows(userId: string, direction: 'followers' | 'foll
     .where(and(eq(targetCol, userId), eq(schema.follows.status, 'ACCEPTED'), cursor ? sql`${schema.follows.createdAt} < ${new Date(cursor)}` : undefined))
     .orderBy(desc(schema.follows.createdAt)).limit(limit + 1);
   const page = rows.slice(0, limit);
-  return { items: page.map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString(), country: r.country })), nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
+  const ids = page.map((r) => r.id);
+  const blocks = ids.length > 0
+    ? await db.select({ blockerId: schema.blocks.blockerId, blockedId: schema.blocks.blockedId }).from(schema.blocks).where(or(
+        and(eq(schema.blocks.blockerId, viewerId), inArray(schema.blocks.blockedId, ids)),
+        and(eq(schema.blocks.blockedId, viewerId), inArray(schema.blocks.blockerId, ids)),
+      ))
+    : [];
+  const hidden = new Set(blocks.map((b) => (b.blockerId === viewerId ? b.blockedId : b.blockerId)));
+  const items = page
+    .filter((r) => !hidden.has(r.id))
+    .map((r) => ({ id: r.id, name: r.name, username: r.username, avatar: r.avatar, createdAt: r.createdAt.toISOString(), country: r.country }));
+  return { items, nextCursor: rows.length > limit ? page[page.length - 1]?.createdAt.toISOString() ?? null : null };
 }
 
 /** Récupère les IDs des utilisateurs suivis (pour tri de feed éventuel). */
