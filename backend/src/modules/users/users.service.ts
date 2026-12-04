@@ -3,6 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
+import { viewableFieldsFor } from '../consent/consent.service';
 import { computeAge } from '../love/love.rules';
 import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
@@ -668,9 +669,13 @@ export async function listFollows(userId: string, direction: 'followers' | 'foll
       myFollowStatus: myStatus.get(r.id) ?? 'NONE',
       isFollowingMe: followedBy.has(r.id),
     }));
+  const permissions = await viewableFieldsFor(viewerId, items.map((item) => item.id));
+  const visibleItems = items.map((item) => (
+    permissions.get(item.id)?.country ? item : { ...item, country: null }
+  ));
   const last = page[page.length - 1];
   return {
-    items,
+    items: visibleItems,
     nextCursor: rows.length > limit && last ? `${last.createdAt.toISOString()}|${last.id}` : null,
   };
 }

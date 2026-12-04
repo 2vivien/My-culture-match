@@ -97,8 +97,23 @@ usersModule.get('/:id', async (c) => {
   const profile = await getPublicUser(targetId, viewerId);
   if (viewerId === targetId) return c.json(profile, 200);
   const safe = { ...(profile as unknown as Record<string, unknown>) };
-  if (!(await canViewField(viewerId, targetId, 'country'))) { delete safe.country; delete safe.region; }
-  if (!(await canViewField(viewerId, targetId, 'photos'))) { delete safe.photos; delete safe.media; delete safe.mediaUrls; delete safe.gallery; }
+  if (!(await canViewField(viewerId, targetId, 'country'))) {
+    // `roots`, `ethnicity` et `village` sont des alias des origines : les
+    // supprimer aussi, sinon le réglage pays/restes contourné par la réponse.
+    delete safe.country;
+    delete safe.region;
+    delete safe.village;
+    delete safe.ethnicity;
+    delete safe.roots;
+  }
+  if (!(await canViewField(viewerId, targetId, 'photos'))) {
+    delete safe.photos;
+    delete safe.media;
+    delete safe.mediaUrls;
+    delete safe.gallery;
+    delete safe.avatar;
+    delete safe.banner;
+  }
   return c.json(safe, 200);
 });
 

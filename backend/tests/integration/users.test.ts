@@ -241,6 +241,42 @@ describe('GET /api/users/:id — profil public', () => {
   });
 });
 
+describe('Confidentialité — countryVisibility sur les origines', () => {
+  const currentUserId = async (token: string): Promise<string> => {
+    const res = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+    return ((await res.json()) as { id: string }).id;
+  };
+
+  it('masque toutes les données d’origine quand countryVisibility=nobody', async () => {
+    const owner = await onboardNewUser();
+    const viewer = await onboardNewUser();
+    const id = await currentUserId(owner.token);
+
+    const res = await app.request('/api/consent/settings', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${owner.token}` },
+      body: JSON.stringify({ countryVisibility: 'nobody' }),
+    });
+    expect(res.status).toBe(200);
+
+    const publicProfile = await app.request(`/api/users/${id}`, {
+      headers: { Authorization: `Bearer ${viewer.token}` },
+    });
+    expect(publicProfile.status).toBe(200);
+    const body = (await publicProfile.json()) as Record<string, unknown>;
+    for (const key of ['country', 'region', 'village', 'ethnicity', 'roots']) {
+      expect(body).not.toHaveProperty(key);
+    }
+
+    const own = await app.request(`/api/users/${id}`, {
+      headers: { Authorization: `Bearer ${owner.token}` },
+    });
+    const ownBody = (await own.json()) as Record<string, unknown>;
+    expect(ownBody.country).toBe('Bénin');
+    expect(ownBody.roots).toBeDefined();
+  });
+});
+
 describe('Onboarding — persistance des champs du formulaire', () => {
   it('conserve et restitue les détails transmis après inscription', async () => {
     const details = {
