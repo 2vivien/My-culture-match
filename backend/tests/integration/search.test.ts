@@ -103,6 +103,43 @@ describe('MP13 — Recherche globale', () => {
     expect(users.some((u) => u.id === yamato.userId && u.name === 'Yamato')).toBe(true);
   });
 
+  it('exclut un profil non consultable des résultats', async () => {
+    const searcher = await onboardUser('search', 'Chercheur');
+    const hidden = await onboardUser('search', 'Invisible');
+    const patch = await app.request('/api/consent/settings', {
+      ...authed(hidden.token, 'PATCH'),
+      body: JSON.stringify({ profileVisibility: 'nobody' }),
+    });
+    expect(patch.status).toBe(200);
+
+    const res = await app.request('/api/search?q=invisible&type=users', authed(searcher.token));
+    const { users } = (await res.json()) as { users: { id: string }[] };
+    expect(users.some((u) => u.id === hidden.userId)).toBe(false);
+  });
+
+  it('masque le pays quand countryVisibility le refuse', async () => {
+    const searcher = await onboardUser('search', 'Chercheur');
+    const target = await onboardUser('search', 'Discret');
+    await app.request('/api/consent/settings', {
+      ...authed(target.token, 'PATCH'),
+      body: JSON.stringify({ countryVisibility: 'nobody' }),
+    });
+
+    const res = await app.request('/api/search?q=discret&type=users', authed(searcher.token));
+    const { users } = (await res.json()) as { users: Array<{ id: string; country: string | null }> };
+    const found = users.find((u) => u.id === target.userId);
+    expect(found).toBeDefined();
+    expect(found?.country).toBeNull();
+  });
+
+  it('n’expose aux visiteurs anonymes que les profils publics', async () => {
+    const target = await onboardUser('search', 'Public');
+    const res = await app.request('/api/search?q=public&type=users');
+    expect(res.status).toBe(200);
+    const { users } = (await res.json()) as { users: Array<{ id: string }> };
+    expect(users.some((u) => u.id === target.userId)).toBe(true);
+  });
+
   it('retrouve une tribu par son nom', async () => {
     const a = await onboardUser('search');
     const tribeTag = `sakura${unique()}`;

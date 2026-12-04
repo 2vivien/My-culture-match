@@ -4,6 +4,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { blockedCounterparts } from '../../shared/utils/blocks';
+import { canViewField, canViewProfile } from '../consent/consent.service';
 
 const RATE_LIMIT = 30; // requêtes / min / user
 const rlKey = (userId: string) => `rl:search:${userId}`;
@@ -92,7 +93,23 @@ export async function search(
       .orderBy(schema.users.name)
       .limit(limit)
       .offset(offset);
-    results.users = users.filter((u) => !blocked.includes(u.id));
+    // Un résultat n'est rendu que si son profil est consultable par ce viewer,
+    // puis ses champs sont filtrés selon les permissions (visiteur anonyme inclus).
+    const visibleUsers: SearchUserDto[] = [];
+    for (const u of users) {
+      if (blocked.includes(u.id)) continue;
+      if (!(await canViewProfile(userId ?? '', u.id))) continue;
+      const canSeeCountry = await canViewField(userId ?? '', u.id, 'country');
+      visibleUsers.push({
+        id: u.id,
+        name: u.name,
+        username: u.username,
+        avatar: u.avatar,
+        bio: u.bio,
+        country: canSeeCountry ? u.country : null,
+      });
+    }
+    results.users = visibleUsers;
   }
 
   if (type === 'posts' || type === 'all') {
@@ -117,14 +134,19 @@ export async function search(
       .limit(limit)
       .offset(offset);
 
-    const authorIds = [...new Set(posts.map((p) => p.authorId).filter((id) => !blocked.includes(id)))];
+    const visiblePosts: typeof posts = [];
+    for (const post of posts) {
+      if (blocked.includes(post.authorId)) continue;
+      if (!(await canViewProfile(userId ?? '', post.authorId))) continue;
+      visiblePosts.push(post);
+    }
+    const authorIds = [...new Set(visiblePosts.map((p) => p.authorId))];
     const authors = authorIds.length > 0
       ? await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, authorIds))
       : [];
     const authorName = new Map(authors.map((a) => [a.id, a.name]));
 
-    results.posts = posts
-      .filter((p) => !blocked.includes(p.authorId))
+    results.posts = visiblePosts
       .map((p) => ({
         id: p.id,
         title: p.title,
