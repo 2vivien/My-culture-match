@@ -168,6 +168,7 @@ export function useCreatePost() {
       await postService.submitPost(submission);
       // Le feed et les posts de tribu doivent montrer la nouvelle publication.
       await queryClient.invalidateQueries({ queryKey: ['feed'] });
+      await queryClient.invalidateQueries({ queryKey: ['user-posts'] });
       await queryClient.invalidateQueries({ queryKey: ['tribu-posts'] });
       setActiveTab('Home');
     } catch (err) {

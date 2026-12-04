@@ -10,10 +10,10 @@ export const feedService = {
   },
 
   /** GET /api/users/:id/posts — publications d'un auteur (onglet « Posts » du profil). */
-  async getUserPosts(userId: string, cursor?: string): Promise<Post[]> {
+  async getUserPosts(userId: string, cursor?: string): Promise<{ posts: Post[]; nextCursor: string | null }> {
     const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
     const data = await api.get<{ posts: unknown[]; nextCursor: string | null }>(`/api/users/${userId}/posts${qs}`);
-    return (data.posts ?? []).map(mapHydratedPost);
+    return { posts: (data.posts ?? []).map(mapHydratedPost), nextCursor: data.nextCursor ?? null };
   },
 
   async likePost(postId: string): Promise<{ liked: boolean; likes: number }> {

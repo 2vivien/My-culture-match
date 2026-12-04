@@ -96,6 +96,7 @@ export function useFeed() {
     onSuccess: (newPost) => {
       queryClient.setQueryData<Post[]>(queryKey, (old = []) => [newPost, ...old]);
       queryClient.invalidateQueries({ queryKey: ['feed'] });
+      queryClient.invalidateQueries({ queryKey: ['user-posts'] });
     },
   });
 

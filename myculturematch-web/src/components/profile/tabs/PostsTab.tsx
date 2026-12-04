@@ -6,9 +6,12 @@ import type { Post } from '@/src/types/post';
 interface PostsTabProps {
   user: any;
   posts: Post[];
+  hasMore?: boolean;
+  isFetchingMore?: boolean;
+  onLoadMore?: () => void;
 }
 
-export const PostsTab: React.FC<PostsTabProps> = ({ user, posts }) => {
+export const PostsTab: React.FC<PostsTabProps> = ({ user, posts, hasMore, isFetchingMore, onLoadMore }) => {
   const userPosts = posts.filter(p => p.author.id === user.id);
 
   if (userPosts.length === 0) {
@@ -41,6 +44,16 @@ export const PostsTab: React.FC<PostsTabProps> = ({ user, posts }) => {
           <PostCard post={post} flat communityOnly />
         </motion.div>
       ))}
+      {hasMore && (
+        <button
+          type="button"
+          onClick={onLoadMore}
+          disabled={isFetchingMore}
+          className="mx-auto cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-5 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-50"
+        >
+          {isFetchingMore ? 'Chargement…' : 'Charger plus de publications'}
+        </button>
+      )}
     </motion.div>
   );
 };

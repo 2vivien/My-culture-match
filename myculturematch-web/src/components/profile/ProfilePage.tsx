@@ -32,7 +32,12 @@ export const ProfilePage: React.FC = () => {
     isUserLoading,
   } = useProfile();
   // `useFeed` exclut les posts de l'auteur : l'onglet Posts doit charger ses publications.
-  const { posts } = useUserPosts(user.id);
+  const {
+    posts,
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+  } = useUserPosts(user.id);
 
   // Saved est privé : on ne l'affiche que sur son propre profil.
   const profileTabs = [
@@ -76,7 +81,16 @@ export const ProfilePage: React.FC = () => {
 
       <div className="w-full">
         <AnimatePresence mode="wait">
-          {activeTab === 'Posts' && <PostsTab key="posts" user={user} posts={posts} />}
+          {activeTab === 'Posts' && (
+            <PostsTab
+              key="posts"
+              user={user}
+              posts={posts}
+              hasMore={hasNextPage}
+              isFetchingMore={isFetchingNextPage}
+              onLoadMore={() => void fetchNextPage()}
+            />
+          )}
           {activeTab === 'Comments' && <CommentsTab key="comments" user={user} />}
           {activeTab === 'Saved' && isOwnProfile && <SavesTab key="saved" />}
         </AnimatePresence>
