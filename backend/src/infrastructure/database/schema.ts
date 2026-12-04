@@ -34,6 +34,12 @@ export const users = pgTable(
     level: integer('level').notNull().default(1),
     glow: glowEnum('glow').notNull().default('none'),
     location: text('location'),
+    /** Résidence estimée par IP ou déclarée — distincte des origines (`roots`). */
+    residenceCountry: text('residence_country'),
+    residenceRegion: text('residence_region'),
+    residenceCity: text('residence_city'),
+    residenceSource: text('residence_source'), // 'ip' | 'user'
+    residenceDetectedAt: timestamp('residence_detected_at', { withTimezone: true }),
     country: text('country'),
     region: text('region'),
     ethnicity: text('ethnicity'),

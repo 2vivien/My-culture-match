@@ -39,6 +39,10 @@ export const onboardingSchema = z
     roots: rootsSchema,
     // Localisation détectée par IP (pré-remplie, modifiable) — optionnelle
     location: z.string().trim().max(100).optional(),
+    /** Résidence déclarée par la personne : distincte des origines (`roots`). */
+    residenceCountry: z.string().trim().max(80).optional(),
+    residenceRegion: z.string().trim().max(80).optional(),
+    residenceCity: z.string().trim().max(80).optional(),
     languages: z.array(z.string().trim().min(1)).min(1, 'Au moins une langue'),
     intention: z.enum(INTENTION),
     // Détails du profil collectés dans le formulaire : mêmes contraintes que

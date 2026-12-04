@@ -13,13 +13,18 @@ import {
 import { requireAuth } from './require-auth';
 import { SESSION_COOKIE, SESSION_TTL_SECONDS } from './session.service';
 import { env } from '../../config/env';
+import { clientIpFrom } from '../../shared/utils/client-ip';
 
 const SESSION_PATH = '/';
 
 function extractIp(c: Context): string {
-  const fwd = c.req.header('x-forwarded-for');
-  if (fwd) return fwd.split(',')[0]!.trim();
-  return c.req.header('cf-connecting-ip') ?? 'unknown';
+  const peer = (c.env as { incoming?: { socket?: { remoteAddress?: string } } } | undefined)
+    ?.incoming?.socket?.remoteAddress;
+  return clientIpFrom({
+    forwardedFor: c.req.header('x-forwarded-for'),
+    realIp: c.req.header('x-real-ip'),
+    cfConnectingIp: c.req.header('cf-connecting-ip'),
+  }, peer);
 }
 
 /** Définit le cookie de session httpOnly, Secure (prod), SameSite=Strict. */

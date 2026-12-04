@@ -42,6 +42,9 @@ export interface OnboardedUserDto {
   seeking: string | null;
   intention: string | null;
   location: string | null;
+  residenceCountry: string | null;
+  residenceRegion: string | null;
+  residenceCity: string | null;
   country: string | null;
   roots: Record<string, unknown> | null;
   occupation: Record<string, unknown> | null;
@@ -72,6 +75,9 @@ function toSafeUser(user: schema.User): OnboardedUserDto {
     seeking: user.seeking,
     intention: user.intention,
     location: user.location,
+    residenceCountry: user.residenceCountry,
+    residenceRegion: user.residenceRegion,
+    residenceCity: user.residenceCity,
     country: user.country,
     roots: (user.roots as Record<string, unknown>) ?? null,
     occupation: (user.occupation as Record<string, unknown>) ?? null,
@@ -137,6 +143,10 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
       ethnicity: input.roots.ethnicity ?? null,
       village: input.roots.village ?? null,
       location: input.location ?? existing.location,
+      residenceCountry: input.residenceCountry ?? existing.residenceCountry,
+      residenceRegion: input.residenceRegion ?? existing.residenceRegion,
+      residenceCity: input.residenceCity ?? existing.residenceCity,
+      residenceSource: input.residenceCountry ? 'user' : existing.residenceSource,
       languages: input.languages,
       intention: input.intention,
       occupation: input.occupation ?? null,

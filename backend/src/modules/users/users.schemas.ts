@@ -29,6 +29,10 @@ export const profilePatchSchema = z
     avatar: z.string().trim().url('URL avatar invalide').max(2048).optional(),
     banner: z.string().trim().url('URL bannière invalide').max(2048).optional(),
     location: z.string().trim().max(100).nullable().optional(),
+    /** Résidence déclarée/corrigée : ne jamais écrire dans les origines (`country`/`roots`). */
+    residenceCountry: z.string().trim().max(80).nullable().optional(),
+    residenceRegion: z.string().trim().max(80).nullable().optional(),
+    residenceCity: z.string().trim().max(80).nullable().optional(),
     country: z.string().trim().max(80).nullable().optional(),
     region: z.string().trim().max(80).nullable().optional(),
     ethnicity: z.string().trim().max(80).nullable().optional(),

@@ -25,6 +25,8 @@ const envSchema = z.object({
   API_URL: z.string().url().default('http://localhost:3000'),
   FRONTEND_URL: z.string().url().default('http://localhost:5173'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /** IPs/CIDRs des proxies autorisés à fournir X-Forwarded-For (séparés par des virgules). Vide = aucun. */
+  TRUSTED_PROXIES: z.string().default(''),
 
   DATABASE_URL: z.string().min(1, 'DATABASE_URL est obligatoire'),
   DATABASE_POOL_SIZE: portNumber.default(20),

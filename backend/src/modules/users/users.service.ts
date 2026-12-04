@@ -36,6 +36,10 @@ export interface PublicUser {
   glow: string;
   xp: number;
   location: string | null;
+  residenceCountry: string | null;
+  residenceRegion: string | null;
+  residenceCity: string | null;
+  residenceSource: string | null;
   country: string | null;
   region: string | null;
   gender: string | null;
@@ -85,6 +89,10 @@ function serializePublic(row: schema.User, tribeNames: string[], extra?: Partial
     glow: row.glow,
     xp: row.xp,
     location: row.location,
+    residenceCountry: row.residenceCountry,
+    residenceRegion: row.residenceRegion,
+    residenceCity: row.residenceCity,
+    residenceSource: row.residenceSource,
     country: row.country,
     region: row.region,
     gender: row.gender,
