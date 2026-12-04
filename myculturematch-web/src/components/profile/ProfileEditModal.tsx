@@ -92,15 +92,16 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
       const patch: Record<string, unknown> = {};
       if (username.trim() && username.trim() !== user.username) patch.username = username.trim();
       if (name.trim() && name.trim() !== user.name) patch.name = name.trim();
-      if (bio.trim().length >= 10 && bio.trim() !== user.bio) patch.bio = bio.trim();
+      if (bio.trim() !== (user.bio ?? '')) patch.bio = bio.trim().length >= 10 ? bio.trim() : null;
       if (avatar && avatar !== user.avatar) patch.avatar = avatar;
-      if (gender && gender !== (user.gender ?? '')) patch.gender = gender;
+      if (gender !== (user.gender ?? '')) patch.gender = gender || null;
       if (birthdate) patch.birthdate = new Date(`${birthdate}T00:00:00.000Z`).toISOString();
-      if (country.trim() && country.trim() !== (user.country ?? '')) patch.country = country.trim();
-      if (region.trim() && region.trim() !== (user.region ?? '')) patch.region = region.trim();
-      if (village.trim() && village.trim() !== (user.village ?? '')) patch.village = village.trim();
-      if (ethnicity.trim() && ethnicity.trim() !== (user.ethnicity ?? '')) patch.ethnicity = ethnicity.trim();
-      if (languages.length > 0) patch.languages = languages;
+      if (country.trim() !== (user.country ?? '')) patch.country = country.trim() || null;
+      if (region.trim() !== (user.region ?? '')) patch.region = region.trim() || null;
+      if (village.trim() !== (user.village ?? '')) patch.village = village.trim() || null;
+      if (ethnicity.trim() !== (user.ethnicity ?? '')) patch.ethnicity = ethnicity.trim() || null;
+      // null = effacer la liste ; on envoie toujours l'état courant du formulaire.
+      patch.languages = languages.length > 0 ? languages : null;
       patch.socialLinks = socials;
       if (Object.keys(patch).length === 0) { onClose(); return; }
 

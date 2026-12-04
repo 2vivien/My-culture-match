@@ -106,17 +106,17 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     try {
       const patch: Record<string, unknown> = {
         username: username.trim(), name: name.trim(), socialLinks: socials,
-        ...(bio.trim() ? { bio: bio.trim() } : {}),
-        ...(gender ? { gender } : {}),
         ...(birthdate ? { birthdate } : {}),
       };
-      if (bio.trim().length >= 10) patch.bio = bio.trim();
+      if (bio.trim() !== (user.bio ?? '')) patch.bio = bio.trim().length >= 10 ? bio.trim() : null;
+      if (gender !== (user.gender ?? '')) patch.gender = gender || null;
       if (avatar) patch.avatar = avatar;
-      if (country.trim()) patch.country = country.trim();
-      if (region.trim()) patch.region = region.trim();
-      if (village.trim()) patch.village = village.trim();
-      if (ethnicity.trim()) patch.ethnicity = ethnicity.trim();
-      if (languages.length > 0) patch.languages = languages;
+      if (country.trim() !== (user.country ?? '')) patch.country = country.trim() || null;
+      if (region.trim() !== (user.region ?? '')) patch.region = region.trim() || null;
+      if (village.trim() !== (user.village ?? '')) patch.village = village.trim() || null;
+      if (ethnicity.trim() !== (user.ethnicity ?? '')) patch.ethnicity = ethnicity.trim() || null;
+      // null = effacer la liste ; on envoie toujours l'état courant du formulaire.
+      patch.languages = languages.length > 0 ? languages : null;
       const updated = await userService.updateProfile(patch);
       loginUser({
         name: updated.name, username: updated.username,

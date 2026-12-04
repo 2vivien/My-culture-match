@@ -17,32 +17,36 @@ export const profilePatchSchema = z
   .object({
     name: z.string().trim().min(2, 'Nom : 2 caractères minimum').max(50).optional(),
     username: z.string().trim().min(3, 'Pseudo : 3 caractères minimum').max(30).regex(/^[a-zA-Z0-9._]+$/, 'Pseudo invalide').optional(),
-    gender: z.string().trim().max(40).optional(),
+    gender: z.string().trim().max(40).nullable().optional(),
     glow: z.enum(['orange', 'red', 'blue', 'turquoise', 'violet', 'amber', 'emerald', 'none']).optional(),
-    seeking: z.string().trim().max(40).optional(),
+    seeking: z.string().trim().max(40).nullable().optional(),
     birthdate: z.string().datetime({ offset: true }).or(z.string().date()).optional(),
-    languages: z.array(z.string().trim().min(1).max(60)).min(1).max(5).optional(),
-    socialLinks: z.record(z.string().trim().max(200)).optional(),
+    /** `null` efface la liste ; un tableau vide est refusé. */
+    languages: z.array(z.string().trim().min(1).max(60)).min(1).max(5).nullable().optional(),
+    /** `null` efface les liens sociaux (la colonne reste un objet non nul). */
+    socialLinks: z.record(z.string().trim().max(200)).nullable().optional(),
     /** Photo de profil / bannière : URL publique (MinIO) produite par /api/uploads. */
     avatar: z.string().trim().url('URL avatar invalide').max(2048).optional(),
     banner: z.string().trim().url('URL bannière invalide').max(2048).optional(),
-    location: z.string().trim().max(100).optional(),
-    country: z.string().trim().max(80).optional(),
-    region: z.string().trim().max(80).optional(),
-    ethnicity: z.string().trim().max(80).optional(),
-    village: z.string().trim().max(80).optional(),
-    occupation: occupationSchema.optional(),
-    values: z.array(z.string().trim().min(1).max(50)).max(12).optional(),
-    preference: z.string().trim().max(100).optional(),
-    diaspora: z.string().trim().max(100).optional(),
-    familyQuiz: z.string().trim().max(100).optional(),
-    situation: z.string().trim().max(100).optional(),
-    criteria: z.array(z.string().trim().min(1).max(50)).max(13).optional(),
+    location: z.string().trim().max(100).nullable().optional(),
+    country: z.string().trim().max(80).nullable().optional(),
+    region: z.string().trim().max(80).nullable().optional(),
+    ethnicity: z.string().trim().max(80).nullable().optional(),
+    village: z.string().trim().max(80).nullable().optional(),
+    occupation: occupationSchema.nullable().optional(),
+    values: z.array(z.string().trim().min(1).max(50)).max(12).nullable().optional(),
+    preference: z.string().trim().max(100).nullable().optional(),
+    diaspora: z.string().trim().max(100).nullable().optional(),
+    familyQuiz: z.string().trim().max(100).nullable().optional(),
+    situation: z.string().trim().max(100).nullable().optional(),
+    criteria: z.array(z.string().trim().min(1).max(50)).max(13).nullable().optional(),
+    /** `null` efface la bio ; une valeur non nulle reste soumise au minimum de 10 caractères. */
     bio: z
       .string()
       .trim()
       .min(10, 'La bio doit contenir au moins 10 caractères')
       .max(500, 'La bio ne peut pas dépasser 500 caractères')
+      .nullable()
       .optional(),
   })
   .strict()

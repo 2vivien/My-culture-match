@@ -215,6 +215,10 @@ export async function getPublicUser(userId: string, viewerId?: string): Promise<
 export async function updateProfile(userId: string, patch: ProfilePatchInput): Promise<PublicUser> {
   const { birthdate, ...rest } = patch;
   const values: Record<string, unknown> = { ...rest, updatedAt: new Date() };
+  // social_links est NOT NULL avec une valeur par défaut : on efface avec {}.
+  if (Object.prototype.hasOwnProperty.call(values, 'socialLinks') && values.socialLinks === null) {
+    values.socialLinks = {};
+  }
   if (birthdate) {
     const date = new Date(birthdate);
     if (Number.isNaN(date.getTime())) throw AppError.badRequest('Date de naissance invalide', 'INVALID_BIRTHDATE');
