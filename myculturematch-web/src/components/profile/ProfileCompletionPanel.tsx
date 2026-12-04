@@ -50,6 +50,7 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
   const { profileDetails, updateProfileDetail, setProfileDetails } = useAppStore();
   const [openSection, setOpenSection] = useState<SectionId | null>(null);
   const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const details = profileDetails;
 
@@ -73,7 +74,9 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
   }, [user, setProfileDetails]);
 
   const save = async () => {
+    const previous = profileDetails; // restauration si le backend refuse la sauvegarde
     setSaving(true);
+    setSaved(false);
     setError(null);
     try {
       await userService.updateProfile({
@@ -86,8 +89,10 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
         criteria: details.criteria.length ? details.criteria : null,
         bio: details.bio.trim().length >= 10 ? details.bio.trim() : null,
       });
+      setSaved(true);
       onSaved?.();
     } catch (e) {
+      setProfileDetails(previous);
       setError(e instanceof Error ? e.message : 'Sauvegarde impossible.');
     } finally {
       setSaving(false);
@@ -184,6 +189,7 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
 
         <div className="flex items-center justify-end gap-3 mt-4">
           {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+          {saved && !error && <p className="text-xs font-semibold text-green-600 dark:text-green-400">Réponses enregistrées.</p>}
           <button
             type="button"
             onClick={save}
