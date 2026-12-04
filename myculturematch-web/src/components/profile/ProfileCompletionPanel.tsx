@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Briefcase,
   Heart,
@@ -14,6 +14,8 @@ import {
 import { useAppStore } from '@/src/stores/useAppStore';
 import { isProfileDetailFilled, type ProfileDetails } from '@/src/lib/onboarding.schemas';
 import { DOMAINS, VALUES, CRITERIA } from '@/src/services/onboarding.service';
+import { userService } from '@/src/services/userService';
+import type { CurrentUser } from '@/src/types/user';
 import { cn } from '@/src/lib/utils';
 
 const PREFERENCE_OPTIONS = [
@@ -44,11 +46,54 @@ const SITUATION_OPTIONS = [
 
 type SectionId = keyof ProfileDetails;
 
-export const ProfileCompletionPanel: React.FC = () => {
-  const { profileDetails, updateProfileDetail } = useAppStore();
+export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: () => void }> = ({ user, onSaved }) => {
+  const { profileDetails, updateProfileDetail, setProfileDetails } = useAppStore();
   const [openSection, setOpenSection] = useState<SectionId | null>(null);
-
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const details = profileDetails;
+
+  // L'API est la source de vérité : le panneau est réhydraté après reconnexion,
+  // pas seulement depuis le store persisté localement.
+  useEffect(() => {
+    if (!user) return;
+    setProfileDetails({
+      occupation: {
+        domain: user.occupation?.domain ?? '',
+        title: user.occupation?.title ?? '',
+      },
+      values: user.values ?? [],
+      preference: user.preference ?? '',
+      diaspora: user.diaspora ?? '',
+      familyQuiz: user.familyQuiz ?? '',
+      situation: user.situation ?? '',
+      criteria: user.criteria ?? [],
+      bio: user.bio ?? '',
+    });
+  }, [user, setProfileDetails]);
+
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      await userService.updateProfile({
+        occupation: details.occupation.domain.trim() && details.occupation.title.trim() ? details.occupation : null,
+        values: details.values.length ? details.values : null,
+        preference: details.preference.trim() || null,
+        diaspora: details.diaspora.trim() || null,
+        familyQuiz: details.familyQuiz.trim() || null,
+        situation: details.situation.trim() || null,
+        criteria: details.criteria.length ? details.criteria : null,
+        bio: details.bio.trim().length >= 10 ? details.bio.trim() : null,
+      });
+      onSaved?.();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Sauvegarde impossible.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const filledCount = (Object.keys(details) as SectionId[]).filter((id) =>
     isProfileDetailFilled(id, details[id])
   ).length;
@@ -135,6 +180,18 @@ export const ProfileCompletionPanel: React.FC = () => {
               </div>
             );
           })}
+        </div>
+
+        <div className="flex items-center justify-end gap-3 mt-4">
+          {error && <p className="text-xs font-semibold text-red-500">{error}</p>}
+          <button
+            type="button"
+            onClick={save}
+            disabled={saving}
+            className="cursor-pointer rounded-xl bg-zinc-900 px-4 py-2 text-xs font-bold text-white transition-opacity disabled:opacity-50 dark:bg-zinc-100 dark:text-zinc-900"
+          >
+            {saving ? 'Sauvegarde…' : 'Enregistrer mes réponses'}
+          </button>
         </div>
       </div>
     </div>

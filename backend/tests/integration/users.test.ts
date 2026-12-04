@@ -241,6 +241,40 @@ describe('GET /api/users/:id — profil public', () => {
   });
 });
 
+describe('Onboarding — persistance des champs du formulaire', () => {
+  it('conserve et restitue les détails transmis après inscription', async () => {
+    const details = {
+      occupation: { domain: 'Culture', title: 'Artiste' },
+      values: ['Famille', 'Tradition'],
+      preference: 'same',
+      diaspora: 'Abroad',
+      familyQuiz: 'married',
+      situation: 'Stable',
+      criteria: ['Respect', 'Humour'],
+      bio: 'Passionnée de culture vodun et de cuisine béninoise.',
+      location: 'Cotonou, Bénin',
+    };
+    const { token } = await onboardNewUser(details);
+
+    const me = await app.request('/api/users/me', {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    expect(me.status).toBe(200);
+    const body = (await me.json()) as Record<string, unknown>;
+    expect(body.occupation).toEqual(details.occupation);
+    expect(body.values).toEqual(details.values);
+    expect(body.preference).toBe(details.preference);
+    expect(body.diaspora).toBe(details.diaspora);
+    expect(body.familyQuiz).toBe(details.familyQuiz);
+    expect(body.situation).toBe(details.situation);
+    expect(body.criteria).toEqual(details.criteria);
+    expect(body.bio).toBe(details.bio);
+    expect(body.location).toBe(details.location);
+    // Les origines restent distinctes de la résidence déclarée.
+    expect(body.country).toBe('Bénin');
+  });
+});
+
 describe('Confidentialité — profileVisibility sur la consultation du profil', () => {
   const setProfileVisibility = async (token: string, profileVisibility: string) => {
     const res = await app.request('/api/consent/settings', {

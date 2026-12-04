@@ -102,6 +102,12 @@ export function toOnboardingApiPayload(data: OnboardingSubmitPayload) {
   const gender = GENDER_MAP[data.gender];
   if (!gender) throw new Error('Genre invalide.');
 
+  const occupation = data.occupation && data.occupation.domain.trim() && data.occupation.title.trim()
+    ? data.occupation
+    : undefined;
+  const bio = data.bio?.trim();
+  const optionalText = (value?: string) => (value?.trim() ? value.trim() : undefined);
+
   return {
     email: data.email,
     name: data.name,
@@ -111,8 +117,20 @@ export function toOnboardingApiPayload(data: OnboardingSubmitPayload) {
     seeking: INTENTION_TO_SEEKING[data.intention],
     birthdate: data.birthdate,
     roots: data.roots,
+    // Résidence déclarée : distincte des origines (`roots`), jamais déduite d'elles.
+    ...(data.residenceCountry?.trim() ? { location: data.residenceCountry.trim() } : {}),
     languages: data.languages,
     intention: INTENTION_MAP[data.intention],
+    // Détails du profil : absents du payload quand ils sont vides, pour ne pas
+    // échouer la validation stricte et ne pas écraser une résidence détectée.
+    ...(occupation ? { occupation } : {}),
+    ...(data.values?.length ? { values: data.values } : {}),
+    ...(optionalText(data.preference) ? { preference: optionalText(data.preference) } : {}),
+    ...(optionalText(data.diaspora) ? { diaspora: optionalText(data.diaspora) } : {}),
+    ...(optionalText(data.familyQuiz) ? { familyQuiz: optionalText(data.familyQuiz) } : {}),
+    ...(optionalText(data.situation) ? { situation: optionalText(data.situation) } : {}),
+    ...(data.criteria?.length ? { criteria: data.criteria } : {}),
+    ...(bio && bio.length >= 10 ? { bio } : {}),
     acceptedTermsAt: data.acceptedTermsAt,
   };
 }
@@ -129,6 +147,20 @@ export interface OnboardingSubmitResult {
     level: number;
     xp: number;
     glow: string;
+    gender: string | null;
+    seeking: string | null;
+    intention: string | null;
+    location: string | null;
+    country: string | null;
+    roots: Record<string, unknown> | null;
+    occupation: Record<string, unknown> | null;
+    values: string[] | null;
+    preference: string | null;
+    diaspora: string | null;
+    familyQuiz: string | null;
+    situation: string | null;
+    criteria: string[] | null;
+    bio: string | null;
     profileCompleted: boolean;
   };
 }

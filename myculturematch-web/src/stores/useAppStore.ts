@@ -35,6 +35,8 @@ interface AppState {
   setOnboarded: (onboarded: boolean) => void;
   setEmail: (email: string) => void;
   updateProfileDetail: <K extends keyof ProfileDetails>(field: K, value: ProfileDetails[K]) => void;
+  /** Remplace les détails par ceux renvoyés par l'API (source de vérité). */
+  setProfileDetails: (details: ProfileDetails) => void;
   resetProfileDetails: () => void;
   loginUser: (user: Partial<CurrentUser>) => void;
   logout: () => void;
@@ -91,6 +93,7 @@ export const useAppStore = create<AppState>()(
       updateProfileDetail: (field, value) => set((state) => ({
         profileDetails: { ...state.profileDetails, [field]: value },
       })),
+      setProfileDetails: (profileDetails) => set({ profileDetails }),
       resetProfileDetails: () => set({ profileDetails: defaultProfileDetails }),
       loginUser: (user) => set((state) => ({
         isAuthenticated: true,

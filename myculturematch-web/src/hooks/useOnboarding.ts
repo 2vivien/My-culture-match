@@ -12,7 +12,7 @@ import {
 } from '@/src/lib/onboarding.schemas';
 
 export function useOnboarding() {
-  const { loginUser, email } = useAppStore();
+  const { loginUser, email, setProfileDetails } = useAppStore();
   const [step, setStep] = useState(1);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [checkedTermsCheckbox, setCheckedTermsCheckbox] = useState(false);
@@ -81,18 +81,46 @@ export function useOnboarding() {
         email: email || undefined,
         acceptedTermsAt: acceptedTerms ? new Date().toISOString() : null,
       });
-      // Utilise l'utilisateur renvoyé par le backend (avatar, username générés côté serveur)
+      // Le backend est la source de vérité : on restitue ses valeurs, sans
+      // reconstruire la résidence depuis les origines ni utiliser le store local.
       const onboarded = result?.user;
+      const occupation = onboarded?.occupation
+        ? {
+            domain: typeof onboarded.occupation.domain === 'string' ? onboarded.occupation.domain : '',
+            title: typeof onboarded.occupation.title === 'string' ? onboarded.occupation.title : '',
+          }
+        : { domain: '', title: '' };
       loginUser({
         id: onboarded?.id,
         name: onboarded?.name ?? (formData.name || 'Anonyme'),
         username: onboarded?.username ?? formData.username,
         avatar: onboarded?.avatar ?? '',
-        location: formData.roots.village
-          ? `${formData.roots.village}, ${formData.roots.country}`
-          : formData.roots.country || '',
-        country: formData.residenceCountry || formData.roots.country || '',
+        location: onboarded?.location ?? '',
+        country: onboarded?.country ?? '',
+        birthdate: formData.birthdate || null,
+        gender: onboarded?.gender ?? null,
+        seeking: onboarded?.seeking ?? null,
+        intention: onboarded?.intention ?? null,
+        roots: onboarded?.roots ?? null,
+        bio: onboarded?.bio ?? null,
+        occupation,
+        values: onboarded?.values ?? null,
+        preference: onboarded?.preference ?? null,
+        diaspora: onboarded?.diaspora ?? null,
+        familyQuiz: onboarded?.familyQuiz ?? null,
+        situation: onboarded?.situation ?? null,
+        criteria: onboarded?.criteria ?? null,
         tribes: [formData.roots.region, formData.roots.ethnicity].filter(Boolean),
+      });
+      setProfileDetails({
+        occupation,
+        values: onboarded?.values ?? [],
+        preference: onboarded?.preference ?? '',
+        diaspora: onboarded?.diaspora ?? '',
+        familyQuiz: onboarded?.familyQuiz ?? '',
+        situation: onboarded?.situation ?? '',
+        criteria: onboarded?.criteria ?? [],
+        bio: onboarded?.bio ?? '',
       });
       useAppStore.getState().setOnboarded(true);
     } catch (err) {

@@ -26,6 +26,16 @@ export interface CurrentUser {
   intention?: string | null;
   ethnicity?: string | null;
   socialLinks?: Record<string, string> | null;
+  /** Origines déclarées, distinctes de la résidence. */
+  roots?: Record<string, unknown> | null;
+  /** Détails de complétion du profil, persistés côté API. */
+  occupation?: { domain?: string; title?: string } | null;
+  values?: string[] | null;
+  preference?: string | null;
+  diaspora?: string | null;
+  familyQuiz?: string | null;
+  situation?: string | null;
+  criteria?: string[] | null;
   interestedCount?: number;
   companionsCount?: number;
   followersCount?: number;

@@ -70,7 +70,7 @@ export const ProfilePage: React.FC = () => {
         getCountryCode={getCountryCode}
       />
 
-      {isOwnProfile && <ProfileCompletionPanel />}
+      {isOwnProfile && <ProfileCompletionPanel user={user} onSaved={() => void refetchUser()} />}
 
       <ProfileTabs tabs={profileTabs} activeTab={activeTab} setActiveTab={setActiveTab} />
 

@@ -14,6 +14,13 @@ const rootsSchema = z
   })
   .strict();
 
+const occupationSchema = z
+  .object({
+    domain: z.string().trim().min(1).max(50),
+    title: z.string().trim().min(1).max(100),
+  })
+  .strict();
+
 /** POST /api/onboarding — validation stricte (spec Phase 2). */
 export const onboardingSchema = z
   .object({
@@ -34,6 +41,16 @@ export const onboardingSchema = z
     location: z.string().trim().max(100).optional(),
     languages: z.array(z.string().trim().min(1)).min(1, 'Au moins une langue'),
     intention: z.enum(INTENTION),
+    // Détails du profil collectés dans le formulaire : mêmes contraintes que
+    // PATCH /api/users/me, sans valeur nulle (champs non saisis = absents).
+    occupation: occupationSchema.optional(),
+    values: z.array(z.string().trim().min(1).max(50)).max(12).optional(),
+    preference: z.string().trim().max(100).optional(),
+    diaspora: z.string().trim().max(100).optional(),
+    familyQuiz: z.string().trim().max(100).optional(),
+    situation: z.string().trim().max(100).optional(),
+    criteria: z.array(z.string().trim().min(1).max(50)).max(13).optional(),
+    bio: z.string().trim().min(10).max(500).optional(),
     acceptedTermsAt: z.coerce.date().refine((d) => d.getTime() <= Date.now(), 'acceptedTermsAt doit être ≤ now'),
   })
   .strict();

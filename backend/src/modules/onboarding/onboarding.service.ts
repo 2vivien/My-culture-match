@@ -41,6 +41,17 @@ export interface OnboardedUserDto {
   gender: string | null;
   seeking: string | null;
   intention: string | null;
+  location: string | null;
+  country: string | null;
+  roots: Record<string, unknown> | null;
+  occupation: Record<string, unknown> | null;
+  values: string[] | null;
+  preference: string | null;
+  diaspora: string | null;
+  familyQuiz: string | null;
+  situation: string | null;
+  criteria: string[] | null;
+  bio: string | null;
   profileCompleted: boolean;
   createdAt: string;
 }
@@ -60,6 +71,17 @@ function toSafeUser(user: schema.User): OnboardedUserDto {
     gender: user.gender,
     seeking: user.seeking,
     intention: user.intention,
+    location: user.location,
+    country: user.country,
+    roots: (user.roots as Record<string, unknown>) ?? null,
+    occupation: (user.occupation as Record<string, unknown>) ?? null,
+    values: user.values ?? null,
+    preference: user.preference,
+    diaspora: user.diaspora,
+    familyQuiz: user.familyQuiz,
+    situation: user.situation,
+    criteria: user.criteria ?? null,
+    bio: user.bio,
     profileCompleted: user.profileCompleted,
     createdAt: user.createdAt.toISOString(),
   };
@@ -117,6 +139,14 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
       location: input.location ?? existing.location,
       languages: input.languages,
       intention: input.intention,
+      occupation: input.occupation ?? null,
+      values: input.values ?? null,
+      preference: input.preference ?? null,
+      diaspora: input.diaspora ?? null,
+      familyQuiz: input.familyQuiz ?? null,
+      situation: input.situation ?? null,
+      criteria: input.criteria ?? null,
+      bio: input.bio ?? null,
       acceptedTermsAt: input.acceptedTermsAt,
       profileCompleted: true,
       level: 1,
