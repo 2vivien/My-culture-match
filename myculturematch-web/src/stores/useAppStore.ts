@@ -6,6 +6,8 @@ import {
   type ProfileDetails,
 } from '@/src/lib/onboarding.schemas';
 
+export type ProfileTabId = 'About' | 'Posts' | 'Comments' | 'Saved';
+
 interface AppState {
   theme: 'light' | 'dark';
   locale: string;
@@ -17,7 +19,7 @@ interface AppState {
   selectedTribeId: string | null;
   /** Publication ouverte dans la page détail (/post/:id). */
   selectedPostId: string | null;
-  profileActiveTab: 'Posts' | 'Comments' | 'Saved';
+  profileActiveTab: ProfileTabId;
   isAuthenticated: boolean;
   isOnboarded: boolean;
   email: string;
@@ -30,7 +32,7 @@ interface AppState {
   setSelectedProfileUserId: (id: string) => void;
   setSelectedTribeId: (id: string | null) => void;
   setSelectedPostId: (id: string | null) => void;
-  setProfileActiveTab: (tab: 'Posts' | 'Comments' | 'Saved') => void;
+  setProfileActiveTab: (tab: ProfileTabId) => void;
   setAuthenticated: (auth: boolean) => void;
   setOnboarded: (onboarded: boolean) => void;
   setEmail: (email: string) => void;

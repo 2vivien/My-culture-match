@@ -7,7 +7,7 @@ interface ProfileTabItem {
   icon?: unknown;
 }
 
-type ProfileTabId = 'Posts' | 'Comments' | 'Saved';
+type ProfileTabId = 'About' | 'Posts' | 'Comments' | 'Saved';
 
 interface ProfileTabsProps {
   tabs: Array<ProfileTabItem & { id: ProfileTabId }>;

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, MessageCircle, Bookmark } from 'lucide-react';
+import { FileText, MessageCircle, Bookmark, UserRound } from 'lucide-react';
 import { useProfile } from '@/src/hooks/useProfile';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useUserPosts } from '@/src/hooks/useUserPosts';
@@ -8,6 +8,7 @@ import { ProfileHeader } from './ProfileHeader';
 import { ProfileTabs } from './ProfileTabs';
 import { ProfileCompletionPanel } from './ProfileCompletionPanel';
 import { ProfileSidePanel } from './ProfileSidePanel';
+import { AboutTab } from './tabs/AboutTab';
 import { PostsTab } from './tabs/PostsTab';
 import { CommentsTab } from './tabs/CommentsTab';
 import { SavesTab } from './tabs/SavesTab';
@@ -27,6 +28,7 @@ export const ProfilePage: React.FC = () => {
     isFollowingMe,
     isPrivateProfile,
     getCountryCode,
+    getCityAndCountry,
     isOwnProfile,
     refetchUser,
     isUserLoading,
@@ -45,6 +47,7 @@ export const ProfilePage: React.FC = () => {
 
   // Saved est privé : on ne l'affiche que sur son propre profil.
   const profileTabs = [
+    { id: 'About', icon: UserRound, label: 'About' },
     { id: 'Posts', icon: FileText, label: 'Posts' },
     { id: 'Comments', icon: MessageCircle, label: 'Comments' },
     ...(isOwnProfile ? [{ id: 'Saved', icon: Bookmark, label: 'Saved' }] : []),
@@ -85,6 +88,7 @@ export const ProfilePage: React.FC = () => {
 
       <div className="w-full">
         <AnimatePresence mode="wait">
+          {activeTab === 'About' && <AboutTab key="about" user={user} getCityAndCountry={getCityAndCountry} />}
           {activeTab === 'Posts' && (
             <PostsTab
               key="posts"
