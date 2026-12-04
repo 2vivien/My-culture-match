@@ -191,6 +191,10 @@ export const tribuService = {
     return data.members ?? [];
   },
 
+  async inviteToTribe(tribeId: string, userId: string): Promise<void> {
+    await api.post(`/api/tribes/${enc(tribeId)}/invites`, { userId });
+  },
+
   async getTribeNotifications(tribeId: string): Promise<boolean> {
     const data = await api.get<{ enabled: boolean }>(`/api/tribes/${enc(tribeId)}/notifications`);
     return data.enabled;

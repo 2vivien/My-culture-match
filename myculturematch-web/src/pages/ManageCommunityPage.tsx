@@ -7,6 +7,8 @@ import { navigate } from '@/src/lib/router';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { postService } from '@/src/services/postService';
+import { searchService } from '@/src/services/searchService';
+import type { SearchResults } from '@/src/types/search';
 import { SocialLinksModal } from '@/src/components/profile/SocialLinksModal';
 import { uploadService } from '@/src/services/uploadService';
 import { mediaUrl } from '@/src/lib/media';
@@ -37,6 +39,8 @@ export const ManageCommunityPage: React.FC = () => {
   const [grantAll, setGrantAll] = useState(false);
   const [sanctionReason, setSanctionReason] = useState('');
   const [sanctionDays, setSanctionDays] = useState('');
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const [inviteQuery, setInviteQuery] = useState('');
   const { setSelectedProfileUserId, setSelectedPostId } = useAppStore();
 
   React.useEffect(() => {
@@ -47,6 +51,12 @@ export const ManageCommunityPage: React.FC = () => {
       setAvatar(tribeInfo.avatar ?? '');
     }
   }, [tribeInfo]);
+
+  const { data: inviteUsers } = useQuery<SearchResults>({
+    queryKey: ['invite-users', inviteQuery],
+    queryFn: () => searchService.search(inviteQuery, 'users'),
+    enabled: inviteOpen && inviteQuery.trim().length >= 2,
+  });
 
   const canManage = tribeInfo?.role === 'owner' || tribeInfo?.role === 'moderator';
   const isOwner = tribeInfo?.role === 'owner';
@@ -183,6 +193,20 @@ export const ManageCommunityPage: React.FC = () => {
             <Search className="h-4 w-4 text-zinc-400" />
             <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher un membre" className="flex-1 bg-transparent outline-none text-sm" />
           </div>
+          <button type="button" onClick={() => setInviteOpen((v) => !v)} className="mb-3 rounded-full border border-app-border px-4 py-2 text-xs font-bold cursor-pointer">Inviter un membre</button>
+          {inviteOpen && (
+            <div className="mb-4 rounded-xl border border-app-border p-3">
+              <input value={inviteQuery} onChange={(e) => setInviteQuery(e.target.value)} placeholder="Rechercher un profil…" className="w-full rounded-xl border border-app-border px-3 py-2 text-xs outline-none" />
+              <div className="mt-2 space-y-1">
+                {(inviteUsers?.users ?? []).map((u) => (
+                  <div key={u.id} className="flex items-center justify-between gap-2 text-xs">
+                    <span className="truncate font-bold">{u.name} · @{u.username}</span>
+                    <button type="button" onClick={() => { void tribuService.inviteToTribe(tribeInfo!.id, u.id).then(() => setFeedback(`Invitation envoyée à ${u.name}.`)).catch(() => setFeedback('Impossible d’envoyer l’invitation.')); }} className="rounded-full bg-[#e77259] px-3 py-1 font-black text-white cursor-pointer">Inviter</button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="mb-4 flex flex-wrap gap-2">
             <input value={sanctionReason} onChange={(e) => setSanctionReason(e.target.value)} placeholder="Raison (facultatif)" className="flex-1 rounded-xl border border-app-border px-3 py-2 text-xs outline-none" />
             <input type="number" min={1} max={3650} value={sanctionDays} onChange={(e) => setSanctionDays(e.target.value)} placeholder="Durée (jours, vide = permanent)" className="w-56 rounded-xl border border-app-border px-3 py-2 text-xs outline-none" />
