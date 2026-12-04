@@ -22,15 +22,11 @@ export async function getExploreData(userId: string) {
     .orderBy(desc(schema.tribes.memberCount))
     .limit(30);
 
-  const tribeIds = tribesRaw.map((t) => t.id);
-
-  // Récupérer les compteurs visiteurs Redis pour les tribus
-  const visitorCounts = await Promise.all(
-    tribeIds.map(async (id) => {
-      const raw = await redis.get(tribeVisitorsKey(id));
-      return raw ? Number(raw) : 0;
-    }),
-  );
+  const visitorCounts = new Map<string, number>();
+  for (const t of tribesRaw) {
+    const raw = await redis.get(tribeVisitorsKey(t.id));
+    visitorCounts.set(t.id, raw ? Number(raw) : 0);
+  }
 
   // Vérifier quels membres le user a rejoint
   const userMemberships = userId
@@ -41,11 +37,32 @@ export async function getExploreData(userId: string) {
     : [];
   const joinedTribeIds = new Set(userMemberships.map((m) => m.tribeId));
 
-  const tribes = tribesRaw.map((t, i) => ({
+  // Recommandation : affinité avec les centres d'intérêt du profil et les thèmes des communautés rejointes.
+  const [me] = userId
+    ? await db.select({ values: schema.users.values, languages: schema.users.languages }).from(schema.users).where(eq(schema.users.id, userId)).limit(1)
+    : [];
+  const normalize = (v: string) => v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const interests = [...(me?.values ?? []), ...(me?.languages ?? [])].map(normalize).filter((v) => v.length > 2);
+  const joinedTopics = userMemberships.length > 0
+    ? await db.select({ topic: schema.tribes.topic }).from(schema.tribes)
+        .innerJoin(schema.tribeMembers, eq(schema.tribeMembers.tribeId, schema.tribes.id))
+        .where(eq(schema.tribeMembers.userId, userId))
+    : [];
+  const hints = [...interests, ...joinedTopics.map((t) => normalize(t.topic ?? '')).filter(Boolean)];
+  const affinity = (t: typeof tribesRaw[number]) => {
+    const hay = normalize(`${t.topic ?? ''} ${t.name} ${t.desc ?? ''}`);
+    let score = Math.min(t.memberCount, 1000) / 100;
+    for (const hint of hints) if (hay.includes(hint)) score += 5;
+    if (joinedTribeIds.has(t.id)) score -= 50;
+    return score;
+  };
+  const rankedRaw = [...tribesRaw].sort((a, b) => affinity(b) - affinity(a));
+
+  const tribes = rankedRaw.map((t) => ({
     id: t.id,
     name: t.name,
     tag: t.tag ?? '',
-    visitors: formatCount(t.visitors + (visitorCounts[i] ?? 0)),
+    visitors: formatCount(t.visitors + (visitorCounts.get(t.id) ?? 0)),
     desc: t.desc ?? '',
     avatar: t.avatar ?? '',
     joined: joinedTribeIds.has(t.id),
