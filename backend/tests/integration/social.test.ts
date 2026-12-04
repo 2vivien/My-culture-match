@@ -359,6 +359,25 @@ describe('MP8 — Connexions', () => {
     expect(second.status).toBe(409);
   });
 
+  it('une demande ne peut être acceptée après un blocage ni deux fois', async () => {
+    const a = await onboardUser('con');
+    const b = await onboardUser('con');
+    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+
+    const first = await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    expect(first.status).toBe(200);
+    const second = await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    expect(second.status).toBe(404);
+
+    const c = await onboardUser('con');
+    const d = await onboardUser('con');
+    await app.request(`/api/connections/${d.userId}/request`, authed(c.token, 'POST'));
+    const block = await app.request(`/api/requests/${c.userId}/block`, authed(d.token, 'POST'));
+    expect(block.status).toBe(200);
+    const refused = await app.request(`/api/requests/${c.userId}/accept`, authed(d.token, 'POST'));
+    expect(refused.status).toBe(403);
+  });
+
   it('decline → pas de resuggestion (30j)', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');

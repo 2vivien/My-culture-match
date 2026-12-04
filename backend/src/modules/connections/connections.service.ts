@@ -1,6 +1,6 @@
 import { computeVisibleMatchScore } from '../users/match-score';
 import { canViewField, canViewProfile, viewableFieldsFor } from '../consent/consent.service';
-import { and, eq, or, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, eq, or, inArray, isNotNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -412,7 +412,8 @@ export async function sendRequest(userId: string, targetId: string): Promise<{ s
   const existing = await db
     .select()
     .from(schema.connections)
-    .where(or(and(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, targetId)), and(eq(schema.connections.fromUserId, targetId), eq(schema.connections.toUserId, userId))));
+    .where(or(and(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, targetId)), and(eq(schema.connections.fromUserId, targetId), eq(schema.connections.toUserId, userId))))
+    .orderBy(asc(schema.connections.createdAt));
 
   if (existing.some((r) => r.status === 'companion')) throw AppError.conflict('Déjà compagnon', 'ALREADY_COMPANION');
   if (existing.some((r) => r.status === 'request')) throw AppError.conflict('Demande déjà envoyée', 'REQUEST_ALREADY_SENT');
@@ -421,10 +422,16 @@ export async function sendRequest(userId: string, targetId: string): Promise<{ s
   // Si B a montré de l'intérêt → compagnon direct
   const interest = existing.find((r) => r.fromUserId === targetId && r.toUserId === userId && r.status === 'interested');
   if (interest) {
-    await db
+    const promoted = await db
       .update(schema.connections)
       .set({ status: 'companion', updatedAt: new Date() })
-      .where(and(eq(schema.connections.fromUserId, targetId), eq(schema.connections.toUserId, userId)));
+      .where(and(
+        eq(schema.connections.fromUserId, targetId),
+        eq(schema.connections.toUserId, userId),
+        eq(schema.connections.status, 'interested'),
+      ))
+      .returning({ fromUserId: schema.connections.fromUserId });
+    if (promoted.length === 0) throw AppError.conflict('La relation a changé entre-temps', 'REQUEST_CONFLICT');
     await redis.sadd(companionsKey(userId), targetId);
     await redis.sadd(companionsKey(targetId), userId);
     await createNotification({ userId: targetId, actorId: userId, type: 'request', action: 'accept', target: userId });
@@ -438,12 +445,30 @@ export async function sendRequest(userId: string, targetId: string): Promise<{ s
   const existingRow = existing[0];
   if (existingRow) {
     const isMine = existingRow.fromUserId === userId;
-    await db
+    const from = isMine ? userId : targetId;
+    const to = isMine ? targetId : userId;
+    const promoted = await db
       .update(schema.connections)
       .set({ status: 'request', updatedAt: new Date() })
-      .where(and(eq(schema.connections.fromUserId, isMine ? userId : targetId), eq(schema.connections.toUserId, isMine ? targetId : userId)));
+      .where(and(
+        eq(schema.connections.fromUserId, from),
+        eq(schema.connections.toUserId, to),
+        eq(schema.connections.status, existingRow.status),
+      ))
+      .returning({ fromUserId: schema.connections.fromUserId });
+    if (promoted.length === 0) throw AppError.conflict('La relation a changé entre-temps', 'REQUEST_CONFLICT');
   } else {
-    await db.insert(schema.connections).values({ fromUserId: userId, toUserId: targetId, status: 'request', matchScore: 0 });
+    const inserted = await db
+      .insert(schema.connections)
+      .values({ fromUserId: userId, toUserId: targetId, status: 'request', matchScore: 0 })
+      .onConflictDoNothing()
+      .returning({ fromUserId: schema.connections.fromUserId });
+    if (inserted.length === 0) {
+      const [concurrent] = await db.select({ status: schema.connections.status }).from(schema.connections)
+        .where(and(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, targetId)))
+        .limit(1);
+      if (concurrent?.status !== 'request') throw AppError.conflict('La relation a changé entre-temps', 'REQUEST_CONFLICT');
+    }
   }
 
   await createNotification({ userId: targetId, actorId: userId, type: 'request', action: 'request', target: userId });
@@ -454,17 +479,20 @@ export async function sendRequest(userId: string, targetId: string): Promise<{ s
 
 /** POST /api/requests/:id/accept — accepter une demande reçue. */
 export async function acceptRequest(userId: string, requestId: string): Promise<{ success: true }> {
-  const [row] = await db
-    .select()
-    .from(schema.connections)
-    .where(and(eq(schema.connections.fromUserId, requestId), eq(schema.connections.toUserId, userId), eq(schema.connections.status, 'request')))
-    .limit(1);
-  if (!row) throw AppError.notFound('Demande introuvable', 'REQUEST_NOT_FOUND');
-
-  await db
+  // Le blocage est revérifié dans la même décision que la transition.
+  if (await isBlockedBetween(userId, requestId)) {
+    throw AppError.forbidden('Action impossible', 'BLOCKED');
+  }
+  const accepted = await db
     .update(schema.connections)
     .set({ status: 'companion', updatedAt: new Date() })
-    .where(and(eq(schema.connections.fromUserId, requestId), eq(schema.connections.toUserId, userId)));
+    .where(and(
+      eq(schema.connections.fromUserId, requestId),
+      eq(schema.connections.toUserId, userId),
+      eq(schema.connections.status, 'request'),
+    ))
+    .returning({ fromUserId: schema.connections.fromUserId });
+  if (accepted.length === 0) throw AppError.notFound('Demande introuvable', 'REQUEST_NOT_FOUND');
   await redis.sadd(companionsKey(userId), requestId);
   await redis.sadd(companionsKey(requestId), userId);
 
@@ -489,9 +517,15 @@ export async function declineRequest(userId: string, requestId: string): Promise
     .limit(1);
   if (!row) throw AppError.notFound('Demande introuvable', 'REQUEST_NOT_FOUND');
 
-  await db
+  const removed = await db
     .delete(schema.connections)
-    .where(and(eq(schema.connections.fromUserId, row.fromUserId), eq(schema.connections.toUserId, row.toUserId)));
+    .where(and(
+      eq(schema.connections.fromUserId, row.fromUserId),
+      eq(schema.connections.toUserId, row.toUserId),
+      eq(schema.connections.status, row.status),
+    ))
+    .returning({ fromUserId: schema.connections.fromUserId });
+  if (removed.length === 0) throw AppError.notFound('Demande introuvable', 'REQUEST_NOT_FOUND');
   await redis.sadd(`declined:${userId}`, requestId);
   await redis.expire(`declined:${userId}`, DECLINED_TTL);
 
@@ -508,13 +542,20 @@ async function removeAudienceLinks(a: string, b: string): Promise<void> {
 }
 
 export async function blockRequester(userId: string, requestId: string): Promise<{ success: true }> {
-  await db.insert(schema.blocks).values({ blockerId: userId, blockedId: requestId }).onConflictDoNothing();
-  await removeAudienceLinks(userId, requestId);
+  // Le blocage et la suppression des relations sont une seule transition durable.
+  await db.transaction(async (tx) => {
+    await tx.insert(schema.blocks).values({ blockerId: userId, blockedId: requestId }).onConflictDoNothing();
+    await tx.delete(schema.connections).where(or(
+      and(eq(schema.connections.fromUserId, requestId), eq(schema.connections.toUserId, userId)),
+      and(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, requestId)),
+    ));
+    await tx.delete(locationAudience).where(or(
+      and(eq(locationAudience.ownerId, userId), eq(locationAudience.memberId, requestId)),
+      and(eq(locationAudience.ownerId, requestId), eq(locationAudience.memberId, userId)),
+    ));
+  });
   await redis.sadd(blockedKey(userId), requestId);
   await redis.del(...loveCachesToInvalidate(userId, requestId)).catch(() => 0);
-  await db
-    .delete(schema.connections)
-    .where(or(and(eq(schema.connections.fromUserId, requestId), eq(schema.connections.toUserId, userId)), and(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, requestId))));
   await redis.srem(companionsKey(userId), requestId);
   await redis.srem(companionsKey(requestId), userId);
 
