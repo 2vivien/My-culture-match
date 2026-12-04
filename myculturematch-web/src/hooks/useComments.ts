@@ -58,6 +58,17 @@ export function useComments(postId: string, sort: CommentSort = 'best') {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['comments', postId] }),
   });
 
+  const updateComment = useMutation({
+    mutationFn: ({ commentId, text }: { commentId: string; text: string }) =>
+      api.patch(`/api/posts/${postId}/comments/${commentId}`, { text }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['comments', postId] }),
+  });
+
+  const deleteComment = useMutation({
+    mutationFn: (commentId: string) => api.delete(`/api/posts/${postId}/comments/${commentId}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['comments', postId] }),
+  });
+
   // Le serveur renvoie le vote et le score à jour : on les applique au nœud dans toutes les listes en cache, sans
   // recharger les pages (la liste ne saute pas, et un double clic ne repart pas sur des données périmées).
   // L'ordre des tris « meilleurs/top » est rafraîchi au prochain chargement ; en tri par date il ne dépend pas du score.
@@ -79,6 +90,8 @@ export function useComments(postId: string, sort: CommentSort = 'best') {
     loadingMore: query.isFetchingNextPage,
     loadMore: () => { void query.fetchNextPage(); },
     addComment,
+    updateComment,
+    deleteComment,
     voteComment,
   };
 }

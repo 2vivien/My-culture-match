@@ -52,9 +52,14 @@ const CommentItem: React.FC<{
   voting?: boolean;
   onToggle: (commentId: string) => void;
   onContinue: (commentId: string) => void;
-}> = ({ item, onReply, onVote, voting = false, onToggle, onContinue }) => {
+  isMine?: boolean;
+  onEdit: (commentId: string, text: string) => void;
+  onDelete: (commentId: string) => void;
+}> = ({ item, onReply, onVote, voting = false, onToggle, onContinue, isMine, onEdit, onDelete }) => {
   const { node, depth, descendants, collapsed, continueThread } = item;
   const hasReplies = node.replies.length > 0;
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(node.text);
   return (
   <div className={cn('flex flex-col', depth > 0 && 'border-l border-app-border/70 pl-3')} style={{ marginLeft: indentPx(depth) }}>
     <div className="flex items-start gap-3">
@@ -77,12 +82,22 @@ const CommentItem: React.FC<{
         glow="none"
       />
       <div className="flex-1 min-w-0">
-        <p className="text-sm leading-relaxed text-app-black dark:text-zinc-100 whitespace-pre-wrap break-words">
-          <span className="font-black mr-1.5">
-            {node.author.username || node.author.name}
-          </span>
-          {node.text}
-        </p>
+        {editing ? (
+          <div className="mt-1">
+            <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={2} className="w-full rounded-xl border border-app-border bg-white dark:bg-zinc-950 px-3 py-2 text-sm outline-none" />
+            <div className="mt-1 flex gap-3 text-[11px] font-bold">
+              <button type="button" onClick={() => { onEdit(node.id, draft.trim()); setEditing(false); }} className="text-[#e77259] cursor-pointer bg-transparent border-none p-0">Enregistrer</button>
+              <button type="button" onClick={() => setEditing(false)} className="text-app-gray cursor-pointer bg-transparent border-none p-0">Annuler</button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm leading-relaxed text-app-black dark:text-zinc-100 whitespace-pre-wrap break-words">
+            <span className="font-black mr-1.5">
+              {node.author.username || node.author.name}
+            </span>
+            {node.text}
+          </p>
+        )}
         <div className="flex items-center gap-4 mt-1 text-[11px] font-bold text-app-gray dark:text-zinc-500">
           <span className="font-medium">{timeAgo(node.createdAt)}</span>
           <span className="flex items-center gap-0.5" aria-label={`Score ${node.score}`}>
@@ -102,6 +117,12 @@ const CommentItem: React.FC<{
           <button type="button" onClick={() => onReply(node)} className={linkButton}>
             Répondre
           </button>
+          {isMine && (
+            <>
+              <button type="button" onClick={() => setEditing(true)} className={linkButton}>Modifier</button>
+              <button type="button" onClick={() => { if (window.confirm('Supprimer ce commentaire ?')) onDelete(node.id); }} className="text-[#e77259] cursor-pointer bg-transparent border-none p-0">Supprimer</button>
+            </>
+          )}
           {hasReplies && (
             <button
               type="button"
@@ -133,7 +154,7 @@ export const PostDetailPage: React.FC = () => {
   const openAuthModal = useUIStore((s) => s.openAuthModal);
   const queryClient = useQueryClient();
   const [commentSort, setCommentSort] = useState<CommentSort>('best');
-  const { comments, isLoading: loadingComments, hasMore, loadingMore, loadMore, addComment, voteComment } = useComments(postId, commentSort);
+  const { comments, isLoading: loadingComments, hasMore, loadingMore, loadMore, addComment, voteComment, updateComment, deleteComment } = useComments(postId, commentSort);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const [focusId, setFocusId] = useState<string | null>(null);
   const [replyTo, setReplyTo] = useState<CommentNode | null>(null);
@@ -527,6 +548,9 @@ export const PostDetailPage: React.FC = () => {
                 voting={voteComment.isPending}
                 onToggle={(id) => setCollapsed((prev) => toggleCollapsed(prev, id))}
                 onContinue={setFocusId}
+                isMine={Boolean((item.node as CommentNode).author?.id) && (item.node as CommentNode).author.id === currentUser?.id}
+                onEdit={(id, text) => updateComment.mutate({ commentId: id, text })}
+                onDelete={(id) => deleteComment.mutate(id)}
               />
             ))}
             {hasMore && !focusNode && (
