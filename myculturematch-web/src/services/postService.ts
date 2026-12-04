@@ -76,6 +76,16 @@ export const postService = {
     return api.post<{ success: boolean }>('/api/posts', payload);
   },
 
+  /** POST /api/posts/:id/save — toggle du signet. */
+  async toggleSave(postId: string): Promise<{ saved: boolean; saves: number }> {
+    return api.post(`/api/posts/${encodeURIComponent(postId)}/save`);
+  },
+
+  /** POST /api/posts/:id/share — comptabilise le partage. */
+  async sharePost(postId: string): Promise<{ shared: boolean; shares: number }> {
+    return api.post(`/api/posts/${encodeURIComponent(postId)}/share`);
+  },
+
   /** DELETE /api/posts/:id — suppression (modération). */
   async deletePost(postId: string): Promise<void> {
     await api.delete(`/api/posts/${postId}`);
