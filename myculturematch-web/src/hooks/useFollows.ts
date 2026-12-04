@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   followService,
   type FollowRequestsResponse,
@@ -13,6 +13,19 @@ export const followKeys = {
   requests: () => ['follows', 'requests'] as const,
   suggestions: () => ['follows', 'suggestions'] as const,
 };
+
+/** Une relation confirmée change les compteurs, les listes et les profils des deux camps. */
+function invalidateRelationshipData(queryClient: QueryClient): void {
+  void queryClient.invalidateQueries({ queryKey: ['user'] });
+  void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (key.startsWith('profile:')) localStorage.removeItem(key);
+    }
+  } catch {
+    // cache local indisponible : les requêtes React Query sont déjà invalidées.
+  }
+}
 
 export function useFollowState(targetId?: string | null) {
   return useQuery<FollowStateResponse>({
@@ -65,6 +78,7 @@ export function useFollowActions() {
       void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
       void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
       void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
+      invalidateRelationshipData(queryClient);
     },
   });
 
@@ -83,6 +97,7 @@ export function useFollowActions() {
       void queryClient.invalidateQueries({ queryKey: followKeys.status(targetId) });
       void queryClient.invalidateQueries({ queryKey: followKeys.suggestions() });
       void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
+      invalidateRelationshipData(queryClient);
     },
   });
 
@@ -104,6 +119,7 @@ export function useFollowActions() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
       void queryClient.invalidateQueries({ queryKey: followKeys.all });
+      invalidateRelationshipData(queryClient);
     },
   });
 
@@ -125,6 +141,7 @@ export function useFollowActions() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: followKeys.requests() });
       void queryClient.invalidateQueries({ queryKey: ['follows', 'list'] });
+      invalidateRelationshipData(queryClient);
     },
   });
 
@@ -147,6 +164,7 @@ export function useFollowActions() {
     mutationFn: (isPrivate: boolean) => followService.setPrivacy(isPrivate),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: followKeys.all });
+      invalidateRelationshipData(queryClient);
     },
   });
 
