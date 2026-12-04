@@ -371,6 +371,23 @@ describe('MP8 — Connexions', () => {
     expect(list.suggestions.some((x) => x.profile.id === a.userId)).toBe(false);
   });
 
+  it('neutralise les profils masqués dans la liste des demandes', async () => {
+    const viewer = await onboardUser('con');
+    const requester = await onboardUser('con');
+    await patchConsent(requester.token, { profileVisibility: 'nobody' });
+    await app.request(`/api/connections/${viewer.userId}/request`, authed(requester.token, 'POST'));
+
+    const res = await app.request('/api/connections/requests', authed(viewer.token));
+    const list = (await res.json()) as {
+      connections: Array<{ profile: { id: string; name: string; bio: string | null; avatar: string | null } }>;
+    };
+    const found = list.connections.find((c) => c.profile.id === requester.userId);
+    expect(found).toBeDefined();
+    expect(found?.profile.name).toBe('Utilisateur');
+    expect(found?.profile.bio).toBeNull();
+    expect(found?.profile.avatar).toBeNull();
+  });
+
   it('filtre les champs des suggestions selon les préférences du candidat', async () => {
     const viewer = await onboardUser('con');
     const candidate = await onboardUser('con');

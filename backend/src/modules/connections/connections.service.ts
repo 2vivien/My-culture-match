@@ -199,7 +199,10 @@ function toConnectionDto(p: {
   return { profile: toProfile(p, matchScore), status, createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString() };
 }
 
-async function toConnectionProfile(userId: string, matchScore: number, status: string, createdAt: Date, updatedAt: Date): Promise<ConnectionDto | null> {
+async function toConnectionProfile(viewerId: string, userId: string, matchScore: number, status: string, createdAt: Date, updatedAt: Date): Promise<ConnectionDto | null> {
+  // Les actions relationnelles restent possibles même si le profil est privé,
+  // mais les champs renvoyés dépendent des permissions et des blocages.
+  if (await isBlockedBetween(viewerId, userId)) return null;
   const [p] = await db
     .select({
       id: schema.users.id,
@@ -214,7 +217,23 @@ async function toConnectionProfile(userId: string, matchScore: number, status: s
     .where(eq(schema.users.id, userId))
     .limit(1);
   if (!p) return null;
-  return toConnectionDto(p, matchScore, status, createdAt, updatedAt);
+  const dto = toConnectionDto(p, matchScore, status, createdAt, updatedAt);
+  const canSeeProfile = await canViewProfile(viewerId, userId);
+  if (!canSeeProfile) {
+    dto.profile.name = 'Utilisateur';
+    dto.profile.username = 'user';
+    dto.profile.bio = null;
+    dto.profile.location = null;
+    dto.profile.country = null;
+    dto.profile.avatar = null;
+    return dto;
+  }
+  if (!(await canViewField(viewerId, userId, 'photos'))) dto.profile.avatar = null;
+  if (!(await canViewField(viewerId, userId, 'country'))) {
+    dto.profile.location = null;
+    dto.profile.country = null;
+  }
+  return dto;
 }
 
 /** GET /api/connections/interested — profils qui m'ont montré de l'intérêt. */
@@ -230,7 +249,7 @@ export async function getInterested(userId: string): Promise<ConnectionDto[]> {
     .where(and(eq(schema.connections.toUserId, userId), eq(schema.connections.status, 'interested')));
 
   const profiles = await Promise.all(
-    rows.map((row) => toConnectionProfile(row.fromUserId, row.matchScore, 'interested', row.createdAt, row.updatedAt)),
+    rows.map((row) => toConnectionProfile(userId, row.fromUserId, row.matchScore, 'interested', row.createdAt, row.updatedAt)),
   );
 
   return profiles.filter((p): p is ConnectionDto => p !== null);
@@ -249,7 +268,7 @@ export async function getRequests(userId: string): Promise<ConnectionDto[]> {
     .where(and(eq(schema.connections.toUserId, userId), eq(schema.connections.status, 'request')));
 
   const profiles = await Promise.all(
-    rows.map((row) => toConnectionProfile(row.fromUserId, row.matchScore, 'request', row.createdAt, row.updatedAt)),
+    rows.map((row) => toConnectionProfile(userId, row.fromUserId, row.matchScore, 'request', row.createdAt, row.updatedAt)),
   );
 
   return profiles.filter((p): p is ConnectionDto => p !== null);
@@ -279,7 +298,7 @@ export async function getCompanions(userId: string): Promise<ConnectionDto[]> {
 
   const all = [...rows, ...reversed];
   const profiles = await Promise.all(
-    all.map((row) => toConnectionProfile(row.otherId, row.matchScore, 'companion', row.createdAt, row.updatedAt)),
+    all.map((row) => toConnectionProfile(userId, row.otherId, row.matchScore, 'companion', row.createdAt, row.updatedAt)),
   );
 
   return profiles.filter((p): p is ConnectionDto => p !== null);
