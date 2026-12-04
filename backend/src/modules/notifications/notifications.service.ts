@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, lt, or } from 'drizzle-orm';
+import { and, count, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -66,27 +66,33 @@ export async function createNotification(input: CreateNotificationInput): Promis
   if (input.actorId && input.actorId === input.userId) return;
 
   const temporalNotification = input.type === 'system' && (input.action === 'temporal_pending' || input.action === 'temporal_revealed');
-  if (!temporalNotification) {
-    const recent = await db
-      .select({ id: schema.notifications.id })
-      .from(schema.notifications)
-      .where(
-        and(
-          eq(schema.notifications.userId, input.userId),
-          input.actorId ? eq(schema.notifications.actorId, input.actorId) : isNull(schema.notifications.actorId),
-          eq(schema.notifications.type, input.type),
-          input.target ? eq(schema.notifications.target, input.target) : undefined,
-          gte(schema.notifications.createdAt, new Date(Date.now() - DEDUP_WINDOW_MS)),
-        ),
-      )
-      .limit(1);
-    if (recent[0]) return;
-  }
-
-  const [row] = await db
-    .insert(schema.notifications)
-    .values({ userId: input.userId, actorId: input.actorId, type: input.type, action: input.action, target: input.target, metadata: input.metadata })
-    .returning();
+  // Verrou advisory sur la clé métier : deux appels concurrents ne peuvent
+  // plus tous deux conclure à l'absence de doublon puis insérer deux lignes.
+  const dedupKey = `${input.userId}|${input.actorId ?? ''}|${input.type}|${input.target ?? ''}`;
+  const row = await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${dedupKey}))`);
+    if (!temporalNotification) {
+      const recent = await tx
+        .select({ id: schema.notifications.id })
+        .from(schema.notifications)
+        .where(
+          and(
+            eq(schema.notifications.userId, input.userId),
+            input.actorId ? eq(schema.notifications.actorId, input.actorId) : isNull(schema.notifications.actorId),
+            eq(schema.notifications.type, input.type),
+            input.target ? eq(schema.notifications.target, input.target) : undefined,
+            gte(schema.notifications.createdAt, new Date(Date.now() - DEDUP_WINDOW_MS)),
+          ),
+        )
+        .limit(1);
+      if (recent[0]) return null;
+    }
+    const [created] = await tx
+      .insert(schema.notifications)
+      .values({ userId: input.userId, actorId: input.actorId, type: input.type, action: input.action, target: input.target, metadata: input.metadata })
+      .returning();
+    return created ?? null;
+  });
   if (!row) return;
   notificationsSentTotal.inc();
   await redis.del(unreadCacheKey(input.userId));

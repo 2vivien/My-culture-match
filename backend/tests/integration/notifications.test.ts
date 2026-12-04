@@ -180,6 +180,25 @@ describe('MP11 — Notifications', () => {
     expect(list.items.some((u) => u.id === a.userId)).toBe(true);
   });
 
+  it('n’insère qu’une notification pour deux appels concurrents', async () => {
+    const a = await onboardUser('notif');
+    const b = await onboardUser('notif');
+    const created = await app.request('/api/posts', authedJson(b.token, { type: 'Text', title: 'Concurrent day', body: 'une belle post' }));
+    const post = (await created.json()) as { id: string };
+
+    await Promise.all([
+      app.request(`/api/posts/${post.id}/like`, authed(a.token, 'POST')),
+      app.request(`/api/posts/${post.id}/like`, authed(a.token, 'POST')),
+    ]);
+
+    const res = await app.request('/api/notifications', authed(b.token));
+    const { notifications } = (await res.json()) as {
+      notifications: Array<{ type: string; user: { id: string } }>;
+      nextCursor: string | null;
+    };
+    expect(notifications.filter((n) => n.type === 'like' && n.user.id === a.userId)).toHaveLength(1);
+  });
+
   it('expose un curseur stable pour charger les notifications suivantes', async () => {
     const a = await onboardUser('notif');
     const c = await onboardUser('notif');
