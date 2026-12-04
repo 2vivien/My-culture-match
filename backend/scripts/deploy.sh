@@ -23,11 +23,15 @@ case "$TARGET" in
     [ -n "$RAILWAY_TOKEN" ] || { echo "RAILWAY_TOKEN manquant" >&2; exit 1; }
     railway login --token "$RAILWAY_TOKEN"
     railway up --service backend --detach
+    # La migration doit tourner dans l'image déployée, pas via drizzle-kit en local.
+    railway run --service backend -- npm run migrate:prod
     echo "Deployé sur Railway : $IMAGE"
     ;;
   fly)
     [ -n "$FLY_API_TOKEN" ] || { echo "FLY_API_TOKEN manquant" >&2; exit 1; }
     flyctl deploy --image "$IMAGE" --detach
+    # Une seule machine exécute la migration via le script de l'image.
+    flyctl ssh console -C "npm run migrate:prod"
     echo "Deployé sur Fly.io : $IMAGE"
     ;;
   ssh)
@@ -37,7 +41,7 @@ case "$TARGET" in
     printf '%s' "$SSH_KEY" > /tmp/deploy_key
     chmod 600 /tmp/deploy_key
     ssh -i /tmp/deploy_key -o StrictHostKeyChecking=no "$SSH_USER@$SSH_HOST" \
-      "docker pull '$IMAGE' && cd /app && docker compose pull api && docker compose up -d api && docker compose exec -T api npm run migrate"
+      "docker pull '$IMAGE' && cd /app && docker compose pull api && docker compose up -d api && docker compose exec -T api npm run migrate:prod"
     rm -f /tmp/deploy_key
     echo "Deployé via SSH : $IMAGE"
     ;;
