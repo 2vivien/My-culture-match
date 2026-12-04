@@ -7,7 +7,7 @@ const h = vi.hoisted(() => {
   const from = vi.fn(() => ({ where }));
   const select = vi.fn(() => ({ from }));
   const updWhere = vi.fn();
-  const updSet = vi.fn(() => ({ where: updWhere }));
+  const updSet = vi.fn((_values?: unknown) => ({ where: updWhere }));
   const update = vi.fn(() => ({ set: updSet }));
   return { redis, limit, select, update, updSet, updWhere };
 });
