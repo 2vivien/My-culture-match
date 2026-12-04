@@ -62,7 +62,13 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           <h1 className="text-lg font-black text-app-black dark:text-zinc-100 truncate">
             {user.username || user.name}
           </h1>
-          <span className="w-2 h-2 rounded-full bg-red-500 shrink-0" />
+          {typeof user.online === 'boolean' && (
+            <span
+              role="img"
+              aria-label={user.online ? 'En ligne' : 'Hors ligne'}
+              className={`w-2 h-2 rounded-full shrink-0 ${user.online ? 'bg-emerald-500' : 'bg-zinc-400'}`}
+            />
+          )}
         </div>
         {isOwn && (
           <div className="flex items-center gap-5 shrink-0">
