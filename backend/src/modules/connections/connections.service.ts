@@ -1,5 +1,5 @@
 import { computeVisibleMatchScore } from '../users/match-score';
-import { viewableFieldsFor } from '../consent/consent.service';
+import { canViewField, canViewProfile, viewableFieldsFor } from '../consent/consent.service';
 import { and, eq, or, inArray, isNotNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
@@ -150,17 +150,27 @@ export async function getSuggestions(userId: string): Promise<{ suggestions: Sug
   const notIn = new Set([userId, ...blocked, ...connected, ...declined]);
   const pool = candidates.filter((c) => !notIn.has(c.id));
 
-  const suggestions: SuggestionDto[] = pool
-    .slice(0, SUGGESTIONS_PER_DAY - shown)
-    .map((candidate) => {
-      const score = cultureScore(me, candidate);
-      const sharedValues = (candidate.values ?? []).filter((v) => (me.values ?? []).includes(v));
-      return {
-        profile: toProfile(candidate, score),
-        reason: 'Suggestions basées sur vos valeurs et affinités culturelles',
-        sharedTraits: sharedValues.slice(0, 3),
-      };
+  // La découvrabilité n'autorise pas la consultation du profil : on filtre
+  // puis on retire les champs non autorisés AVANT de construire le DTO et de
+  // persister la suggestion.
+  const suggestions: SuggestionDto[] = [];
+  for (const candidate of pool.slice(0, SUGGESTIONS_PER_DAY - shown)) {
+    if (!(await canViewProfile(userId, candidate.id))) continue;
+    const canSeeCountry = await canViewField(userId, candidate.id, 'country');
+    const score = cultureScore(me, candidate);
+    const sharedValues = (candidate.values ?? []).filter((v) => (me.values ?? []).includes(v));
+    const profile = toProfile(candidate, score);
+    if (!canSeeCountry) {
+      profile.country = null;
+      profile.location = null;
+    }
+    suggestions.push({
+      profile,
+      reason: 'Suggestions basées sur vos valeurs et affinités culturelles',
+      sharedTraits: canSeeCountry ? sharedValues.slice(0, 3) : [],
     });
+    if (suggestions.length >= SUGGESTIONS_PER_DAY - shown) break;
+  }
 
   if (suggestions.length > 0) {
     const existingCount = suggestions.length;

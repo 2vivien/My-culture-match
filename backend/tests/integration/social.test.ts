@@ -325,6 +325,35 @@ describe('MP8 — Connexions', () => {
     expect(list.suggestions.some((x) => x.profile.id === a.userId)).toBe(false);
   });
 
+  it('filtre les champs des suggestions selon les préférences du candidat', async () => {
+    const viewer = await onboardUser('con');
+    const candidate = await onboardUser('con');
+    await patchConsent(candidate.token, { countryVisibility: 'nobody' });
+
+    const suggestions = await app.request('/api/connections/suggestions', authed(viewer.token));
+    const list = (await suggestions.json()) as {
+      suggestions: Array<{
+        profile: { id: string; country: string | null; location: string | null; bio: string | null };
+        sharedTraits: string[];
+      }>;
+    };
+    const found = list.suggestions.find((s) => s.profile.id === candidate.userId);
+    expect(found).toBeDefined();
+    expect(found?.profile.country).toBeNull();
+    expect(found?.profile.location).toBeNull();
+    expect(found?.sharedTraits).toEqual([]);
+  });
+
+  it('exclut un profil non consultable des suggestions', async () => {
+    const viewer = await onboardUser('con');
+    const candidate = await onboardUser('con');
+    await patchConsent(candidate.token, { profileVisibility: 'nobody' });
+
+    const suggestions = await app.request('/api/connections/suggestions', authed(viewer.token));
+    const list = (await suggestions.json()) as { suggestions: Array<{ profile: { id: string } }> };
+    expect(list.suggestions.some((s) => s.profile.id === candidate.userId)).toBe(false);
+  });
+
   it('bloque un utilisateur → il disparaît des suggestions', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
