@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { isConversationParticipant } from './conversation-access';
+import { canAccessConversation, isConversationParticipant } from './conversation-access';
 import type { SendMessageInput } from './messages.schemas';
 import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
@@ -44,6 +44,10 @@ export interface ChatMessageDto {
 async function isParticipant(conversationId: string, userId: string): Promise<void> {
   if (!(await isConversationParticipant(conversationId, userId))) {
     throw AppError.forbidden('Vous n’êtes pas participant de cette conversation', 'NOT_A_PARTICIPANT');
+  }
+  // Un blocage intervenu après la création révoque l'accès à la conversation 1:1.
+  if (!(await canAccessConversation(conversationId, userId))) {
+    throw AppError.forbidden('Cette conversation n’est plus accessible', 'CONVERSATION_BLOCKED');
   }
 }
 
@@ -127,7 +131,12 @@ async function isUserOnline(userId: string): Promise<boolean> { const cached = a
 export async function listConversations(userId: string, previewChars = 100): Promise<ConversationSummary[]> {
   const rows = await db.select({ conversationId: schema.conversationParticipants.conversationId }).from(schema.conversationParticipants).where(eq(schema.conversationParticipants.userId, userId)).orderBy(desc(schema.conversations.lastMessageAt)).innerJoin(schema.conversations, eq(schema.conversations.id, schema.conversationParticipants.conversationId));
   const summaries: ConversationSummary[] = [];
-  for (const row of rows) { const summary = await getConversationSummary(row.conversationId, userId); if (summary.lastMessage && summary.lastMessage.length > previewChars) summary.lastMessage = `${summary.lastMessage.slice(0, previewChars)}…`; summaries.push(summary); }
+  for (const row of rows) {
+    if (!(await canAccessConversation(row.conversationId, userId))) continue;
+    const summary = await getConversationSummary(row.conversationId, userId);
+    if (summary.lastMessage && summary.lastMessage.length > previewChars) summary.lastMessage = `${summary.lastMessage.slice(0, previewChars)}…`;
+    summaries.push(summary);
+  }
   return summaries.sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
 }
 

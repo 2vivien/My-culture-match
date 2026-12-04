@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 import { AppError } from '../../shared/utils/AppError';
 import { emitToUser } from '../../infrastructure/websocket';
 import { getMessages, markConversationRead } from './messages.service';
-import { isConversationParticipant } from './conversation-access';
+import { isConversationParticipant, assertConversationAccess } from './conversation-access';
 
 const routes = new Hono();
 routes.use('*', requireAuth);
@@ -24,6 +24,7 @@ async function participantIds(conversationId: string) {
 
 async function assertParticipant(conversationId: string, userId: string) {
   if (!(await isConversationParticipant(conversationId, userId))) throw AppError.forbidden('Vous n’êtes pas participant de cette conversation', 'NOT_A_PARTICIPANT');
+  await assertConversationAccess(conversationId, userId);
 }
 
 async function assertMessageInConversation(messageId: string, conversationId: string) {

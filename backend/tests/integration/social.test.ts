@@ -160,6 +160,28 @@ describe('MP10 — Messagerie', () => {
     expect(nextCursor).toBeNull();
   });
 
+  it('un blocage postérieur révoque lecture et envoi sur une conversation existante', async () => {
+    const a = await onboardUser('msg');
+    const b = await onboardUser('msg');
+    await allowContact(b.token);
+
+    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const conversation = (await create.json()) as { id: string };
+    await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'avant blocage' }));
+
+    const block = await app.request(`/api/follows/${b.userId}/block`, authed(a.token, 'POST'));
+    expect(block.status).toBe(200);
+
+    const read = await app.request(`/api/conversations/${conversation.id}/messages`, authed(a.token));
+    expect(read.status).toBe(403);
+    const send = await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'après blocage' }));
+    expect(send.status).toBe(403);
+
+    const list = await app.request('/api/conversations', authed(a.token));
+    const conversations = (await list.json()) as Array<{ id: string }>;
+    expect(conversations.some((c) => c.id === conversation.id)).toBe(false);
+  });
+
   it('refuse l’envoi à un non-participant (403)', async () => {
     const a = await onboardUser('msg');
     const b = await onboardUser('msg');
