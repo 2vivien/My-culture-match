@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => {
-  const redis = { get: vi.fn(), set: vi.fn() };
+  const redis = { get: vi.fn(), set: vi.fn(), del: vi.fn() };
   const limit = vi.fn();
   const where = vi.fn(() => ({ limit }));
   const from = vi.fn(() => ({ where }));
@@ -14,7 +14,14 @@ const h = vi.hoisted(() => {
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: h.redis }));
 vi.mock('../../../src/infrastructure/database', () => ({
   db: { select: h.select, update: h.update },
-  schema: { users: { id: 'users.id', location: 'users.location' } },
+  schema: {
+    users: {
+      id: 'users.id',
+      location: 'users.location',
+      residenceCountry: 'users.residenceCountry',
+      residenceCity: 'users.residenceCity',
+    },
+  },
 }));
 
 import { detectLocationForUser, lookupGeoByIp } from '../../../src/shared/utils/geo';
@@ -25,6 +32,7 @@ beforeEach(() => {
   vi.stubGlobal('fetch', fetchMock);
   h.redis.get.mockResolvedValue(null);
   h.redis.set.mockResolvedValue('OK');
+  h.redis.del.mockResolvedValue(1);
   h.updWhere.mockResolvedValue(undefined);
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -40,16 +48,25 @@ describe('lookupGeoByIp', () => {
     },
   );
 
-  it('une IP 172.32.x.x (publique) est bien résolue', async () => {
-    fetchMock.mockResolvedValue(apiOk({ status: 'success', country: 'France', city: 'Lyon' }));
-    await expect(lookupGeoByIp('172.32.0.1')).resolves.toEqual({ country: 'France', city: 'Lyon' });
+  it('résout une IP publique avec pays, région et ville', async () => {
+    fetchMock.mockResolvedValue(apiOk({
+      success: true, country: 'France', region: 'Auvergne-Rhône-Alpes', city: 'Lyon',
+    }));
+    await expect(lookupGeoByIp('172.32.0.1')).resolves.toEqual({
+      country: 'France', region: 'Auvergne-Rhône-Alpes', city: 'Lyon',
+    });
   });
 
-  it('interroge ip-api, renvoie pays/ville et met le résultat en cache 24h', async () => {
-    fetchMock.mockResolvedValue(apiOk({ status: 'success', country: 'France', city: 'Paris' }));
+  it('utilise HTTPS, met en cache 1h sous une clé hachée (IP jamais en clair)', async () => {
+    fetchMock.mockResolvedValue(apiOk({ success: true, country: 'France', city: 'Paris' }));
     await expect(lookupGeoByIp('8.8.8.8')).resolves.toEqual({ country: 'France', city: 'Paris' });
-    expect(String(fetchMock.mock.calls[0]![0])).toContain('ip-api.com/json/8.8.8.8');
-    expect(h.redis.set).toHaveBeenCalledWith('geo:ip:8.8.8.8', JSON.stringify({ country: 'France', city: 'Paris' }), 'EX', 86400);
+    const url = String(fetchMock.mock.calls[0]![0]);
+    expect(url).toContain('https://');
+    expect(url).toContain('ipwho.is/8.8.8.8');
+    const [key, , , ttl] = h.redis.set.mock.calls[0]!;
+    expect(String(key)).toMatch(/^geo:ip:[0-9a-f]{64}$/);
+    expect(String(key)).not.toContain('8.8.8.8');
+    expect(ttl).toBe(3600);
   });
 
   it('sert le cache Redis sans appeler le réseau', async () => {
@@ -58,13 +75,14 @@ describe('lookupGeoByIp', () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('renvoie null si le service répond en erreur HTTP', async () => {
-    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) });
+  it('renvoie null sur une erreur HTTP (quota notamment)', async () => {
+    fetchMock.mockResolvedValue({ ok: false });
     await expect(lookupGeoByIp('8.8.8.8')).resolves.toBeNull();
+    expect(h.redis.set).not.toHaveBeenCalled();
   });
 
-  it('renvoie null si le statut n’est pas « success » et ne met rien en cache', async () => {
-    fetchMock.mockResolvedValue(apiOk({ status: 'fail' }));
+  it('renvoie null si le fournisseur rapporte un échec', async () => {
+    fetchMock.mockResolvedValue(apiOk({ success: false }));
     await expect(lookupGeoByIp('8.8.8.8')).resolves.toBeNull();
     expect(h.redis.set).not.toHaveBeenCalled();
   });
@@ -81,11 +99,18 @@ describe('detectLocationForUser', () => {
     expect(h.select).not.toHaveBeenCalled();
   });
 
-  it('ne touche pas une localisation déjà définie', async () => {
-    h.limit.mockResolvedValue([{ id: 'u1', location: 'Paris, France' }]);
+  it('ne touche pas une résidence déjà définie', async () => {
+    h.limit.mockResolvedValue([{ residenceCountry: 'France', residenceCity: null, location: null }]);
     await detectLocationForUser('u1', '8.8.8.8');
     expect(fetchMock).not.toHaveBeenCalled();
     expect(h.update).not.toHaveBeenCalled();
+  });
+
+  it('ne fait rien si une résidence a déjà été détectée', async () => {
+    h.redis.get.mockImplementation(async (key: string) => (key.startsWith('geo:detected:') ? '1' : null));
+    await detectLocationForUser('u1', '8.8.8.8');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(h.select).not.toHaveBeenCalled();
   });
 
   it('ne fait rien pour un utilisateur inconnu', async () => {
@@ -94,22 +119,32 @@ describe('detectLocationForUser', () => {
     expect(h.update).not.toHaveBeenCalled();
   });
 
-  it('enregistre « Ville, Pays » quand la localisation est vide', async () => {
-    h.limit.mockResolvedValue([{ id: 'u1', location: null }]);
-    fetchMock.mockResolvedValue(apiOk({ status: 'success', country: 'France', city: 'Nantes' }));
+  it('enregistre la résidence en champs dédiés, sans écrire users.location', async () => {
+    h.limit.mockResolvedValue([{ residenceCountry: null, residenceCity: null, location: null }]);
+    fetchMock.mockResolvedValue(apiOk({ success: true, country: 'France', region: 'Pays de la Loire', city: 'Nantes' }));
     await detectLocationForUser('u1', '8.8.8.8');
-    expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({ location: 'Nantes, France' }));
+    expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({
+      residenceCountry: 'France',
+      residenceRegion: 'Pays de la Loire',
+      residenceCity: 'Nantes',
+      residenceSource: 'ip',
+      residenceDetectedAt: expect.any(Date),
+    }));
+    expect(h.updSet.mock.calls[0]![0]).not.toHaveProperty('location');
   });
 
-  it('enregistre uniquement le pays quand la ville est inconnue', async () => {
-    h.limit.mockResolvedValue([{ id: 'u1', location: null }]);
-    fetchMock.mockResolvedValue(apiOk({ status: 'success', country: 'Belgique' }));
+  it('laisse région et ville vides si le fournisseur ne les fournit pas', async () => {
+    h.limit.mockResolvedValue([{ residenceCountry: null, residenceCity: null, location: null }]);
+    fetchMock.mockResolvedValue(apiOk({ success: true, country: 'Belgique' }));
     await detectLocationForUser('u1', '8.8.8.8');
-    expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({ location: 'Belgique' }));
+    expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({
+      residenceCountry: 'Belgique', residenceRegion: null, residenceCity: null,
+    }));
   });
 
-  it('ne lève jamais d’erreur si la base échoue', async () => {
+  it('libère le verrou et ne lève jamais d’erreur si la base échoue', async () => {
     h.limit.mockRejectedValue(new Error('db down'));
     await expect(detectLocationForUser('u1', '8.8.8.8')).resolves.toBeUndefined();
+    expect(h.redis.del).toHaveBeenCalledWith('geo:detecting:u1');
   });
 });
