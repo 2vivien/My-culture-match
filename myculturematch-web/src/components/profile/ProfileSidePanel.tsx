@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus, Trophy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Loader2, Plus } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
@@ -249,16 +249,11 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
             )}
 
             <div className="px-5 pt-5">
-              {/* Achievements : propre profil uniquement */}
+              {/* Achievements : aucune récompense validée côté serveur → état vide honnête. */}
               {isOwn && (
               <section className="py-5 border-b border-zinc-200 dark:border-zinc-800">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Achievements</h3>
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex -space-x-2 text-2xl"><span>🥇</span><span>🥈</span><span>🥉</span></div>
-                  <p className="flex-1 text-xs text-zinc-600 dark:text-zinc-400 leading-tight">Banana Enthusiast, Banana Beginner, Banana Baby, +5 more</p>
-                  <button className="rounded-full bg-white dark:bg-zinc-800 px-3 py-1.5 text-[11px] font-bold cursor-pointer">View All</button>
-                </div>
-                <p className="mt-3 text-xs text-zinc-500">8 unlocked</p>
+                <p className="mt-3 text-xs text-zinc-500">Aucun achievement attribué pour le moment.</p>
               </section>
               )}
 
@@ -327,11 +322,11 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                 </div>
               </section>
 
-              {/* Trophy case : propre profil uniquement */}
+              {/* Trophy case : état vide tant qu'aucun trophée n'est attribué par le backend. */}
               {isOwn && (
               <section className="py-5">
                 <h3 className="text-xs font-black uppercase tracking-wider text-zinc-500">Trophy Case</h3>
-                <div className="mt-3 flex items-center gap-3 rounded-xl bg-white dark:bg-zinc-800 p-3"><span className="w-9 h-9 rounded-xl bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-300 flex items-center justify-center"><Trophy className="w-5 h-5" /></span><span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">Four-Year Club</span></div>
+                <p className="mt-3 text-xs text-zinc-500">Aucun trophée débloqué pour le moment.</p>
               </section>
               )}
 

@@ -74,7 +74,7 @@ export const UserProfileDropdown: React.FC<UserProfileDropdownProps> = ({ onClos
               <Trophy className={icon} />
               <span className="flex flex-col items-start">
                 <span className="text-sm font-bold text-app-black dark:text-zinc-100">Achievements</span>
-                <span className="text-[11px] text-zinc-500">{currentUser.level} unlocked</span>
+                <span className="text-[11px] text-zinc-500">Bientôt disponible</span>
               </span>
             </button>
             <button onClick={() => go('Create')} className={row}>
