@@ -107,7 +107,10 @@ describe('updateProfile', () => {
   it('met à jour, invalide le cache et renvoie le profil', async () => {
     const upd = chain([userRow({ bio: 'Nouvelle bio' })]);
     h.update.mockReturnValue(upd);
-    h.select.mockReturnValueOnce(chain([{ name: 'Jazz' }]));
+    // 1re sélection : ancien avatar pour le nettoyage ; 2e : tribus.
+    h.select
+      .mockReturnValueOnce(chain([userRow({ avatar: null })]))
+      .mockReturnValueOnce(chain([{ name: 'Jazz' }]));
     const out = await updateProfile('u1', { bio: 'Nouvelle bio' } as never);
     expect(out).toMatchObject({ bio: 'Nouvelle bio', tribes: ['Jazz'] });
     expect(upd.args.set![0]).toMatchObject({ bio: 'Nouvelle bio', updatedAt: expect.any(Date) });
@@ -115,6 +118,7 @@ describe('updateProfile', () => {
   });
 
   it('renvoie 404 quand aucune ligne n’est mise à jour', async () => {
+    h.select.mockReturnValueOnce(chain([userRow({ avatar: null })]));
     h.update.mockReturnValue(chain([]));
     await expect(updateProfile('ghost', {} as never)).rejects.toMatchObject({ status: 404 });
     expect(h.redis.del).not.toHaveBeenCalled();
