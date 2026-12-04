@@ -54,6 +54,11 @@ export const ProfilePage: React.FC = () => {
     refetchUser,
     isUserLoading,
   } = useProfile();
+
+  // Un onglet interdit sur le profil consulté (Saved) ne doit jamais rester actif.
+  useEffect(() => {
+    if (activeTab === 'Saved' && !isOwnProfile) setActiveTab('Posts');
+  }, [user.id, isOwnProfile, activeTab, setActiveTab]);
   // `useFeed` exclut les posts de l'auteur : l'onglet Posts doit charger ses publications.
   const {
     posts,
