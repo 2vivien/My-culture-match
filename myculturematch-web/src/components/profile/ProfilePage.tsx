@@ -77,7 +77,7 @@ export const ProfilePage: React.FC = () => {
       <div className="w-full">
         <AnimatePresence mode="wait">
           {activeTab === 'Posts' && <PostsTab key="posts" user={user} posts={posts} />}
-          {activeTab === 'Comments' && <CommentsTab key="comments" user={user} posts={posts} />}
+          {activeTab === 'Comments' && <CommentsTab key="comments" user={user} />}
           {activeTab === 'Saved' && isOwnProfile && <SavesTab key="saved" />}
         </AnimatePresence>
       </div>

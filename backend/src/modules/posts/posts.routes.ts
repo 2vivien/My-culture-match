@@ -13,6 +13,7 @@ import {
   updateComment,
   deleteComment,
   listComments,
+  listCommentsByAuthor,
   voteComment,
   sharePost,
   toggleSave,
@@ -28,6 +29,18 @@ postsModule.use('*', requireAuth);
 
 // Routes des sondages (POST /:id/poll/vote, GET /:id/poll/results).
 postsModule.route('/', pollRoutes);
+
+// GET /api/posts/comments/by-author/:userId — commentaires écrits par un membre
+// (déclaré avant '/:id' pour éviter l'interception par l'id de post).
+postsModule.get(
+  '/comments/by-author/:userId',
+  zValidator('query', listCommentsQuerySchema),
+  async (c) => {
+    const { userId } = c.get('auth');
+    const { cursor, limit } = c.req.valid('query');
+    return c.json(await listCommentsByAuthor(c.req.param('userId'), userId, limit, cursor), 200);
+  },
+);
 
 // POST /api/posts — création (idempotent)
 postsModule.post('/', zValidator('json', createPostSchema), async (c) => {

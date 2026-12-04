@@ -1,14 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { MessageCircle } from 'lucide-react';
 import { api } from '@/src/services/api';
 import { useAppStore } from '@/src/stores/useAppStore';
-import type { Post } from '@/src/types/post';
-
 interface CommentsTabProps {
   user: any;
-  posts: Post[];
 }
 
 interface UserComment {
@@ -18,42 +15,34 @@ interface UserComment {
   postTitle: string;
 }
 
-export const CommentsTab: React.FC<CommentsTabProps> = ({ user, posts }) => {
+export const CommentsTab: React.FC<CommentsTabProps> = ({ user }) => {
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
-  const ownPosts = posts.filter((post) => post.author.id === user.id).slice(0, 8);
-  const postsKey = ownPosts.map((post) => post.id).join(',');
 
-  const { data: comments = [], isLoading } = useQuery<UserComment[]>({
-    queryKey: ['profile-comments', user.id, postsKey],
-    enabled: ownPosts.length > 0 && isAuthenticated,
-    queryFn: async () => {
-      const groups = await Promise.all(
-        ownPosts.map(async (post) => {
-          const data = await api.get<{
-            comments: Array<{
-              id: string;
-              text: string;
-              createdAt: string;
-              author: { id: string };
-            }>;
-          }>(`/api/posts/${post.id}/comments?limit=50`);
-          return (data.comments ?? [])
-            .filter((comment) => comment.author.id === user.id)
-            .map((comment) => ({
-              id: comment.id,
-              text: comment.text,
-              createdAt: comment.createdAt,
-              postTitle: post.title || post.text || 'Post',
-            }));
-        }),
+  // Une seule requête paginée par lot : les commentaires sur les posts d'autres
+  // membres sont inclus, sans N+1 ni limite arbitraire à 8 publications.
+  const {
+    data,
+    isLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery<{ comments: UserComment[]; nextCursor: string | null }>({
+    queryKey: ['profile-comments', user.id],
+    enabled: isAuthenticated && !!user.id,
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam }) => {
+      const cursor = typeof pageParam === 'string' && pageParam
+        ? `&cursor=${encodeURIComponent(pageParam)}`
+        : '';
+      return api.get<{ comments: UserComment[]; nextCursor: string | null }>(
+        `/api/posts/comments/by-author/${encodeURIComponent(user.id)}?limit=20${cursor}`,
       );
-      return groups
-        .flat()
-        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-        .slice(0, 20);
     },
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     staleTime: 1000 * 60 * 2,
   });
+
+  const comments = data?.pages.flatMap((page) => page.comments) ?? [];
 
   return (
     <motion.div
@@ -81,6 +70,16 @@ export const CommentsTab: React.FC<CommentsTabProps> = ({ user, posts }) => {
               </p>
             </div>
           ))}
+          {hasNextPage && (
+            <button
+              type="button"
+              onClick={() => void fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="m-4 cursor-pointer rounded-full bg-zinc-100 dark:bg-zinc-800 px-4 py-2 text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-50"
+            >
+              {isFetchingNextPage ? 'Chargement…' : 'Voir plus de commentaires'}
+            </button>
+          )}
         </div>
       )}
     </motion.div>

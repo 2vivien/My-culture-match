@@ -14,6 +14,7 @@ import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.acc
 import { createPollForPost, updatePollForPost } from './polls.service';
 import type { CreatePostInput, CreateCommentInput, UpdatePostInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
+import { viewableFieldsFor } from '../consent/consent.service';
 
 /** Nombre maximal de commentaires chargés pour un tri classé (arbre calculé en mémoire). */
 const MAX_RANKED_COMMENTS = 500;
@@ -473,6 +474,66 @@ export async function listComments(postId: string, cursor: string | undefined, l
 
   if (guestCacheKey) await redis.set(guestCacheKey, JSON.stringify(result), 'EX', 30);
   return result;
+}
+
+/**
+ * Commentaires écrits par un auteur, quelque soit l'auteur du post commenté.
+ * Pagination par curseur de date ; posts supprimés, flaggués, privés ou dont le
+ * profil n'est pas consultable sont filtrés avant réponse.
+ */
+export async function listCommentsByAuthor(
+  authorId: string,
+  viewerId: string,
+  limit: number,
+  cursor?: string,
+): Promise<{ comments: Array<Record<string, unknown>>; nextCursor: string | null }> {
+  const fetched = await db
+    .select({
+      id: schema.comments.id,
+      text: schema.comments.text,
+      createdAt: schema.comments.createdAt,
+      postId: schema.posts.id,
+      postText: schema.posts.text,
+      postAuthorId: schema.posts.authorId,
+      postStatus: schema.posts.status,
+      tribeId: schema.posts.tribeId,
+    })
+    .from(schema.comments)
+    .innerJoin(schema.posts, eq(schema.posts.id, schema.comments.postId))
+    .where(and(
+      eq(schema.comments.userId, authorId),
+      eq(schema.comments.status, 'published'),
+      cursor ? lt(schema.comments.createdAt, new Date(cursor)) : undefined,
+    ))
+    .orderBy(desc(schema.comments.createdAt))
+    .limit(limit + 1);
+
+  const tribeIds = [...new Set(fetched.map((r) => r.tribeId).filter((id): id is string => Boolean(id)))];
+  const hiddenTribes = await unreadableTribeIds(tribeIds, viewerId);
+  const postAuthorIds = [...new Set(fetched.map((r) => r.postAuthorId))];
+  const permissions = await viewableFieldsFor(viewerId, postAuthorIds);
+
+  const visible = fetched.filter((r) =>
+    (r.postStatus !== 'flagged' || r.postAuthorId === viewerId) &&
+    r.postStatus === 'published' &&
+    !(r.tribeId && hiddenTribes.has(r.tribeId)) &&
+    permissions.get(r.postAuthorId)?.profile === true,
+  );
+  const rows = visible.slice(0, limit);
+  const nextCursor = visible.length > limit
+    ? rows[rows.length - 1]?.createdAt.toISOString() ?? null
+    : null;
+
+  return {
+    comments: rows.map((r) => ({
+      id: r.id,
+      text: r.text,
+      createdAt: r.createdAt.toISOString(),
+      postId: r.postId,
+      postTitle: r.postText?.slice(0, 120) ?? 'Post',
+    })),
+    nextCursor,
+  };
 }
 
 /** PATCH /api/posts/:id/comments/:commentId — auteur ou modérateur. */
