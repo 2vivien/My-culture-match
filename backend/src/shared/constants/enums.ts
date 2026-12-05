@@ -1,13 +1,3 @@
-/** Statuts d'une connexion entre deux utilisateurs. */
-export const CONNECTION_STATUS = {
-  SUGGESTION: 'suggestion',
-  INTERESTED: 'interested',
-  REQUEST: 'request',
-  COMPANION: 'companion',
-  BLOCKED: 'blocked',
-} as const;
-export type ConnectionStatus = (typeof CONNECTION_STATUS)[keyof typeof CONNECTION_STATUS];
-
 /** Type de post dans le fil. */
 export const POST_TYPE = {
   TEXT: 'Text',
