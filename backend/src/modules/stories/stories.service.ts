@@ -91,7 +91,7 @@ export async function createStory(
   return toDto(row, true, false, author?.name ?? '', author?.avatar ?? null);
 }
 
-/** GET /api/stories — ma story active + celles de mes connexions (follows/compagnons). */
+/** GET /api/stories — ma story active + celles de mes follows acceptés. */
 export async function getStories(userId: string): Promise<StoryDto[]> {
   const now = new Date();
 

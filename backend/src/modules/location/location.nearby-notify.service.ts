@@ -5,7 +5,7 @@ import { logger } from '../../middleware/logger';
 import { haversineKm } from '../users/users.service';
 import { createNotification } from '../notifications/notifications.service';
 import { userLocationSettings, locationAudience } from './location.schema';
-import { blockedBetween, companionIds, friendsOfFriendsIds, getLocationSettings } from './location.service';
+import { blockedBetween, mutualFollowIds, friendsOfFriendsIds, getLocationSettings } from './location.service';
 import { jitterSecret, obfuscatePosition } from './location.privacy';
 import { env } from '../../config/env';
 import {
@@ -58,7 +58,7 @@ export async function notifyNearbyPeople(emitterId: string, latitude: number, lo
   if (others.length === 0) return 0;
 
   // Relations vues depuis l'émetteur : exactement les entrées de canSeeLocation.
-  const [friends, blocked] = await Promise.all([companionIds(emitterId), blockedBetween(emitterId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(emitterId), blockedBetween(emitterId)]);
   const fof = await friendsOfFriendsIds(friends, emitterId);
   const listedRows = await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, emitterId));
   const listed = new Set(listedRows.map((r) => r.memberId));

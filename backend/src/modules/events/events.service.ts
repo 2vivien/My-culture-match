@@ -3,7 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { recordAudit } from '../audit/audit.service';
-import { boundingBox, blockedBetween, companionIds } from '../location/location.service';
+import { boundingBox, blockedBetween, mutualFollowIds } from '../location/location.service';
 import { distanceMeters } from '../places/places.policy';
 import { autoHiddenPlaceIds } from '../places/places.service';
 import {
@@ -108,7 +108,7 @@ async function hiddenByPlaceTakedown(rows: EventRow[]): Promise<Set<string>> {
 async function viewerContext(viewerId: string, rows: EventRow[]) {
   const tribeIds = [...new Set(rows.map((r) => r.tribeId).filter((t): t is string => Boolean(t)))];
   const [friends, blocked, memberships] = await Promise.all([
-    companionIds(viewerId),
+    mutualFollowIds(viewerId),
     blockedBetween(viewerId),
     tribeIds.length > 0
       ? db.select({ tribeId: schema.tribeMembers.tribeId }).from(schema.tribeMembers).where(and(eq(schema.tribeMembers.userId, viewerId), inArray(schema.tribeMembers.tribeId, tribeIds)))

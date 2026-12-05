@@ -147,7 +147,7 @@ export function boundingBox(latitude: number, longitude: number, radiusKm: numbe
  * Ami = abonnement mutuel confirmé : je le suis ET il me suit (les deux ACCEPTED).
  * C'est ce lien — et lui seul — qui ouvre le partage de position.
  */
-export async function companionIds(userId: string): Promise<Set<string>> {
+export async function mutualFollowIds(userId: string): Promise<Set<string>> {
   const [outgoing, incoming] = await Promise.all([
     db.select({ id: schema.follows.followingId }).from(schema.follows)
       .where(and(eq(schema.follows.followerId, userId), eq(schema.follows.status, 'ACCEPTED'))),
@@ -186,7 +186,7 @@ export async function getPeopleNearby(userId: string) {
   if (!viewer.sharingEnabled || viewer.latitude === null || viewer.longitude === null) return { people: [], total: 0 };
   const origin = { latitude: viewer.latitude, longitude: viewer.longitude };
 
-  const [friends, blocked] = await Promise.all([companionIds(userId), blockedBetween(userId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(userId), blockedBetween(userId)]);
   const fof = await friendsOfFriendsIds(friends, userId);
   const { minLat, maxLat, minLon, maxLon } = boundingBox(origin.latitude, origin.longitude, NEARBY_RADIUS_KM);
   const candidates = await db.select({
@@ -240,7 +240,7 @@ const NO_IDS: ReadonlySet<string> = new Set();
  * Mêmes règles que le REST (`evaluateNearbyCandidate`) : blocage dans un sens ou dans l'autre,
  * visibilité (`nobody` compris), audience `selected`/`except`, mode fantôme, expiration et rayon.
  * L'évaluation se fait du point de vue de chaque destinataire : l'émetteur est le « candidat ».
- * Le graphe de compagnons et les blocages étant symétriques, les relations sont calculées une seule
+ * Le graphe de suivis mutuels et les blocages étant symétriques, les relations sont calculées une seule
  * fois côté émetteur, puis projetées par destinataire.
  */
 export async function emitNearbyUpdateToVisibleNeighbors(
@@ -259,7 +259,7 @@ export async function emitNearbyUpdateToVisibleNeighbors(
   )).limit(300);
   if (recipients.length === 0) return;
 
-  const [friends, blocked] = await Promise.all([companionIds(emitterId), blockedBetween(emitterId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(emitterId), blockedBetween(emitterId)]);
   const fof = await friendsOfFriendsIds(friends, emitterId);
   const listedRows = await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, emitterId));
   const listed = new Set(listedRows.map((r) => r.memberId));
@@ -296,7 +296,7 @@ async function notifyLocationChange(userId: string, settings: LocationSettingsDt
   });
 }
 
-/** Liste d'audience : lecture (profils minimaux des compagnons choisis). */
+/** Liste d'audience : lecture (profils minimaux des personnes suivies choisies). */
 export async function getAudience(userId: string): Promise<{ members: Array<{ id: string; name: string; username: string; avatar: string | null }> }> {
   const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar })
     .from(locationAudience).innerJoin(schema.users, eq(schema.users.id, locationAudience.memberId))
@@ -304,13 +304,13 @@ export async function getAudience(userId: string): Promise<{ members: Array<{ id
   return { members: rows };
 }
 
-/** Liste d'audience : remplacement. Seuls des compagnons (connexions acceptées) peuvent y figurer. */
+/** Liste d'audience : remplacement. Seules des personnes suivies mutuellement peuvent y figurer. */
 export async function setAudience(userId: string, memberIds: string[]): Promise<{ members: number }> {
   const unique = [...new Set(memberIds)].filter((id) => id !== userId);
   if (unique.length > 200) throw AppError.badRequest('Audience limitée à 200 personnes', 'AUDIENCE_TOO_LARGE');
-  const friends = await companionIds(userId);
+  const friends = await mutualFollowIds(userId);
   const stranger = unique.find((id) => !friends.has(id));
-  if (stranger) throw AppError.badRequest('Seuls tes compagnons peuvent figurer dans ton audience', 'AUDIENCE_NOT_COMPANION');
+  if (stranger) throw AppError.badRequest('Seules les personnes que tu suis mutuellement peuvent figurer dans ton audience', 'AUDIENCE_NOT_FOLLOWED');
   await db.transaction(async (tx) => {
     await tx.delete(locationAudience).where(eq(locationAudience.ownerId, userId));
     if (unique.length > 0) await tx.insert(locationAudience).values(unique.map((memberId) => ({ ownerId: userId, memberId })));
@@ -323,7 +323,7 @@ export async function setAudience(userId: string, memberIds: string[]): Promise<
 export async function getReach(userId: string): Promise<Reach> {
   const settings = await getLocationSettings(userId);
   if (!settings.sharingEnabled) return computeReach({ sharingEnabled: false, ghostMode: settings.ghostMode, expiresAt: null, visibility: settings.visibility, mode: settings.audienceMode, friendIds: new Set(), friendOfFriendIds: new Set(), listedIds: new Set() });
-  const [friends, blocked] = await Promise.all([companionIds(userId), blockedBetween(userId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(userId), blockedBetween(userId)]);
   for (const id of blocked) friends.delete(id);
   const fof = await friendsOfFriendsIds(friends, userId);
   for (const id of blocked) fof.delete(id);

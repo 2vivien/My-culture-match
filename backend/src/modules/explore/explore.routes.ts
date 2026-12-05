@@ -6,7 +6,7 @@ const exploreRoutes = new Hono();
 
 exploreRoutes.use('*', requireAuth);
 
-/** GET /api/explore — agrège tribus, companions, images, vidéos pour la page Explorer. */
+/** GET /api/explore — agrège tribus, suivis, images, vidéos pour la page Explorer. */
 exploreRoutes.get('/explore', async (c) => {
   const { userId } = c.get('auth');
   const data = await getExploreData(userId);

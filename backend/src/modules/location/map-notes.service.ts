@@ -1,7 +1,7 @@
 import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
-import { blockedBetween, boundingBox, companionIds } from './location.service';
+import { blockedBetween, boundingBox, mutualFollowIds } from './location.service';
 
 const NOTE_TTL_MS = 24 * 60 * 60 * 1000;
 const NOTE_RADIUS_KM = 25;
@@ -48,7 +48,7 @@ export async function listMapNotes(userId: string, origin?: { latitude: number; 
   }
   if (!center) return { notes: [] };
 
-  const [friends, blocked] = await Promise.all([companionIds(userId), blockedBetween(userId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(userId), blockedBetween(userId)]);
   friends.add(userId);
   for (const id of blocked) friends.delete(id);
   if (friends.size === 0) return { notes: [] };

@@ -4,7 +4,7 @@ import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { userLocationSettings, locationAudience } from '../location/location.schema';
 import { NEARBY_RADIUS_KM } from '../location/location.nearby.filter';
-import { boundingBox, blockedBetween, companionIds, friendsOfFriendsIds } from '../location/location.service';
+import { boundingBox, blockedBetween, mutualFollowIds, friendsOfFriendsIds } from '../location/location.service';
 import { haversineKm } from '../users/users.service';
 import { evaluateStoryMarker } from './stories.place';
 
@@ -66,7 +66,7 @@ export async function getMapStories(viewerId: string, origin?: { latitude: numbe
     .limit(500);
   if (rows.length === 0) return { stories: [] };
 
-  const [friends, blocked] = await Promise.all([companionIds(viewerId), blockedBetween(viewerId)]);
+  const [friends, blocked] = await Promise.all([mutualFollowIds(viewerId), blockedBetween(viewerId)]);
   const fof = await friendsOfFriendsIds(friends, viewerId);
   const authorIds = [...new Set(rows.map((r) => r.story.userId))];
   const listed = await db.select({ ownerId: locationAudience.ownerId }).from(locationAudience)
