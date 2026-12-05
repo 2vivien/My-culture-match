@@ -4,7 +4,7 @@ import { env } from '../../config/env';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
-import { getSuggestions } from '../connections/connections.service';
+import { getFollowSuggestions } from '../users/users.service';
 import { revealDueTemporalMessages } from '../temporal-messages/temporal-messages.service';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
@@ -52,7 +52,7 @@ const userSuggestionsQueue = new Queue(USER_SUGGESTIONS_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
-/** Pré-génère les suggestions de connexion des utilisateurs actifs. */
+/** Pré-génère les suggestions de suivi des utilisateurs actifs. */
 export async function generateDailySuggestions(limit = 100): Promise<number> {
   const users = await db
     .select({ id: schema.users.id })
@@ -62,7 +62,7 @@ export async function generateDailySuggestions(limit = 100): Promise<number> {
   let generated = 0;
   for (const user of users) {
     try {
-      const { suggestions } = await getSuggestions(user.id);
+      const { suggestions } = await getFollowSuggestions(user.id);
       generated += suggestions.length;
     } catch {
       // profil incomplet ou données instables : on ignore
