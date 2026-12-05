@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { api } from '@/src/services/api';
+import { followService } from '@/src/services/followService';
+import { useAppStore } from '@/src/stores/useAppStore';
 
 export type AudienceMode = 'default' | 'selected' | 'except';
 
-interface Companion {
+interface FollowedUser {
   id: string;
   name: string;
   username: string;
@@ -19,19 +21,20 @@ interface Props {
 
 const MODES: Array<{ value: AudienceMode; label: string; hint: string }> = [
   { value: 'default', label: 'Selon la visibilité choisie', hint: 'Aucune liste : la règle ci-dessus s’applique à tous.' },
-  { value: 'selected', label: 'Ces personnes seulement', hint: 'Seuls les compagnons cochés voient ta position.' },
-  { value: 'except', label: 'Tout le monde sauf…', hint: 'La visibilité ci-dessus s’applique, sauf aux compagnons cochés.' },
+  { value: 'selected', label: 'Ces personnes seulement', hint: 'Seules les personnes cochées voient ta position.' },
+  { value: 'except', label: 'Tout le monde sauf…', hint: 'La visibilité ci-dessus s’applique, sauf aux personnes cochées.' },
 ];
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
 /**
- * Choix de l'audience de partage de position : mode + liste de compagnons.
- * La liste ne contient que des compagnons (le serveur le vérifie) ; « personne » reste prioritaire côté serveur.
+ * Choix de l'audience de partage de position : mode + liste de personnes suivies.
+ * La liste ne contient que des suivis (le serveur le vérifie) ; « personne » reste prioritaire côté serveur.
  */
 export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
+  const meId = useAppStore((s) => s.currentUser.id);
   const [draftMode, setDraftMode] = useState<AudienceMode>(mode);
-  const [companions, setCompanions] = useState<Companion[]>([]);
+  const [followed, setFollowed] = useState<FollowedUser[]>([]);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -43,21 +46,21 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     let cancelled = false;
     (async () => {
       try {
-        const [c, a] = await Promise.all([
-          api.get<{ connections: Array<{ profile: Companion }> }>('/api/connections/companions'),
-          api.get<{ members: Companion[] }>('/api/location/audience'),
+        const [f, a] = await Promise.all([
+          followService.getFollowing(meId),
+          api.get<{ members: FollowedUser[] }>('/api/location/audience'),
         ]);
         if (cancelled) return;
-        setCompanions((c.connections ?? []).map((x) => x.profile));
+        setFollowed(f.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })));
         setChosen(new Set((a.members ?? []).map((m) => m.id)));
       } catch {
-        if (!cancelled) setError('Impossible de charger tes compagnons.');
+        if (!cancelled) setError('Impossible de charger les personnes suivies.');
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [meId]);
 
   const usesList = draftMode !== 'default';
   const needsPeople = draftMode === 'selected' && chosen.size === 0;
@@ -87,7 +90,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   return (
     <section className="mt-6" aria-labelledby="audience-title">
       <h3 id="audience-title" className="text-sm font-black">Qui voit ma position ?</h3>
-      <p className="text-xs text-zinc-500 mt-1">Choisis des personnes précises parmi tes compagnons.</p>
+      <p className="text-xs text-zinc-500 mt-1">Choisis des personnes précises parmi celles que tu suis.</p>
 
       <div className="mt-3 space-y-2" role="radiogroup" aria-label="Audience de partage de position">
         {MODES.map((m) => (
@@ -109,11 +112,11 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         <div className="mt-3">
           {loading ? (
             <div className="flex items-center gap-2 text-xs text-zinc-500"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</div>
-          ) : companions.length === 0 ? (
-            <p className="text-xs text-zinc-500">Tu n’as pas encore de compagnon à choisir.</p>
+          ) : followed.length === 0 ? (
+            <p className="text-xs text-zinc-500">Tu ne suis encore personne à choisir.</p>
           ) : (
             <ul className="max-h-56 overflow-y-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 divide-y divide-zinc-100 dark:divide-zinc-900">
-              {companions.map((p) => {
+              {followed.map((p) => {
                 const on = chosen.has(p.id);
                 return (
                   <li key={p.id}>
@@ -140,7 +143,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
               })}
             </ul>
           )}
-          {needsPeople && !loading && companions.length > 0 && (
+          {needsPeople && !loading && followed.length > 0 && (
             <p className="mt-2 text-xs text-amber-600" role="status">Aucune personne cochée : personne ne verra ta position.</p>
           )}
         </div>
