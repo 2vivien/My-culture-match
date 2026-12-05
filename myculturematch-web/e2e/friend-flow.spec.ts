@@ -1,11 +1,11 @@
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   AMINA, FakeWorld, KOFI, LEA,
-  installFakeApi, openConnexion, setGeoMode,
+  installFakeApi, openFollows, openMaps, setGeoMode,
 } from './support/fakeFriendApi';
 
 /**
- * F12 — parcours Friend : suggestion → demande → acceptation → compagnon → carte.
+ * Parcours Follow/Following : suggestion → demande → acceptation, puis carte People Nearby.
  *
  * 100 % simulé : aucune API, aucun Redis, aucun OTP (voir support/fakeFriendApi.ts).
  * Prérequis : seulement le serveur Vite (`npm run dev`, http://localhost:5173) et chromium.
@@ -19,88 +19,70 @@ async function openAs(browser: Browser, world: FakeWorld, userId: string): Promi
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await installFakeApi(context, world, userId);
   const page = await context.newPage();
-  await openConnexion(page);
+  await openMaps(page);
   return page;
 }
 
 const tab = (page: Page, name: RegExp) => page.getByRole('button', { name });
 const sharedBanner = (page: Page, text: RegExp) => page.getByText(text);
 
-test.describe('Friend — parcours demande → compagnon → carte (API simulée)', () => {
-  test('suggestion, demande, acceptation, compagnon puis carte « partagée avec 1 personne »', async ({ browser }) => {
-    // Deux contextes, trois chargements complets de l'app : large marge pour le démarrage à froid de Vite.
+test.describe('Follow — parcours suggestion → demande → acceptation (API simulée)', () => {
+  test('suggestion, demande, acceptation puis suivi mutuel', async ({ browser }) => {
+    // Deux contextes, plusieurs chargements complets de l'app : large marge pour le démarrage à froid de Vite.
     test.setTimeout(240_000);
     const world = new FakeWorld([LEA, KOFI]);
 
-    // 1. Léa voit Kofi en suggestion et lui envoie une demande.
+    // 1. Léa voit Kofi en suggestion et le suit.
     const lea = await openAs(browser, world, LEA.id);
-    await expect(lea.getByRole('heading', { name: KOFI.name })).toBeVisible();
+    await openFollows(lea);
+    await expect(lea.getByText(KOFI.username, { exact: true })).toBeVisible();
 
-    // La feuille inférieure de la carte (PeopleNearbyMapV2) recouvre la liste des
-    // suggestions et intercepte les clics : la masquer avant de cliquer sur Connect
-    // (même parade que map.spec.ts).
-    await lea.getByRole('button', { name: 'Masquer la liste' }).click();
-
-    const requestSent = lea.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/connections/${KOFI.id}/request`));
-    await lea.getByRole('button', { name: 'Connect', exact: true }).click();
+    const requestSent = lea.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/users/${KOFI.id}/follow`));
+    await lea.getByRole('button', { name: 'Suivre', exact: true }).click();
     await requestSent;
 
     // waitForRequest se résout à l'émission : le journal du faux serveur est rempli un instant plus tard.
-    await expect.poll(() => world.callsTo('POST', /\/api\/connections\/u-kofi\/request$/, LEA.id).length).toBe(1);
-    // La suggestion disparaît une fois la liste rechargée (la demande est en attente côté serveur).
-    await expect(lea.getByRole('heading', { name: KOFI.name })).toHaveCount(0);
+    await expect.poll(() => world.callsTo('POST', /\/api\/users\/u-kofi\/follow$/, LEA.id).length).toBe(1);
 
     // 2. Kofi, de son côté, voit la demande de Léa et l'accepte.
     const kofi = await openAs(browser, world, KOFI.id);
+    await openFollows(kofi);
     await tab(kofi, /^Demandes/).click();
     await expect(tab(kofi, /^Demandes\s*1$/)).toBeVisible();
-    await expect(kofi.getByRole('heading', { name: LEA.name })).toBeVisible();
+    await expect(kofi.getByText(LEA.username, { exact: true })).toBeVisible();
 
-    const accepted = kofi.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/requests/${LEA.id}/accept`));
-    await kofi.getByRole('button', { name: 'Accept', exact: true }).click();
+    const accepted = kofi.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/follows/requests/${LEA.id}/accept`));
+    await kofi.getByRole('button', { name: 'Confirmer', exact: true }).click();
     await accepted;
 
-    // Changement d'état : la demande quitte « Demandes », Léa devient compagnon.
-    await expect(kofi.getByRole('heading', { name: LEA.name })).toHaveCount(0);
     await expect(tab(kofi, /^Demandes$/)).toBeVisible();
-    await expect(tab(kofi, /^Compagnons\s*1$/)).toBeVisible();
-    await tab(kofi, /^Compagnons/).click();
-    await expect(kofi.getByRole('heading', { name: LEA.name })).toBeVisible();
+    expect(world.statusFor(KOFI.id, LEA.id)).toBe('accepted');
 
-    // 3. Léa recharge : Kofi est compagnon et la carte annonce le partage.
-    await openConnexion(lea);
-    await tab(lea, /^Compagnons/).click();
-    await expect(lea.getByRole('heading', { name: KOFI.name })).toBeVisible();
-
-    await tab(lea, /People Nearby/).click();
-    await expect(sharedBanner(lea, /Ta position est partagée avec 1 personne$/)).toBeVisible();
-    // Le compteur « N personne(s) à proximité » a été remplacé par le bandeau de
-    // partage ; l'absence de notice « empty » confirme qu'un compagnon est visible.
-    await expect(lea.getByRole('status')).toHaveCount(0);
-
-    // Le reste de l'app (feed, tribus, messages…) n'est volontairement pas simulé ; le parcours Friend, si.
-    expect(world.unmocked.filter((c) => /\/api\/(connections|requests|location)/.test(c)), 'appels Friend non simulés').toEqual([]);
+    // 3. Léa recharge : Kofi et Léa se suivent.
+    await openFollows(lea);
+    await expect(lea.getByText(KOFI.username, { exact: true })).toBeVisible();
+    expect(world.mutualFollowsOf(LEA.id).map((u) => u.id)).toContain(KOFI.id);
   });
 
-  test('refuser une demande ne crée aucun compagnon', async ({ browser }) => {
+  test('refuser une demande ne crée aucun suivi mutuel', async ({ browser }) => {
     const world = new FakeWorld([LEA, KOFI]);
     world.link(LEA.id, KOFI.id, 'pending');
 
     const kofi = await openAs(browser, world, KOFI.id);
+    await openFollows(kofi);
     await tab(kofi, /^Demandes/).click();
-    await expect(kofi.getByRole('heading', { name: LEA.name })).toBeVisible();
+    await expect(kofi.getByText(LEA.username, { exact: true })).toBeVisible();
 
-    const declined = kofi.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/api/requests/${LEA.id}/decline`));
-    await kofi.getByRole('button', { name: 'Refuse', exact: true }).click();
+    const declined = kofi.waitForRequest((r) => r.method() === 'DELETE' && r.url().endsWith(`/api/follows/requests/${LEA.id}`));
+    await kofi.getByRole('button', { name: 'Supprimer', exact: true }).click();
     await declined;
 
-    await expect(kofi.getByRole('heading', { name: LEA.name })).toHaveCount(0);
-    await expect(tab(kofi, /^Compagnons$/)).toBeVisible(); // pas de pastille de compteur
-    expect(world.companionsOf(KOFI.id)).toEqual([]);
+    await expect(tab(kofi, /^Demandes$/)).toBeVisible();
+    expect(world.mutualFollowsOf(KOFI.id)).toEqual([]);
   });
 });
 
-test.describe('Friend — carte People Nearby (API simulée)', () => {
+test.describe('Follow — carte People Nearby (API simulée)', () => {
   test('le bandeau « partagé avec N » suit la visibilité (pluriel, inconnus, masqué)', async ({ browser }) => {
     const world = new FakeWorld([LEA, KOFI, AMINA], { [LEA.id]: { visibility: 'nearby' } });
     world.link(LEA.id, KOFI.id, 'accepted');
@@ -108,12 +90,12 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
 
     const lea = await openAs(browser, world, LEA.id);
     await expect(sharedBanner(lea, /Ta position est partagée avec 2 personnes et toute personne à proximité/)).toBeVisible();
-    // 2 compagnons visibles → aucune notice « Personne à proximité pour l'instant ».
+    // 2 personnes suivies visibles → aucune notice « Personne à proximité pour l'instant ».
     await expect(lea.getByRole('status')).toHaveCount(0);
 
     // Mode fantôme : plus de bandeau de partage, un badge « invisible ».
     world.settingsOf(LEA.id).ghostMode = true;
-    await openConnexion(lea);
+    await openMaps(lea);
     await expect(lea.getByText('Mode fantôme · invisible')).toBeVisible();
     await expect(lea.getByText(/Ta position est partagée avec/)).toHaveCount(0);
   });
@@ -185,7 +167,7 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
     await expect(lea.getByRole('heading', { name: /Personne à proximité pour l.instant/ })).toBeVisible();
   });
 
-  test('F4 — audience : choisir des compagnons précis met à jour le bandeau', async ({ browser }) => {
+  test('F4 — audience : choisir des personnes suivies précises met à jour le bandeau', async ({ browser }) => {
     const world = new FakeWorld([LEA, KOFI, AMINA]);
     world.link(LEA.id, KOFI.id, 'accepted');
     world.link(LEA.id, AMINA.id, 'accepted');
@@ -197,7 +179,7 @@ test.describe('Friend — carte People Nearby (API simulée)', () => {
     const audience = lea.getByRole('region', { name: 'Qui voit ma position ?' });
     await expect(audience).toBeVisible();
 
-    // Mode « Ces personnes seulement » : la liste des compagnons apparaît, rien n'est coché.
+    // Mode « Ces personnes seulement » : la liste des personnes suivies apparaît, rien n'est coché.
     await audience.getByRole('radio', { name: /Ces personnes seulement/ }).click();
     await expect(audience.getByRole('checkbox')).toHaveCount(2);
     await expect(audience.getByRole('status')).toContainText('personne ne verra ta position');

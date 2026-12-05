@@ -1,15 +1,15 @@
 import type { BrowserContext, Page } from '@playwright/test';
 
 /**
- * API simulée pour les parcours « Friend » (connexions + carte People Nearby).
+ * API simulée pour les parcours Follow/Following et la carte People Nearby.
  *
  * Aucun backend, Redis ni Docker : toutes les requêtes `/api/*` du navigateur sont interceptées
  * par `context.route` et servies par un `FakeWorld` en mémoire. Le monde est partagé entre
  * plusieurs contextes navigateur (un par utilisateur), ce qui permet de jouer les deux côtés
- * d'une demande (expéditeur / destinataire) de façon déterministe.
+ * d'une demande de suivi (expéditeur / destinataire) de façon déterministe.
  *
  * Les chemins et formes de réponse reproduisent les services web :
- * connectionsService.ts, requestsService.ts, PeopleNearbyMapV2.tsx, LocationAudienceSection.tsx.
+ * followService.ts, PeopleNearbyMapV2.tsx, LocationAudienceSection.tsx.
  */
 
 export type Visibility = 'nobody' | 'friends' | 'friends_of_friends' | 'nearby' | 'everyone';
@@ -115,7 +115,7 @@ export class FakeWorld {
     return this.links.filter((l) => l.to === me && l.status === 'pending').map((l) => this.users.get(l.from)!);
   }
 
-  companionsOf(me: string): FakeUser[] {
+  mutualFollowsOf(me: string): FakeUser[] {
     return this.links
       .filter((l) => l.status === 'accepted' && (l.from === me || l.to === me))
       .map((l) => this.users.get(l.from === me ? l.to : l.from)!);
@@ -128,14 +128,14 @@ export class FakeWorld {
     return true;
   }
 
-  /** Calque de computeReach (backend/location.policy.ts) pour les seuls compagnons. */
+  /** Calque de computeReach (backend/location.policy.ts) pour les seuls suivis mutuels. */
   reachOf(me: string) {
     const s = this.settingsOf(me);
     if (!s.sharingEnabled || s.ghostMode || s.visibility === 'nobody') {
       return { count: 0, friends: 0, friendsOfFriends: 0, scope: 'none', openToStrangers: false };
     }
     const listed = new Set(this.audience.get(me) ?? []);
-    const friends = this.companionsOf(me).filter((c) => {
+    const friends = this.mutualFollowsOf(me).filter((c) => {
       if (s.audienceMode === 'selected') return listed.has(c.id);
       if (s.audienceMode === 'except') return !listed.has(c.id);
       return true;
@@ -259,32 +259,8 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ status: 'PENDING', following: false });
       }
       if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
-
-      // --- Connexions ---
-      if (is('GET', /^\/api\/connections\/suggestions$/)) {
-        return json({ suggestions: world.suggestionsFor(me).map((u) => ({ profile: profileOf(u), reason: 'Valeurs communes', sharedTraits: ['Musique'] })), remaining: 0 });
-      }
-      if (is('GET', /^\/api\/connections\/interested$/)) return json({ success: true, connections: [] });
-      if (is('GET', /^\/api\/connections\/requests$/)) {
-        return json({ success: true, connections: world.incomingFor(me).map((u) => ({ profile: profileOf(u), status: 'pending', createdAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-01-01T10:00:00.000Z' })) });
-      }
-      if (is('GET', /^\/api\/connections\/companions$/)) {
-        return json({ success: true, connections: world.companionsOf(me).map((u) => ({ profile: profileOf(u), status: 'accepted', createdAt: '2026-01-01T10:00:00.000Z', updatedAt: '2026-01-02T10:00:00.000Z' })) });
-      }
-      if (is('POST', /^\/api\/connections\/([^/]+)\/request$/)) {
-        const target = idIn(/^\/api\/connections\/([^/]+)\/request$/);
-        if (!world.users.has(target)) return json({ error: { code: 'NOT_FOUND', message: 'Utilisateur introuvable' } }, 404);
-        world.link(me, target, 'pending');
-        return json({ success: true });
-      }
-      if (is('POST', /^\/api\/requests\/([^/]+)\/accept$/)) {
-        const ok = world.respond(me, idIn(/^\/api\/requests\/([^/]+)\/accept$/), 'accepted');
-        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
-      }
-      if (is('POST', /^\/api\/requests\/([^/]+)\/decline$/)) {
-        const ok = world.respond(me, idIn(/^\/api\/requests\/([^/]+)\/decline$/), 'declined');
-        return ok ? json({ success: true }) : json({ error: { code: 'NOT_FOUND', message: 'Demande introuvable' } }, 404);
-      }
+      if (is('DELETE', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'NONE', following: false });
+      if (is('PATCH', /^\/api\/follows\/me\/privacy$/)) return json({ isPrivate: (body as { isPrivate?: boolean })?.isPrivate ?? false, promoted: 0 });
 
       // --- Localisation ---
       if (is('GET', /^\/api\/location\/settings$/)) return json({ success: true, settings: world.settingsOf(me) });
@@ -306,7 +282,7 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
         if (world.nearbyFails) return json({ error: { code: 'INTERNAL', message: 'Erreur serveur simulée' } }, 500);
-        return json({ success: true, people: world.companionsOf(me).map(personOf) });
+        return json({ success: true, people: world.mutualFollowsOf(me).map(personOf) });
       }
       if (is('GET', /^\/api\/location\/audience$/)) {
         const ids = world.audience.get(me) ?? [];
@@ -318,27 +294,21 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ success: true, mode: world.settingsOf(me).audienceMode, members: memberIds.map((id) => profileOf(world.users.get(id)!)) });
       }
 
-      // --- Follow / Following (demandes, suggestions, statut du bouton) ---
-      if (is('GET', /^\/api\/follows\/requests$/)) return json({ requests: [], count: 0, avatars: [] });
-      if (is('GET', /^\/api\/follows\/suggestions$/)) return json({ suggestions: [] });
-      if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) return json({ status: 'NONE', isFollowingMe: false, isPrivate: false });
-      if (is('POST', /^\/api\/follows\/requests\/([^/]+)\/accept$/)) return json({ success: true });
-      if (is('DELETE', /^\/api\/follows\/requests\/([^/]+)$/)) return json({ success: true });
-      if (is('POST', /^\/api\/follows\/suggestions\/([^/]+)\/dismiss$/)) return json({ success: true });
-      if (is('PATCH', /^\/api\/follows\/me\/privacy$/)) return json({ isPrivate: (body as { isPrivate?: boolean })?.isPrivate ?? false, promoted: 0 });
-      if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'ACCEPTED', following: true });
-      if (is('DELETE', /^\/api\/users\/([^/]+)\/follow$/)) return json({ status: 'NONE', following: false });
-
       world.unmocked.push(`${method} ${path}`);
       return json({ error: { code: 'NOT_MOCKED', message: `${method} ${path} non simulé` } }, 404);
     },
   );
 }
 
-/** Ouvre l'app en tant que `me` (contexte déjà équipé par installFakeApi) et va sur la page Friends (onglet « Connexion »). */
-export async function openConnexion(page: Page): Promise<void> {
-  // Ancien onglet Connexion : route interne conservée pour les parcours simulés.
-  await page.goto('/connexion');
+/** Ouvre l'app en tant que `me` (contexte déjà équipé par installFakeApi) sur la page Follows. */
+export async function openFollows(page: Page): Promise<void> {
+  await page.goto('/follows');
+  await page.getByRole('button', { name: /^Demandes/ }).waitFor({ timeout: 20_000 });
+}
+
+/** Ouvre l'app sur la carte People Nearby (onglet Maps). */
+export async function openMaps(page: Page): Promise<void> {
+  await page.goto('/maps');
   await page.getByRole('button', { name: 'People Nearby' }).waitFor({ timeout: 20_000 });
 }
 
