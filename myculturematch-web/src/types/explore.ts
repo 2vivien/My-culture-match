@@ -11,17 +11,6 @@ export interface TribeItem {
   glow: 'turquoise' | 'violet' | 'amber' | 'emerald' | 'none';
 }
 
-export interface CompanionItem {
-  id: string;
-  name: string;
-  avatar: string;
-  matchScore: number;
-  level: number;
-  glow: 'turquoise' | 'violet' | 'amber' | 'emerald';
-  interests: string[];
-  connected: boolean;
-}
-
 export interface FollowedUserItem {
   id: string;
   name: string;

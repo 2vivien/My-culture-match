@@ -20,7 +20,6 @@ import { LoveRequestsPage } from './pages/LoveRequestsPage';
 import { SearchPage } from './pages/SearchPage';
 import { ManageCommunitiesPage } from './pages/ManageCommunitiesPage';
 import { ManageCommunityPage } from './pages/ManageCommunityPage';
-import { ConnexionPage } from './pages/ConnexionPage';
 import { LoveColumn } from './components/explore/LoveColumn';
 import { CreateTribeModal } from './components/explore/CreateTribeModal';
 import { useAppStore } from './stores/useAppStore';
@@ -135,14 +134,10 @@ export default function App() {
                   <PostDetailPage />
                 ) : activeTab === 'Notifications' ? (
                   <NotificationsPage />
-                ) : activeTab === 'Follows' ? (
+                ) : activeTab === 'Follows' || activeTab === 'Friends' ? (
                   <FollowsPage />
                 ) : activeTab === 'Settings' ? (
                   <SettingsPage />
-                ) : activeTab === 'Friends' || activeTab === 'Follows' ? (
-                  <FollowsPage />
-                ) : activeTab === 'Connexion' || activeTab === 'Connections' ? (
-                  <ConnexionPage />
                 ) : activeTab === 'Admin' ? (
                   <AdminPage />
                 ) : (
