@@ -446,13 +446,14 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
   if (pending.length === 0) return { requests: [], count: 0, avatars: [] };
 
   const ids = pending.map((r) => r.requesterId);
-  const [profiles, myFollows, myFollowing] = await Promise.all([
+  const [profiles, myFollows, myFollowing, access] = await Promise.all([
     db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, country: schema.users.country })
       .from(schema.users).where(inArray(schema.users.id, ids)),
     db.select({ followingId: schema.follows.followingId, status: schema.follows.status }).from(schema.follows)
       .where(and(eq(schema.follows.followerId, currentUserId), inArray(schema.follows.followingId, ids))),
     db.select({ followingId: schema.follows.followingId }).from(schema.follows)
       .where(and(eq(schema.follows.followerId, currentUserId), eq(schema.follows.status, 'ACCEPTED'))).limit(100),
+    viewableFieldsFor(currentUserId, ids),
   ]);
   const myFollowingIds = myFollowing.map((r) => r.followingId);
   const mutuals = new Map<string, { count: number; username: string }>();
@@ -475,12 +476,17 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
 
   const requests = profiles.map((p) => {
     const mutual = mutuals.get(p.id);
+    const visible = access.get(p.id);
     return {
-      id: p.id, name: p.name, username: p.username, avatar: p.avatar, isPrivate: p.isPrivate,
+      id: p.id,
+      name: visible?.profile ? p.name : 'Utilisateur',
+      username: visible?.profile ? p.username : 'user',
+      avatar: visible?.profile ? p.avatar : null,
+      isPrivate: p.isPrivate,
       myFollowStatus: (myFollows.find((f) => f.followingId === p.id)?.status ?? 'NONE') as FollowStatus,
       mutualCount: mutual?.count ?? 0,
       mutualUsername: mutual?.username || null,
-      country: p.country,
+      country: visible?.country ? p.country : null,
       createdAt: pending.find((r) => r.requesterId === p.id)!.createdAt.toISOString(),
     };
   });
@@ -534,12 +540,15 @@ export async function getFollowSuggestions(currentUserId: string): Promise<{ sug
     .where(eq(schema.users.profileCompleted, true)).orderBy(desc(schema.users.createdAt)).limit(30)).map((u) => u.id);
   const candidateIds = [...new Set([...mutualCount.keys(), ...newcomerIds])].filter((id) => !excluded.has(id)).slice(0, 30);
   if (candidateIds.length === 0) return { suggestions: [] };
+  const access = await viewableFieldsFor(currentUserId, candidateIds);
+  const visibleIds = candidateIds.filter((id) => access.get(id)?.profile);
+  if (visibleIds.length === 0) return { suggestions: [] };
 
   const [candidates, known] = await Promise.all([
     db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, followersCount: schema.users.followersCount, createdAt: schema.users.createdAt, country: schema.users.country })
-      .from(schema.users).where(inArray(schema.users.id, candidateIds)),
+      .from(schema.users).where(inArray(schema.users.id, visibleIds)),
     firstMutual.size > 0
-      ? db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, [...firstMutual.values()]))
+      ? db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, [...firstMutual.values()].filter((id) => visibleIds.includes(id))))
       : Promise.resolve([] as Array<{ id: string; username: string }>),
   ]);
   const names = new Map(known.map((u) => [u.id, u.username]));
@@ -549,7 +558,7 @@ export async function getFollowSuggestions(currentUserId: string): Promise<{ sug
     const username = names.get(firstMutual.get(c.id) ?? '') ?? null;
     return {
       id: c.id, name: c.name, username: c.username, avatar: c.avatar, isPrivate: c.isPrivate,
-      mutualCount: count, mutualUsername: username, country: c.country,
+      mutualCount: count, mutualUsername: username, country: access.get(c.id)?.country ? c.country : null,
       reason: formatSuggestionReason(username, count),
     };
   });
