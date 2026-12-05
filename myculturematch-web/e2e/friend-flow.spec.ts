@@ -58,9 +58,9 @@ test.describe('Follow — parcours suggestion → demande → acceptation (API s
     await expect(tab(kofi, /^Demandes$/)).toBeVisible();
     expect(world.statusFor(KOFI.id, LEA.id)).toBe('accepted');
 
-    // 3. Léa recharge : Kofi et Léa se suivent.
+    // 3. Léa recharge : le suivi est devenu mutuel (Kofi sort donc des suggestions).
     await openFollows(lea);
-    await expect(lea.getByText(KOFI.username, { exact: true })).toBeVisible();
+    await expect.poll(() => world.statusFor(LEA.id, KOFI.id)).toBe('accepted');
     expect(world.mutualFollowsOf(LEA.id).map((u) => u.id)).toContain(KOFI.id);
   });
 

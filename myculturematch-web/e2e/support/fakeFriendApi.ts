@@ -253,6 +253,14 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       if (is('GET', /^\/api\/follows\/status\/([^/]+)$/)) {
         return json({ status: world.statusFor(me, idIn(/^\/api\/follows\/status\/([^/]+)$/)) === 'accepted' ? 'ACCEPTED' : 'NONE', isFollowingMe: false, isPrivate: false });
       }
+      if (is('GET', /^\/api\/follows\/following\/([^/]+)$/)) {
+        const target = idIn(/^\/api\/follows\/following\/([^/]+)$/);
+        return json({ items: world.mutualFollowsOf(target).map(followUser), nextCursor: null });
+      }
+      if (is('GET', /^\/api\/follows\/followers\/([^/]+)$/)) {
+        const target = idIn(/^\/api\/follows\/followers\/([^/]+)$/);
+        return json({ items: world.mutualFollowsOf(target).map(followUser), nextCursor: null });
+      }
       if (is('POST', /^\/api\/users\/([^/]+)\/follow$/)) {
         const target = idIn(/^\/api\/users\/([^/]+)\/follow$/);
         world.link(me, target, 'pending');
@@ -302,14 +310,16 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
 
 /** Ouvre l'app en tant que `me` (contexte déjà équipé par installFakeApi) sur la page Follows. */
 export async function openFollows(page: Page): Promise<void> {
-  await page.goto('/follows');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Friends' }).first().click();
   await page.getByRole('button', { name: /^Demandes/ }).waitFor({ timeout: 20_000 });
 }
 
 /** Ouvre l'app sur la carte People Nearby (onglet Maps). */
 export async function openMaps(page: Page): Promise<void> {
-  await page.goto('/maps');
-  await page.getByRole('button', { name: 'People Nearby' }).waitFor({ timeout: 20_000 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Maps' }).first().click();
+  await page.getByRole('button', { name: 'Position et confidentialité' }).waitFor({ timeout: 20_000 });
 }
 
 /** Change le résultat de la géolocalisation simulée (effet immédiat au prochain getCurrentPosition). */
