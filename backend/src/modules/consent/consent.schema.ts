@@ -11,7 +11,6 @@ export const consentSettings = pgTable('consent_settings', {
   profileVisibility: text('profile_visibility').notNull().default('everyone'),
   photosVisibility: text('photos_visibility').notNull().default('everyone'),
   countryVisibility: text('country_visibility').notNull().default('everyone'),
-  friendshipEnabled: boolean('friendship_enabled').notNull().default(true),
   loveEnabled: boolean('love_enabled').notNull().default(false),
   loveProposalEnabled: boolean('love_proposal_enabled').notNull().default(true),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),

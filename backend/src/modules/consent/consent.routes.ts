@@ -13,7 +13,6 @@ const consentPatchSchema = z.object({
   profileVisibility: visibility.optional(),
   photosVisibility: visibility.optional(),
   countryVisibility: visibility.optional(),
-  friendshipEnabled: z.boolean().optional(),
   loveEnabled: z.boolean().optional(),
   loveProposalEnabled: z.boolean().optional(),
 }).strict();

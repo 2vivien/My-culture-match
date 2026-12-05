@@ -12,7 +12,6 @@ type ConsentSettings = {
   profileVisibility: Visibility;
   photosVisibility: Visibility;
   countryVisibility: Visibility;
-  friendshipEnabled: boolean;
   loveEnabled: boolean;
   loveProposalEnabled: boolean;
 };
@@ -27,7 +26,7 @@ const visibilityOptions: Array<{ value: Visibility; label: string }> = [
 
 const defaultSettings: ConsentSettings = {
   discoveryVisibility: 'everyone', requestVisibility: 'everyone', loveLikeVisibility: 'everyone', contactVisibility: 'friends',
-  profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'everyone', friendshipEnabled: true, loveEnabled: false, loveProposalEnabled: true,
+  profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true,
 };
 
 export const PrivacySection: React.FC = () => {
@@ -74,15 +73,14 @@ export const PrivacySection: React.FC = () => {
       </div>
 
       <section>
-        <div className="flex items-center gap-2 mb-3"><Users className="w-4 h-4 text-app-gray" /><h2 className="text-sm uppercase font-extrabold tracking-wider text-app-gray">Friendship</h2></div>
-        <ToggleRow title="Activer Friendship" description="Autoriser les autres à me proposer une connexion amicale" isActive={settings.friendshipEnabled} onToggle={() => update({ friendshipEnabled: !settings.friendshipEnabled })} />
-        {select('Qui peut m’envoyer une demande ?', settings.requestVisibility, (value) => update({ requestVisibility: value }))}
-        {select('Qui peut me découvrir dans Friendship ?', settings.discoveryVisibility, (value) => update({ discoveryVisibility: value }))}
+        <div className="flex items-center gap-2 mb-3"><Users className="w-4 h-4 text-app-gray" /><h2 className="text-sm uppercase font-extrabold tracking-wider text-app-gray">Suivi</h2></div>
+        {select('Qui peut m’envoyer une demande de suivi ?', settings.requestVisibility, (value) => update({ requestVisibility: value }))}
+        {select('Qui peut me découvrir ?', settings.discoveryVisibility, (value) => update({ discoveryVisibility: value }))}
       </section>
 
       <section>
         <div className="flex items-center gap-2 mb-3"><Heart className="w-4 h-4 text-zinc-700 dark:text-zinc-200" /><h2 className="text-sm uppercase font-extrabold tracking-wider text-app-gray">Love</h2></div>
-        <div className="mb-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/60 p-4 text-sm text-app-gray"><strong className="text-app-black dark:text-zinc-100">Love ≠ Friendship.</strong> Les likes, propositions et matchs amoureux sont isolés du système Friendship. Activer Love ne change pas vos demandes d’amitié.</div>
+        <div className="mb-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-800/60 p-4 text-sm text-app-gray"><strong className="text-app-black dark:text-zinc-100">Love est indépendant du suivi.</strong> Les likes, propositions et matchs amoureux restent isolés des relations sociales. Activer Love ne change pas vos abonnements.</div>
         <ToggleRow title="Activer Love" description="Je souhaite participer au matching amoureux" isActive={settings.loveEnabled} onToggle={() => update({ loveEnabled: !settings.loveEnabled, loveProposalEnabled: !settings.loveEnabled })} />
         <ToggleRow title="Accepter les propositions Love" description="Autoriser les autres utilisateurs Love à me proposer une relation" isActive={settings.loveProposalEnabled} onToggle={() => update({ loveProposalEnabled: !settings.loveProposalEnabled })} />
         {select('Qui peut me liker pour Love ?', settings.loveLikeVisibility, (value) => update({ loveLikeVisibility: value }))}
