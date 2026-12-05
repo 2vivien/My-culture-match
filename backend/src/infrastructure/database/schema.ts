@@ -3,7 +3,6 @@ import { relations } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
 
 // ── Enums ──────────────────────────────────────────────────
-export const connectionStatusEnum = pgEnum('connection_status', ['suggestion', 'interested', 'request', 'companion', 'blocked']);
 export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll']);
 export const glowEnum = pgEnum('glow', ['turquoise', 'violet', 'amber', 'emerald', 'orange', 'red', 'blue', 'none']);
 export const swipeActionEnum = pgEnum('swipe_action', ['like', 'pass']);
@@ -68,8 +67,6 @@ export const users = pgTable(
     isPrivate: boolean('is_private').notNull().default(false),
     followersCount: integer('followers_count').notNull().default(0),
     followingCount: integer('following_count').notNull().default(0),
-    interestedCount: integer('interested_count').notNull().default(0),
-    companionsCount: integer('companions_count').notNull().default(0),
     xp: integer('xp').notNull().default(0),
     // ── Auth ──
     twoFactorSecret: text('two_factor_secret'),
@@ -544,7 +541,7 @@ export const stories = pgTable(
   (t) => [index('stories_user_idx').on(t.userId), index('stories_expiry_idx').on(t.expiresAt)],
 );
 
-// ── Connections (suggestions → interested → request → companion) ──
+// ── Cultural places ──
 export const culturalPlaces = pgTable(
   'cultural_places',
   {
@@ -610,26 +607,6 @@ export const eventRsvps = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.eventId, t.userId] }), index('event_rsvps_user_idx').on(t.userId)],
-);
-
-export const connections = pgTable(
-  'connections',
-  {
-    fromUserId: text('from_user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    toUserId: text('to_user_id')
-      .notNull()
-      .references(() => users.id, { onDelete: 'cascade' }),
-    status: connectionStatusEnum('status').notNull().default('suggestion'),
-    matchScore: integer('match_score').notNull().default(0),
-    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (t) => [
-    primaryKey({ columns: [t.fromUserId, t.toUserId] }),
-    index('connections_to_idx').on(t.toUserId, t.status),
-  ],
 );
 
 // ── Love / Matching ────────────────────────────────────────

@@ -302,6 +302,13 @@
       "when": 1796500000000,
       "tag": "0042_residence_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0043_remove_legacy_connections",
+      "breakpoints": true
     }
   ]
 }
