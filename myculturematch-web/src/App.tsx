@@ -30,7 +30,7 @@ import { cn } from './lib/utils';
 import { motion, AnimatePresence } from 'framer-motion';
 import { AuthModal } from './components/auth/AuthModal';
 import { OnboardingPage } from './pages/OnboardingPage';
-import { PeopleNearbyMapV2 } from './components/connections/PeopleNearbyMapV2';
+import { PeopleNearbyMapV2 } from './components/map/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
 import { navigate } from './lib/router';

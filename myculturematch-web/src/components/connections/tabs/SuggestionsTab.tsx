@@ -2,7 +2,7 @@ import React,{useEffect,useState}from'react';
 import{motion}from'framer-motion';
 import{UserCard}from'../UserCard';
 import{UserRow}from'../UserRow';
-import{PeopleNearbyMapV2}from'../PeopleNearbyMapV2';
+import{PeopleNearbyMapV2}from'../../map/PeopleNearbyMapV2';
 import{connectLocationRealtime}from'@/src/services/locationRealtime';
 import type{ConnectionUser}from'@/src/stores/useConnectionsStore';
 
