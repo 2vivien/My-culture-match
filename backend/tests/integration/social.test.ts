@@ -329,82 +329,116 @@ describe('MP9 — Love / Matching', () => {
   });
 });
 
-describe('MP8 — Connexions', () => {
-  it('envoie une demande puis accepte → compagnon + notification', async () => {
+describe('MP8 — Suivi (Follow/Following)', () => {
+  const setPrivate = async (token: string) => {
+    const res = await app.request('/api/follows/me/privacy', {
+      ...authed(token, 'PATCH'), body: JSON.stringify({ isPrivate: true }),
+    });
+    expect(res.status).toBe(200);
+  };
+
+  it('demande un suivi privé, accepte puis apparaît dans les suivis', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
+    await setPrivate(b.token);
 
-    const request = await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    const request = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(request.status).toBe(200);
+    expect(((await request.json()) as { status: string }).status).toBe('PENDING');
 
-    const requests = await app.request('/api/connections/requests', authed(b.token));
-    const { connections: list } = (await requests.json()) as { connections: { profile: { id: string }; status: string }[] };
-    const mine = list.find((x) => x.profile.id === a.userId);
-    expect(mine?.status).toBe('request');
+    const requests = await app.request('/api/follows/requests', authed(b.token));
+    const { requests: list } = (await requests.json()) as { requests: Array<{ id: string; myFollowStatus: string }> };
+    expect(list.find((x) => x.id === a.userId)?.myFollowStatus).toBe('NONE');
 
-    const accept = await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const accept = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(accept.status).toBe(200);
 
-    const companions = await app.request('/api/connections/companions', authed(a.token));
-    const { connections: companionList } = (await companions.json()) as { connections: { profile: { id: string } }[] };
-    expect(companionList.some((x) => x.profile.id === b.userId)).toBe(true);
+    const following = await app.request(`/api/follows/following/${a.userId}`, authed(a.token));
+    const { items } = (await following.json()) as { items: Array<{ id: string }> };
+    expect(items.some((x) => x.id === b.userId)).toBe(true);
   });
 
-  it('refuse une double demande simultanée (409)', async () => {
+  it('suit immédiatement un profil public', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
 
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-    const second = await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-    expect(second.status).toBe(409);
+    const follow = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    expect(follow.status).toBe(200);
+    expect(await follow.json()).toMatchObject({ status: 'ACCEPTED', following: true });
+
+    const state = await app.request(`/api/follows/status/${b.userId}`, authed(a.token));
+    expect(await state.json()).toMatchObject({ status: 'ACCEPTED', isFollowingMe: false, isPrivate: false });
   });
 
-  it('une demande ne peut être acceptée après un blocage ni deux fois', async () => {
+  it('est idempotent sur un suivi déjà demandé', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await setPrivate(b.token);
 
-    const first = await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const first = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(first.status).toBe(200);
-    const second = await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const second = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    expect(second.status).toBe(200);
+    expect(((await second.json()) as { status: string }).status).toBe('PENDING');
+
+    const requests = await app.request('/api/follows/requests', authed(b.token));
+    const { count } = (await requests.json()) as { count: number };
+    expect(count).toBe(1);
+  });
+
+  it('une demande ne peut être acceptée deux fois ni après un blocage', async () => {
+    const a = await onboardUser('con');
+    const b = await onboardUser('con');
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+
+    const first = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    expect(first.status).toBe(200);
+    const second = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(second.status).toBe(404);
 
     const c = await onboardUser('con');
     const d = await onboardUser('con');
-    await app.request(`/api/connections/${d.userId}/request`, authed(c.token, 'POST'));
-    const block = await app.request(`/api/requests/${c.userId}/block`, authed(d.token, 'POST'));
+    await setPrivate(d.token);
+    await app.request(`/api/users/${d.userId}/follow`, authed(c.token, 'POST'));
+    const block = await app.request(`/api/follows/${c.userId}/block`, authed(d.token, 'POST'));
     expect(block.status).toBe(200);
-    const refused = await app.request(`/api/requests/${c.userId}/accept`, authed(d.token, 'POST'));
-    expect(refused.status).toBe(403);
+    const refused = await app.request(`/api/follows/requests/${c.userId}/accept`, authed(d.token, 'POST'));
+    expect(refused.status).toBe(404);
   });
 
-  it('decline → pas de resuggestion (30j)', async () => {
+  it('refuser une demande supprime la relation sans l accepter', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-    await app.request(`/api/requests/${a.userId}/decline`, authed(b.token, 'POST'));
+    const decline = await app.request(`/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
+    expect(decline.status).toBe(200);
+    const again = await app.request(`/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
+    expect(again.status).toBe(404);
 
-    const suggestions = await app.request('/api/connections/suggestions', authed(b.token));
-    const list = (await suggestions.json()) as { suggestions: { profile: { id: string } }[] };
-    expect(list.suggestions.some((x) => x.profile.id === a.userId)).toBe(false);
+    const state = await app.request(`/api/follows/status/${b.userId}`, authed(a.token));
+    expect(await state.json()).toMatchObject({ status: 'NONE' });
   });
 
   it('neutralise les profils masqués dans la liste des demandes', async () => {
     const viewer = await onboardUser('con');
     const requester = await onboardUser('con');
+    await setPrivate(viewer.token);
     await patchConsent(requester.token, { profileVisibility: 'nobody' });
-    await app.request(`/api/connections/${viewer.userId}/request`, authed(requester.token, 'POST'));
+    await app.request(`/api/users/${viewer.userId}/follow`, authed(requester.token, 'POST'));
 
-    const res = await app.request('/api/connections/requests', authed(viewer.token));
-    const list = (await res.json()) as {
-      connections: Array<{ profile: { id: string; name: string; bio: string | null; avatar: string | null } }>;
+    const res = await app.request('/api/follows/requests', authed(viewer.token));
+    const { requests } = (await res.json()) as {
+      requests: Array<{ id: string; name: string; username: string; avatar: string | null; country: string | null }>;
     };
-    const found = list.connections.find((c) => c.profile.id === requester.userId);
+    const found = requests.find((r) => r.id === requester.userId);
     expect(found).toBeDefined();
-    expect(found?.profile.name).toBe('Utilisateur');
-    expect(found?.profile.bio).toBeNull();
-    expect(found?.profile.avatar).toBeNull();
+    expect(found?.name).toBe('Utilisateur');
+    expect(found?.username).toBe('user');
+    expect(found?.avatar).toBeNull();
+    expect(found?.country).toBeNull();
   });
 
   it('filtre les champs des suggestions selon les préférences du candidat', async () => {
@@ -412,18 +446,15 @@ describe('MP8 — Connexions', () => {
     const candidate = await onboardUser('con');
     await patchConsent(candidate.token, { countryVisibility: 'nobody' });
 
-    const suggestions = await app.request('/api/connections/suggestions', authed(viewer.token));
-    const list = (await suggestions.json()) as {
-      suggestions: Array<{
-        profile: { id: string; country: string | null; location: string | null; bio: string | null };
-        sharedTraits: string[];
-      }>;
+    const suggestions = await app.request('/api/follows/suggestions', authed(viewer.token));
+    const { suggestions: list } = (await suggestions.json()) as {
+      suggestions: Array<{ id: string; country: string | null; mutualCount: number; mutualUsername: string | null }>;
     };
-    const found = list.suggestions.find((s) => s.profile.id === candidate.userId);
+    const found = list.find((s) => s.id === candidate.userId);
     expect(found).toBeDefined();
-    expect(found?.profile.country).toBeNull();
-    expect(found?.profile.location).toBeNull();
-    expect(found?.sharedTraits).toEqual([]);
+    expect(found?.country).toBeNull();
+    expect(found?.mutualCount).toBe(0);
+    expect(found?.mutualUsername).toBeNull();
   });
 
   it('exclut un profil non consultable des suggestions', async () => {
@@ -431,21 +462,20 @@ describe('MP8 — Connexions', () => {
     const candidate = await onboardUser('con');
     await patchConsent(candidate.token, { profileVisibility: 'nobody' });
 
-    const suggestions = await app.request('/api/connections/suggestions', authed(viewer.token));
-    const list = (await suggestions.json()) as { suggestions: Array<{ profile: { id: string } }> };
-    expect(list.suggestions.some((s) => s.profile.id === candidate.userId)).toBe(false);
+    const suggestions = await app.request('/api/follows/suggestions', authed(viewer.token));
+    const { suggestions: list } = (await suggestions.json()) as { suggestions: Array<{ id: string }> };
+    expect(list.some((s) => s.id === candidate.userId)).toBe(false);
   });
 
   it('bloque un utilisateur → il disparaît des suggestions', async () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
 
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-    const block = await app.request(`/api/requests/${a.userId}/block`, authed(b.token, 'POST'));
+    const block = await app.request(`/api/follows/${a.userId}/block`, authed(b.token, 'POST'));
     expect(block.status).toBe(200);
 
-    const suggestions = await app.request('/api/connections/suggestions', authed(b.token));
-    const list = (await suggestions.json()) as { suggestions: { profile: { id: string } }[] };
-    expect(list.suggestions.some((x) => x.profile.id === a.userId)).toBe(false);
+    const suggestions = await app.request('/api/follows/suggestions', authed(b.token));
+    const { suggestions: list } = (await suggestions.json()) as { suggestions: Array<{ id: string }> };
+    expect(list.some((x) => x.id === a.userId)).toBe(false);
   });
 });
