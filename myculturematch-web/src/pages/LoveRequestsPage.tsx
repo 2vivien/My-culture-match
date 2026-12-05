@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { Dialog } from '@/src/components/ui/Dialog';
 import { loveService, LOVE_REQUEST_PREFIX } from '@/src/services/loveService';
-import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
+import type { LoveGlow } from '@/src/types/love';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { navigate } from '@/src/lib/router';
@@ -19,7 +19,7 @@ type SampleRequest = {
   bio: string;
   score: number;
   receivedAt: string;
-  glow: ConnectionUser['glow'];
+  glow: LoveGlow;
   reasons: string[];
 };
 
@@ -27,7 +27,7 @@ type SampleRequest = {
 const SAMPLES: SampleRequest[] = [
   { id: 'sample-amina', name: 'Amina Diallo', age: 26, country: 'Sénégal', bio: 'Danse et poésie', score: 88, receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), glow: 'violet', reasons: ['Valeurs et langues communes', 'Intérêt pour la culture et la danse', 'Dans une région proche de la vôtre'] },
   { id: 'sample-kofi', name: 'Kofi Mensah', age: 29, country: 'Ghana', bio: 'Tisserand, conteur', score: 91, receivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), glow: 'turquoise', reasons: ['Relation sérieuse recherchée', 'Langues et traditions partagées', 'Actif récemment près de vous'] },
-  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as ConnectionUser['glow'], reasons: ['Goals et valeurs proches', 'Mêmes langues parlées', 'Intérêts culturels communs'] },
+  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as LoveGlow, reasons: ['Goals et valeurs proches', 'Mêmes langues parlées', 'Intérêts culturels communs'] },
   { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', reasons: ['Affinité culturelle forte', 'Valeurs communes', 'Langues en commun'] },
 ];
 
@@ -111,7 +111,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
   type RowProps = {
     id: string; name: string; age?: number; subtitle: string; score: number;
-    avatar: string | null; country?: string | null; glow: ConnectionUser['glow']; receivedAt?: string; reasons: string[]; sample: boolean;
+    avatar: string | null; country?: string | null; glow: LoveGlow; receivedAt?: string; reasons: string[]; sample: boolean;
   };
   const Card: FC<{ item: RowProps }> = ({ item }) => {
     const color = item.glow ?? 'none';

@@ -1,3 +1,21 @@
+export type LoveGlow = 'orange' | 'red' | 'blue' | 'turquoise' | 'violet' | 'none';
+
+/** Demande Love reçue : type propre au système Love, indépendant des relations sociales. */
+export interface LoveRequestUser {
+  id: string;
+  name: string;
+  avatar: string;
+  avatarSeed?: string | null;
+  glow?: LoveGlow;
+  receivedAt?: string;
+  matchScore: number;
+  country: string;
+  countryFlag?: string;
+  countryCode?: string;
+  interests?: string[];
+  age?: number;
+}
+
 export interface LoveMatch {
   id: string;
   /** Conversation associée au match mutualisé (messages Love). */

@@ -32,7 +32,22 @@ export function useConnectionsData() {
   // Requêtes Love (mode distinct de Friend, jamais fusionnées côté serveur)
   const loveRequests = useQuery<ConnectionUser[]>({
     queryKey: ['connections', 'love-requests'],
-    queryFn: loveService.getRequests,
+    queryFn: async () => (await loveService.getRequests()).map((r) => ({
+      id: r.id,
+      name: r.name,
+      avatar: r.avatar,
+      matchScore: r.matchScore,
+      country: r.country,
+      countryFlag: r.countryFlag ?? '🌍',
+      countryCode: r.countryCode ?? '',
+      interestedCount: 0,
+      compagnonsCount: 0,
+      interests: r.interests,
+      age: r.age,
+      glow: r.glow,
+      receivedAt: r.receivedAt,
+      mode: 'love' as const,
+    })),
     staleTime: 1000 * 60 * 3,
   });
 

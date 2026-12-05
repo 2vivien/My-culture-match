@@ -1,9 +1,8 @@
-import type { LoveMatch, LoveSearchQuota, LoveSearchResponse, LoveSearchResult } from '@/src/types/love';
+import type { LoveMatch, LoveRequestUser, LoveSearchQuota, LoveSearchResponse, LoveSearchResult } from '@/src/types/love';
 import { api } from './api';
 import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { fallbackAvatar } from '@/src/lib/media';
 import type { UserProfile } from '@/src/lib/compatibility/types';
-import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
 
 type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string };
 
@@ -40,21 +39,19 @@ export const loveService = {
   async getProfile(): Promise<LoveProfileResponse> { return api.get('/api/love/profile'); },
   async saveProfile(answers: LoveProfileAnswers): Promise<LoveProfileResponse> { return api.put('/api/love/profile', answers); },
   /** Requêtes Love reçues : l'autre personne doit accepter avant toute conversation. */
-  async getRequests(): Promise<ConnectionUser[]> {
+  async getRequests(): Promise<LoveRequestUser[]> {
     const data = await api.get<{ requests: LoveRequestPayload[] }>('/api/love/requests');
     return (data.requests ?? []).map((r) => ({
       id: `${LOVE_REQUEST_PREFIX}${r.userId}`,
       name: r.name,
       avatar: r.avatar || fallbackAvatar(r.name) || '',
       avatarSeed: r.avatarSeed ?? null,
-      glow: (r.glow as ConnectionUser['glow']) ?? 'none',
+      glow: (r.glow as LoveRequestUser['glow']) ?? 'none',
       receivedAt: r.receivedAt,
       matchScore: r.matchScore,
       country: r.country ?? '',
       countryFlag: resolveCountryFlag(r.country ?? '') ?? '🌍',
       countryCode: (r.country ?? '').slice(0, 2).toUpperCase(),
-      interestedCount: 0,
-      compagnonsCount: 0,
       interests: r.bio ? [r.bio] : [],
       age: r.age ?? undefined,
       mode: 'love' as const,
