@@ -5,7 +5,6 @@ import { AppError } from '../../shared/utils/AppError';
 import { notificationsSentTotal } from '../../infrastructure/monitoring/metrics';
 import type { NOTIFICATION_TYPE } from '../../shared/constants/enums';
 import { emitToUser } from '../../infrastructure/websocket';
-import { acceptRequest, declineRequest } from '../connections/connections.service';
 import { joinTribe } from '../tribes/tribes.service';
 import { acceptFollowRequest, declineFollowRequest } from '../users/users.service';
 import { canViewField, canViewProfile } from '../consent/consent.service';
@@ -123,14 +122,6 @@ async function toDto(row: schema.Notification): Promise<NotificationDto | null> 
         eq(schema.follows.status, 'PENDING'),
       )).limit(1);
     actionable = Boolean(follow);
-  } else if (row.type === 'request' && actorId) {
-    const [request] = await db.select({ fromUserId: schema.connections.fromUserId }).from(schema.connections)
-      .where(and(
-        eq(schema.connections.fromUserId, actorId),
-        eq(schema.connections.toUserId, viewerId),
-        eq(schema.connections.status, 'request'),
-      )).limit(1);
-    actionable = Boolean(request);
   }
 
   return {
@@ -214,9 +205,6 @@ export async function handleNotificationAction(userId: string, id: string, actio
   if (row.type === 'request' && row.actorId && row.action === 'follow_request') {
     if (action === 'accept') { await acceptFollowRequest(userId, row.actorId); effect = 'following'; }
     else { await declineFollowRequest(userId, row.actorId); effect = 'follow_declined'; }
-  } else if (row.type === 'request' && row.actorId) {
-    if (action === 'accept') { await acceptRequest(userId, row.actorId); effect = 'companion'; }
-    else { await declineRequest(userId, row.actorId); effect = 'declined'; }
   } else if (row.type === 'invite' && row.target) {
     if (action === 'accept') { await joinTribe(row.target, userId); effect = 'joined'; }
   } else if (row.type === 'match' && row.metadata && typeof row.metadata === 'object') {
