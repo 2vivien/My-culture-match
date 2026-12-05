@@ -8,7 +8,7 @@ const h = vi.hoisted(() => ({
   logger: { info: vi.fn(), error: vi.fn() },
   redis: { scan: vi.fn(), ttl: vi.fn(), del: vi.fn() },
   db: { delete: vi.fn(), select: vi.fn() },
-  getSuggestions: vi.fn(),
+  getFollowSuggestions: vi.fn(),
   revealDue: vi.fn(),
 }));
 vi.mock('../../../src/middleware/logger', () => ({ logger: h.logger }));
@@ -20,7 +20,7 @@ vi.mock('../../../src/infrastructure/database', () => ({
     users: { id: 'users.id', profileCompleted: 'users.profileCompleted' },
   },
 }));
-vi.mock('../../../src/modules/connections/connections.service', () => ({ getSuggestions: h.getSuggestions }));
+vi.mock('../../../src/modules/users/users.service', () => ({ getFollowSuggestions: h.getFollowSuggestions }));
 vi.mock('../../../src/modules/temporal-messages/temporal-messages.service', () => ({ revealDueTemporalMessages: h.revealDue }));
 
 import {
@@ -60,12 +60,12 @@ describe('cleanupExpiredSessions', () => {
 describe('generateDailySuggestions', () => {
   it('additionne les suggestions des profils complets et ignore ceux qui échouent', async () => {
     h.db.select.mockReturnValue(chain([{ id: 'u1' }, { id: 'u2' }, { id: 'u3' }]));
-    h.getSuggestions
+    h.getFollowSuggestions
       .mockResolvedValueOnce({ suggestions: [1, 2, 3] })
       .mockRejectedValueOnce(new Error('profil incomplet'))
       .mockResolvedValueOnce({ suggestions: [1] });
     await expect(generateDailySuggestions(50)).resolves.toBe(4);
-    expect(h.getSuggestions.mock.calls.map((c) => c[0])).toEqual(['u1', 'u2', 'u3']);
+    expect(h.getFollowSuggestions.mock.calls.map((c) => c[0])).toEqual(['u1', 'u2', 'u3']);
   });
 
   it('applique la limite demandée', async () => {
