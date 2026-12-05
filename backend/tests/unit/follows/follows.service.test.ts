@@ -25,10 +25,13 @@ import {
   blockFollowUser,
   declineFollowRequest,
   dismissFollowSuggestion,
+  followUser,
   formatSuggestionReason,
   getFollowRequests,
+  getFollowState,
   setAccountPrivacy,
   suggestionScore,
+  unfollowUser,
 } from '../../../src/modules/users/users.service';
 
 beforeEach(() => {
@@ -135,5 +138,84 @@ describe('dismissFollowSuggestion', () => {
 describe('getFollowRequests', () => {
   it('renvoie une liste vide sans requête supplementaire', async () => {
     await expect(getFollowRequests('me')).resolves.toEqual({ requests: [], count: 0, avatars: [] });
+  });
+});
+
+describe('followUser — unique source de vérité sociale', () => {
+  it('suit directement un profil public (ACCEPTED)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+    const ins = chain(undefined);
+    h.insert.mockReturnValue(ins);
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
+    expect(ins.args.values[0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'ACCEPTED' });
+    expect(h.addFollower).toHaveBeenCalledWith('other', 'me');
+    expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow' }));
+    expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:new', { userId: 'me' });
+  });
+
+  it('demande un suivi sur un profil privé (PENDING)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+    const ins = chain(undefined);
+    h.insert.mockReturnValue(ins);
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
+    expect(ins.args.values[0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'PENDING' });
+    expect(h.addFollower).not.toHaveBeenCalled();
+    expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow_request' }));
+    expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:request', { userId: 'me' });
+  });
+
+  it('est idempotent sur un suivi déjà présent', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ status: 'ACCEPTED' }]))
+      .mockReturnValueOnce(chain([]));
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
+    expect(h.insert).not.toHaveBeenCalled();
+  });
+
+  it('refuse de se suivre soi-même et les profils bloqués', async () => {
+    await expect(followUser('me', 'me')).rejects.toMatchObject({ code: 'SELF_FOLLOW' });
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([{ blockerId: 'me' }]));
+    await expect(followUser('me', 'other')).rejects.toMatchObject({ code: 'BLOCKED' });
+    expect(h.insert).not.toHaveBeenCalled();
+  });
+});
+
+describe('unfollowUser', () => {
+  it('supprime le suivi et décrémente les compteurs', async () => {
+    h.delete.mockReturnValueOnce(chain([{ status: 'ACCEPTED' }]));
+    h.select.mockReturnValueOnce(chain([]));
+
+    await expect(unfollowUser('me', 'other')).resolves.toEqual({ status: 'NONE', following: false });
+    expect(h.removeFollower).toHaveBeenCalledWith('other', 'me');
+    expect(h.update).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('getFollowState', () => {
+  it('renvoie le statut, le suivi inverse et le caractère privé', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ isPrivate: true }]))
+      .mockReturnValueOnce(chain([
+        { followerId: 'me', followingId: 'other', status: 'PENDING' },
+        { followerId: 'other', followingId: 'me', status: 'ACCEPTED' },
+      ]));
+
+    await expect(getFollowState('me', 'other')).resolves.toEqual({
+      status: 'PENDING', isFollowingMe: true, isPrivate: true,
+    });
   });
 });
