@@ -1,10 +1,10 @@
 import { api } from './api';
-import type { TribeItem, CompanionItem, ImagePost, VideoPost } from '@/src/types/explore';
+import type { TribeItem, FollowedUserItem, ImagePost, VideoPost } from '@/src/types/explore';
 
 export interface ExploreData {
   tribes: TribeItem[];
   moreTribes: TribeItem[];
-  companions: CompanionItem[];
+  following: FollowedUserItem[];
   images: ImagePost[];
   videos: VideoPost[];
 }

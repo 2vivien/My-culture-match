@@ -73,55 +73,51 @@ export async function getExploreData(userId: string) {
   const mainTribes = tribes.slice(0, 12);
   const moreTribes = tribes.slice(12, 30);
 
-  // 2. Compagnons — top connections du user par matchScore
-  const companionsRaw = await db
+  // 2. Abonnements — derniers follows ACCEPTED du user (seule source de vérité sociale)
+  const followsRaw = await db
     .select({
-      userId: schema.connections.toUserId,
-      matchScore: schema.connections.matchScore,
+      userId: schema.follows.followingId,
+      createdAt: schema.follows.createdAt,
     })
-    .from(schema.connections)
+    .from(schema.follows)
     .where(
       and(
-        eq(schema.connections.fromUserId, userId),
-        eq(schema.connections.status, 'companion'),
+        eq(schema.follows.followerId, userId),
+        eq(schema.follows.status, 'ACCEPTED'),
       ),
     )
-    .orderBy(desc(schema.connections.matchScore))
+    .orderBy(desc(schema.follows.createdAt))
     .limit(4);
 
-  let companions: {
+  let following: {
     id: string;
     name: string;
     avatar: string;
-    matchScore: number;
     level: number;
     glow: string;
     interests: string[];
-    connected: boolean;
+    followed: boolean;
   }[] = [];
 
-  if (companionsRaw.length > 0) {
-    const companionUserIds = companionsRaw.map((c) => c.userId);
-    const companionUsers = await db
+  if (followsRaw.length > 0) {
+    const followedUserIds = followsRaw.map((f) => f.userId);
+    const followedUsers = await db
       .select()
       .from(schema.users)
-      .where(
-        inArray(schema.users.id, companionUserIds),
-      );
+      .where(inArray(schema.users.id, followedUserIds));
 
-    const userMap = new Map(companionUsers.map((u) => [u.id, u]));
+    const userMap = new Map(followedUsers.map((u) => [u.id, u]));
 
-    companions = companionsRaw.map((c) => {
-      const u = userMap.get(c.userId);
+    following = followsRaw.map((f) => {
+      const u = userMap.get(f.userId);
       return {
-        id: c.userId,
+        id: f.userId,
         name: u?.name ?? 'Unknown',
-        avatar: u?.avatar ?? `https://api.dicebear.com/7.x/open-peeps/svg?seed=${c.userId}`,
-        matchScore: c.matchScore,
+        avatar: u?.avatar ?? `https://api.dicebear.com/7.x/open-peeps/svg?seed=${f.userId}`,
         level: u?.level ?? 1,
         glow: (u?.glow ?? 'none') as string,
         interests: (u?.values as string[]) ?? [],
-        connected: true,
+        followed: true,
       };
     });
   }
@@ -185,5 +181,5 @@ export async function getExploreData(userId: string) {
     };
   });
 
-  return { tribes: mainTribes, moreTribes, companions, images, videos };
+  return { tribes: mainTribes, moreTribes, following, images, videos };
 }

@@ -22,6 +22,16 @@ export interface CompanionItem {
   connected: boolean;
 }
 
+export interface FollowedUserItem {
+  id: string;
+  name: string;
+  avatar: string;
+  level: number;
+  glow: string;
+  interests: string[];
+  followed: boolean;
+}
+
 export interface ImagePost {
   id: string;
   url: string;
