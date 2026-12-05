@@ -65,6 +65,11 @@ const authedJson = (token: string, body: unknown, method = 'POST') => ({
   body: JSON.stringify(body),
 });
 
+async function setPrivate(token: string): Promise<void> {
+  const res = await app.request('/api/follows/me/privacy', authedJson(token, { isPrivate: true }, 'PATCH'));
+  expect(res.status).toBe(200);
+}
+
 beforeAll(async () => {
   await redis.flushall();
 });
@@ -79,52 +84,56 @@ afterAll(async () => {
 });
 
 describe('MP11 — Notifications', () => {
-  it('une demande de connexion crée une notification pour le destinataire', async () => {
+  it('une demande de suivi crée une notification pour le destinataire', async () => {
     const a = await onboardUser('notif');
     const b = await onboardUser('notif');
+    await setPrivate(b.token);
 
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
     expect(res.status).toBe(200);
     const { notifications } = (await res.json()) as {
-      notifications: Array<{ id: string; type: string; user: { id: string } }>;
+      notifications: Array<{ id: string; type: string; action: string | null; user: { id: string } }>;
       nextCursor: string | null;
     };
-    const mine = notifications.find((n) => n.type === 'request' && n.user.id === a.userId);
+    const mine = notifications.find(
+      (n) => n.type === 'request' && n.action === 'follow_request' && n.user.id === a.userId,
+    );
     expect(mine).toBeDefined();
 
     const unread = await app.request('/api/notifications/unread-count', authed(b.token));
     expect(((await unread.json()) as { unreadCount: number }).unreadCount).toBeGreaterThan(0);
   });
 
-  it('accepter via la notification → devient compagnon', async () => {
+  it('refuser via la notification ne crée pas de suivi', async () => {
     const a = await onboardUser('notif');
     const b = await onboardUser('notif');
-
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
     const { notifications } = (await res.json()) as {
-      notifications: Array<{ id: string; type: string; user: { id: string } }>;
+      notifications: Array<{ id: string; type: string; action: string | null; user: { id: string } }>;
       nextCursor: string | null;
     };
-    const request = notifications.find((n) => n.type === 'request' && n.user.id === a.userId);
+    const request = notifications.find(
+      (n) => n.type === 'request' && n.action === 'follow_request' && n.user.id === a.userId,
+    );
     expect(request).toBeDefined();
 
-    const accept = await app.request(`/api/notifications/${request!.id}/accept`, authed(b.token, 'POST'));
-    expect(accept.status).toBe(200);
+    const decline = await app.request(`/api/notifications/${request!.id}/decline`, authed(b.token, 'POST'));
+    expect(decline.status).toBe(200);
 
-    const companions = await app.request('/api/connections/companions', authed(a.token));
-    const { connections } = (await companions.json()) as { connections: { profile: { id: string } }[] };
-    expect(connections.some((x) => x.profile.id === b.userId)).toBe(true);
+    const state = await app.request(`/api/follows/status/${b.userId}`, authed(a.token));
+    expect(await state.json()).toMatchObject({ status: 'NONE' });
   });
 
   it('PATCH isUnread + read-all décrémentent le badge', async () => {
     const a = await onboardUser('notif');
     const b = await onboardUser('notif');
-
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications', authed(b.token));
     const { notifications } = (await res.json()) as {
@@ -143,8 +152,8 @@ describe('MP11 — Notifications', () => {
   it('read-all marque tout lu', async () => {
     const a = await onboardUser('notif');
     const b = await onboardUser('notif');
-
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
     const res = await app.request('/api/notifications/read-all', authed(b.token, 'POST'));
     expect(res.status).toBe(200);
@@ -203,8 +212,9 @@ describe('MP11 — Notifications', () => {
     const a = await onboardUser('notif');
     const c = await onboardUser('notif');
     const b = await onboardUser('notif');
-    await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-    await app.request(`/api/connections/${b.userId}/request`, authed(c.token, 'POST'));
+    await setPrivate(b.token);
+    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    await app.request(`/api/users/${b.userId}/follow`, authed(c.token, 'POST'));
 
     const first = await app.request('/api/notifications?limit=1', authed(b.token));
     const page1 = (await first.json()) as {
