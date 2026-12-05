@@ -40,7 +40,7 @@ const emitter = (over: Partial<NearbyCandidate> = {}): NearbyCandidate => ({
 });
 
 /**
- * Ordonne les requêtes : voisins, compagnons, blocages, liste d'audience.
+ * Ordonne les requêtes : voisins, suivis mutuels, blocages, liste d'audience.
  * `friends` et `blocked` sont vus depuis l'émetteur ; une ligne suffit à établir la relation.
  */
 function queue(

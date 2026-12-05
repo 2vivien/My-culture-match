@@ -58,7 +58,7 @@ const reach = async (token: string) =>
   json<{ count: number; scope: string; openToStrangers: boolean }>(await app.request('/api/location/reach', { headers: auth(token) }));
 
 describe('opt-in de la position', () => {
-  it('par défaut : partage désactivé, visibilité limitée aux compagnons, portée nulle', async () => {
+  it('par défaut : partage désactivé, visibilité limitée aux suivis mutuels, portée nulle', async () => {
     const t = await login();
     const { settings } = await json<{ settings: { sharingEnabled: boolean; visibility: string } }>(await app.request('/api/location/settings', { headers: auth(t) }));
     expect(settings).toMatchObject({ sharingEnabled: false, visibility: 'friends' });

@@ -126,7 +126,7 @@ describe('GET /api/location/nearby — visibilité × relation', () => {
     expect(ids).not.toContain(fofOnly.userId);
   });
 
-  it('friends : visible une fois compagnon, invisible de nouveau après suppression du compagnon', async () => {
+  it('friends : visible une fois suivi mutuel, invisible de nouveau après suppression du suivi mutuel', async () => {
     const viewer = await onboardUser('v');
     const owner = await sharer({ visibility: 'friends' });
     expect(await nearbyIds(viewer)).not.toContain(owner.userId);
@@ -149,7 +149,7 @@ describe('GET /api/location/nearby — visibilité × relation', () => {
 });
 
 describe('GET /api/location/nearby — refus de sécurité', () => {
-  it('un utilisateur bloqué (dans un sens ou dans l’autre) n’apparaît jamais, même en everyone et compagnon', async () => {
+  it('un utilisateur bloqué (dans un sens ou dans l’autre) n’apparaît jamais, même en everyone et suivi mutuel', async () => {
     const viewer = await onboardUser('v');
     const blockedByViewer = await sharer({ visibility: 'everyone' });
     const blockerOfViewer = await sharer({ visibility: 'everyone' });
@@ -164,7 +164,7 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
     expect(ids).not.toContain(blockerOfViewer.userId);
   });
 
-  it('le mode fantôme masque, même un compagnon en everyone ; le désactiver rend visible', async () => {
+  it('le mode fantôme masque, même un suivi mutuel en everyone ; le désactiver rend visible', async () => {
     const viewer = await onboardUser('v');
     const owner = await sharer({ visibility: 'everyone' });
     await befriend(viewer, owner);
@@ -192,7 +192,7 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
     expect(await nearbyIds(viewer)).not.toContain(owner.userId);
   });
 
-  it('au-delà de 50 km : absent, même en everyone et compagnon', async () => {
+  it('au-delà de 50 km : absent, même en everyone et suivi mutuel', async () => {
     const viewer = await onboardUser('v');
     const far = await sharer({ visibility: 'everyone' }, FAR);
     const near = await sharer({ visibility: 'everyone' });
@@ -222,7 +222,7 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
 });
 
 describe('GET /api/location/nearby — audience', () => {
-  it('selected : seuls les compagnons listés voient ; un compagnon non listé et un inconnu non', async () => {
+  it('selected : seuls les suivis mutuels listés voient ; un suivi mutuel non listé et un inconnu non', async () => {
     const listed = await onboardUser('l');
     const notListed = await onboardUser('n');
     const stranger = await onboardUser('s');
@@ -235,7 +235,7 @@ describe('GET /api/location/nearby — audience', () => {
     expect(await nearbyIds(stranger)).not.toContain(owner.userId);
   });
 
-  it('selected : un ancien compagnon n’y a plus accès', async () => {
+  it('selected : un ancien suivi mutuel n’y a plus accès', async () => {
     const listed = await onboardUser('l');
     const owner = await sharer({ visibility: 'nearby', audienceMode: 'selected' });
     await befriend(owner, listed);
@@ -245,7 +245,7 @@ describe('GET /api/location/nearby — audience', () => {
     expect(await nearbyIds(listed)).not.toContain(owner.userId);
   });
 
-  it('selected : un compagnon listé puis bloqué n’y a plus accès', async () => {
+  it('selected : un suivi mutuel listé puis bloqué n’y a plus accès', async () => {
     const listed = await onboardUser('l');
     const owner = await sharer({ visibility: 'nearby', audienceMode: 'selected' });
     await befriend(owner, listed);

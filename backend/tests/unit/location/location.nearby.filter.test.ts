@@ -138,7 +138,7 @@ describe('évaluation d’un candidat « People Nearby »', () => {
     });
   });
 
-  describe('audience « selected » (uniquement les listés, qui doivent rester compagnons)', () => {
+  describe('audience « selected » (uniquement les listés, qui doivent rester suivis mutuels)', () => {
     const sel = (visibility: string) => candidate({ visibility, audienceMode: 'selected' });
     for (const visibility of ['friends', 'friends_of_friends', 'nearby', 'everyone']) {
       it(`${visibility} : ami listé visible`, () => {
@@ -193,7 +193,7 @@ describe('évaluation d’un candidat « People Nearby »', () => {
   });
 
   describe('ancien ami (relation supprimée)', () => {
-    it('friends : n’apparaît plus une fois retiré des compagnons', () => {
+    it('friends : n’apparaît plus une fois retiré des suivis mutuels', () => {
       expect(run(candidate({ visibility: 'friends' }), relations()).visible).toBe(false);
     });
   });

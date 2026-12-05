@@ -22,11 +22,11 @@ describe('canSeeLocation — sélection (« ces personnes seulement »)', () => 
     expect(canSeeLocation({ ...selected, listed: false })).toBe(false);
   });
 
-  it('un compagnon non listé ne voit rien', () => {
+  it('un suivi mutuel non listé ne voit rien', () => {
     expect(canSeeLocation({ ...base, mode: 'selected', listed: false, isFriend: true })).toBe(false);
   });
 
-  it('une personne listée qui n’est plus compagnon (amitié supprimée) ne voit plus rien', () => {
+  it('une personne listée qui n’est plus suivi mutuel (suivi supprimé) ne voit plus rien', () => {
     expect(canSeeLocation({ ...base, mode: 'selected', listed: true, isFriend: false })).toBe(false);
   });
 

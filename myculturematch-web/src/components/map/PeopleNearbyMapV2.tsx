@@ -30,7 +30,7 @@ import'maplibre-gl/dist/maplibre-gl.css';
 // On lui fournit explicitement l'URL du worker fourni par le paquet.
 maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
-type Person={id:string;name:string;username:string;avatar:string|null;bio:string|null;country:string|null;latitude:number;longitude:number;distanceLabel:string|null;matchScore?:number;isCompanion:boolean;isFriendOfFriend?:boolean;isActive:boolean};
+type Person={id:string;name:string;username:string;avatar:string|null;bio:string|null;country:string|null;latitude:number;longitude:number;distanceLabel:string|null;matchScore?:number;isMutualFollow:boolean;isFriendOfFriend?:boolean;isActive:boolean};
 type StoryMarker={id:string;userId:string;name:string;avatar:string|null;img:string;type:'image'|'video';caption:string|null;latitude:number;longitude:number;placeLabel:string|null;viewed:boolean};
 type MapEvent={id:string;title:string;description:string|null;startsAt:string;endsAt:string|null;visibility:string;status:string;latitude:number;longitude:number;locationLabel:string|null;organizer:{id:string;name:string;avatar:string|null};going:number;interested:number;myRsvp:'going'|'interested'|null;isOrganizer:boolean};
 type MapPlace={id:string;name:string;category:string;description:string|null;country:string|null;latitude:number;longitude:number};
@@ -53,7 +53,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
  /* Une seule fiche à la fois (personne, lieu, événement, story ou réglages) : jamais de fiches superposées. */
  const selected=sheet?.kind==='person'?sheet.person:null,placeSel=sheet?.kind==='place'?sheet.place:null,eventSel=sheet?.kind==='event'?sheet.event:null,viewing=sheet?.kind==='story'?sheet.story:null,noteSel=sheet?.kind==='note'?sheet.note:null,open=sheet?.kind==='settings';
  const closeSheet=()=>setSheet(null),setSelected=(p:Person|null)=>setSheet(p?{kind:'person',person:p}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setEventSel=(ev:MapEvent|null)=>setSheet(ev?{kind:'event',event:ev}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
- const visible=useMemo(()=>people.filter(p=>filter==='all'||(filter==='friends'&&p.isCompanion)||(filter==='fof'&&p.isFriendOfFriend)),[people,filter]);
+ const visible=useMemo(()=>people.filter(p=>filter==='all'||(filter==='friends'&&p.isMutualFollow)||(filter==='fof'&&p.isFriendOfFriend)),[people,filter]);
  const[reach,setReach]=useState<Reach|null>(null),[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),storyMarkers=useRef(new Map<string,Marker>()),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placeMarkers=useRef(new Map<string,Marker>()),[events,setEvents]=useState<MapEvent[]>([]),[showEvents,setShowEvents]=useState(true),[creatingEvent,setCreatingEvent]=useState(false),eventMarkers=useRef(new Map<string,Marker>()),[geoProblem,setGeoProblem]=useState<GeoProblem|null>(null),[enableError,setEnableError]=useState<string|null>(null),indexFor=useRef<Person[]|null>(null),placesGuard=useRef(createLatestGuard()).current,eventsGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<Set<string>>(new Set()),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true),[notes,setNotes]=useState<MapNote[]>([]),[noteOpen,setNoteOpen]=useState(false),[noteText,setNoteText]=useState(''),[noteBusy,setNoteBusy]=useState(false);
  const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
  const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
@@ -173,7 +173,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
          <span className="block truncate text-sm font-bold text-app-black dark:text-white">{p.name}</span>
          <span className="block truncate text-xs text-zinc-500">{p.isActive ? `Maintenant · ${p.distanceLabel ?? 'à proximité'}` : p.distanceLabel ?? 'À proximité'}</span>
         </span>
-        <Heart className={`h-5 w-5 shrink-0 ${p.isCompanion ? 'fill-red-500 text-red-500' : 'text-zinc-400'}`} />
+        <Heart className={`h-5 w-5 shrink-0 ${p.isMutualFollow ? 'fill-red-500 text-red-500' : 'text-zinc-400'}`} />
        </button>
       ))}
      </div>
@@ -228,7 +228,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
    <AnimatePresence>{eventSel && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 max-h-[70%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={eventSel.title}>
     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
     <div className="flex items-start justify-between gap-2"><div><div className="text-xs font-black text-indigo-600">{formatEventDate(eventSel.startsAt)}{eventSel.status === 'cancelled' ? ' · annulé' : ''}</div><h2 className="mt-1 text-xl font-black">{eventSel.title}</h2></div><button onClick={() => setEventSel(null)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
-    <p className="mt-1 text-xs text-zinc-500">{eventSel.locationLabel ?? 'Lieu approximatif'} · par {eventSel.organizer.name} · {eventSel.visibility === 'public' ? 'public' : eventSel.visibility === 'tribe' ? 'tribu' : 'compagnons'}</p>
+    <p className="mt-1 text-xs text-zinc-500">{eventSel.locationLabel ?? 'Lieu approximatif'} · par {eventSel.organizer.name} · {eventSel.visibility === 'public' ? 'public' : eventSel.visibility === 'tribe' ? 'tribu' : 'amis'}</p>
     {eventSel.description && <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{eventSel.description}</p>}
     <p className="mt-3 text-xs font-bold">{eventSel.going} y vont · {eventSel.interested} intéressé{eventSel.interested > 1 ? 's' : ''}</p>
     {eventSel.status === 'active' && <div className="mt-4 flex gap-2" role="group" aria-label="Ma réponse">{(['going', 'interested'] as const).map((st) => <button key={st} disabled={busy.rsvp} aria-pressed={eventSel.myRsvp === st} onClick={() => rsvp(eventSel, eventSel.myRsvp === st ? null : st)} className={`flex-1 rounded-2xl py-3 text-sm font-black disabled:opacity-50 ${eventSel.myRsvp === st ? 'bg-zinc-200/80 text-zinc-900 dark:bg-zinc-800 dark:text-white' : 'border border-zinc-200 dark:border-zinc-800'}`}>{st === 'going' ? 'J’y vais' : 'Intéressé·e'}</button>)}</div>}

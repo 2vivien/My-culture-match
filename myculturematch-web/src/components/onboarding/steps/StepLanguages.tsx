@@ -30,7 +30,7 @@ export const StepLanguages: React.FC<StepLanguagesProps> = ({ languages, toggleL
       <div className="text-center md:text-left">
         <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-bold uppercase rounded-full tracking-wider">Langues</span>
         <h2 className="text-2xl sm:text-3xl font-black mt-3 text-zinc-900 dark:text-white">Quelles langues parlez-vous ?</h2>
-        <p className="text-sm text-zinc-500 mt-2">Recherchez et sélectionnez toutes les langues que vous maîtrisez pour communiquer avec vos futurs compagnons.</p>
+        <p className="text-sm text-zinc-500 mt-2">Recherchez et sélectionnez toutes les langues que vous maîtrisez pour communiquer avec vos futurs amis.</p>
       </div>
 
       <div className="space-y-3">

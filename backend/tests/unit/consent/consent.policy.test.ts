@@ -24,7 +24,7 @@ describe('fieldAccess', () => {
 
 describe('relationFlagsFor', () => {
   const sets = { friends: new Set(['f']), friendsOfFriends: new Set(['g']), nearby: new Set(['n']) };
-  it('compagnon : ami et ami d’ami, jamais proche', () => expect(relationFlagsFor('f', sets)).toEqual({ friend: true, fof: true, nearby: false }));
+  it('suivi mutuel : ami et ami d’ami, jamais proche', () => expect(relationFlagsFor('f', sets)).toEqual({ friend: true, fof: true, nearby: false }));
   it('ami d’ami et proche', () => { expect(relationFlagsFor('g', sets)).toEqual({ friend: false, fof: true, nearby: false }); expect(relationFlagsFor('n', sets).nearby).toBe(true); });
-  it('sans compagnon, personne n’est ami d’ami', () => expect(relationFlagsFor('g', { ...sets, friends: new Set() }).fof).toBe(false));
+  it('sans suivi mutuel, personne n’est ami d’ami', () => expect(relationFlagsFor('g', { ...sets, friends: new Set() }).fof).toBe(false));
 });

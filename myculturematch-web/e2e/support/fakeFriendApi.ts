@@ -156,7 +156,7 @@ const profileOf = (u: FakeUser) => ({
 const personOf = (u: FakeUser) => ({
   id: u.id, name: u.name, username: u.username, avatar: null, bio: u.bio, country: u.country,
   latitude: u.latitude, longitude: u.longitude, distanceLabel: '≈ 5 km', matchScore: u.matchScore,
-  isCompanion: true, isFriendOfFriend: false, isActive: true,
+  isMutualFollow: true, isFriendOfFriend: false, isActive: true,
 });
 
 /** PNG 1x1 transparent : sert d'avatar et de tuile pour ne dépendre d'aucun réseau externe. */

@@ -32,7 +32,7 @@ const base: ReachInput = {
 };
 
 describe('computeReach — « partagé avec N »', () => {
-  it('compagnons uniquement', () => {
+  it('suivis mutuels uniquement', () => {
     expect(computeReach(base)).toEqual({ count: 3, friends: 3, friendsOfFriends: 0, scope: 'friends', openToStrangers: false });
   });
 
@@ -55,7 +55,7 @@ describe('computeReach — « partagé avec N »', () => {
     expect(r.friends).toBe(2);
   });
 
-  it('une personne listée qui n’est plus compagnon ne compte pas en mode sélection', () => {
+  it('une personne listée qui n’est plus suivi mutuel ne compte pas en mode sélection', () => {
     const r = computeReach({ ...base, mode: 'selected', listedIds: new Set(['ancien-ami']) });
     expect(r.count).toBe(0);
   });

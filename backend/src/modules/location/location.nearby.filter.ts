@@ -2,7 +2,7 @@ import { canSeeLocation, shouldHideLocation, type AudienceMode, type LocationVis
 
 /**
  * Visibilité appliquée quand la ligne de réglages manque ou est invalide. Identique au défaut de la base
- * (`user_location_settings.visibility`, migration 0026) : en cas de doute, on ne montre qu'aux compagnons.
+ * (`user_location_settings.visibility`, migration 0026) : en cas de doute, on ne montre qu'aux personnes suivies mutuellement.
  */
 export const DEFAULT_LOCATION_VISIBILITY: LocationVisibility = 'friends';
 

@@ -17,13 +17,13 @@ export type AudienceMode = 'default' | 'selected' | 'except';
 /**
  * Qui peut voir la position de `owner` sur la carte.
  * - `nobody` ne montre jamais rien, quelle que soit l'audience ;
- * - `selected` : uniquement les compagnons figurant dans la liste ;
+ * - `selected` : uniquement les personnes suivies mutuellement figurant dans la liste ;
  * - `except` : la visibilité habituelle, sauf les personnes de la liste ;
  * - `default` : la visibilité habituelle.
  */
 export function canSeeLocation(input: { visibility: LocationVisibility; mode: AudienceMode; listed: boolean; isFriend: boolean; isFriendOfFriend: boolean }): boolean {
   if (input.visibility === 'nobody') return false;
-  // La liste ne vaut que tant que la relation existe : une personne listée puis retirée des compagnons
+  // La liste ne vaut que tant que la relation existe : une personne listée puis retirée des suivis mutuels
   // (ou bloquée) ne doit jamais conserver un accès périmé.
   if (input.mode === 'selected') return input.listed && input.isFriend;
   const base = canDiscoverUser(input.visibility, input.isFriend, input.isFriendOfFriend);
@@ -52,13 +52,13 @@ export interface ReachInput {
 }
 
 export interface Reach {
-  /** Personnes identifiées qui peuvent voir la position (compagnons, amis d'amis). */
+  /** Personnes identifiées qui peuvent voir la position (suivis mutuels, amis d'amis). */
   count: number;
   friends: number;
   friendsOfFriends: number;
   /** Plus large audience : `nearby` / `everyone` ajoutent des inconnus qui ne sont pas dénombrables ici. */
   scope: 'none' | 'friends' | 'friends_of_friends' | 'nearby' | 'everyone';
-  /** Vrai quand des personnes non identifiées (hors compagnons et amis d'amis) peuvent aussi la voir. */
+  /** Vrai quand des personnes non identifiées (hors suivis mutuels et amis d'amis) peuvent aussi la voir. */
   openToStrangers: boolean;
 }
 

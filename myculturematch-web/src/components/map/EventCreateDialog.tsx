@@ -21,7 +21,7 @@ interface Props {
 
 /**
  * Création d'un événement. Public : lieu culturel déjà publié uniquement (jamais une adresse libre, pour qu'aucune
- * adresse privée ne soit offerte à tout le monde). Entre amis : un point libre, vu de tes compagnons seulement.
+ * adresse privée ne soit offerte à tout le monde). Entre amis : un point libre, vu de tes amis seulement.
  * Les événements de tribu se créent depuis l'API (modérateurs).
  */
 export const EventCreateDialog = ({ places, onClose, onCreated }: Props) => {
@@ -90,7 +90,7 @@ export const EventCreateDialog = ({ places, onClose, onCreated }: Props) => {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h2 id="event-create-title" className="text-lg font-black flex items-center gap-2"><CalendarPlus className="w-5 h-5" aria-hidden /> Créer un événement</h2>
-            <p className="text-xs text-zinc-500 mt-1 leading-5">Public : dans un lieu culturel validé par la modération. Entre amis : n’importe où, vu de tes compagnons seulement.</p>
+            <p className="text-xs text-zinc-500 mt-1 leading-5">Public : dans un lieu culturel validé par la modération. Entre amis : n’importe où, vu de tes amis seulement.</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fermer" className="w-9 h-9 rounded-full bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0"><X className="w-4 h-4" /></button>
         </div>
@@ -109,7 +109,7 @@ export const EventCreateDialog = ({ places, onClose, onCreated }: Props) => {
           <fieldset>
             <legend className="text-xs font-black">Qui peut le voir ?</legend>
             <div className="mt-1 flex gap-2" role="radiogroup" aria-label="Visibilité">
-              {([['friends', 'Mes compagnons'], ['public', 'Tout le monde']] as const).map(([v, label]) => (
+              {([['friends', 'Mes amis'], ['public', 'Tout le monde']] as const).map(([v, label]) => (
                 <button key={v} type="button" role="radio" aria-checked={visibility === v} onClick={() => setVisibility(v)} className={`flex-1 py-2.5 rounded-2xl border text-xs font-black ${visibility === v ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800'}`}>{label}</button>
               ))}
             </div>

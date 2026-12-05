@@ -106,7 +106,7 @@ const base = (over: Partial<StoryMarkerInput> = {}, authorOver: Partial<StoryMar
 });
 
 describe('evaluateStoryMarker', () => {
-  it('visible pour un compagnon, avec la visibilité « amis »', () => {
+  it('visible pour un suivi mutuel, avec la visibilité « amis »', () => {
     expect(evaluateStoryMarker(base())).toEqual({ visible: true });
   });
 
@@ -126,7 +126,7 @@ describe('evaluateStoryMarker', () => {
     expect(evaluateStoryMarker(base({}, { locationExpiresAt: new Date(Date.now() - 1000) }))).toMatchObject({ visible: false, reason: 'hidden' });
   });
 
-  it('visibilité « personne » : aucun marqueur, même pour un compagnon listé', () => {
+  it('visibilité « personne » : aucun marqueur, même pour un suivi mutuel listé', () => {
     const input = base({ relations: { friendIds: new Set(['author']), friendOfFriendIds: new Set(), blockedIds: new Set(), listedByIds: new Set(['author']) } }, { visibility: 'nobody', audienceMode: 'selected' });
     expect(evaluateStoryMarker(input)).toEqual({ visible: false, reason: 'nobody' });
   });
@@ -141,7 +141,7 @@ describe('evaluateStoryMarker', () => {
     expect(evaluateStoryMarker(input)).toMatchObject({ visible: false, reason: 'blocked' });
   });
 
-  it('audience « sélection » : seul un compagnon listé voit la story', () => {
+  it('audience « sélection » : seul un suivi mutuel listé voit la story', () => {
     const listed = base({ relations: { friendIds: new Set(['author']), friendOfFriendIds: new Set(), blockedIds: new Set(), listedByIds: new Set(['author']) } }, { audienceMode: 'selected' });
     const notListed = base({}, { audienceMode: 'selected' });
     expect(evaluateStoryMarker(listed)).toEqual({ visible: true });

@@ -11,26 +11,26 @@ import {
   type EventViewContext,
 } from '../../../src/modules/events/events.policy';
 
-const view = (over: Partial<EventViewContext> = {}): EventViewContext => ({ visibility: 'public', isOrganizer: false, isCompanion: false, isTribeMember: false, blocked: false, ...over });
+const view = (over: Partial<EventViewContext> = {}): EventViewContext => ({ visibility: 'public', isOrganizer: false, isMutualFollow: false, isTribeMember: false, blocked: false, ...over });
 
 describe('canViewEvent', () => {
   it('un événement public est visible de tous', () => {
     expect(canViewEvent(view())).toBe(true);
   });
 
-  it('« amis » : seulement les compagnons de l’organisateur', () => {
-    expect(canViewEvent(view({ visibility: 'friends', isCompanion: true }))).toBe(true);
+  it('« amis » : seulement les suivis mutuels de l’organisateur', () => {
+    expect(canViewEvent(view({ visibility: 'friends', isMutualFollow: true }))).toBe(true);
     expect(canViewEvent(view({ visibility: 'friends' }))).toBe(false);
   });
 
   it('« tribu » : seulement les membres de la tribu', () => {
     expect(canViewEvent(view({ visibility: 'tribe', isTribeMember: true }))).toBe(true);
-    expect(canViewEvent(view({ visibility: 'tribe', isCompanion: true }))).toBe(false);
+    expect(canViewEvent(view({ visibility: 'tribe', isMutualFollow: true }))).toBe(false);
   });
 
-  it('un blocage masque l’événement, même public ou entre compagnons', () => {
+  it('un blocage masque l’événement, même public ou entre suivis mutuels', () => {
     expect(canViewEvent(view({ blocked: true }))).toBe(false);
-    expect(canViewEvent(view({ visibility: 'friends', isCompanion: true, blocked: true }))).toBe(false);
+    expect(canViewEvent(view({ visibility: 'friends', isMutualFollow: true, blocked: true }))).toBe(false);
   });
 
   it('l’organisateur voit toujours son événement', () => {

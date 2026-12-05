@@ -18,8 +18,8 @@ export const EVENT_LIMITS = {
 export interface EventViewContext {
   visibility: string;
   isOrganizer: boolean;
-  /** Le lecteur est compagnon de l'organisateur. */
-  isCompanion: boolean;
+  /** Le lecteur suit mutuellement l'organisateur. */
+  isMutualFollow: boolean;
   /** Le lecteur est membre de la tribu de l'événement. */
   isTribeMember: boolean;
   /** Blocage entre le lecteur et l'organisateur, dans un sens ou l'autre. */
@@ -28,7 +28,7 @@ export interface EventViewContext {
 
 /**
  * Qui peut voir un événement. L'organisateur voit toujours le sien ; un blocage masque l'événement aux deux
- * parties ; ensuite : public (tous), tribu (membres), amis (compagnons). Visibilité inconnue : refusé.
+ * parties ; ensuite : public (tous), tribu (membres), amis (suivis mutuels). Visibilité inconnue : refusé.
  */
 export function canViewEvent(ctx: EventViewContext): boolean {
   if (ctx.isOrganizer) return true;
@@ -36,7 +36,7 @@ export function canViewEvent(ctx: EventViewContext): boolean {
   switch (ctx.visibility) {
     case 'public': return true;
     case 'tribe': return ctx.isTribeMember;
-    case 'friends': return ctx.isCompanion;
+    case 'friends': return ctx.isMutualFollow;
     default: return false;
   }
 }

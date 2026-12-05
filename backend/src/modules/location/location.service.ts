@@ -224,7 +224,7 @@ export async function getPeopleNearby(userId: string) {
       id: c.id, name: c.name, username: c.username, avatar: c.avatar, bio: c.bio, country: c.country, location: c.location,
       languages: c.languages, values: c.values, intention: c.intention, matchScore: computeVisibleMatchScore(viewer, c, access.get(c.id)?.country ?? false), ...position, distanceKm,
       distanceLabel: distanceKm === null ? null : distanceKm < 1 ? 'Nearby' : `~${distanceKm} km away`,
-      isCompanion: friends.has(c.id), isFriendOfFriend: fof.has(c.id),
+      isMutualFollow: friends.has(c.id), isFriendOfFriend: fof.has(c.id),
       isActive: c.showActive ? !!c.updated && Date.now() - c.updated.getTime() < 120000 : false,
     });
   }

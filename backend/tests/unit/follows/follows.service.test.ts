@@ -152,7 +152,7 @@ describe('followUser — unique source de vérité sociale', () => {
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
-    expect(ins.args.values[0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'ACCEPTED' });
+    expect(ins.args.values![0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'ACCEPTED' });
     expect(h.addFollower).toHaveBeenCalledWith('other', 'me');
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow' }));
     expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:new', { userId: 'me' });
@@ -167,7 +167,7 @@ describe('followUser — unique source de vérité sociale', () => {
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
-    expect(ins.args.values[0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'PENDING' });
+    expect(ins.args.values![0]).toMatchObject({ followerId: 'me', followingId: 'other', status: 'PENDING' });
     expect(h.addFollower).not.toHaveBeenCalled();
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow_request' }));
     expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:request', { userId: 'me' });

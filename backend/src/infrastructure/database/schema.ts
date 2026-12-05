@@ -576,7 +576,7 @@ export const events = pgTable(
     description: text('description'),
     startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
     endsAt: timestamp('ends_at', { withTimezone: true }),
-    /** 'public' (lieu culturel modéré) | 'tribe' (membres) | 'friends' (compagnons). */
+    /** 'public' (lieu culturel modéré) | 'tribe' (membres) | 'friends' (suivis mutuels). */
     visibility: text('visibility').notNull(),
     /** 'active' | 'cancelled'. */
     status: text('status').notNull().default('active'),

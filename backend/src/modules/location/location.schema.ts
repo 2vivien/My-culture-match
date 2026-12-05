@@ -30,7 +30,7 @@ export const userLocationSettings = pgTable(
 export const audienceModes = ['default', 'selected', 'except'] as const;
 export type AudienceMode = (typeof audienceModes)[number];
 
-/** Personnes (compagnons) listées par un utilisateur pour son audience de position. */
+/** Personnes (suivis mutuels) listées par un utilisateur pour son audience de position. */
 export const locationAudience = pgTable(
   'location_audience',
   {

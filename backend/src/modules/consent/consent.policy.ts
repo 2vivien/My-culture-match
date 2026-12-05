@@ -26,7 +26,7 @@ export function fieldAccess(settings: FieldVisibilitySettings, flags: RelationFl
 
 /**
  * Relation d'un lecteur avec plusieurs personnes à partir de données déjà lues (même règle que relationFlags) :
- * un compagnon est aussi ami d'ami mais jamais proche ; sans compagnon, personne n'est ami d'ami.
+ * un suivi mutuel est aussi ami d'ami mais jamais proche ; sans suivi mutuel, personne n'est ami d'ami.
  */
 export function relationFlagsFor(targetId: string, input: { friends: ReadonlySet<string>; friendsOfFriends: ReadonlySet<string>; nearby: ReadonlySet<string> }): RelationFlags {
   if (input.friends.has(targetId)) return { friend: true, fof: true, nearby: false };

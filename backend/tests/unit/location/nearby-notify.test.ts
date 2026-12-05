@@ -14,7 +14,7 @@ import {
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
-/** Cas nominal : un compagnon visible, à 2 km, destinataire opt-in avec position fraîche. */
+/** Cas nominal : un suivi mutuel visible, à 2 km, destinataire opt-in avec position fraîche. */
 const ok = (over: Partial<{ [K in keyof NearbyNotifyInput]: Partial<NearbyNotifyInput[K]> | NearbyNotifyInput[K] }> = {}): NearbyNotifyInput => ({
   emitterId: 'emitter',
   recipientId: 'recipient',
@@ -64,7 +64,7 @@ describe('l’émetteur n’émet rien s’il est caché', () => {
 });
 
 describe('blocages', () => {
-  it('un blocage (dans un sens ou l’autre) coupe tout, même pour un compagnon visible', () => {
+  it('un blocage (dans un sens ou l’autre) coupe tout, même pour un suivi mutuel visible', () => {
     expect(decide(ok({ relation: { blocked: true } }))).toEqual({ notify: false, reason: 'blocked' });
   });
   it('le blocage prime sur tous les autres motifs', () => {
@@ -78,7 +78,7 @@ describe('mêmes règles de visibilité que canSeeLocation', () => {
       expect(decide(ok({ emitter: { visibility: 'nobody', mode }, relation: { listed: true } }))).toEqual({ notify: false, reason: 'not_visible' });
     }
   });
-  it('« friends » : refuse un inconnu et un ami d’ami, accepte un compagnon', () => {
+  it('« friends » : refuse un inconnu et un ami d’ami, accepte un suivi mutuel', () => {
     expect(decide(ok({ relation: { isFriend: false, isFriendOfFriend: false } }))).toMatchObject({ reason: 'not_visible' });
     expect(decide(ok({ relation: { isFriend: false, isFriendOfFriend: true } }))).toMatchObject({ reason: 'not_visible' });
     expect(decide(ok())).toEqual({ notify: true });
@@ -91,10 +91,10 @@ describe('mêmes règles de visibilité que canSeeLocation', () => {
       expect(decide(ok({ emitter: { visibility }, relation: { isFriend: false, isFriendOfFriend: false } }))).toEqual({ notify: true });
     }
   });
-  it('audience « selected » : seulement les compagnons listés', () => {
+  it('audience « selected » : seulement les suivis mutuels listés', () => {
     expect(decide(ok({ emitter: { mode: 'selected' }, relation: { listed: true } }))).toEqual({ notify: true });
     expect(decide(ok({ emitter: { mode: 'selected' }, relation: { listed: false } }))).toMatchObject({ reason: 'not_visible' });
-    // listé mais plus compagnon : accès périmé
+    // listé mais plus suivi mutuel : accès périmé
     expect(decide(ok({ emitter: { mode: 'selected', visibility: 'everyone' }, relation: { listed: true, isFriend: false } }))).toMatchObject({ reason: 'not_visible' });
   });
   it('audience « except » : exclut les personnes listées', () => {

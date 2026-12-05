@@ -104,7 +104,7 @@ async function hiddenByPlaceTakedown(rows: EventRow[]): Promise<Set<string>> {
   return new Set(withPlace.filter((r) => !ok.has(r.placeId as string)).map((r) => r.id));
 }
 
-/** Contexte de visibilité du lecteur : compagnons, blocages, tribus. Calculé une fois pour toute une liste. */
+/** Contexte de visibilité du lecteur : suivis mutuels, blocages, tribus. Calculé une fois pour toute une liste. */
 async function viewerContext(viewerId: string, rows: EventRow[]) {
   const tribeIds = [...new Set(rows.map((r) => r.tribeId).filter((t): t is string => Boolean(t)))];
   const [friends, blocked, memberships] = await Promise.all([
@@ -119,7 +119,7 @@ async function viewerContext(viewerId: string, rows: EventRow[]) {
     canViewEvent({
       visibility: e.visibility,
       isOrganizer: e.organizerId === viewerId,
-      isCompanion: friends.has(e.organizerId),
+      isMutualFollow: friends.has(e.organizerId),
       isTribeMember: Boolean(e.tribeId && myTribes.has(e.tribeId)),
       blocked: blocked.has(e.organizerId),
     });

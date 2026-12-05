@@ -130,7 +130,7 @@ describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
     expect(await nearbyNotifs(b)).toHaveLength(0);
   });
 
-  it('opt-in + compagnon visible : une notification, sans distance ni position ; pas de doublon sur la paire', async () => {
+  it('opt-in + suivi mutuel visible : une notification, sans distance ni position ; pas de doublon sur la paire', async () => {
     const a = await onboardUser('nn');
     const b = await onboardUser('nn');
     await becomeCompanions(a, b);
