@@ -66,9 +66,9 @@ const authedJson = (token: string, body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-async function becomeCompanions(a: { token: string; userId: string }, b: { token: string; userId: string }): Promise<void> {
-  await app.request(`/api/connections/${b.userId}/request`, authed(a.token, 'POST'));
-  await app.request(`/api/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+async function follow(a: { token: string; userId: string }, b: { token: string; userId: string }): Promise<void> {
+  const res = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+  expect(res.status).toBe(200);
 }
 
 beforeAll(async () => {
@@ -103,12 +103,12 @@ describe('MP12 — Stories', () => {
     expect(stories.find((s) => s.isMine)?.id).toBe(replaced.id);
   });
 
-  it('montre les stories des compagnons uniquement', async () => {
+  it('montre les stories des personnes suivies uniquement', async () => {
     const a = await onboardUser('story');
     const b = await onboardUser('story');
     const stranger = await onboardUser('story');
 
-    await becomeCompanions(a, b);
+    await follow(a, b);
     await app.request('/api/stories', authedJson(b.token, { mediaUrl: 'https://example.com/b.jpg' }));
     await app.request('/api/stories', authedJson(stranger.token, { mediaUrl: 'https://example.com/x.jpg' }));
 
@@ -122,7 +122,7 @@ describe('MP12 — Stories', () => {
   it('enregistre une vue (viewers + viewed)', async () => {
     const a = await onboardUser('story');
     const b = await onboardUser('story');
-    await becomeCompanions(a, b);
+    await follow(a, b);
 
     const created = await app.request('/api/stories', authedJson(b.token, { mediaUrl: 'https://example.com/v.jpg' }));
     const story = (await created.json()) as { id: string };
