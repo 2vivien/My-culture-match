@@ -1,8 +1,6 @@
-import { useState, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { userService } from '@/src/services/userService';
-import { connectionsService } from '@/src/services/connectionsService';
 import { useFollowState } from '@/src/hooks/useFollows';
 import type { FollowStatus } from '@/src/services/followService';
 import type { CurrentUser } from '@/src/types/user';
@@ -93,38 +91,9 @@ function hydrateCurrentUser(id: string, apiUser: Partial<CurrentUser> | undefine
     situation: apiUser?.situation ?? fallback.situation ?? null,
     criteria: apiUser?.criteria ?? fallback.criteria ?? null,
     intention: (apiUser as { intention?: string | null })?.intention ?? fallback.intention ?? null,
-    interestedCount: apiUser?.interestedCount ?? fallback.interestedCount ?? 0,
-    companionsCount: apiUser?.companionsCount ?? fallback.companionsCount ?? 0,
     followersCount: apiUser?.followersCount ?? fallback.followersCount ?? 0,
     followingCount: apiUser?.followingCount ?? fallback.followingCount ?? 0,
     role: apiUser?.role ?? fallback.role ?? 'user',
-  };
-}
-
-/** Statut de connexion réel avec un autre utilisateur (API connections). */
-function useConnectionState(targetId: string, isOwn: boolean) {
-  const { data: companions } = useQuery({
-    queryKey: ['connections', 'companions'],
-    queryFn: connectionsService.getCompanions,
-    enabled: !isOwn,
-    staleTime: 1000 * 60 * 3,
-  });
-
-  const isConnected = Boolean(companions?.some((c) => c.id === targetId));
-  // 'sent' = demande déjà émise (on ne re-vérifie pas les 'request' sortants côté API pour l'instant)
-  const [pendingSent, setPendingSent] = useState(false);
-
-  useEffect(() => {
-    setPendingSent(false);
-  }, [targetId]);
-
-  return {
-    connectionState: (isConnected ? 'connected' : pendingSent ? 'pending' : 'none') as 'none' | 'pending' | 'connected',
-    connect: async () => {
-      if (isConnected || pendingSent) return;
-      await connectionsService.sendRequest(targetId);
-      setPendingSent(true);
-    },
   };
 }
 
@@ -183,30 +152,20 @@ export function useProfile() {
     country: '',
     bio: null,
     age: null,
-    interestedCount: 0,
-    companionsCount: 0,
     followersCount: 0,
     followingCount: 0,
     role: 'user',
   } as CurrentUser;
   const user = hydrateCurrentUser(targetId, apiUser, isOwnProfile ? currentUser : publicFallback);
 
-  const { connectionState, connect } = useConnectionState(targetId, isOwnProfile);
   const followState = useFollowState(isOwnProfile ? null : targetId);
   const followStatus: FollowStatus = followState.data?.status ?? 'NONE';
-
-  const toggleConnection = () => {
-    if (isOwnProfile || connectionState === 'connected') return;
-    connect().catch(() => undefined);
-  };
 
   return {
     user,
     currentUser,
     activeTab,
     setActiveTab,
-    connectionState,
-    toggleConnection,
     followStatus,
     isFollowingMe: followState.data?.isFollowingMe ?? false,
     isPrivateProfile: followState.data?.isPrivate ?? false,

@@ -59,8 +59,6 @@ const defaultUser: CurrentUser = {
   postsCount: 0,
   culturesCount: 0,
   tribesCount: 0,
-  interestedCount: 0,
-  companionsCount: 0,
 };
 
 export const useAppStore = create<AppState>()(

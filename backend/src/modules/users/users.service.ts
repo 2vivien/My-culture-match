@@ -71,8 +71,6 @@ export interface PublicUser {
   postsCount: number;
   culturesCount: number;
   tribesCount: number;
-  interestedCount: number;
-  companionsCount: number;
   tribes: string[];
   followersCount?: number;
   followingCount?: number;
@@ -121,8 +119,6 @@ function serializePublic(row: schema.User, tribeNames: string[], extra?: Partial
     postsCount: row.postsCount,
     culturesCount: row.culturesCount,
     tribesCount: row.tribesCount,
-    interestedCount: row.interestedCount,
-    companionsCount: row.companionsCount,
     tribes: tribeNames,
     profileCompleted: row.profileCompleted,
     createdAt: row.createdAt.toISOString(),

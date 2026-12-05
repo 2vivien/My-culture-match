@@ -57,13 +57,13 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
           </div>
           <div className="h-8 w-[1px] bg-gray-100 dark:bg-zinc-800" />
           <div className="flex flex-col">
-            <span className="text-[#2e3552] dark:text-white text-sm font-black">{user.interestedCount || 0}</span>
-            <span>Interested</span>
+            <span className="text-[#2e3552] dark:text-white text-sm font-black">{user.followersCount ?? 0}</span>
+            <span>Followers</span>
           </div>
           <div className="h-8 w-[1px] bg-gray-100 dark:bg-zinc-800" />
           <div className="flex flex-col">
-            <span className="text-[#2e3552] dark:text-white text-sm font-black">{user.companionsCount || 0}</span>
-            <span>Companions</span>
+            <span className="text-[#2e3552] dark:text-white text-sm font-black">{user.followingCount ?? 0}</span>
+            <span>Following</span>
           </div>
         </div>
       </div>

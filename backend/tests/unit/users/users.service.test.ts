@@ -28,7 +28,7 @@ const userRow = (extra: Record<string, unknown> = {}) => ({
   id: 'u1', name: 'Alice', username: 'alice', avatar: null, banner: null, avatarSeed: 's', locale: 'fr', level: 2, glow: 'violet', xp: 10,
   location: 'Paris', country: 'France', region: null, gender: 'female', seeking: null, age: 30, roots: null, languages: ['fr'], intention: null,
   occupation: null, values: null, preference: null, diaspora: null, familyQuiz: null, situation: null, criteria: null, bio: 'Salut',
-  traditionsCount: 1, culturesCount: 2, tribesCount: 3, interestedCount: 4, companionsCount: 5, profileCompleted: true,
+  traditionsCount: 1, culturesCount: 2, tribesCount: 3, profileCompleted: true,
   followersCount: 0, followingCount: 0, isPrivate: false,
   createdAt: new Date('2026-01-01T00:00:00Z'), ...extra,
 });

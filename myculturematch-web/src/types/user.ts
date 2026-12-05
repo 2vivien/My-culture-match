@@ -41,8 +41,6 @@ export interface CurrentUser {
   familyQuiz?: string | null;
   situation?: string | null;
   criteria?: string[] | null;
-  interestedCount?: number;
-  companionsCount?: number;
   followersCount?: number;
   followingCount?: number;
   role?: string;
