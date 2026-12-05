@@ -154,31 +154,20 @@ export async function recordStoryView(userId: string, storyId: string): Promise<
   return { success: true, viewers: row?.viewers ?? story.viewers + 1 };
 }
 
-/** Récupère les IDs des connexions (compagnons + follows, les deux sens). */
+/** Récupère les IDs des follows ACCEPTED (les deux sens) : seule source de vérité sociale. */
 async function connectedUserIds(userId: string): Promise<string[]> {
-  const companionRows = await db
-    .select({ fromUserId: schema.connections.fromUserId, toUserId: schema.connections.toUserId })
-    .from(schema.connections)
-    .where(
-      or(
-        and(eq(schema.connections.fromUserId, userId), eq(schema.connections.status, 'companion')),
-        and(eq(schema.connections.toUserId, userId), eq(schema.connections.status, 'companion')),
-      ),
-    );
-
   const followRows = await db
     .select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId })
     .from(schema.follows)
     .where(
       or(
-        eq(schema.follows.followerId, userId),
-        eq(schema.follows.followingId, userId),
+        and(eq(schema.follows.followerId, userId), eq(schema.follows.status, 'ACCEPTED')),
+        and(eq(schema.follows.followingId, userId), eq(schema.follows.status, 'ACCEPTED')),
       ),
     );
 
   const ids = new Set<string>();
-  for (const r of companionRows) ids.add(r.fromUserId === userId ? r.toUserId : r.fromUserId);
-  for (const r of followRows) ids.add(r.followerId === userId ? r.followingId : r.followingId === userId ? r.followerId : r.followingId);
+  for (const r of followRows) ids.add(r.followerId === userId ? r.followingId : r.followerId);
   ids.delete(userId);
   return [...ids];
 }
