@@ -24,14 +24,14 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
   const [profile] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!profile) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
 
-  const [settings, consent, locationSettings, posts, comments, messagesSent, connections, loveMatches, loveProfile, blocks, notifications, stories, tribes] = await Promise.all([
+  const [settings, consent, locationSettings, posts, comments, messagesSent, follows, loveMatches, loveProfile, blocks, notifications, stories, tribes] = await Promise.all([
     db.select().from(schema.userSettings).where(eq(schema.userSettings.userId, userId)).limit(1),
     db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, userId)).limit(1),
     db.select().from(userLocationSettings).where(eq(userLocationSettings.userId, userId)).limit(1),
     db.select().from(schema.posts).where(eq(schema.posts.authorId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.comments).where(eq(schema.comments.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.messages).where(eq(schema.messages.senderId, userId)).limit(ROW_LIMIT),
-    db.select().from(schema.connections).where(or(eq(schema.connections.fromUserId, userId), eq(schema.connections.toUserId, userId))).limit(ROW_LIMIT),
+    db.select().from(schema.follows).where(or(eq(schema.follows.followerId, userId), eq(schema.follows.followingId, userId))).limit(ROW_LIMIT),
     db.select().from(schema.loveMatches).where(eq(schema.loveMatches.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.loveProfiles).where(eq(schema.loveProfiles.userId, userId)).limit(1),
     db.select().from(schema.blocks).where(eq(schema.blocks.blockerId, userId)).limit(ROW_LIMIT),
@@ -47,7 +47,7 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
     settings: settings[0] ?? null,
     consent: consent[0] ?? null,
     locationSettings: locationSettings[0] ?? null,
-    posts, comments, messagesSent, connections, loveMatches, loveProfile: shapeLoveProfileForExport(loveProfile[0]), blocks, notifications, stories, tribes,
+    posts, comments, messagesSent, follows, loveMatches, loveProfile: shapeLoveProfileForExport(loveProfile[0]), blocks, notifications, stories, tribes,
   });
 }
 

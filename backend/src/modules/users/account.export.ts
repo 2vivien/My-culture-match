@@ -45,5 +45,5 @@ export function isDeleteConfirmed(input: unknown): boolean {
 /** Les sections de l'export, dans l'ordre de présentation. */
 export const EXPORT_SECTIONS = [
   'profile', 'settings', 'consent', 'locationSettings', 'posts', 'comments',
-  'messagesSent', 'connections', 'loveMatches', 'loveProfile', 'blocks', 'notifications', 'stories', 'tribes',
+  'messagesSent', 'follows', 'loveMatches', 'loveProfile', 'blocks', 'notifications', 'stories', 'tribes',
 ] as const;
