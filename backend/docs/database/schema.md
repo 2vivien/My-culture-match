@@ -34,7 +34,7 @@
 - **story_views** — `(viewerId, storyId, viewedAt)`.
 
 ### Social
-- **connections** — statut `suggestion|interested|request|companion|blocked`, `matchScore`, `synergyScore`.
+- **follows** — clé `(followerId, followingId)`, statut `ACCEPTED|PENDING` ; c'est la seule relation sociale.
 - **love_matches** — swipes `like|pass`, `isMutual`, `conversationId`.
 - **conversations** + **conversation_participants** — chats (auto-créés au match).
 - **messages** — `type` (`text|image|voice|file`), `audioDur`, `deletedAt` (soft delete).
@@ -52,5 +52,5 @@ relations typées pour le query builder.
 
 ## Enum
 
-`connection_status`, `post_type`, `glow`, `swipe_action`, `notification_type`, `tribe_role`,
+`post_type`, `glow`, `swipe_action`, `notification_type`, `tribe_role`,
 `story_type`, `message_type`, `report_status`, `post_status`.

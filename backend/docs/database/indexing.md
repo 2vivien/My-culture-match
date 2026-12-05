@@ -17,7 +17,7 @@ Les lectures chaudes passent par **Redis** ou **Meilisearch** ; PG est la source
 | comments | `(postId, createdAt)` | commentaires paginés |
 | notifications | `(userId, createdAt DESC)` | panneau notifications |
 | messages | `(conversationId, createdAt)` | historique paginé |
-| connections | UNIQUE `(fromId, toId)` | anti-doublon |
+| follows | PK `(followerId, followingId)` + `(followingId, status)`, `(followerId, status)` | unicité et listes |
 | post_likes / saves / shares | UNIQUE `(postId, userId)` | intégrité |
 | stories | `expiresAt` | cleanup cron |
 | reports | `(status, createdAt)` | file de modération |

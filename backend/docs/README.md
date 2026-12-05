@@ -6,7 +6,7 @@
 ## Vue d'ensemble
 
 **My Culture Match** est un réseau social interculturel : posts, tribus culturelles,
-connexions d'amitié, matching amoureux et messagerie. Le backend est une API **REST + WebSocket**
+abonnements Follow/Following, matching amoureux et messagerie. Le backend est une API **REST + WebSocket**
 en TypeScript strict, pensée pour scaler vers des millions d'utilisateurs dès le départ.
 
 | Technologie | Rôle |
@@ -82,7 +82,7 @@ Voir [architecture/overview.md](architecture/overview.md) et [observability/moni
 - [API](api/endpoints.md) — endpoints REST (voir aussi [errors.md](api/errors.md), [websocket-events.md](api/websocket-events.md)).
 - [Base de données](database/schema.md) — schéma, migrations, indexation. Voir aussi [migrations.md](database/migrations.md), [indexing.md](database/indexing.md).
 - [Sécurité](security/auth.md) — auth, rate limiting, RBAC, modèle de menace. Voir aussi [rate-limiting.md](security/rate-limiting.md), [rbac.md](security/rbac.md), [threat-model.md](security/threat-model.md).
-- [Algorithmes](algorithms/culture-engine.md) — Culture Engine, feed, love, amitié. Voir aussi [feed.md](algorithms/feed.md), [friendship.md](algorithms/friendship.md), [love.md](algorithms/love.md).
+- [Algorithmes](algorithms/culture-engine.md) — Culture Engine, feed, love, Follow. Voir aussi [feed.md](algorithms/feed.md), [follows.md](algorithms/follows.md), [love.md](algorithms/love.md).
 - [Scalabilité](scalability/roadmap.md) — roadmap, feed push/pull, sharding. Voir aussi [feed.md](scalability/feed.md), [sharding.md](scalability/sharding.md).
 - [Déploiement & Ops](operations/deploy.md) — image Docker, GHCR, CI/CD, runbook (MP20).
 - [Observabilité](observability/monitoring.md) — Pino, Sentry, Prometheus, Grafana.

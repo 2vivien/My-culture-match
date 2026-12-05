@@ -95,19 +95,22 @@
 | GET | `/api/tribes/:id/reports` | Signalements (mod+) |
 | POST | `/api/tribu/posts/:id/upvote` | Upvote/downvote (tribu) |
 
-## Connexions
+## Follow / Following
 
 | Méthode | Path | Description |
 |---|---|---|
-| GET | `/api/connections/suggestions` | Profils recommandés |
-| GET | `/api/connections/interested` | Intéressés par moi |
-| GET | `/api/connections/requests` | Demandes reçues |
-| GET | `/api/connections/companions` | Compagnons |
-| POST | `/api/connections/:userId/request` | Envoyer une demande |
-| POST | `/api/requests/:id/accept` | Accepter |
-| POST | `/api/requests/:id/decline` | Refuser |
-| POST | `/api/requests/:id/block` | Bloquer |
-| DELETE | `/api/connections/:userId` | Supprimer un compagnon |
+| POST | `/api/users/:id/follow` | Suivre un profil (demande si privé) |
+| DELETE | `/api/users/:id/follow` | Ne plus suivre / annuler la demande |
+| GET | `/api/follows/status/:id` | État de la relation |
+| GET | `/api/follows/requests` | Demandes de suivi reçues |
+| POST | `/api/follows/requests/:id/accept` | Accepter une demande |
+| DELETE | `/api/follows/requests/:id` | Refuser une demande |
+| GET | `/api/follows/suggestions` | Profils suggérés |
+| POST | `/api/follows/suggestions/:id/dismiss` | Masquer une suggestion |
+| GET | `/api/follows/followers/:id` | Followers d'un profil |
+| GET | `/api/follows/following/:id` | suivis d'un profil |
+| POST | `/api/follows/:id/block` | Bloquer un utilisateur |
+| PATCH | `/api/follows/me/privacy` | Profil public/privé |
 
 ## Love
 

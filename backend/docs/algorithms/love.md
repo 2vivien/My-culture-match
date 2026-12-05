@@ -32,10 +32,9 @@ POST /api/love/swipe { userId, action: 'like'|'pass' }
 
 1. `INSERT love_matches` (`isMutual`, `conversationId`)
 2. `INSERT conversations` + `conversation_participants`
-3. `INSERT connections` (compagnons)
-4. `INSERT notifications` (A et B)
-5. WS `love:match` (`emitToUser`)
-6. Métrique `matches_created_total`
+3. `INSERT notifications` (A et B)
+4. WS `love:match` (`emitToUser`)
+5. Métrique `matches_created_total`
 
 Les contraintes UNIQUE + transactions garantissent l'unicité même en cas de swipe simultané.
 

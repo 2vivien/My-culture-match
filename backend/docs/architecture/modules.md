@@ -12,7 +12,7 @@
 | Posts | `modules/posts/` | CRUD posts, likes, commentaires, partages, signets |
 | Feed | `modules/feed/` | Fanout push, feeds following/foryou/new/popular, compteurs |
 | Tribus | `modules/tribes/` | Communautés, règles, modérateurs, votes, pin |
-| Connexions | `modules/connections/` | Suggestions, demandes, compagnons, blocage |
+| Follows | `modules/follows/`, `modules/users/` | Abonnements, demandes, suggestions, blocage |
 | Love | `modules/love/` | Candidats, swipe, match mutuel (transactions) |
 | Messages | `modules/messages/` | Conversations, messages, non-lus, notifications cloche |
 | Notifications | `modules/notifications/` | Notifications in-app + WS, accept/decline |

@@ -279,7 +279,7 @@
 - `backend/docs/api/endpoints.md`
 - `backend/docs/architecture/modules.md`, `overview.md`, `data-flow.md`
 - `backend/docs/database/schema.md`, `indexing.md`
-- `backend/docs/algorithms/friendship.md`
+- `backend/docs/algorithms/follows.md`
 - `backend/docs/decisions/adr-004-culture-engine.md`
 
 ---

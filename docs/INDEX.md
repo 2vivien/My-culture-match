@@ -130,7 +130,7 @@
 | `backend/docs/security/threat-model.md` | Sécurité — Modèle de menace | be | partial | À jour sur les findings 28/11 |
 | `backend/docs/algorithms/culture-engine.md` | Algorithmes — Culture Engine (V1) | algo | impl | Lien relatif cassé vers `ALGO-culture-engine.md` |
 | `backend/docs/algorithms/feed.md` | Algorithmes — Feed | algo | impl | — |
-| `backend/docs/algorithms/friendship.md` | Algorithmes — Amitié | algo | impl | — |
+| `backend/docs/algorithms/follows.md` | Algorithmes — Follow / Following | algo | impl | — |
 | `backend/docs/algorithms/love.md` | Algorithmes — Love | algo | impl | Poids à recouper avec love-algorithm/02 |
 | `backend/docs/scalability/roadmap.md` | Scalabilité — Roadmap | ops | partial | Cible |
 | `backend/docs/scalability/feed.md` | Scalabilité — Feed | ops/algo | partial | — |

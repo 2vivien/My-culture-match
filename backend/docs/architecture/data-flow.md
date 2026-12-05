@@ -49,10 +49,9 @@ POST /api/love/swipe { userId, action }
   → aime déjà ? → un match → TRANSACTION :
     1. INSERT love_matches (isMutual)
     2. INSERT conversations + conversation_participants
-    3. INSERT connections (companion)
-    4. INSERT notifications (A et B)
-    5. WS event love:match (emitToUser)
-    6. métrique matches_created_total
+    3. INSERT notifications (A et B)
+    4. WS event love:match (emitToUser)
+    5. métrique matches_created_total
 ```
 
 ## Messagerie temps réel
