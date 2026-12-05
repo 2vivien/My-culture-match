@@ -23,8 +23,8 @@
 ### Tribus / exploration / recherche
 `/api/tribes`, `/api/tribes/mine`, `/api/tribes/:id`, `/api/tribes/:id/rules`, `/api/tribes/:id/moderators`, `/api/explore`, `/api/search?…`.
 
-### Social
-`/api/connections/suggestions|interested|requests|companions`, `/api/connections/:id/request`, `/api/requests/:id/:action`, `/api/connections/nearby`.
+### Social (Follow/Following)
+`/api/users/:id/follow` (POST/DELETE), `/api/follows/status|requests|suggestions|followers|following`, `/api/follows/me/privacy`, `/api/follows/:id/block`, `/api/follows/requests/:id/accept`, `/api/follows/suggestions/:id/dismiss`, `/api/location/nearby`.
 
 ### Love
 `/api/love/conversation`, `/api/love/search`, `/api/love/search/quota`, `/api/love/swipe`, `/api/love/matches`, `/api/love/active`.

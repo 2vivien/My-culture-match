@@ -58,7 +58,7 @@ Préfixes montés dans `src/app.ts:38` :
 | `/api/posts` | `posts` | traditions, likes, commentaires, partages, signets |
 | `/api/tribes`, `/api/tribu` | `tribes` | tribus, règles, modération, upvotes |
 | `/api` | `messages` + `messages.v2` | conversations, messages, chat V2 |
-| `/api` | `connections`, `location`, `consent`, `safety` | amitié, géolocalisation, consentement, blocage |
+| `/api` | `follows`, `location`, `consent`, `safety` | suivi mutuel, géolocalisation, consentement, blocage |
 | `/api` | `love`, `notifications`, `stories`, `search` | matching conversationnel, notifications, stories (avec lieu flouté), recherche |
 | `/api/places`, `/api/admin/places` | `places` | lieux culturels proposés par la communauté, modération obligatoire (administrateurs) |
 | `/api/events` | `events` | événements publics (lieu culturel publié), de tribu ou entre amis, réponses |
@@ -69,7 +69,7 @@ Modules présents dans `src/modules/` mais non montés comme routes : `culture-e
 
 ### 2.3 Infrastructure
 
-- **Persistance** : Drizzle ORM + `postgres` (`src/infrastructure/database/`). 34 migrations dans `backend/drizzle/` (dernière : `drizzle\0033_posts_vocabulary.sql`), dont `0014`/`0015` mémoire relationnelle, `0016` chat V2, `0017` boîte à souvenirs, `0018`/`0019` messages temporels, `0020` à `0030` communauté (sanctions, tribus privées, flairs, votes de commentaires), Love (profil), position (audience, opt-in, notification), stories géolocalisées, lieux et événements. Elles sont écrites à la main : voir [MIGRATIONS.md](MIGRATIONS.md) et `npm run check:migrations`.
+- **Persistance** : Drizzle ORM + `postgres` (`src/infrastructure/database/`). 44 migrations dans `backend/drizzle/` (dernière : `0043_remove_legacy_connections.sql`), dont `0014`/`0015` mémoire relationnelle, `0016` chat V2, `0017` boîte à souvenirs, `0018`/`0019` messages temporels, `0020` à `0030` communauté (sanctions, tribus privées, flairs, votes de commentaires), Love (profil), position (audience, opt-in, notification), stories géolocalisées, lieux et événements. Elles sont écrites à la main : voir [MIGRATIONS.md](MIGRATIONS.md) et `npm run check:migrations`.
 - **Cache / files** : Redis + BullMQ (`src/infrastructure/redis/`, files dans `feed/`, `culture-engine/`, `email/`, `search/`, `media/`, `moderation/` ; crons dans `modules/workers/crons.ts`).
 - **Recherche** : Meilisearch (`src/infrastructure/meilisearch/`).
 - **Médias** : MinIO + `sharp` (`src/infrastructure/minio/`).
@@ -96,16 +96,16 @@ Le champ `name` du `package.json` est `"myculturematch-web"` (renommé depuis `r
 
 ### 3.2 Organisation
 
-- `src/pages/` : `AuthPage`, `OnboardingPage`, `ConnexionPage`, `SettingsPage`, `AdminPage` (et autres).
-- `src/components/` : composants par domaine (`feed`, `explore`, `connections`, `chat`, `tribu`, `totem`, `settings`, `admin`, …) et atomes `ui/`.
+- `src/pages/` : `AuthPage`, `OnboardingPage`, `FollowsPage`, `SettingsPage`, `AdminPage` (et autres).
+- `src/components/` : composants par domaine (`feed`, `explore`, `follows`, `chat`, `tribu`, `totem`, `settings`, `admin`, …) et atomes `ui/`.
 - `src/hooks/` : 23 hooks de domaine (`useFeed`, `useLove`, `useMessages`, `useSettings`, …).
 - `src/services/` : 26 services d'accès aux données (`api.ts`, `authService.ts`, `feedService.ts`, `tribuService.ts`, …).
-- `src/stores/` : `useAppStore`, `useUIStore`, `useConnectionsStore` (Zustand).
+- `src/stores/` : `useAppStore`, `useUIStore` (Zustand).
 - `src/types/`, `src/lib/` : types métier et utilitaires.
 
 ### 3.3 Routage et communication
 
-**Pas de React Router** : `src/lib/router.ts` implémente un routeur History API (`/explore`, `/tribu/:id`, `/profil/:id`, `/post/:id`, `/friends`, `/love`, `/settings`, `/admin`, …) synchronisé avec les stores Zustand.
+**Pas de React Router** : `src/lib/router.ts` implémente un routeur History API (`/explore`, `/tribu/:id`, `/profil/:id`, `/post/:id`, `/follows` (alias `/friends`), `/love`, `/settings`, `/admin`, …) synchronisé avec les stores Zustand.
 
 `src/services/api.ts` utilise `API_BASE = ''` (chemins relatifs) et s'appuie sur le proxy Vite `/api` → `http://localhost:3000`. Le jeton est lu via `src/services/auth.token.ts` et envoyé en `Authorization: Bearer <token>` avec `credentials: 'include'`. Le temps réel passe par `src/services/locationRealtime.ts` et `socket.io-client`.
 

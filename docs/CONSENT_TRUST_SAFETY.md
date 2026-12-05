@@ -2,10 +2,10 @@
 
 ## Consent matrix
 
-My Culture Match now separates Friendship and Love at the policy level.
+My Culture Match separates Follow/Following from Love at the policy level.
 
 - Discovery: nobody / friends / friends of friends / nearby / everyone.
-- Friendship requests: same visibility matrix + `friendshipEnabled`.
+- Follow requests: `requestVisibility` + `canRequestFollow()` — public profiles are followed immediately (`ACCEPTED`), private profiles require a request (`PENDING`).
 - Love likes: same visibility matrix + `loveEnabled` on both sides + `loveProposalEnabled` on the recipient.
 - Contact: same visibility matrix for starting a new conversation.
 - Profile: independent visibility.
@@ -14,9 +14,9 @@ My Culture Match now separates Friendship and Love at the policy level.
 
 Blocking always wins over every other permission.
 
-## Love vs Friendship
+## Love vs Follow
 
-A Love mutual match is stored in `love_matches` and creates a conversation, but it does not create a `connections` companion record and does not increment Friendship companion counters. Friendship requests use `connections` separately.
+A Love mutual match is stored in `love_matches` and creates a conversation; it never creates a follow relationship nor updates follower counts. Follow relationships live only in `follows` (`ACCEPTED`/`PENDING`).
 
 ## Trust & Safety
 
@@ -33,4 +33,4 @@ The safety module provides:
 
 ## Enforcement
 
-Consent is enforced server-side in profile discovery, Friendship requests, Love likes, new conversations, and public profile field serialization. The settings UI is only a control surface; it is not the security boundary.
+Consent is enforced server-side in profile discovery, follow requests, Love likes, new conversations, and public profile field serialization. The settings UI is only a control surface; it is not the security boundary.

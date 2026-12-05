@@ -46,8 +46,8 @@
 
 | Fonctionnalité | État | Fichiers / endpoints | Notes |
 |---|---|---|---|
-| Suggestions / demandes / compagnons | ✅ | `useConnections.ts`, `useRequests.ts` | `/api/connections/*`, `/api/requests/*` |
-| Carte « personnes proches » | ✅ | `PeopleNearbyMap*`, `geo.service.ts`, `locationRealtime.ts` | `/api/connections/nearby`, Socket.io |
+| Suggestions / demandes / suivis | ✅ | `useFollows.ts`, `followService.ts`, `FollowsPage.tsx` | `/api/follows/*`, `/api/users/:id/follow` |
+| Carte « personnes proches » | ✅ | `PeopleNearbyMapV2.tsx`, `geo.service.ts`, `locationRealtime.ts` | `/api/location/nearby`, Socket.io |
 | Love AI Chat | ✅ | `LoveColumn.tsx`, `loveService.ts` | `/api/love/conversation` ; phrases rapides, historique rétractable |
 | Love search / swipe / matchs actifs | ✅ | `useLove.ts`, `loveService.ts` | `/api/love/search`, `/api/love/swipe`, `/api/love/matches`, `/api/love/search/quota` |
 | Moteur de compatibilité local | ✅ | `lib/compatibility/` | scoring côté client, indépendant du backend |

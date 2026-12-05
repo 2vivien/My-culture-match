@@ -66,7 +66,7 @@ Les chemins exacts attendus par le front sont déjà définis dans `src/services
 | Feed / Posts | `GET /api/feed?filter=following\|for-you`, `POST /api/posts`, `POST /api/posts/:id/like` |
 | Posts | `POST /api/posts`, `GET /api/tribes` |
 | Tribus | `GET /api/tribes/:id`, `POST /api/tribes`, `GET /api/tribu/posts`, `GET /api/tribu/rules` |
-| Connexions | `GET /api/connections/*`, `POST /api/requests/:id/accept\|decline\|block` |
+| Suivi | `POST/DELETE /api/users/:id/follow`, `GET /api/follows/status\|requests\|suggestions\|followers\|following`, `PATCH /api/follows/me/privacy`, `POST /api/follows/:id/block` |
 | Love | `GET /api/love/matches`, `POST /api/love/swipe` |
 | Messages | `GET /api/conversations`, `GET/POST /api/conversations/:id/messages` |
 | Notifications | `GET /api/notifications`, `POST /api/notifications/read-all` |
@@ -101,12 +101,12 @@ Neon autoscale = le calcul. Mais les ÉCRITURES passent par un seul primaire.
 Pour des millions d'utilisateurs actifs, planifier dès maintenant :
   - IDs : UUID v7 (triables chronologiquement) ou snowflake → évite la réécriture
   - Partitionnement des tables chaudes :
-      notifications, messages, posts, connexions → par utilisateur ou par mois
+      notifications, messages, posts, follows → par utilisateur ou par mois
   - Read replicas pour les lectures (feed, profils, stats)
   - Pooler de connexions Neon (ne pas saturer la limite de connexions)
 ```
 
-**Tables à prévoir (domaines de l'audit) :** users, user_settings, tribes, tribe_posts, tribe_rules, tribe_moderators, posts, comments, likes, saves, shares, stories, conversations, messages, connections, love_matches, notifications, reports, follows, blocked_users.
+**Tables à prévoir (domaines de l'audit) :** users, user_settings, tribes, tribe_posts, tribe_rules, tribe_moderators, posts, comments, likes, saves, shares, stories, conversations, messages, love_matches, notifications, reports, follows, blocked_users.
 
 ---
 
@@ -306,7 +306,7 @@ Publication d'une post:
   → BullMQ: "media.process" (Sharp/FFmpeg si image/vidéo)
 
 Match Love mutuel:
-  → BullMQ: "match.created" (créer conversation + notification + compagnons)
+  → BullMQ: "match.created" (créer conversation + notification)
 
 Compteurs:
   → BullMQ: "counters.flush" (Redis → PG en lot)

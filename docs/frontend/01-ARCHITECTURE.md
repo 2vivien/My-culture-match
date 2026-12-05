@@ -15,7 +15,7 @@
 
 ```
 src/
-  pages/            AuthPage, OnboardingPage, ConnexionPage, SettingsPage,
+  pages/            AuthPage, OnboardingPage, FollowsPage, SettingsPage,
                     NotificationsPage, AdminPage
   components/
     layout/         Header, Sidebar, search, menu profil, notifications
@@ -23,11 +23,11 @@ src/
                     comments, création de post, RecentPostsPanel
     explore/        ExploreColumn, cartes tribus, recherche, LoveColumn
     profile/        Profil façon Instagram, onglets Posts/Comments/Saved
-    chat/, love/, connections/, requests/, stories/, tribu/, settings/, admin/, ui/
+    chat/, love/, follows/, map/, stories/, tribu/, settings/, admin/, ui/
   hooks/            useFeed, useProfile, useCreatePost, useNotifications,
                     useMessages, useLove, useSettings, useAdmin, ...
   services/         api.ts (fetch), auth.token.ts, 25 services métier
-  stores/           useAppStore, useUIStore, useConnectionsStore
+  stores/           useAppStore, useUIStore
   lib/              router.ts, postMapper.ts, themes.ts, compatibility/, validations.ts
   types/            post.ts, user.ts, notification.ts, explore.ts, chat.types.ts...
 ```
@@ -64,7 +64,6 @@ Anciens noms conservés pour compatibilité : `buildHash`, `applyHash` (ils renv
 |---|---|
 | `useAppStore` | `currentUser`, `isAuthenticated`, `isOnboarded`, `theme`, `feedSort`, `feedCulture`, `selectedPostId`, `selectedProfileUserId`, `selectedTribeId`, `profileActiveTab`, actions profil/tribu/login/logout |
 | `useUIStore` | `activeTab`, `searchQuery`, sidebar (open/collapsed), chat popup, modale création tribu, `notificationsCount`, `likedPosts` |
-| `useConnectionsStore` | liste locale des suggestions/relations |
 
 ## Configuration / variables d'environnement
 

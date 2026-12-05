@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Vue d'ensemble
 
-My Culture Match : réseau social interculturel (traditions, tribus, connexions, Love/Friendship, messagerie). Monorepo sans workspace npm — chaque sous-projet a son propre `package.json` / `node_modules` :
+My Culture Match : réseau social interculturel (traditions, tribus, suivi Follow/Following, Love, messagerie). Monorepo sans workspace npm — chaque sous-projet a son propre `package.json` / `node_modules` :
 
 - `backend/` — API Hono + socket.io + workers BullMQ (Node ≥ 20, ESM, TypeScript)
 - `myculturematch-web/` — front Vite + React 19 + Tailwind 4 (export AI Studio ; alias `@` = racine du projet web, pas `src/`)
@@ -58,7 +58,7 @@ Règles :
 ## Architecture backend
 
 - **Entrée** : `src/index.ts` démarre tout dans un seul process — init Sentry/métriques, bucket MinIO, **tous les workers BullMQ** (email, counters flush, modération, culture-engine, embedding, média, search, feed fanout, crons), serveur Hono, puis socket.io sur le même serveur HTTP (adapter Redis). Un nouveau worker/queue doit être enregistré ici (start + close dans `shutdown` + liste des queues pour les métriques).
-- **App** : `src/app.ts` `createApp()` monte les routes ; REST uniquement, préfixe `/api`, erreurs au format `{ error: { code, message } }`. Beaucoup de modules sont montés sur `/api` nu (messages, connections, love, safety…), les chemins réels sont dans chaque `*.routes.ts`.
+- **App** : `src/app.ts` `createApp()` monte les routes ; REST uniquement, préfixe `/api`, erreurs au format `{ error: { code, message } }`. Beaucoup de modules sont montés sur `/api` nu (messages, follows, love, safety…), les chemins réels sont dans chaque `*.routes.ts`.
 - **Modules** `src/modules/<domaine>/` : convention `*.routes.ts` (Hono + `@hono/zod-validator`), `*.schemas.ts` (Zod), `*.service.ts` (logique + Drizzle), `*.queue.ts` (BullMQ). Auth via `auth/require-auth.ts` / `require-admin.ts` (auth maison : OTP, OAuth Google/Apple, sessions Redis, JWT `jose` — pas Better Auth malgré `stack.md`).
 - **Infra** `src/infrastructure/` : database (Drizzle + `postgres`, `schema.ts` unique), redis, meilisearch, minio, websocket, monitoring (Sentry, Prometheus, Better Stack). Config validée par Zod dans `src/config/env.ts` (crash au démarrage si var manquante ; modèle : `backend/.env.example`).
 - **Moteurs algorithmiques** : `culture-engine/` (vecteurs profil/post, scoring, embeddings, batch nightly), `feed/` (fanout push Redis ZSET + compteurs Redis flushés vers PG), `love/`, `relationship-memory/`, `temporal-messages/`, `moderation/`, `safety/` + `consent/` (trust & safety). Détails dans `docs/` et `backend/docs/algorithms/`.
@@ -70,7 +70,7 @@ Pièges :
 
 ## Architecture web
 
-- `src/services/*.ts` = couche d'appel REST (un fichier par domaine, base `api.ts`, token dans `auth.token.ts`) ; `src/hooks/use*.ts` = React Query par-dessus ; état global Zustand dans `src/stores/` (`useAppStore`, `useUIStore`, `useConnectionsStore`).
+- `src/services/*.ts` = couche d'appel REST (un fichier par domaine, base `api.ts`, token dans `auth.token.ts`) ; `src/hooks/use*.ts` = React Query par-dessus ; état global Zustand dans `src/stores/` (`useAppStore`, `useUIStore`).
 - **Pas de react-router** : mini-routeur History API dans `src/lib/router.ts`, synchronisé avec les stores (`/totem/:id`, `/tribu/:id`, …). Nouvelle vue = ajouter l'onglet dans `TAB_SEGMENTS` + le rendu dans `App.tsx`.
 - Les chemins attendus du contrat API sont dérivés des services front ; garder services front et routes backend alignés.
 - Temps réel via `socket.io-client` ; clé Gemini (`GEMINI_API_KEY`) exposée via `envPrefix` dans `vite.config.ts`.
