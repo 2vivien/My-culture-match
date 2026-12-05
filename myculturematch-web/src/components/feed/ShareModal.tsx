@@ -4,10 +4,9 @@ import { X, Search, Link2, Check, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatService } from '@/src/services/chat.service';
 import { postService } from '@/src/services/postService';
-import { connectionsService } from '@/src/services/connectionsService';
+import { followService, type FollowUser } from '@/src/services/followService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
-import type { ConnectionUser } from '@/src/stores/useConnectionsStore';
 
 interface ShareModalProps {
   open: boolean;
@@ -31,13 +30,13 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, postId, shareUrl, 
 
   const recordShare = () => { if (postId) void postService.sharePost(postId).then(() => queryClient.invalidateQueries()).catch(() => undefined); };
 
-  // Amis = compagnons (backend). Fallback : participants aux conversations.
-  const { data: friends = [] } = useQuery<ConnectionUser[]>({
-    queryKey: ['friends-for-share'],
+  // Amis = personnes suivies. Fallback : participants aux conversations.
+  const { data: friends = [] } = useQuery<FollowUser[]>({
+    queryKey: ['friends-for-share', meId],
     queryFn: async () => {
       try {
-        const companions = await connectionsService.getCompanions();
-        if (companions.length > 0) return companions;
+        const { items } = await followService.getFollowing(meId);
+        if (items.length > 0) return items;
       } catch {
         // fallback conversations
       }
@@ -45,13 +44,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({ open, postId, shareUrl, 
       return convos.map((c) => ({
         id: c.id,
         name: c.name,
+        username: '',
         avatar: c.avatar,
-        matchScore: 0,
-        country: c.country,
-        countryFlag: '🌍',
-        countryCode: '',
-        interestedCount: 0,
-        compagnonsCount: 0,
+        isPrivate: false,
+        mutualCount: 0,
+        mutualUsername: null,
       }));
     },
     enabled: open,

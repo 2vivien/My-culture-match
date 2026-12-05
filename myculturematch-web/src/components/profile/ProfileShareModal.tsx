@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Search, Link2, Check, Loader2 } from 'lucide-react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { chatService } from '@/src/services/chat.service';
-import { connectionsService } from '@/src/services/connectionsService';
+import { followService } from '@/src/services/followService';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useAppStore } from '@/src/stores/useAppStore';
 interface ShareTarget {
@@ -54,15 +54,15 @@ export const ProfileShareModal: React.FC<ProfileShareModalProps> = ({ open, prof
     }
   };
 
-  // Amis = compagnons (backend). Fallback : participants aux conversations.
+  // Amis = personnes suivies. Fallback : participants aux conversations.
   const { data: friends = [] } = useQuery<ShareTarget[]>({
     queryKey: ['friends-for-share', meId],
     queryFn: async () => {
       try {
-        const companions = await connectionsService.getCompanions();
-        if (companions.length > 0) {
-          return companions.map((c) => ({
-            key: `user:${c.id}`, kind: 'user' as const, userId: c.id, name: c.name, avatar: c.avatar ?? null,
+        const { items } = await followService.getFollowing(meId);
+        if (items.length > 0) {
+          return items.map((u) => ({
+            key: `user:${u.id}`, kind: 'user' as const, userId: u.id, name: u.name, avatar: u.avatar,
           }));
         }
       } catch {
