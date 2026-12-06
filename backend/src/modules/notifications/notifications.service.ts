@@ -41,11 +41,17 @@ const SYSTEM_ACTION_LABEL: Record<string, string> = {
   temporal_revealed: 'un message temporel vient d’être révélé dans votre conversation',
 };
 
+export type NotificationTargetType = 'post' | 'tribe' | 'profile' | 'conversation';
+
 export interface NotificationDto {
   id: string;
   type: NotificationType;
   action: string | null;
+  /** Identifiant brut historique (conservé pour compatibilité). */
   target: string | null;
+  /** Destination sûre à ouvrir, uniquement si le front sait la router. */
+  targetType: NotificationTargetType | null;
+  targetId: string | null;
   metadata: unknown;
   time: string;
   isUnread: boolean;
@@ -99,6 +105,38 @@ export async function createNotification(input: CreateNotificationInput): Promis
   if (dto) emitToUser(input.userId, 'notification:new', dto);
 }
 
+/** Traduit le couple type/action en destination routable (sans exposer d'ID brut). */
+function resolveTarget(
+  row: schema.Notification,
+  actorVisible: boolean,
+): { targetType: NotificationTargetType | null; targetId: string | null } {
+  const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+  const conversationId = typeof metadata.conversationId === 'string' ? metadata.conversationId : null;
+
+  if (row.type === 'like' || row.type === 'comment') {
+    return row.target ? { targetType: 'post', targetId: row.target } : { targetType: null, targetId: null };
+  }
+  if (row.type === 'invite') {
+    return row.target ? { targetType: 'tribe', targetId: row.target } : { targetType: null, targetId: null };
+  }
+  if (row.type === 'request') {
+    return actorVisible && row.target
+      ? { targetType: 'profile', targetId: row.target }
+      : { targetType: null, targetId: null };
+  }
+  if (row.type === 'match') {
+    if (conversationId) return { targetType: 'conversation', targetId: conversationId };
+    return actorVisible && row.target
+      ? { targetType: 'profile', targetId: row.target }
+      : { targetType: null, targetId: null };
+  }
+  if (row.type === 'system' && (row.action === 'temporal_pending' || row.action === 'temporal_revealed')) {
+    const id = conversationId ?? row.target;
+    return id ? { targetType: 'conversation', targetId: id } : { targetType: null, targetId: null };
+  }
+  return { targetType: null, targetId: null };
+}
+
 async function toDto(row: schema.Notification): Promise<NotificationDto | null> {
   const viewerId = row.userId;
   const actorId = row.actorId;
@@ -124,11 +162,15 @@ async function toDto(row: schema.Notification): Promise<NotificationDto | null> 
     actionable = Boolean(follow);
   }
 
+  const { targetType, targetId } = resolveTarget(row, visible);
+
   return {
     id: row.id,
     type: row.type,
     action: row.action,
     target: row.target,
+    targetType,
+    targetId,
     metadata: row.metadata,
     time: row.createdAt.toISOString(),
     isUnread: row.isUnread,
