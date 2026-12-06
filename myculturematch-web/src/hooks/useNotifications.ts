@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { notificationService } from '@/src/services/notificationService';
 import type { NotificationItem } from '@/src/types/notification';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { followKeys } from '@/src/hooks/useFollows';
+
+type NotificationsPage = { notifications: NotificationItem[]; nextCursor: string | null };
+type NotificationsData = InfiniteData<NotificationsPage, string | undefined>;
 
 export function useNotifications() {
   const setNotificationsCount = useUIStore((s) => s.setNotificationsCount);
@@ -17,7 +21,7 @@ export function useNotifications() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useInfiniteQuery<{ notifications: NotificationItem[]; nextCursor: string | null }>({
+  } = useInfiniteQuery<NotificationsPage>({
     queryKey: ['notifications'],
     initialPageParam: undefined as string | undefined,
     queryFn: ({ pageParam }) => notificationService.getNotifications(
@@ -46,26 +50,62 @@ export function useNotifications() {
     filter === 'unread' ? n.isUnread : true
   );
 
+  /**
+   * Met à jour une notification déjà chargée sans invalider la requête :
+   * un simple refetch ne rechargerait que la première page et perdrait les
+   * pages suivantes (#295).
+   */
+  const patchCachedNotification = (
+    id: string,
+    patch: (item: NotificationItem) => NotificationItem,
+  ) => {
+    queryClient.setQueryData<NotificationsData>(['notifications'], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          notifications: page.notifications.map((item) => (item.id === id ? patch(item) : item)),
+        })),
+      };
+    });
+  };
+
+  const patchAllCachedNotifications = (patch: (item: NotificationItem) => NotificationItem) => {
+    queryClient.setQueryData<NotificationsData>(['notifications'], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        pages: old.pages.map((page) => ({
+          ...page,
+          notifications: page.notifications.map(patch),
+        })),
+      };
+    });
+  };
+
   const handleAction = useMutation({
     mutationFn: ({ id, action }: { id: string; action: 'accept' | 'decline' }) =>
       notificationService.handleInviteAction(id, action),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    onSuccess: (_data, { id }) => {
+      // L'action n'est plus rejouable et la notification est traitée.
+      patchCachedNotification(id, (item) => ({ ...item, isUnread: false, actionable: false }));
+      void queryClient.invalidateQueries({ queryKey: followKeys.all });
     },
   });
 
   const markAllRead = useMutation({
     mutationFn: notificationService.markAllAsRead,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      patchAllCachedNotifications((item) => ({ ...item, isUnread: false }));
     },
   });
 
   const toggleReadState = useMutation({
     mutationFn: ({ id, isUnread }: { id: string; isUnread: boolean }) =>
       notificationService.updateReadStatus(id, isUnread),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    onSuccess: (_data, { id, isUnread }) => {
+      patchCachedNotification(id, (item) => ({ ...item, isUnread }));
     },
   });
 
