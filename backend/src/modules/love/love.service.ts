@@ -7,7 +7,7 @@ import { emitToUser } from '../../infrastructure/websocket';
 import { createConversationForUsers } from '../messages/messages.service';
 import { compatLove } from '../culture-engine/scoring';
 import { matchesCreatedTotal, loveAiSearchesTotal, loveCardsDisplayedTotal, loveRequestsTotal } from '../../infrastructure/monitoring/metrics';
-import { canLikeForLove, viewableFieldsFor } from '../consent/consent.service';
+import { canLikeForLove, canLikeForLoveBatch, viewableFieldsFor } from '../consent/consent.service';
 import { parseLoveQuery } from './love.ai';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
 import { computeAge, isAdultForLove, maskForViewer } from './love.rules';
@@ -42,8 +42,8 @@ export async function getLoveCandidates(userId: string): Promise<{ candidates: L
   if (!(await import('../consent/consent.service').then((m) => m.getConsentSettings(userId))).loveEnabled) return { candidates: [] };
   const blocked = await blockedIds(userId); const swiped = await redis.smembers(swipedKey(userId)); const passed = await redis.smembers('love:passed:' + userId);
   const existingRows = await db.select({ candidateId: schema.loveMatches.candidateId }).from(schema.loveMatches).where(eq(schema.loveMatches.userId, userId)); const alreadyMatched = new Set(existingRows.map((r) => r.candidateId));
-  const candidates = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region, birthdate: schema.users.birthdate, gender: schema.users.gender, profileCompleted: schema.users.profileCompleted, values: schema.users.values, languages: schema.users.languages }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(200);
-  const excluded = new Set([userId, ...blocked, ...swiped, ...passed, ...alreadyMatched]); const eligible = candidates.filter((c) => !excluded.has(c.id) && (computeAge(c.birthdate) ?? 0) >= 18); const allowed = [] as typeof eligible; for (const candidate of eligible) if (await canLikeForLove(userId, candidate.id)) allowed.push(candidate);
+  const candidates = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region, birthdate: schema.users.birthdate, gender: schema.users.gender, profileCompleted: schema.users.profileCompleted, values: schema.users.values, languages: schema.users.languages }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).orderBy(sql`${schema.users.createdAt} DESC`).limit(200);
+  const excluded = new Set([userId, ...blocked, ...swiped, ...passed, ...alreadyMatched]); const eligible = candidates.filter((c) => !excluded.has(c.id) && (computeAge(c.birthdate) ?? 0) >= 18); const batch = await canLikeForLoveBatch(userId, eligible.map((c) => c.id)); const allowed = eligible.filter((c) => batch.get(c.id));
   // Photos / pays / profil masqués par la personne : appliqués avant le score pour ne rien trahir.
   const access = await viewableFieldsFor(userId, allowed.map((c) => c.id)); const visible = allowed.map((c) => maskForViewer(c, access.get(c.id) ?? { profile: false, photos: false, country: false }));
   const result = visible.slice(0, MAX_CANDIDATES).map((c) => ({ id: c.id, name: c.name, username: c.username, avatar: c.avatar, bio: c.bio, location: c.location, country: c.country, gender: c.gender, age: computeAge(c.birthdate), matchScore: compatLove(toUserFeatures(me), toUserFeatures(c)), sharedValues: (c.values ?? []).filter((v) => (me.values ?? []).includes(v)) }));
@@ -67,17 +67,18 @@ export async function searchLove(userId: string, query: string, options: { skipQ
   const blocked = await blockedIds(userId);
   const existingRows = await db.select({ candidateId: schema.loveMatches.candidateId }).from(schema.loveMatches).where(eq(schema.loveMatches.userId, userId));
   const excluded = new Set([userId, ...blocked, ...existingRows.map((r) => r.candidateId)]);
-  const candidates = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region, birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values, languages: schema.users.languages, profileCompleted: schema.users.profileCompleted }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(500);
-  const visible = [] as typeof candidates;
-  for (const c of candidates) {
+  const candidates = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region, birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values, languages: schema.users.languages, profileCompleted: schema.users.profileCompleted }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).orderBy(sql`${schema.users.createdAt} DESC`).limit(500);
+  // Préfiltre SQL léger + batch canLikeForLove pour ≤5 requêtes (vs 500 séquentielles)
+  const likeBatch = await canLikeForLoveBatch(userId, candidates.map((c) => c.id));
+  const visible = candidates.filter((c) => {
     const age = computeAge(c.birthdate) ?? 0;
-    if (excluded.has(c.id) || age < 18) continue;
-    if (criteria.ageMin !== undefined && age < criteria.ageMin) continue;
-    if (criteria.ageMax !== undefined && age > criteria.ageMax) continue;
-    if (criteria.genders?.length && !(criteria.genders as string[]).includes(c.gender ?? '')) continue;
-    if (!(await canLikeForLove(userId, c.id))) continue;
-    visible.push(c);
-  }
+    if (excluded.has(c.id) || age < 18) return false;
+    if (criteria.ageMin !== undefined && age < criteria.ageMin) return false;
+    if (criteria.ageMax !== undefined && age > criteria.ageMax) return false;
+    if (criteria.genders?.length && !(criteria.genders as string[]).includes(c.gender ?? '')) return false;
+    if (!likeBatch.get(c.id)) return false;
+    return true;
+  });
   // Visibilité (photos / pays / profil) AVANT le filtre par pays et le score : un pays masqué ne doit être ni filtrable ni déductible.
   const access = await viewableFieldsFor(userId, visible.map((c) => c.id));
   const masked = visible.map((c) => maskForViewer(c, access.get(c.id) ?? { profile: false, photos: false, country: false }));
@@ -164,10 +165,9 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
   const open = incoming.filter((r) => !answeredIds.has(r.fromId) && !blocked.has(r.fromId));
   if (open.length === 0) return { requests: [] };
   if (!(await import('../consent/consent.service').then((m) => m.getConsentSettings(userId))).loveEnabled) return { requests: [] };
-  // Le consentement de l'émetteur est revalidé : s'il a désactivé Love depuis, la requête n'est plus proposée
-  // (même contrôle que l'acceptation, donc pas de requête affichée puis refusée).
-  const pending: typeof open = [];
-  for (const r of open) if (await canLikeForLove(userId, r.fromId)) pending.push(r);
+  // Le consentement de l'émetteur est revalidé — batché (vs N séquentiel)
+  const likeMap = await canLikeForLoveBatch(userId, open.map((r) => r.fromId));
+  const pending = open.filter((r) => likeMap.get(r.fromId));
   if (pending.length === 0) return { requests: [] };
 
   const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, avatarSeed: schema.users.avatarSeed, glow: schema.users.glow, bio: schema.users.bio, country: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate })

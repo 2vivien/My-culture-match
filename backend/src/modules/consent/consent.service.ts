@@ -63,6 +63,51 @@ export async function canViewFollowLists(viewerId: string, targetId: string): Pr
 }
 
 export async function canLikeForLove(viewerId: string, targetId: string): Promise<boolean> { if (await isBlockedEitherWay(viewerId, targetId)) return false; if (await anyBanned([viewerId, targetId])) return false; const [viewer, target] = await Promise.all([getConsentSettings(viewerId), getConsentSettings(targetId)]); if (!viewer.loveEnabled || !target.loveEnabled || !target.loveProposalEnabled) return false; return visibilityAllows(target.loveLikeVisibility, await relationFlags(viewerId, targetId)); }
+
+/**
+ * Batch version de canLikeForLove — ≤5 requêtes pour N candidats (vs N*5 en séquentiel).
+ * Utilisé par love.service.ts pour getLoveCandidates/searchLove/getIncomingLoveRequests.
+ */
+export async function canLikeForLoveBatch(viewerId: string, targetIds: string[]): Promise<Map<string, boolean>> {
+  const out = new Map<string, boolean>();
+  const ids = [...new Set(targetIds)].filter((id) => id !== viewerId);
+  if (ids.length === 0) return out;
+  const [blockedRows, bannedRows, settingsRows, outgoing, incoming, positions, viewerSettings] = await Promise.all([
+    db.select({ blockerId: schema.blocks.blockerId, blockedId: schema.blocks.blockedId }).from(schema.blocks).where(or(and(eq(schema.blocks.blockerId, viewerId), inArray(schema.blocks.blockedId, ids)), and(inArray(schema.blocks.blockerId, ids), eq(schema.blocks.blockedId, viewerId)))),
+    db.select({ id: schema.users.id }).from(schema.users).where(and(inArray(schema.users.id, [viewerId, ...ids]), isNotNull(schema.users.bannedAt))),
+    db.select().from(schema.consentSettings).where(inArray(schema.consentSettings.userId, [viewerId, ...ids])),
+    db.select({ id: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.followerId, viewerId), eq(schema.follows.status, 'ACCEPTED'))),
+    db.select({ id: schema.follows.followerId }).from(schema.follows).where(and(eq(schema.follows.followingId, viewerId), eq(schema.follows.status, 'ACCEPTED'))),
+    db.select({ id: schema.users.id, latitude: schema.users.latitude, longitude: schema.users.longitude }).from(schema.users).where(inArray(schema.users.id, [viewerId, ...ids])),
+    db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, viewerId)),
+  ]);
+  const blockedSet = new Set<string>();
+  for (const r of blockedRows) blockedSet.add(r.blockerId === viewerId ? r.blockedId : r.blockerId);
+  const bannedSet = new Set(bannedRows.map((r) => r.id));
+  if (bannedSet.has(viewerId)) { for (const id of ids) out.set(id, false); return out; }
+  const settingsById = new Map(settingsRows.map((r) => [r.userId, r]));
+  const viewerConsent = settingsById.get(viewerId) ?? (viewerSettings[0] as ConsentSettings | undefined) ?? DEFAULTS as unknown as ConsentSettings;
+  if (!viewerConsent.loveEnabled) { for (const id of ids) out.set(id, false); return out; }
+  const following = new Set(outgoing.map((r) => r.id));
+  const followers = new Set(incoming.map((r) => r.id));
+  const friends = new Set([...following].filter((id) => followers.has(id)));
+  const friendsOfFriends = new Set<string>();
+  if (friends.size > 0) {
+    const second = await db.select({ followingId: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, [...friends])));
+    for (const r of second) if (r.followingId !== viewerId && !friends.has(r.followingId)) friendsOfFriends.add(r.followingId);
+  }
+  const mePos = positions.find((p) => p.id === viewerId);
+  const nearby = new Set<string>();
+  if (mePos && mePos.latitude !== null && mePos.longitude !== null) for (const p of positions) if (p.id !== viewerId && p.latitude !== null && p.longitude !== null && haversineKm(mePos.latitude, mePos.longitude, p.latitude, p.longitude) <= 50) nearby.add(p.id);
+  for (const id of ids) {
+    if (blockedSet.has(id) || bannedSet.has(id)) { out.set(id, false); continue; }
+    const target = settingsById.get(id) as ConsentSettings | undefined;
+    if (!target || !target.loveEnabled || !target.loveProposalEnabled) { out.set(id, false); continue; }
+    const flags = relationFlagsFor(id, { friends, friendsOfFriends, nearby });
+    out.set(id, visibilityAllows(target.loveLikeVisibility, flags));
+  }
+  return out;
+}
 export async function canContact(viewerId: string, targetId: string): Promise<boolean> { const settings = await getConsentSettings(targetId); return visibilityAllows(settings.contactVisibility, await relationFlags(viewerId, targetId)); }
 export async function canRequestFollow(viewerId: string, targetId: string): Promise<boolean> { const settings = await getConsentSettings(targetId); return visibilityAllows(settings.requestVisibility, await relationFlags(viewerId, targetId)); }
 export async function canViewField(viewerId: string, targetId: string, field: 'profile' | 'photos' | 'country'): Promise<boolean> { if (viewerId === targetId) return true; const settings = await getConsentSettings(targetId); const key = field === 'profile' ? settings.profileVisibility : field === 'photos' ? settings.photosVisibility : settings.countryVisibility; return visibilityAllows(key, await relationFlags(viewerId, targetId)); }
