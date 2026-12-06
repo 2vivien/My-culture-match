@@ -20,8 +20,12 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
   const isOwn = user.id === currentUser.id;
 
   const city = user.location?.split(',')[0]?.trim() || getCityAndCountry(user.location || '').city || '—';
-  const country = user.country || getCityAndCountry(user.location || '').country || '—';
-  const originFlag = resolveCountryFlag(user.country || user.location);
+  // Le pays d'origine ne doit jamais être déduit de `location` (résidence) : sinon,
+  // countryVisibility=nobody reste contournable via le champ de localisation.
+  const originCountry = user.country || '—';
+  // Le pays de résidence est distinct des origines et n'est pas régi par countryVisibility.
+  const residenceCountry = user.residenceCountry || user.country || '—';
+  const originFlag = resolveCountryFlag(user.country || '');
   const joinedDate = user.createdAt
     ? new Date(user.createdAt).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })
     : null;
@@ -89,7 +93,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
             <span className="text-[#9aa3b8] flex items-center gap-2">🌍 Pays d'origine</span>
             <span className="font-black text-[#2e3552] dark:text-white flex items-center gap-1.5">
               {originFlag && <span className="text-base leading-none">{originFlag}</span>}
-              {country}
+              {originCountry}
             </span>
           </div>
           <div className="flex justify-between items-center text-sm font-semibold border-b border-gray-100 dark:border-zinc-800 pb-2">
@@ -106,7 +110,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
           </div>
           <div className="flex justify-between items-center text-sm font-semibold">
             <span className="text-[#9aa3b8]">Origines</span>
-            <span className="font-black text-[#2e3552] dark:text-white">{user.ethnicity || country}</span>
+            <span className="font-black text-[#2e3552] dark:text-white">{user.ethnicity || originCountry}</span>
           </div>
         </div>
       </div>
@@ -135,7 +139,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
             <span className="text-[10px] font-black uppercase tracking-wider text-[#9aa3b8] flex items-center gap-1.5">
               <Globe className="w-3.5 h-3.5 text-[#e77259]" /> Country
             </span>
-            <span className="font-black text-[#2e3552] dark:text-white">{country}</span>
+            <span className="font-black text-[#2e3552] dark:text-white">{residenceCountry}</span>
           </div>
           <div className="flex flex-col gap-1">
             <span className="text-[10px] font-black uppercase tracking-wider text-[#9aa3b8] flex items-center gap-1.5">
