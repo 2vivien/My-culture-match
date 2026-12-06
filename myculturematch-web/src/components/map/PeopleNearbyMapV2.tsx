@@ -59,6 +59,16 @@ export const PeopleNearbyMapV2:React.FC=()=>{
  const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
  const refresh=async(pos?:GeolocationPosition)=>{setLoading(true);try{const q=coarsePositionQuery(pos?.coords);const[r,s,rc,st]=await Promise.all([api.get<{people:Person[]}>('/api/location/nearby'+q),api.get<{settings:Settings}>('/api/location/settings'),api.get<Reach>('/api/location/reach').catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+q).catch(()=>({stories:[] as StoryMarker[]}))]);setPeople(r.people??[]);setStories(st.stories??[]);setSettings(s.settings);setReach(rc);setFailed(false)}catch{setFailed(true)}finally{setLoading(false)}};
  useEffect(()=>{refresh()},[]);
+  // Heartbeat #143: front n'appelait jamais POST /api/location/heartbeat
+  useEffect(()=>{
+    if(!settings?.sharingEnabled || settings?.ghostMode) return;
+    const beat=()=>api.post('/api/location/heartbeat',{}).catch(()=>undefined);
+    beat();
+    const id=setInterval(beat,5*60*1000);
+    const onVis=()=>{ if(document.visibilityState==='visible') beat(); };
+    document.addEventListener('visibilitychange',onVis);
+    return()=>{ clearInterval(id); document.removeEventListener('visibilitychange',onVis); };
+  },[settings?.sharingEnabled, settings?.ghostMode]);
  useEffect(()=>{const load=()=>{const c=map.current?.getCenter();mapNotesService.list(c?.lat,c?.lng).then((r)=>setNotes(r.notes??[])).catch(()=>setNotes([]))};load();const m=map.current;if(!m)return;m.on('moveend',load);return()=>{m.off('moveend',load)}},[]);
  const publishNote=async()=>{const text=noteText.trim();if(!text||noteBusy)return;setNoteBusy(true);try{const c=map.current?.getCenter();const created=await mapNotesService.create({text,latitude:c?.lat??0,longitude:c?.lng??0});setNotes((cur)=>[...cur,created]);setNoteText('');setNoteOpen(false)}catch{setError('notes','La note n’a pas pu être publiée.')}finally{setNoteBusy(false)}};
  const removeNote=async(note:MapNote)=>{setNotes((cur)=>cur.filter((n)=>n.id!==note.id));setSheet(null);try{await mapNotesService.remove(note.id)}catch{setNotes((cur)=>[...cur,note])}};
