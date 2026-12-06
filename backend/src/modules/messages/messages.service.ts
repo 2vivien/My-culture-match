@@ -2,7 +2,7 @@ import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { accessibleRecipientIds, canAccessConversation, isConversationParticipant } from './conversation-access';
+import { accessibleConversationIds, accessibleRecipientIds, canAccessConversation, isConversationParticipant } from './conversation-access';
 import type { SendMessageInput } from './messages.schemas';
 import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
@@ -148,10 +148,9 @@ export async function listConversations(userId: string, previewChars = 100): Pro
   if (rows.length === 0) return [];
 
   // Un blocage révoque l'accès aux conversations 1:1, y compris dans la liste.
-  const accessible: typeof rows = [];
-  for (const row of rows) {
-    if (await canAccessConversation(row.conversationId, userId)) accessible.push(row);
-  }
+  // Contrôle groupé : aucune requête par conversation.
+  const allowed = await accessibleConversationIds(userId, rows.map((r) => r.conversationId));
+  const accessible = rows.filter((row) => allowed.has(row.conversationId));
   if (accessible.length === 0) return [];
 
   const ids = accessible.map((r) => r.conversationId);
