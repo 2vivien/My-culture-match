@@ -22,6 +22,7 @@ import { getPostsByIdsBatch } from '../recommendation/feed/feed-hydration';
 import { filterFeedCandidates, paginateFeed, resolveFeedPageLimit } from './feed.contract';
 import { resolveViewerFeatures } from './feed.viewer-signals';
 import { fetchViewerSignalRows } from './feed.viewer-signals.repository';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -146,6 +147,12 @@ async function followingCandidates(userId: string): Promise<string[]> {
   return mergeFollowingCandidates(pairsFromWithScores(pushedFlat), pulled, FEED_CANDIDATES);
 }
 
+/** Un événement par requête, agrégé : `count` = posts effectivement renvoyés. Écriture best-effort. */
+async function withImpression<T extends { posts: HydratedPost[] }>(result: T, userId: string): Promise<T> {
+  if (result.posts.length > 0) await recordProductEvent(userId, 'impression', { count: result.posts.length });
+  return result;
+}
+
 export async function getFeed(
   userId: string,
   requested: FeedFilter = 'following',
@@ -156,7 +163,7 @@ export async function getFeed(
   let filter: Exclude<FeedFilter, 'tribes'>;
   if (requested === 'tribes') {
     const home = await getTribesHome(userId, limit, offset);
-    if (home) return home;
+    if (home) return withImpression(home, userId);
     filter = 'for-you';
   } else {
     filter = requested;
@@ -260,5 +267,5 @@ export async function getFeed(
   }
   const nextCursor = consumed < scored.length ? String(consumed) : null;
   if (v2 && page.length > 0) { await redis.sadd(seenKey, ...page.map((p) => p.id)); await redis.expire(seenKey, C.ttl.seen * 60); }
-  return { posts: page, total: scored.length, nextCursor };
+  return withImpression({ posts: page, total: scored.length, nextCursor }, userId);
 }
