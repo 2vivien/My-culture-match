@@ -21,12 +21,25 @@ describe('feed — signal communauté borné et quota de format', () => {
     expect(communityPostScore(0.2, 0.4, 0, false, C)).toBeLessThan(0.5);
   });
 
-  it('le quota de format plafonne à 12 pour k=30', () => {
-    const posts = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, type: i % 4 === 0 ? 'Images' : 'Text' }));
-    const out = applyFormatQuota(posts, 30, C);
-    expect(out.length).toBeLessThanOrEqual(30);
-    expect(out.length).toBeGreaterThan(0);
-    expect(out.filter((p) => p.type === 'Text').length).toBeLessThanOrEqual(12);
-    expect(out.filter((p) => p.type === 'Images').length).toBeLessThanOrEqual(12);
+  it('le quota de format plafonne à 12 pour k=30 avant relaxation', () => {
+    const types = ['Text', 'Images', 'Link', 'discussion', 'question', 'poll'];
+    const posts = Array.from({ length: 30 }, (_, i) => ({ id: `p${i}`, type: types[i % types.length]! }));
+    const page = applyFormatQuota(posts, 30, C);
+    expect(page.items).toHaveLength(30);
+    expect(page.consumed).toBe(30);
+    expect(Math.max(...types.map((t) => page.items.filter((p) => p.type === t).length))).toBeLessThanOrEqual(12);
+  });
+
+  it('pagination complète, sans doublon ni saut, même avec quota saturé', () => {
+    const all = Array.from({ length: 70 }, (_, i) => ({ id: `p${i}`, type: i % 4 === 0 ? 'Images' : 'Text' }));
+    const seen = new Set<string>(); let cursor = 0;
+    while (cursor < all.length) {
+      const page = applyFormatQuota(all.slice(cursor), 30, C);
+      expect(page.consumed).toBeGreaterThan(0);
+      expect(page.items).toHaveLength(Math.min(30, all.length - cursor));
+      for (const p of page.items) { expect(seen.has(p.id)).toBe(false); seen.add(p.id); }
+      cursor += page.consumed;
+    }
+    expect(seen.size).toBe(70);
   });
 });

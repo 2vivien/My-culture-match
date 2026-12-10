@@ -222,10 +222,15 @@ export async function getFeed(
     : b.score - a.score || a.post.id.localeCompare(b.post.id)));
 
   const k = Math.min(Math.max(limit, 10), 50);
-  const page = C.flags.communitySignal
-    ? applyFormatQuota(scored.slice(offset, offset + limit).map((s) => s.post), k, C)
-    : scored.slice(offset, offset + limit).map((s) => s.post);
-  const nextCursor = offset + page.length < scored.length ? String(offset + page.length) : null;
+  let consumed: number;
+  let page: HydratedPost[];
+  if (C.flags.communitySignal) {
+    const quota = applyFormatQuota(scored.slice(offset).map((s) => s.post), k, C);
+    page = quota.items; consumed = offset + quota.consumed;
+  } else {
+    page = scored.slice(offset, offset + k).map((s) => s.post); consumed = offset + page.length;
+  }
+  const nextCursor = consumed < scored.length ? String(consumed) : null;
   if (page.length > 0) { await redis.sadd(seenKey, ...page.map((p) => p.id)); await redis.expire(seenKey, C.ttl.seen * 60); }
   return { posts: page, total: scored.length, nextCursor };
 }

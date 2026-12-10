@@ -14,15 +14,17 @@ export function applyCommunitySignal(legacy: number, cPost: number, cfg: Communi
   return clamp01(legacy + cfg.wCommunityFeed * (2 * clamp01(cPost) - 1));
 }
 
-/** Quota de format : ≤ ceil(.4·k) posts du même type, k = taille de page. */
-export function applyFormatQuota<T extends { type: string }>(sorted: readonly T[], k: number, cfg: CommunityConfig): T[] {
+export interface QuotaPage<T> { items: T[]; consumed: number }
+
+/** Quota de format : ≤ ceil(.4·k) par type, puis relaxation en dernier pour remplir la page. */
+export function applyFormatQuota<T extends { type: string }>(sorted: readonly T[], k: number, cfg: CommunityConfig): QuotaPage<T> {
   const limit = Math.ceil(cfg.formatQuotaRatio * k);
-  const out: T[] = []; const counts = new Map<string, number>();
-  for (const item of sorted) {
-    if (out.length >= k) break;
+  const window = sorted.slice(0, k);
+  const out: T[] = []; const deferred: T[] = []; const counts = new Map<string, number>();
+  for (const item of window) {
     const t = String(item.type); const n = counts.get(t) ?? 0;
-    if (n >= limit) continue;
+    if (n >= limit) { deferred.push(item); continue; }
     out.push(item); counts.set(t, n + 1);
   }
-  return out;
+  return { items: [...out, ...deferred], consumed: window.length };
 }
