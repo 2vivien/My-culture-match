@@ -64,6 +64,7 @@ describe('acceptFollowRequest', () => {
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'r1', actorId: 'me', action: 'accept' }));
     expect(h.redis.del).toHaveBeenCalledWith('user:r1');
     expect(h.redis.del).toHaveBeenCalledWith('user:me');
+    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me', 'follows:suggestions:v2:r1');
   });
 
   it('rejette une demande introuvable sans toucher aux compteurs', async () => {
@@ -93,6 +94,9 @@ describe('setAccountPrivacy', () => {
     // 1 mise à jour du flag + 1 passage PENDING → ACCEPTED + 4 compteurs.
     expect(h.update).toHaveBeenCalledTimes(6);
     expect(h.createNotification).toHaveBeenCalledTimes(2);
+    expect(h.redis.del).toHaveBeenCalledWith(
+      'follows:suggestions:v2:me', 'follows:suggestions:v2:r1', 'follows:suggestions:v2:r2',
+    );
   });
 
   it('ne promouvait rien quand le compte reste privé', async () => {
@@ -113,6 +117,7 @@ describe('blockFollowUser', () => {
     expect(h.update).toHaveBeenCalledTimes(2);
     expect(h.removeFollower).toHaveBeenCalledWith('me', 'other');
     expect(h.removeFollower).toHaveBeenCalledWith('other', 'me');
+    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me', 'follows:suggestions:v2:other');
   });
 
   it('refuse de se bloquer soi-même', async () => {
@@ -126,6 +131,7 @@ describe('dismissFollowSuggestion', () => {
     h.insert.mockReturnValue(ins);
     await expect(dismissFollowSuggestion('me', 'other')).resolves.toEqual({ success: true });
     expect(ins.calls).toContain('onConflictDoNothing');
+    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me');
   });
 });
 

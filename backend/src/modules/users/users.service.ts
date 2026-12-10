@@ -15,7 +15,8 @@ import { emitToUser } from '../../infrastructure/websocket';
 import { env } from '../../config/env';
 import { mediaBucket, minio } from '../../infrastructure/minio';
 import { buildMediaBases, objectKeyFromUrl, thumbKeyFor } from './account.media';
-import { getRankedFollowSuggestions } from '../follows/follow-suggestion.service';
+import { getCachedFollowSuggestions } from '../follows/follow-suggestion.cache';
+import { invalidateFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
 
 export type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
@@ -375,6 +376,7 @@ export async function followUser(followerId: string, targetId: string): Promise<
     await invalidateUserProfileCache(followerId);
     await invalidateUserProfileCache(targetId);
   }
+  await invalidateFollowSuggestionsCache([followerId, targetId]);
   return { status: created ?? 'NONE', following: created === 'ACCEPTED' };
 }
 
@@ -395,6 +397,7 @@ export async function unfollowUser(followerId: string, targetId: string): Promis
     await invalidateUserProfileCache(followerId);
     await invalidateUserProfileCache(targetId);
   }
+  await invalidateFollowSuggestionsCache([followerId, targetId]);
   return { status: 'NONE', following: false };
 }
 
@@ -412,6 +415,7 @@ export async function acceptFollowRequest(currentUserId: string, requesterId: st
   await afterAccepted(requesterId, currentUserId, false);
   await createNotification({ userId: requesterId, actorId: currentUserId, type: 'request', action: 'accept', target: currentUserId });
   emitToUser(requesterId, 'follow:accepted', { userId: currentUserId });
+  await invalidateFollowSuggestionsCache([currentUserId, requesterId]);
   return { success: true };
 }
 
@@ -423,6 +427,7 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
   if (rows.length === 0) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
   await invalidateUserProfileCache(requesterId);
   await invalidateUserProfileCache(currentUserId);
+  await invalidateFollowSuggestionsCache([currentUserId, requesterId]);
   return { success: true };
 }
 
@@ -505,12 +510,13 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
 
 /** GET /api/follows/suggestions — classement délégué au moteur Follow. */
 export async function getFollowSuggestions(currentUserId: string): Promise<{ suggestions: FollowSuggestionDto[] }> {
-  return getRankedFollowSuggestions(currentUserId);
+  return getCachedFollowSuggestions(currentUserId);
 }
 
 /** POST /api/follows/suggestions/:id/dismiss — masque définitivement la suggestion. */
 export async function dismissFollowSuggestion(userId: string, targetId: string): Promise<{ success: true }> {
   await db.insert(schema.dismissedSuggestions).values({ userId, dismissedUserId: targetId }).onConflictDoNothing();
+  await invalidateFollowSuggestionsCache([userId]);
   return { success: true };
 }
 
@@ -533,6 +539,7 @@ export async function setAccountPrivacy(userId: string, isPrivate: boolean): Pro
     await createNotification({ userId: followerId, actorId: userId, type: 'request', action: 'accept', target: userId });
   }
   await invalidateUserProfileCache(userId);
+  await invalidateFollowSuggestionsCache([userId, ...promotedIds]);
   return { isPrivate, promoted: promotedIds.length };
 }
 
@@ -551,6 +558,7 @@ export async function blockFollowUser(blockerId: string, blockedId: string): Pro
   if (removed) { await afterRemoved(blockerId, blockedId); await afterRemoved(blockedId, blockerId); }
   await invalidateUserProfileCache(blockerId);
   await invalidateUserProfileCache(blockedId);
+  await invalidateFollowSuggestionsCache([blockerId, blockedId]);
   return { success: true };
 }
 
