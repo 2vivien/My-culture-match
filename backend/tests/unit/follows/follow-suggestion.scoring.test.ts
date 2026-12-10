@@ -24,7 +24,7 @@ function candidate(id: string, overrides: Partial<SafeProfile> = {}): SafeProfil
     familyQuiz: null, bio: 'bonjour', country: 'FR',
     tribeIds: ['t1'], mutualCount: 1, firstMutualId: 'm1', mutualUsername: 'kofi',
     sharedRsvpCount: 0, distanceKm: null, geoAuthorized: false, source: 'pool', exploration: false,
-    city: 'paris', topTribeId: 't1', bridgeId: 'm1', followersCount: 100,
+    city: 'paris', topTribeId: 't1', connectorId: 'm1', followersCount: 100,
     lastLoginAt: new Date(NOW), createdAt: new Date(NOW - 10 * DAY),
     communication: ABSENT, ...overrides,
   };
@@ -173,30 +173,30 @@ describe('mmrSelect', () => {
   });
 
   it('applique les plafonds de diversité', () => {
-    const pool = Array.from({ length: 10 }, (_, index) => scored(`s${index}`, 0.5, { city: 'paris', bridgeId: null }));
+    const pool = Array.from({ length: 10 }, (_, index) => scored(`s${index}`, 0.5, { city: 'paris', connectorId: null }));
     expect(mmrSelect(pool, 20)).toHaveLength(CAPS.sameCity);
-    const unknown = Array.from({ length: 10 }, (_, index) => scored(`u${index}`, 0.5, { city: null, bridgeId: null, topTribeId: null }));
+    const unknown = Array.from({ length: 10 }, (_, index) => scored(`u${index}`, 0.5, { city: null, connectorId: null, topTribeId: null }));
     expect(mmrSelect(unknown, 20)).toHaveLength(CAPS.unknownCity);
   });
 
   it('renvoie 20 profils avec les slots d’exploration en fin de liste', () => {
-    const regular = Array.from({ length: 30 }, (_, index) => scored(`r${index}`, 0.9 - index / 100, { city: `c${index}`, topTribeId: null, bridgeId: null }));
-    const exploration = Array.from({ length: 5 }, (_, index) => scored(`e${index}`, 0.4, { source: 'exploration', exploration: true, city: `x${index}`, topTribeId: null, bridgeId: null }));
+    const regular = Array.from({ length: 30 }, (_, index) => scored(`r${index}`, 0.9 - index / 100, { city: `c${index}`, topTribeId: null, connectorId: null }));
+    const exploration = Array.from({ length: 5 }, (_, index) => scored(`e${index}`, 0.4, { source: 'exploration', exploration: true, city: `x${index}`, topTribeId: null, connectorId: null }));
     const result = mmrSelect([...regular, ...exploration], 20);
     expect(result).toHaveLength(20);
     expect(result.slice(-2).every((item) => item.profile.source === 'exploration')).toBe(true);
   });
 
   it('applique les plafonds tribu principale et connecteur commun', () => {
-    const tribe = Array.from({ length: 10 }, (_, index) => scored(`t${index}`, 0.5, { city: `c${index}`, topTribeId: 't1', bridgeId: null }));
+    const tribe = Array.from({ length: 10 }, (_, index) => scored(`t${index}`, 0.5, { city: `c${index}`, topTribeId: 't1', connectorId: null }));
     expect(mmrSelect(tribe, 20)).toHaveLength(CAPS.sameTopTribe);
-    const connector = Array.from({ length: 10 }, (_, index) => scored(`b${index}`, 0.5, { city: `c${index}`, topTribeId: null, bridgeId: 'm1' }));
-    expect(mmrSelect(connector, 20)).toHaveLength(CAPS.sameBridge);
+    const connector = Array.from({ length: 10 }, (_, index) => scored(`b${index}`, 0.5, { city: `c${index}`, topTribeId: null, connectorId: 'm1' }));
+    expect(mmrSelect(connector, 20)).toHaveLength(CAPS.sameConnector);
   });
 
   it('exclut l’exploration sous le seuil F ≥ 0.2', () => {
-    const regular = Array.from({ length: 20 }, (_, index) => scored(`r${index}`, 0.5, { city: `c${index}`, topTribeId: null, bridgeId: null }));
-    const low = scored('low', 0.19, { exploration: true, city: 'x', topTribeId: null, bridgeId: null });
+    const regular = Array.from({ length: 20 }, (_, index) => scored(`r${index}`, 0.5, { city: `c${index}`, topTribeId: null, connectorId: null }));
+    const low = scored('low', 0.19, { exploration: true, city: 'x', topTribeId: null, connectorId: null });
     const result = mmrSelect([...regular, low], 20);
     expect(result).toHaveLength(20);
     expect(result.some((item) => item.profile.id === 'low')).toBe(false);

@@ -52,7 +52,7 @@ export interface SafeProfile extends ViewerFeatures, CandidateExtras {
   country: string | null; // déjà masqué si countryVisibility le refuse
   city: string | null; // `location` déclarée, normalisée ; diversité uniquement, jamais score/raison
   topTribeId: string | null;
-  bridgeId: string | null;
+  connectorId: string | null;
   followersCount: number;
   lastLoginAt: Date | null;
   createdAt: Date;

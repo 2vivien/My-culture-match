@@ -89,6 +89,6 @@ describe('toSafeFeatures', () => {
     expect(safe.distanceKm).toBe(12);
     expect(safe.city).toBe('abidjan');
     expect(safe.topTribeId).toBe('a');
-    expect(safe.bridgeId).toBe('m2');
+    expect(safe.connectorId).toBe('m2');
   });
 });

@@ -15,7 +15,7 @@ function candidate(overrides: Partial<SafeProfile> = {}): SafeProfile {
     id: 'u1', name: 'U1', username: 'u1', avatar: null, isPrivate: false,
     values: null, criteria: null, languages: null, country: null,
     intention: null, seeking: null, preference: null, diaspora: null,
-    familyQuiz: null, bio: null, city: null, topTribeId: null, bridgeId: null,
+    familyQuiz: null, bio: null, city: null, topTribeId: null, connectorId: null,
     tribeIds: [], mutualCount: 0, firstMutualId: null, mutualUsername: null,
     sharedRsvpCount: 0, distanceKm: null, geoAuthorized: false, source: 'pool',
     exploration: false, communication: ABSENT, followersCount: 0,

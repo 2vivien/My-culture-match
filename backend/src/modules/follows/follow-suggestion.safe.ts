@@ -19,7 +19,7 @@ export function toSafeFeatures(
     diaspora: row.diaspora, familyQuiz: row.familyQuiz, bio: row.bio,
     country: countryVisible ? row.country : null,
     city: row.location ? normalizeToken(row.location) : null,
-    tribeIds: tribes, topTribeId: tribes[0] ?? null, bridgeId: extras.firstMutualId,
+    tribeIds: tribes, topTribeId: tribes[0] ?? null, connectorId: extras.firstMutualId,
     mutualCount: extras.mutualCount, firstMutualId: extras.firstMutualId, mutualUsername: extras.mutualUsername,
     sharedRsvpCount: extras.sharedRsvpCount, distanceKm: extras.distanceKm,
     geoAuthorized: extras.geoAuthorized, source: extras.source, exploration: extras.exploration, communication,

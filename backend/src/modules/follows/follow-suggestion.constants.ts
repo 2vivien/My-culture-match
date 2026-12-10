@@ -1,4 +1,4 @@
-/** Baseline des poids Follow/Following (docs/FRIENDSHIP_ALGORITHM.md), calibrable. */
+/** Baseline des poids Follow/Following (docs/FOLLOWS_ALGORITHM.md), calibrable. */
 export const WEIGHTS = {
   interest: 0.20, culture: 0.15, language: 0.15, community: 0.12, graph: 0.10,
   geo: 0.10, activity: 0.08, communication: 0.05, completeness: 0.05,
@@ -20,7 +20,7 @@ export const EVENT_CAP = 5;
 export const MMR_LAMBDA = 0.75;
 export const SERENDIPITY_SLOTS = 2;
 export const MIN_SERENDIPITY_SCORE = 0.2;
-export const CAPS = { sameCity: 3, unknownCity: 6, sameTopTribe: 4, sameBridge: 8 } as const;
+export const CAPS = { sameCity: 3, unknownCity: 6, sameTopTribe: 4, sameConnector: 8 } as const;
 export const NEW_ACCOUNT_DAYS = 30;
 export const TOP_N = 20;
 

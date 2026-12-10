@@ -23,7 +23,7 @@ function allowed(candidate: SafeProfile, chosen: readonly ScoredCandidate[]): bo
   const cityCount = chosen.filter((item) => item.profile.city === city).length;
   if (cityCount >= (city === null ? CAPS.unknownCity : CAPS.sameCity)) return false;
   if (candidate.topTribeId && chosen.filter((item) => item.profile.topTribeId === candidate.topTribeId).length >= CAPS.sameTopTribe) return false;
-  if (candidate.bridgeId && chosen.filter((item) => item.profile.bridgeId === candidate.bridgeId).length >= CAPS.sameBridge) return false;
+  if (candidate.connectorId && chosen.filter((item) => item.profile.connectorId === candidate.connectorId).length >= CAPS.sameConnector) return false;
   return true;
 }
 

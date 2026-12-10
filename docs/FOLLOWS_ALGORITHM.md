@@ -65,10 +65,10 @@ F(A,B) = weightedMean[
 ```text
 interest  = weightedMean[(2, J(values)), (1, J(criteria))]
 culture   = weightedMean[
-              (2, countryEq),          // pays égal, uniquement si visible des deux côtés
-              (1, J(diaspora)),
-              (1, J(preference)),
-              (1, J(familyQuiz))
+              (2, countryEq),            // pays égal, uniquement si visible des deux côtés
+              (1, eq(diaspora)),         // champs textuels scalaires : égalité normalisée
+              (1, eq(preference)),
+              (1, eq(familyQuiz))
             ]
 language  = J(languages)
 community = J(tribeIds)
@@ -87,6 +87,7 @@ completeness  = filled / 9
 Précisions :
 
 - `J(x)` = indice de Jaccard des ensembles normalisés (minuscule, sans accents) : `|A ∩ B| / |A ∪ B|`. Si l'un des deux ensembles est vide, le terme est **absent** (neutralisé), pas nul.
+- `eq(x)` = égalité sur texte scalaire normalisé (NFD, sans accents, minuscules) ; **absent** si l'un des deux champs est vide. `diaspora`, `preference` et `familyQuiz` sont des colonnes `text` et non des tableaux : c'est `eq()`, pas `J()`, qui est calculé.
 - `mutual` = nombre de suivis mutuels (personnes suivies à la fois par A et par B), comptés au retrieval S1 ; le terme `graph` sature à 20 et dans le temps (`1 - exp(-0.4·x)`), pour qu'un compte très connecté ne domine pas automatiquement.
 - `d` = distance Haversine en km. `geo` n'existe que si la localisation est autorisée et `d ≤ 50 km` ; sinon le terme est absent. La géographie ne filtre jamais : elle ne fait que moduler le score.
 - `ageDays` = âge en jours du signal d'activité retenu dans le terme de fraîcheur `2^(-ageDays/30)` (décroissance, demi-vie 30 jours).
@@ -94,7 +95,7 @@ Précisions :
 - `communication` : le poids (0.05) existe dans la formule mais le terme reste **absent** tant que l'usage de signaux de conversation (délai de réponse, réciprocité…) n'est pas autorisé et branché. En attendant, la moyenne pondérée renormalise sur les huit autres termes.
 - `filled` = nombre de champs de profil remplis parmi les 9 champs retenus pour le calcul de complétude.
 
-Si aucun terme n'est présent des deux côtés, il n'y a pas de score comparable : le candidat n'est pas classé sur la base de ce score.
+Plancher explicite : `activity` et `completeness` sont toujours définis (terme RSVP/popularité à 0 et `filled/9`). Le score reste donc toujours comparable, même sans aucun chevauchement : il se réduit alors à `0.08·activity + 0.05·completeness`. Ce plancher exprime la confiance dans le profil, pas une similarité, et ne déclenche aucune raison.
 
 ## Reranking — MMR, diversité, sérendipité
 
@@ -111,7 +112,7 @@ Plafonds de diversité appliqués pendant la sélection gloutonne :
 | Même ville | 3 par ville |
 | Ville inconnue | 6 |
 | Même tribu « principale » du candidat | 4 |
-| `bridge` (candidats-ponts entre communautés) | 8 |
+| connecteur commun (`sameConnector`, premier ami commun) | 8 |
 
 Sérendipité : sur les 20 places, **2** sont réservées à des profils inattendus mais plausibles, avec `F ≥ 0.2`, issus notamment de l'exploration déterministe S7. Le système ne montre jamais quelque chose d'aléatoire simplement pour être « différent ».
 
@@ -127,7 +128,7 @@ Exemples valides :
 - « suivi par plusieurs personnes que vous suivez » (issu de `graph`) ;
 - « vous participez au même événement » (issu de `activity` / `sharedRsvp`).
 
-Ne jamais inventer une raison : pas de raison sur un terme absent, masqué ou sous le seuil de 0.2.
+Ne jamais inventer une raison : pas de raison sur un terme absent, masqué ou sous le seuil de 0.2. Le champ `reason` du DTO reprend la première raison scorée (ou une chaîne vide) : aucune raison « Nouveau sur l'app » dérivée de `createdAt`.
 
 ## Données sensibles — jamais dans le score ni dans les raisons
 
@@ -141,12 +142,14 @@ Exclues du score, du retrieval-classant et des raisons, même si elles existent 
 
 Le pays d'origine (`country`) n'entre dans `culture` que s'il est **visible** (`countryVisibility` autorisé) ; sinon `countryEq` est absent. Les filtres de confidentialité s'appliquent **avant** le scoring, jamais après.
 
+Limitation connue : les flags de relation `nearby` utilisés par `discoverableFieldsFor()` / `viewableFieldsFor()` sont déduits des coordonnées stockées, sans rejouer `locationSharingEnabled`, le mode fantôme ni l'audience (comportement historique aligné sur `canDiscover()`). Le terme de score `geo`, lui, reste strictement conditionné à la source autorisée S5. Ne pas élargir ce flag sans refonte partagée du consentement.
+
 ## Cache et préchauffage
 
-- Clé de cache : `follows:suggestions:v2:<userId>`
-- TTL : 86400 s (24 h)
+- Clé de cache : `follows:suggestions:v2:<userId>` ; index inverse : `follows:suggestions:v2:by-user:<candidateId>`
+- TTL : 900 s (15 min) pour le cache-aside à la demande, 86400 s (24 h) pour le préchauffage cron.
 - Préchauffage par cron : le job nightly recalcule et **stocke** les listes au lieu de jeter le résultat.
-- Invalidation immédiate sur follow / unfollow / block / dismiss / changement de consentement affectant le compte ou le candidat.
+- Invalidation immédiate sur follow / unfollow / accept / decline / block / dismiss / privacy / changement de consentement / localisation / mise à jour du profil. L'index inverse supprime aussi les listes des viewers ayant eu l'utilisateur comme candidat.
 
 ## Feedback et mesure
 
@@ -173,7 +176,7 @@ Un utilisateur ne doit jamais être automatiquement converti en prospect Love pa
 
 ## Modules d'implémentation
 
-- `backend/src/modules/follows/follow-suggestion.*.ts` — retrieval S1–S7, filtres durs, features, score `F`, MMR/diversité, raisons, cache `follows:suggestions:v2`.
+- `backend/src/modules/follows/follow-suggestion.*.ts` — retrieval S1–S7, filtres durs, features, score `F`, MMR/diversité, raisons, cache `follows:suggestions:v2` et son index inverse.
 - Routes follow existantes : `backend/src/modules/follows/follows.routes.ts`.
 - Transitions follow / compteurs : `backend/src/modules/users/users.service.ts`.
 
