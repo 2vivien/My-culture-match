@@ -14,7 +14,7 @@
   - `backend/src/modules/culture-engine/scoring.ts` — scores feed/culture réutilisables.
   - `backend/src/modules/events/events.policy.ts` — événements et RSVP.
   - `backend/src/infrastructure/database/schema.ts` — champs `users`, `follows`, `blocks`, `dismissed_suggestions`, `consent_settings`.
-  - `backend/src/workers/crons.ts` — cron `user.suggestions` (03 h).
+  - `backend/src/modules/workers/crons.ts` — cron `user.suggestions` (03 h).
 - Spécifications :
   - `docs/FRIENDSHIP_ALGORITHM.md` (baseline historique, vocabulaire à traduire en Follow/Following).
   - `docs/RECOMMENDATION_MASTER.md` (pipeline retrieval → ranking → reranking, feedback, feature store).
