@@ -6,12 +6,13 @@ import { AppError } from '../../shared/utils/AppError';
 import { assertLoveAdultUser } from './love.admissibility';
 import { loveTokens } from './love.breakdown';
 import { toLoveFeatures } from './love.features';
+import { EMPTY_PAIR_CONTEXT } from './love.pair-signals';
 import { getLoveProfileAnswers } from './love.profile.service';
 import { computeAge } from './love.rules';
 import { rerank, type Rankable } from './love.rerank';
 import { scorePair } from './love.reciprocity';
 import type { LoveCandidateRow } from './love.retrieval';
-import type { LoveCandidateDto, LoveFeatures, PairScore } from './love.types';
+import type { LoveCandidateDto, LoveFeatures, PairContext, PairScore } from './love.types';
 
 export interface LoveViewer { row: LoveCandidateRow; features: LoveFeatures; enabled: boolean }
 export interface RankedEntry { row: LoveCandidateRow; features: LoveFeatures; score: PairScore }
@@ -33,10 +34,12 @@ export async function loadViewer(userId: string): Promise<LoveViewer> {
 export function rankPool(
   viewer: LoveFeatures, rows: LoveCandidateRow[], profiles: Map<string, unknown>,
   k: number, lambda: number, maxPerCountry: number, maxPerGoal: number,
+  contexts: Map<string, PairContext> | null = null,
 ): RankedEntry[] {
   const entries = rows.map((row) => {
     const features = toLoveFeatures(row, profiles.get(row.id));
-    return { row, features, score: scorePair(viewer, features) };
+    const context = contexts?.get(row.id) ?? EMPTY_PAIR_CONTEXT;
+    return { row, features, score: scorePair(viewer, features, context) };
   });
   const rankables: Rankable[] = entries.map((e) => ({
     id: e.row.id, p: e.score.p, confidence: e.score.confidence, reciprocity: e.score.reciprocity,

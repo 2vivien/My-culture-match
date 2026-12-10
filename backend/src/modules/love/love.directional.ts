@@ -2,7 +2,8 @@
 import { distanceScore } from './love.components';
 import { coverage, haversineKm, safe01 } from './love.math';
 import { BETA, S_PRIOR, W4 } from './love.config';
-import type { Components, LoveFeatures } from './love.types';
+import { EMPTY_PAIR_CONTEXT } from './love.pair-signals';
+import type { Components, LoveFeatures, PairContext } from './love.types';
 
 export function sigmoid(z: number): number {
   if (!Number.isFinite(z)) return S_PRIOR;
@@ -14,9 +15,12 @@ export function sigmoid(z: number): number {
 /**
  * Couverture asymétrique : sᴬ_val = |V_A∩V_B|/|V_A| (hardValues si présentes),
  * sᴬ_int = |L_A∩L_B|/|L_A|, culture commune, distance au rayon déclaré par A.
- * comm, lifestyle (doublon de interests) et novelty sont exclus tant qu'indisponibles.
+ * novelty est la nouveauté du candidat pour A (historique de A) ; comm est une propriété de paire.
+ * Elles sont exclues (poids renormalisé) tant que leur contexte est indisponible.
  */
-export function directionalScore(a: LoveFeatures, b: LoveFeatures, components: Components): number {
+export function directionalScore(
+  a: LoveFeatures, b: LoveFeatures, components: Components, context: PairContext = EMPTY_PAIR_CONTEXT,
+): number {
   const d = a.position && b.position
     ? haversineKm(a.position.latitude, a.position.longitude, b.position.latitude, b.position.longitude)
     : null;
@@ -26,6 +30,7 @@ export function directionalScore(a: LoveFeatures, b: LoveFeatures, components: C
     ['interests', coverage(a.lifestyle, b.lifestyle)],
     ['culture', components.culture],
     ['distance', distanceScore(d, a.radiusKm, a.radiusKm)],
+    ['novelty', context.novelty],
   ];
   let numerator = 0;
   let denominator = 0;
@@ -38,6 +43,8 @@ export function directionalScore(a: LoveFeatures, b: LoveFeatures, components: C
 }
 
 /** P_A(B) = σ(β·(S_dir − 0,5)). */
-export function preference(a: LoveFeatures, b: LoveFeatures, components: Components): number {
-  return sigmoid(BETA * (directionalScore(a, b, components) - 0.5));
+export function preference(
+  a: LoveFeatures, b: LoveFeatures, components: Components, context: PairContext = EMPTY_PAIR_CONTEXT,
+): number {
+  return sigmoid(BETA * (directionalScore(a, b, components, context) - 0.5));
 }

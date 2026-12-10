@@ -20,6 +20,12 @@ export interface LoveFeatures {
   country: string | null; // déjà masqué par maskForViewer
 }
 
+/** Signaux de paire préchargés en une requête bornée ; null = indisponible (renormalisation). */
+export interface PairContext {
+  comm: number | null;
+  novelty: number | null;
+}
+
 /** Ensemble fermé des dimensions signalées comme indisponibles (amendement A4). */
 export type UnavailableDimension =
   | 'values' | 'goals' | 'language' | 'culture' | 'interests'
