@@ -88,7 +88,11 @@ describe('planification', () => {
   it('démarre un worker par tâche, planifie chaque cron une seule fois, et journalise les échecs', async () => {
     startCronWorkers();
     startCronWorkers(); // idempotent
-    expect(fakeWorkers.map((w) => w.name).sort()).toEqual(['presence.cleanup', 'session.cleanup', 'temporal-message.reveal', 'user.suggestions']);
+    expect(fakeWorkers.map((w) => w.name).sort()).toEqual([
+      'love.events.cleanup', 'presence.cleanup', 'session.cleanup', 'temporal-message.reveal', 'user.suggestions',
+    ]);
+    const loveCleanup = fakeQueues.find((q) => q.name === 'love.events.cleanup')!;
+    expect(loveCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 5 * * *' } }));
 
     const reveal = fakeQueues.find((q) => q.name === 'temporal-message.reveal')!;
     expect(reveal.add).toHaveBeenCalledWith('cron', {}, { repeat: { pattern: '* * * * *' }, jobId: 'cron-temporal-message.reveal' });
