@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { X } from 'lucide-react';
 import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { FollowButton } from './FollowButton';
 import type { FollowUser } from '@/src/services/followService';
+import { useFollowActions } from '@/src/hooks/useFollows';
 import { navigate } from '@/src/lib/router';
 import { flagCode } from '@/src/pages/LoveRequestsPage';
 
@@ -10,13 +11,10 @@ interface Props {
   suggestions: FollowUser[];
 }
 
-/** Ancien design des recommandations en carte, pour les personnes à suivre. */
+/** Recommandations en carte pour les personnes à suivre. */
 export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
-  const [dismissed, setDismissed] = useState<string[]>([]);
-  const picked = useMemo(() => {
-    const pool = suggestions.filter((u) => !dismissed.includes(u.id));
-    return [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
-  }, [suggestions, dismissed]);
+  const { dismiss } = useFollowActions();
+  const picked = useMemo(() => suggestions.slice(0, 4), [suggestions]);
 
   if (picked.length === 0) return null;
 
@@ -27,7 +25,7 @@ export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
           <h3 className="text-sm font-black text-app-black dark:text-zinc-100">Recommandé pour vous</h3>
           <button
             type="button"
-            onClick={() => navigate('Friends')}
+            onClick={() => navigate('Follows')}
             className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer"
           >
             Tout voir
@@ -38,7 +36,7 @@ export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
             <article key={user.id} className="relative w-[168px] shrink-0 rounded-xl border border-zinc-200 dark:border-zinc-800 p-3 text-center">
               <button
                 type="button"
-                onClick={() => setDismissed((prev) => [...prev, user.id])}
+                onClick={() => dismiss(user.id)}
                 title="Masquer cette suggestion"
                 className="absolute right-1.5 top-1.5 z-10 rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
               >
