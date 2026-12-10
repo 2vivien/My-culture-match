@@ -1,4 +1,4 @@
-# CULTURE ENGINE — Spécification de l'algorithme de Feed, Matching, Amour & Amitié
+# CULTURE ENGINE — Spécification de l'algorithme de Feed, Matching, Amour & Follows
 
 > **Référence produit/technique** pour le moteur intelligent de My Culture Match.
 > Le but : un système qui **dépasse les algos de FB/TikTok/IG** — pas en volume de pièges à attention, mais en **compréhension des humains** (cultures, psychologie, émotions, langage, philosophie) et en **bienveillance active**.
@@ -17,7 +17,7 @@
 4. [Architecture modulaire (grandir sans se casser)](#4-architecture-modulaire--grandir-sans-se-casser-)
 5. [Feed : scoring TikTok × Facebook × Instagram + Culture](#5-feed--scoring-tiktok--facebook--instagram--culture)
 6. [Love : le matching amoureux](#6-love--le-matching-amoureux)
-7. [Amitié : les Connexions / Compagnons](#7-amitié--les-connexions--compagnons)
+7. [Follows : les suggestions de follow](#7-follows--les-suggestions-de-follow)
 8. [La boucle d'apprentissage (le "cerveau")](#8-la-boucle-dapprentissage--le-cerveau-)
 9. [Catalogue de principes (120+)](#9-catalogue-de-principes-120-)
 10. [Implémentation dans la stack](#10-implémentation-dans-la-stack)
@@ -252,7 +252,6 @@ A like B (POST /api/love/swipe)
 B like A → MATCH
   → créer une conversation (audit §11.2)
   → notification mutuelle
-  → ajout automatique aux Compagnons (audit §9)
   → l'algo marque ce couple comme "positive chemistry" → enrichit les 2 profils
 ```
 
@@ -264,40 +263,55 @@ B like A → MATCH
 
 ---
 
-## 7. Amitié : les Connexions / Compagnons
+## 7. Follows : les suggestions de follow
 
-### 7.1 Cycle de vie d'une relation (soutenu par l'algo)
+> Autorité complète : [`docs/FOLLOWS_ALGORITHM.md`](docs/FOLLOWS_ALGORITHM.md). Ce §7 en est le résumé dans le Culture Engine. La seule relation sociale est `follow` / `following` / `followers` ; les anciennes routes `/api/connections/*` sont supprimées sans compatibilité.
 
-```
-Éveil          Suggestion (score de synergie ≥ seuil)
-  ↓
-Intérêt        tu montres de l'intérêt (ou l'autre est intéressé)
-  ↓
-Demande        demande de connexion envoyée/reçue
-  ↓
-Compagnon      connexion établie
-  ↓
-Lien profond   interactions régulières, valeurs partagées → "Profil" (ami proche)
-  ↓
-Réactivation   l'algo propose de raviver les liens dormants (L08 : réciprocité)
-```
-
-### 7.2 Score de synergie
+### 7.1 Cycle de vie (soutenu par l'algo)
 
 ```
-synergy(A, B) =
-  Réciprocité        (interactions mutuelles, pas à sens unique)
-+ Densité            (fréquence de messages / réactions)
-+ Tribus partagées   (appartenance commune)
-+ Valeurs            (alignement Schwartz sur les valeurs "relationnelles")
-+ Potentiel de croissance (ce qu'ils peuvent s'apporter : cultures différentes, compétences)
-- Toxicité           (signalements, one-sidedness, ghosting)
+Suggestion       GET /api/follows/suggestions (score F, voir §7.2)
+  ↓
+Follow           POST /api/users/:id/follow
+                 → profil public : follows (ACCEPTED)
+                 → profil privé  : follows (PENDING), acceptation requise
+  ↓
+Following /      relation active, compteurs followersCount/followingCount
+Followers        unfollow / refus / block possibles à tout moment (L12)
 ```
 
-### 7.3 Anti-"faux amis" (L08)
+### 7.2 Score de suggestion
 
-- L'algo détecte les relations **déséquilibrées** (un seul côté écrit) et suggère des ajustements.
-- Les **suggestions de connexion** privilégient les personnes avec qui la conversation a des chances de tenir (pas juste le score de match).
+Avant le score, filtres durs ordonnés : soi-même → paire existante → blocage → dismiss → ban → discovery → request → profil consultable → âge ≥ 16 → profil complété. La géographie n'est jamais un filtre dur.
+
+Retrieval borné : S1 friends-of-friends triés (500 → 200) · S2 nouveaux profils (30) · S3 tribus partagées (100) · S4 pool général borné (300 → 100) · S5 nearby autorisé (≤ 50 km) · S6 événements partagés (RSVP `interested` conservé) · S7 exploration déterministe par hash.
+
+```
+F(A,B) = weightedMean[(0.20, interest), (0.15, culture), (0.15, language),
+                      (0.12, community), (0.10, graph), (0.10, geo),
+                      (0.08, activity), (0.05, communication),
+                      (0.05, completeness)]     // terme absent = neutralisé
+
+interest = weightedMean[(2, J(values)), (1, J(criteria))]
+culture  = weightedMean[(2, countryEq si visible), (1, J(diaspora)),
+                        (1, J(preference)), (1, J(familyQuiz))]
+language = J(languages) ; community = J(tribeIds)
+graph    = 1 - exp(-0.4 * min(mutual, 20))
+geo      = exp(-d/25) si autorisé et d ≤ 50 km, sinon ABSENT
+activity = weightedMean[(0.55, 2^(-ageDays/30)),
+                        (0.30, 1 - exp(-0.8 * min(sharedRsvp, 5))),
+                        (0.15, clamp01(log1p(n)/log1p(10000)))]
+communication : défini mais NON branché (absent tant que les signaux de conversation ne sont pas autorisés)
+completeness  = filled / 9
+```
+
+Reranking : MMR `0.75·F - 0.25·maxSim`, plafonds même ville 3 / ville inconnue 6 / tribu principale 4 / bridge 8, sérendipité 2/20 (`F ≥ 0.2`). Raisons uniquement depuis les features utilisées (sous-score ≥ 0.2). Ethnie, région, résidence IP, `level`/XP : jamais dans le score ni les raisons. Cache `follows:suggestions:v2:<userId>` (TTL 86400), préchauffé par cron.
+
+### 7.3 Endpoint et KPI
+
+- Lecture : `GET /api/follows/suggestions` ; feedback : `POST /api/follows/suggestions/:id/dismiss`.
+- KPI cible : le **follow significatif** (conservé, premier message/réponse, absence de block/report), pas le CTR ni le nombre brut de follows.
+- Love reste un moteur réciproque séparé (18 ans) : aucune conversion automatique depuis une suggestion de follow.
 
 ---
 
@@ -518,13 +532,13 @@ P-ALG-015 Coût : cache & batch (limiter les calculs par requête)
 
 ```
 ┌───────────────────────────────────────────────────────────────┐
-│ Hono (REST) : /api/feed, /api/love/matches, /api/connections  │
+│ Hono (REST) : /api/feed, /api/love/matches, /api/follows/suggestions │
 │   → appelle le module culture-engine (Node/TS)                │
 ├───────────────────────────────────────────────────────────────┤
 │ culture-engine (module pur)                                   │
 │   - registre des principes (plug-ins)                         │
-│   - fusion des scores (feed, love, amitié)                    │
-│   - calcul matchScore, synergy, compat                        │
+│   - fusion des scores (feed, love, follows)                   │
+│   - calcul matchScore, F (suggestions de follow), compat      │
 ├───────────────────────────────────────────────────────────────┤
 │ Données                                                       │
 │   Neon/Drizzle : profils, embeddings, principes, poids, logs  │
@@ -542,7 +556,7 @@ P-ALG-015 Coût : cache & batch (limiter les calculs par requête)
 | `post_vector` | Embeddings du contenu (catégories, émotions, vertus, champs lexicaux) |
 | `principle_weights` | Poids de chaque principe (versionné) |
 | `principle_events` | Logs de décisions par principe (auditabilité, RGPD) |
-| `user_pair_features` | Features par paire d'utilisateurs (love + amitié) |
+| `user_pair_features` | Features par paire d'utilisateurs (love + follows) |
 | `feedback_events` | Tous les signaux (explicites + implicites) |
 | `health_metrics` | Métriques quotidiennes de "conscience" (L01-L12) |
 | `model_versions` | Versions des poids (canary, rollout, rollback) |
@@ -553,8 +567,8 @@ P-ALG-015 Coût : cache & batch (limiter les calculs par requête)
 |---|---|
 | Feed `GET /api/feed` (Following/For You/Popular/New) | Tri des posts par `score` (§5) |
 | Love `GET /api/love/matches` + `POST /api/love/swipe` | `matchScore` (§6) + boucle chemistry |
-| Connexions `GET /api/connections/suggestions` | `synergy` (§7) |
-| Compagnons | Cycle de vie relationnel (§7.1) |
+| Follows `GET /api/follows/suggestions` | Score `F` (§7.2, voir `docs/FOLLOWS_ALGORITHM.md`) |
+| Following / Followers | Cycle de vie follow (§7.1) |
 | Notifications | Déclenchées par l'algo (match, follow, invite) |
 | Recherche | `Meilisearch` boosté par `CultureResonance` |
 | Profile (profil) | `matchScore`, stats, "génome culturel" affiché |
@@ -575,7 +589,7 @@ V1 — Culture Engine de base (Semaine 2-4)
   - Registre de principes (premiers 30 : P-ENG, P-ANT basiques, P-ETH)
   - Feed : formule §5.1 avec poids fixes, DiversityBoost + SafetyFilter
   - Love : matchScore = formule §6.1 (poids fixes), swipe → match → conversation
-  - Amitié : synergy basique (§7.2)
+  - Follows : score F des suggestions de follow (§7.2)
   - Health metrics minimales (L01, L03, L07)
 
 V2 — Profils profonds (Semaine 5-8)
