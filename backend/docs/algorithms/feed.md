@@ -1,5 +1,7 @@
 # Algorithmes — Feed
 
+> **Autorité V1.5 :** [ADR-008](decisions/adr-008-feed-post-recommendation.md) pour la recommandation de posts (retrieval multi-sources, score, rerank, exclusions, budgets). Ce document décrit le socle fanout push/pull conservé tel quel.
+
 ## Modèle : Fanout push (+ pull pour célébrités)
 
 ### Publication
