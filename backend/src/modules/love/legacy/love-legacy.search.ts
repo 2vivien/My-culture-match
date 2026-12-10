@@ -4,7 +4,7 @@ import { db, schema } from '../../../infrastructure/database';
 import { AppError } from '../../../shared/utils/AppError';
 import { loveAiSearchesTotal, loveCardsDisplayedTotal } from '../../../infrastructure/monitoring/metrics';
 import { compatLove } from '../../culture-engine/scoring';
-import { canLikeForLove, viewableFieldsFor } from '../../consent/consent.service';
+import { canLikeForLoveBatch, viewableFieldsFor } from '../../consent/consent.service';
 import { parseLoveQuery, type LoveSearchCriteria } from '../love.ai';
 import { consumeLoveQuota, getLoveQuota } from '../love.quota.service';
 import { computeAge, maskForViewer } from '../love.rules';
@@ -38,16 +38,15 @@ export async function searchLoveLegacy(
     birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values,
     languages: schema.users.languages, profileCompleted: schema.users.profileCompleted,
   }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(500);
-  const visible = [] as typeof candidates;
-  for (const c of candidates) {
+  const likeMap = await canLikeForLoveBatch(userId, candidates.map((c) => c.id));
+  const visible = candidates.filter((c) => {
     const age = computeAge(c.birthdate) ?? 0;
-    if (excluded.has(c.id) || age < 18) continue;
-    if (criteria.ageMin !== undefined && age < criteria.ageMin) continue;
-    if (criteria.ageMax !== undefined && age > criteria.ageMax) continue;
-    if (criteria.genders?.length && !(criteria.genders as readonly string[]).includes(c.gender ?? '')) continue;
-    if (!(await canLikeForLove(userId, c.id))) continue;
-    visible.push(c);
-  }
+    if (excluded.has(c.id) || age < 18) return false;
+    if (criteria.ageMin !== undefined && age < criteria.ageMin) return false;
+    if (criteria.ageMax !== undefined && age > criteria.ageMax) return false;
+    if (criteria.genders?.length && !(criteria.genders as readonly string[]).includes(c.gender ?? '')) return false;
+    return Boolean(likeMap.get(c.id));
+  });
   const access = await viewableFieldsFor(userId, visible.map((c) => c.id));
   const masked = visible.map((c) => maskForViewer(c, access.get(c.id) ?? { profile: false, photos: false, country: false }));
   const countryFiltered = criteria.countries?.length ? masked.filter((c) => criteria.countries!.some((country) => normalized(country) === normalized(c.country))) : masked;

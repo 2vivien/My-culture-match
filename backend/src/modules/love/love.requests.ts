@@ -3,7 +3,7 @@ import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { loveRequestsTotal } from '../../infrastructure/monitoring/metrics';
 import { AppError } from '../../shared/utils/AppError';
-import { canLikeForLove, viewableFieldsFor } from '../consent/consent.service';
+import { canLikeForLoveBatch, viewableFieldsFor } from '../consent/consent.service';
 import { blockedIds } from './legacy/love-legacy.shared';
 import { LOVE_REQUEST_TTL_DAYS } from './love.config';
 import { computeAge, maskForViewer } from './love.rules';
@@ -27,8 +27,8 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
   const open = incoming.filter((r) => !answeredIds.has(r.fromId) && !blocked.has(r.fromId));
   if (open.length === 0) return { requests: [] };
   if (!(await import('../consent/consent.service').then((m) => m.getConsentSettings(userId))).loveEnabled) return { requests: [] };
-  const pending: typeof open = [];
-  for (const r of open) if (await canLikeForLove(userId, r.fromId)) pending.push(r);
+  const likeMap = await canLikeForLoveBatch(userId, open.map((r) => r.fromId));
+  const pending = open.filter((r) => likeMap.get(r.fromId));
   if (pending.length === 0) return { requests: [] };
   const rows = await db.select({
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
