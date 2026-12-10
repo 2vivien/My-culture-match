@@ -114,7 +114,12 @@ export const LoveColumn: React.FC = () => {
   };
 
   const like = async (id: string) => { try { await loveService.expressInterest(id); setLiked((v) => ({ ...v, [id]: true })); } catch (e) { setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’envoyer ton intérêt.' }]); } };
-  const pass = (id: string) => setPassed((v) => ({ ...v, [id]: true }));
+  const pass = (id: string) => {
+    // Fire-and-forget : l'idempotence backend absorbe les doublons, et on retire
+    // la carte localement même si l'appel échoue.
+    void loveService.passCandidate(id).catch(() => undefined);
+    setPassed((v) => ({ ...v, [id]: true }));
+  };
   const openChatWith = async (id: string, alreadyMatched = false) => {
     if (alreadyMatched) { openLoveChat(); return; }
     try {
