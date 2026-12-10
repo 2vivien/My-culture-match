@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { MapPin, Globe, Calendar, Pencil, Languages, Sparkles } from 'lucide-react';
+import { MapPin, Globe, Calendar, Pencil, Languages, Sparkles, Heart } from 'lucide-react';
 import { ProfileEditModal } from '../ProfileEditModal';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
+import { relationshipStatusLabel, situationDetailsOf } from '@/src/lib/relationship-status';
 
 interface AboutTabProps {
   user: any;
@@ -26,6 +27,10 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
     ? new Date(user.createdAt).toLocaleDateString('fr-FR', { year: 'numeric', month: 'long', day: 'numeric' })
     : null;
   const languages = Array.isArray(user.languages) ? user.languages.join(', ') : user.languages;
+  const situation = relationshipStatusLabel(user.situation);
+  const situationDetails = situationDetailsOf(user.situationDetails);
+  const partnerLabel = [situationDetails.partnerName, situationDetails.partnerSince].filter(Boolean).join(' · ')
+    || (situationDetails.partnerHandle ? `@${situationDetails.partnerHandle}` : null);
 
   return (
     <motion.div
@@ -142,6 +147,15 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
               <Calendar className="w-3.5 h-3.5 text-green-500" /> Joined
             </span>
             <span className="font-black text-[#2e3552] dark:text-white">{joinedDate ?? '—'}</span>
+          </div>
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-black uppercase tracking-wider text-[#9aa3b8] flex items-center gap-1.5">
+              <Heart className="w-3.5 h-3.5 text-rose-500" /> Situation amoureuse
+            </span>
+            <span className="font-black text-[#2e3552] dark:text-white">{situation ?? '—'}</span>
+            {situation && partnerLabel && (
+              <span className="text-[11px] font-semibold text-[#9aa3b8]">{partnerLabel}</span>
+            )}
           </div>
         </div>
       </div>
