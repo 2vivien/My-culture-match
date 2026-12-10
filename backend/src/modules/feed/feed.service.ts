@@ -185,7 +185,7 @@ export async function getFeed(
   const postVectors: Record<string, Record<string, number>> = {};
   for (const row of pvecRows) postVectors[row.postId] = row.vector;
 
-  const userCulture = [...(me.values ?? []), me.country, me.region, me.ethnicity].filter((v): v is string => Boolean(v));
+  const userCulture = [...(me.values ?? []), me.country, me.region, ...(me.languages ?? [])].filter((v): v is string => Boolean(v));
   const user: UserFeatures = {
     id: me.id,
     values: me.values,
