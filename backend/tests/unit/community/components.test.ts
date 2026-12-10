@@ -54,6 +54,12 @@ describe('composantes pures — neutralité et monotonie', () => {
     expect(novelty(4, 10_000, C)).toBeGreaterThanOrEqual(0);
   });
 
+  it('q3 rétention reste non triviale (membres >90j actifs / membres >90j)', () => {
+    const r = qualitySignals(q({ retained90: 0.25, actifs: 10 }), C);
+    expect(r.qRetention).toBeCloseTo((10 * 0.5 + 10 * 0.25) / 20, 8);
+    expect(r.qRetention).not.toBe(1);
+  });
+
   it('Q est insensible au volume brut et q6/q7 ignorent actifs', () => {
     const base = qualitySignals(q(), C);
     const spam = qualitySignals(q({ posts30d: 1e6, postsPerActive: 12, hhiAuthors: 0.99 }), C);

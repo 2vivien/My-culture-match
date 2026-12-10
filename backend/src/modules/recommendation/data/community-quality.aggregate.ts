@@ -16,12 +16,12 @@ export async function recomputeCommunityQuality(now = new Date()): Promise<numbe
   if (ids.length === 0) return 0;
   const list = sql.join(ids.map((id) => sql`${id}`), sql`, `); const at = now.toISOString();
   const rows = await db.execute(sql`
-    WITH active AS (SELECT m.tribe_id, count(DISTINCT m.user_id)::int AS n,
+    WITH active AS (SELECT m.tribe_id,
+      count(DISTINCT m.user_id) FILTER (WHERE EXISTS (SELECT 1 FROM posts p WHERE p.author_id = m.user_id AND p.tribe_id = m.tribe_id AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days'))::int AS n,
       count(DISTINCT m.user_id) FILTER (WHERE m.joined_at < ${at}::timestamptz - interval '90 days')::int AS older_n,
-      count(DISTINCT m.user_id) FILTER (WHERE m.joined_at < ${at}::timestamptz - interval '90 days')::int AS older_active
+      count(DISTINCT m.user_id) FILTER (WHERE m.joined_at < ${at}::timestamptz - interval '90 days' AND EXISTS (SELECT 1 FROM posts p WHERE p.author_id = m.user_id AND p.tribe_id = m.tribe_id AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days'))::int AS older_active
       FROM tribe_members m JOIN users u ON u.id = m.user_id AND u.banned_at IS NULL
-      WHERE m.tribe_id IN (${list}) AND NOT EXISTS (SELECT 1 FROM tribe_sanctions s WHERE s.tribe_id = m.tribe_id AND s.user_id = m.user_id AND s.kind IN ('ban','mute') AND (s.expires_at IS NULL OR s.expires_at > ${at}::timestamptz))
-        AND EXISTS (SELECT 1 FROM posts p WHERE p.author_id = m.user_id AND p.tribe_id = m.tribe_id AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days') GROUP BY m.tribe_id),
+      WHERE m.tribe_id IN (${list}) AND NOT EXISTS (SELECT 1 FROM tribe_sanctions s WHERE s.tribe_id = m.tribe_id AND s.user_id = m.user_id AND s.kind IN ('ban','mute') AND (s.expires_at IS NULL OR s.expires_at > ${at}::timestamptz)) GROUP BY m.tribe_id),
     ap AS (SELECT p.tribe_id, p.author_id, least(count(*), 10)::int c FROM posts p WHERE p.tribe_id IN (${list}) AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days' GROUP BY 1, 2),
     hhi AS (SELECT tribe_id, sum(c * c)::float / nullif(power(sum(c), 2), 0) AS h FROM ap GROUP BY 1),
     posts AS (SELECT p.tribe_id, count(*)::int n FROM posts p WHERE p.tribe_id IN (${list}) AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days' GROUP BY 1),
