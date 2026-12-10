@@ -17,4 +17,9 @@ describe('flags — source unique (env au composition root, ADR-007)', () => {
   it('la config typée ne contient aucun flag', () => {
     expect(source('../../../src/modules/recommendation/config/community.config.ts')).not.toContain('flags');
   });
+
+  it('le feed V2 lit son flag depuis env et plafonne le retrieval à 300', () => {
+    expect(source('../../../src/modules/feed/feed.service.ts')).toContain('env.FEATURE_FEED_V2');
+    expect(source('../../../src/modules/recommendation/config/feed.config.ts')).toContain('total: 300');
+  });
 });

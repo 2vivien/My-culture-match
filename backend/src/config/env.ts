@@ -88,6 +88,8 @@ const envSchema = z.object({
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
   FEATURE_EXPLORE_V2: booleanFlag.default(false),
   FEATURE_COMMUNITY_SIGNAL: booleanFlag.default(false),
+  // Recommandation de posts (ADR-008) : retrieval multi-sources, défaut off.
+  FEATURE_FEED_V2: booleanFlag.default(false),
 }).superRefine((value, ctx) => {
   if (value.NODE_ENV !== 'production') return;
   if (value.MINIO_ACCESS_KEY === 'minioadmin' || value.MINIO_SECRET_KEY === 'minioadmin') {

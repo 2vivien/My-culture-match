@@ -15,6 +15,9 @@ import { applyCommunitySignal, applyFormatQuota } from '../recommendation/commun
 import { buildCommunitySignals } from '../recommendation/orchestration/feed.community.enricher';
 import type { ViewerFeatures } from '../recommendation/community/community.types';
 import { fetchSharedFriends } from '../recommendation/data/community.repository';
+import { DEFAULT_FEED_CONFIG } from '../recommendation/config/feed.config';
+import { mergeCandidates } from '../recommendation/feed/feed-candidates';
+import { fetchFeedSourceIds } from '../recommendation/feed/feed-sources.repository';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -162,7 +165,10 @@ export async function getFeed(
   const seenIds = new Set(await redis.smembers(seenKey));
 
   let postIds: string[];
-  if (filter === 'following') {
+  if (env.FEATURE_FEED_V2 && filter === 'for-you') {
+    const sources = await fetchFeedSourceIds(userId, me.values ?? [], me.languages ?? [], DEFAULT_FEED_CONFIG);
+    postIds = mergeCandidates(sources, DEFAULT_FEED_CONFIG);
+  } else if (filter === 'following') {
     postIds = await followingCandidates(userId);
   } else {
     const rows = await db
