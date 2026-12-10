@@ -21,6 +21,7 @@ import { startMediaWorker, closeMediaQueue, mediaQueue } from './modules/media/m
 import { startSearchWorker, closeSearchQueue, searchQueue } from './modules/search/search.queue';
 import { startFeedFanoutWorker, closeFeedFanoutQueue, feedFanoutQueue } from './modules/feed/feed.queue';
 import { startCronWorkers, closeCronQueues } from './modules/workers/crons';
+import { startCommunityQualityWorker, scheduleNightlyCommunityQuality, closeCommunityQualityQueue, communityQualityQueue } from './modules/recommendation/workers/community-quality.queue';
 
 async function bootstrap() {
   // Observabilité (MP18) : Sentry si SENTRY_DSN configuré
@@ -67,6 +68,14 @@ async function bootstrap() {
   // Worker fanout feed suivant (pousse les posts dans les ZSET Redis)
   startFeedFanoutWorker();
 
+  // Worker agrégat qualité communauté (ADR-007, 03h00 UTC)
+  startCommunityQualityWorker();
+  try {
+    await scheduleNightlyCommunityQuality();
+  } catch (err) {
+    logger.warn({ err: { message: String(err) } }, 'batch qualité communauté déjà planifié');
+  }
+
   // Crons : présence, sessions expirées, suggestions utilisateurs
   startCronWorkers();
 
@@ -83,6 +92,7 @@ async function bootstrap() {
     { name: 'media.process', queue: mediaQueue },
     { name: 'search.index', queue: searchQueue },
     { name: 'feed.fanout', queue: feedFanoutQueue },
+    { name: 'community.quality', queue: communityQualityQueue },
   ]);
 
   const app = createApp();
@@ -99,7 +109,7 @@ async function bootstrap() {
     logger.info(`Signal ${signal} reçu, arrêt en cours…`);
     clearInterval(queueSampler);
     server.close(async () => {
-      await Promise.allSettled([closeDatabase(), closeRedis(), closeMeilisearch(), closeEmailQueue(), closeCountersFlushQueue(), closeModerationQueue(), closeCultureEngineQueue(), closeEmbeddingQueue(), closeMediaQueue(), closeAccountCleanupQueue(), closeSearchQueue(), closeFeedFanoutQueue(), closeCronQueues()]);
+      await Promise.allSettled([closeDatabase(), closeRedis(), closeMeilisearch(), closeEmailQueue(), closeCountersFlushQueue(), closeModerationQueue(), closeCultureEngineQueue(), closeEmbeddingQueue(), closeMediaQueue(), closeAccountCleanupQueue(), closeSearchQueue(), closeFeedFanoutQueue(), closeCommunityQualityQueue(), closeCronQueues()]);
       stopStoriesCleanup();
       process.exit(0);
     });
