@@ -43,7 +43,7 @@ Produire des candidats depuis plusieurs sources :
 
 ```text
 followed authors
-friends
+following
 communities
 culture topics
 recent interests
@@ -58,7 +58,7 @@ exploration
 Exemple :
 
 ```text
-C = union(C_follow, C_friend, C_interest, C_culture,
+C = union(C_follow, C_following, C_interest, C_culture,
           C_community, C_semantic, C_trending, C_explore)
 ```
 
