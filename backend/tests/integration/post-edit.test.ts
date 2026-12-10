@@ -153,6 +153,53 @@ describe('Community V2 — édition de publication', () => {
     expect((await results(token, postId)).totalVotes).toBe(1);
   });
 
+  it('sondage : refuse de réordonner les options après les premiers votes', async () => {
+    const token = await login('poll');
+    const postId = await createPost(token, {
+      type: 'poll',
+      title: undefined,
+      body: undefined,
+      pollQuestion: 'Ordre stable ?',
+      pollOptions: ['Japon', 'Brésil', 'Sénégal'],
+    });
+    expect((await vote(token, postId, 0)).status).toBe(200);
+
+    const res = await patch(token, postId, {
+      pollOptions: ['Brésil', 'Japon', 'Sénégal'],
+    });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe('POLL_OPTION_ORDER_LOCKED');
+
+    const after = await results(token, postId);
+    expect(after.options.map((o) => o.text)).toEqual(['Japon', 'Brésil', 'Sénégal']);
+    expect(after.options[0]?.votes).toBe(1);
+  });
+
+  it('sondage : une édition refusée ne modifie pas le post associé', async () => {
+    const token = await login('poll');
+    const postId = await createPost(token, {
+      type: 'poll',
+      title: 'Titre conservé',
+      body: 'Contenu conservé',
+      pollQuestion: 'Options verrouillées ?',
+      pollOptions: ['A', 'B', 'C'],
+    });
+    expect((await vote(token, postId, 0)).status).toBe(200);
+
+    const res = await patch(token, postId, {
+      title: 'Titre qui ne doit pas être sauvegardé',
+      body: 'Contenu qui ne doit pas être sauvegardé',
+      pollOptions: ['A', 'B'],
+    });
+    expect(res.status).toBe(400);
+
+    const postRes = await app.request(`/api/posts/${postId}`, { headers: auth(token) });
+    expect(postRes.status).toBe(200);
+    const post = await json<{ title: string; body: string }>(postRes);
+    expect(post.title).toBe('Titre conservé');
+    expect(post.body).toBe('Contenu conservé');
+  });
+
   it('sondage : retirer une option sans vote est autorisé', async () => {
     const token = await login('poll');
     const postId = await createPost(token, {
