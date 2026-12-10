@@ -208,7 +208,10 @@ export async function rebuildRelationshipMemory(conversationId: string, requesti
     memories.push(eventBase(relationshipType, 'rhythm', 'Un échange réciproque', 'Les deux personnes participent de manière relativement équilibrée à la conversation.', messages[Math.floor(messages.length / 2)]!.createdAt, null, messages.slice(Math.max(0, messages.length - 20)).map((m) => m.id), 0.92, 0.76, { participationRatio: Math.min(...values) / Math.max(...values) }));
   }
 
-  await db.execute(sql`DELETE FROM relationship_memories WHERE conversation_id = ${conversationId}`);
+  // Précédence V2 > V1 : refreshAfterMessage() déclenche ce rebuild V1 à chaque message.
+  // Les lignes V2 (algorithm_version = 'v2', marqueur ajouté en 0015) sont donc épargnées :
+  // seul un rebuild V2 explicite peut les remplacer. Sans V2 sur la paire, le DELETE reste total.
+  await db.execute(sql`DELETE FROM relationship_memories WHERE conversation_id = ${conversationId} AND algorithm_version <> 'v2'`);
   for (const memory of memories.sort((a, b) => b.importance - a.importance)) {
     await db.execute(sql`
       INSERT INTO relationship_memories
