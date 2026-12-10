@@ -33,6 +33,15 @@ export async function getRankedFollowSuggestions(viewerId: string): Promise<{ su
       profileCompleted: row.profileCompleted, visibility: allow.visibility, flags: allow.flags,
     });
     if (rejection !== null) continue;
+    // `communication` est structurellement ABSENT ici, pas temporairement désactivé :
+    // les candidats (S1–S7) sont des connaissances de 2ᵉ degré que le lecteur ne suit
+    // pas encore, et la conversation 1:1 naît après le follow (cf. « follow significatif »,
+    // docs/FOLLOWS_ALGORITHM.md). Aucun échange A↔B n'existe donc au moment de la suggestion.
+    // Sources écartées : relationship_memories est indexée par conversation_id et non par
+    // paire (ses compteurs sont des agrégats par conversation) ; love_matches relève du
+    // domaine Love séparé ; une création manuelle de conversation est incidente, non
+    // systématique, et aucun flag n'autorise l'usage de signaux de conversation ici.
+    // Le terme est neutralisé et son poids renormalisé sur les huit autres dimensions.
     const safe = toSafeFeatures(row, { ...extras, tribeIds: tribes.get(row.id) ?? [] }, allow.country, ABSENT);
     scored.push(scoreFollowSuggestion(safe, viewer, { now, communication: ABSENT }));
   }

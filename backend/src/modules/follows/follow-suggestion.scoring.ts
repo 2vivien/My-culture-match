@@ -24,6 +24,7 @@ export function scoreFollowSuggestion(
     { weight: WEIGHTS.graph, value: signals.graph },
     { weight: WEIGHTS.geo, value: signals.geo },
     { weight: WEIGHTS.activity, value: signals.activity },
+    // Toujours ABSENT côté pipeline : aucune conversation A↔B avant le follow (voir service).
     { weight: WEIGHTS.communication, value: signals.communication },
     { weight: WEIGHTS.completeness, value: signals.completeness },
   ]);
