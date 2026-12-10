@@ -20,6 +20,8 @@ import { mergeCandidates } from '../recommendation/feed/feed-candidates';
 import { fetchFeedSourceIds } from '../recommendation/feed/feed-sources.repository';
 import { getPostsByIdsBatch } from '../recommendation/feed/feed-hydration';
 import { filterFeedCandidates, paginateFeed, resolveFeedPageLimit } from './feed.contract';
+import { resolveViewerFeatures } from './feed.viewer-signals';
+import { fetchViewerSignalRows } from './feed.viewer-signals.repository';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -215,11 +217,17 @@ export async function getFeed(
   const tribeIds = [...new Set(candidates.map((p) => p.tribe?.id).filter((id): id is string => Boolean(id)))];
   // Sur main, le score legacy n'a aucun signal social : ni lecture Redis, ni sharedTribes dans le contexte.
   const sharedTribesByTribe = v2 ? await fetchSharedFriends(userId, tribeIds) : new Map<string, number>();
-  // Signal dégradé volontairement neutre tant que joinedTopics, hasFollows (vrais follows) et
-  // locationConsent (consentement) sont alimentés depuis leurs dépôts : F/D restent à 0,5. Formules inchangées.
-  const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
+  // Contrat legacy (flags OFF) conservé à l'identique : topics vides, follows = filtre d'UI, pas de position.
+  const baseViewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
     region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
   const enabled = env.FEATURE_COMMUNITY_SIGNAL;
+  // Aucune requête de signal quand le flag est off : zéro coût sur le chemin legacy.
+  const viewer = resolveViewerFeatures(
+    enabled,
+    baseViewer,
+    enabled ? await fetchViewerSignalRows(userId) : null,
+    me.locationSharingEnabled,
+  );
   const community = await buildCommunitySignals(userId, tribeIds, viewer, C, v2 ? sharedTribesByTribe : undefined, enabled);
   const scored = candidates.map((post) => {
     const ctx: FeedContext = {
