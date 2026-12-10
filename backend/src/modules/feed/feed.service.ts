@@ -157,6 +157,8 @@ export async function getFeed(
   if (!me) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
 
   const blocked = await blockedIds(userId);
+  const seenKey = `feed:seen:${userId}`;
+  const seenIds = new Set(await redis.smembers(seenKey));
 
   let postIds: string[];
   if (filter === 'following') {
@@ -174,7 +176,7 @@ export async function getFeed(
   if (postIds.length === 0) return { posts: [], total: 0, nextCursor: null };
 
   const hydrated = await getPostsByIds(postIds, userId);
-  const candidates = hydrated.filter((p) => !blocked.has(p.author.id) && p.author.id !== userId);
+  const candidates = hydrated.filter((p) => !blocked.has(p.author.id) && p.author.id !== userId && !seenIds.has(p.id));
 
   if (candidates.length === 0) return { posts: [], total: 0, nextCursor: null };
 
@@ -204,7 +206,7 @@ export async function getFeed(
   const community = await buildCommunitySignals(userId, tribeIds, viewer, C);
   const scored = candidates.map((post) => {
     const ctx: FeedContext = {
-      seenPostIds: [],
+      seenPostIds: [...seenIds],
       userCulture,
       userVector,
       postVectors,
@@ -215,12 +217,15 @@ export async function getFeed(
     return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C) };
   });
 
-  scored.sort((a, b) => (filter === 'new' ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() : b.score - a.score));
+  scored.sort((a, b) => (filter === 'new'
+    ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() || a.post.id.localeCompare(b.post.id)
+    : b.score - a.score || a.post.id.localeCompare(b.post.id)));
 
   const k = Math.min(Math.max(limit, 10), 50);
   const page = C.flags.communitySignal
     ? applyFormatQuota(scored.slice(offset, offset + limit).map((s) => s.post), k, C)
     : scored.slice(offset, offset + limit).map((s) => s.post);
   const nextCursor = offset + page.length < scored.length ? String(offset + page.length) : null;
+  if (page.length > 0) { await redis.sadd(seenKey, ...page.map((p) => p.id)); await redis.expire(seenKey, C.ttl.seen * 60); }
   return { posts: page, total: scored.length, nextCursor };
 }
