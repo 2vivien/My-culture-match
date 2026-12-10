@@ -14,7 +14,8 @@ export interface ViewerFeatures {
 }
 
 export interface QualityRaw {
-  actifs: number; memberCount: number; postsPerActive: number; reportsPer100: number;
+  actifs: number; memberCount: number; posts30d: number; postsPerActive: number;
+  reports30dWeighted: number; reportsPer100: number;
   retained90: number; hhiAuthors: number; meaningfulComments: number; rulesCount: number;
   modsCount: number; resolved90: number; ageDays: number;
 }

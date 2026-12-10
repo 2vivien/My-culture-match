@@ -56,7 +56,7 @@ export async function recomputeCommunityQuality(now = new Date()): Promise<numbe
     const actifs = num(r.actifs); const memberCount = num(r.member_count);
     const raw = { actifs, memberCount, ageDays: num(r.age_days), posts30d: num(r.posts_30d),
       postsPerActive: Math.min(num(r.posts_30d) / Math.max(actifs, 1), C.postLogCap),
-      reportsPer100: 100 * num(r.reports_weighted) / Math.max(actifs, 10),
+      reports30dWeighted: num(r.reports_weighted), reportsPer100: 100 * num(r.reports_weighted) / Math.max(actifs, 10),
       retained90: num(r.retained), hhiAuthors: num(r.hhi), meaningfulComments: num(r.meaningful),
       rulesCount: num(r.rules), modsCount: num(r.mods), resolved90: num(r.resolved) };
     return { ...raw, ...qualitySignals(raw, C), tribeId: r.tribe_id, computedAt: now, windowStart: new Date(now.getTime() - 30 * 864e5),
