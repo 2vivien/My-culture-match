@@ -14,6 +14,8 @@ export async function buildCommunitySignals(userId: string, tribeIds: readonly s
   for (const id of tribeIds) {
     const q = qualities.get(id);
     if (!q) { out.set(id, 0.5); continue; }
+    // Signal dégradé volontairement neutre tant que topic/nom/tag/desc/langues/owner de la tribu
+    // ne sont pas chargés ici : tokens vides ⇒ interestFit 0,5. Les formules communauté ne changent pas.
     const tribe: TribeFeatures = { id, name: '', tag: null, topic: null, desc: null, createdAt: new Date().toISOString(),
       memberCount: q.memberCount, cultures: deriveCultures('', q.cultureCodes, cfg), langs: q.languesActives.map((l) => l.code), ownerId: '', joined: false };
     const n = shared.get(id) ?? 0;

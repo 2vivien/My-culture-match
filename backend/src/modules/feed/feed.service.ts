@@ -215,6 +215,8 @@ export async function getFeed(
   const tribeIds = [...new Set(candidates.map((p) => p.tribe?.id).filter((id): id is string => Boolean(id)))];
   // Sur main, le score legacy n'a aucun signal social : ni lecture Redis, ni sharedTribes dans le contexte.
   const sharedTribesByTribe = v2 ? await fetchSharedFriends(userId, tribeIds) : new Map<string, number>();
+  // Signal dégradé volontairement neutre tant que joinedTopics, hasFollows (vrais follows) et
+  // locationConsent (consentement) sont alimentés depuis leurs dépôts : F/D restent à 0,5. Formules inchangées.
   const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
     region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
   const enabled = env.FEATURE_COMMUNITY_SIGNAL;
