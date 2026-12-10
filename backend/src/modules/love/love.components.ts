@@ -13,6 +13,7 @@ export function goalMatrix(a: Goal | null, b: Goal | null, interculturalA: boole
 }
 
 export function languageScore(a: readonly string[], b: readonly string[]): number | null {
+  if (a.length === 0 || b.length === 0) return null; // liste vide ⇒ composante indisponible (§3.3)
   const j = jaccard(a, b);
   return j === null ? null : (j === 0 ? LANG_NO_SHARE : j);
 }
