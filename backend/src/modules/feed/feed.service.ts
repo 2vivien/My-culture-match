@@ -9,6 +9,10 @@ import { getPostsByIds, type HydratedPost } from '../posts/posts.service';
 import { readablePostCondition } from '../tribes/tribes.access';
 import { sortHot, HOME_WINDOW_MS } from './feed.home';
 import { scoreFeed, type FeedContext, type PostFeatures, type UserFeatures } from '../culture-engine/scoring';
+import { DEFAULT_COMMUNITY_CONFIG as C } from '../recommendation/config/community.config';
+import { applyCommunitySignal, applyFormatQuota } from '../recommendation/community/feed-community-signal';
+import { buildCommunitySignals } from '../recommendation/orchestration/feed.community.enricher';
+import type { ViewerFeatures } from '../recommendation/community/community.types';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -192,6 +196,10 @@ export async function getFeed(
     interests: me.values ?? [],
   };
 
+  const tribeIds = [...new Set(candidates.map((p) => p.tribe?.id).filter((id): id is string => Boolean(id)))];
+  const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
+    region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
+  const community = await buildCommunitySignals(userId, tribeIds, viewer, C);
   const scored = candidates.map((post) => {
     const ctx: FeedContext = {
       seenPostIds: [],
@@ -200,12 +208,16 @@ export async function getFeed(
       postVectors,
       followingAuthor: filter === 'following',
     };
-    return { post, score: scoreFeed(toFeatures(post), user, ctx) };
+    const cPost = post.tribe?.id ? community.get(post.tribe.id) ?? 0.5 : 0.5;
+    return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C) };
   });
 
   scored.sort((a, b) => (filter === 'new' ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() : b.score - a.score));
 
-  const page = scored.slice(offset, offset + limit).map((s) => s.post);
+  const k = Math.min(Math.max(limit, 10), 50);
+  const page = C.flags.communitySignal
+    ? applyFormatQuota(scored.slice(offset, offset + limit).map((s) => s.post), k, C)
+    : scored.slice(offset, offset + limit).map((s) => s.post);
   const nextCursor = offset + page.length < scored.length ? String(offset + page.length) : null;
   return { posts: page, total: scored.length, nextCursor };
 }
