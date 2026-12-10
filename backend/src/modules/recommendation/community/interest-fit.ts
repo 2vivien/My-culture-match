@@ -8,8 +8,8 @@ export function interestFit(viewer: ViewerFeatures, tribe: TribeFeatures, cfg: C
   const put = (target: Record<string, number>, tokens: string[], weight: number): void => {
     for (const t of tokens) target[t] = Math.max(target[t] ?? 0, weight);
   };
-  put(wu, viewer.values, 1);
-  put(wu, viewer.languages, 0.8);
+  put(wu, normTokens(viewer.values.join(' ')), 1);
+  put(wu, normTokens(viewer.languages.join(' ')), 0.8);
   put(wu, normTokens(viewer.diaspora), 1);
   for (const j of viewer.joinedTopics) put(wu, normTokens(j.token), 1.2 * Math.exp(-Math.max(0, j.ageDays) / cfg.halfLife.interests));
   put(wt, normTokens(tribe.topic), 1);

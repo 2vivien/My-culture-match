@@ -28,6 +28,12 @@ describe('composantes pures — neutralité et monotonie', () => {
     expect(interestFit(viewer, strong, C)).toBeGreaterThan(interestFit(viewer, tribe, C));
   });
 
+  it('I normalise les tokens du viewer comme ceux de la tribu', () => {
+    const v = { ...viewer, values: ['CUISINE'], languages: ['fr'] };
+    const t = { ...tribe, topic: 'cuisine', name: 'Cuisine', tag: 'cuisine', desc: null };
+    expect(interestFit(v, t, C)).toBeGreaterThan(0.4);
+  });
+
   it('K vaut 6/11 si le pays est partagé, 5/11 sinon, 0,5 sans donnée', () => {
     expect(cultureFit('BJ', ['BJ'], C)).toBeCloseTo(6 / 11, 8);
     expect(cultureFit('SN', ['BJ'], C)).toBeCloseTo(5 / 11, 8);
@@ -39,7 +45,8 @@ describe('composantes pures — neutralité et monotonie', () => {
     expect(languageFit(['fr'], [])).toBe(0.5);
     expect(languageFit(['fr'], ['fr'])).toBe(1);
     expect(friendOverlap(0, false, C)).toBe(0.5);
-    expect(friendOverlap(100, true, C)).toBeCloseTo(friendOverlap(10, true, C), 8);
+    expect(friendOverlap(100, true, C)).toBeGreaterThan(friendOverlap(10, true, C));
+    expect(friendOverlap(100, true, C)).toBeLessThanOrEqual(1);
   });
 
   it('A et D restent dans [0,1] et D est neutre sans consentement', () => {

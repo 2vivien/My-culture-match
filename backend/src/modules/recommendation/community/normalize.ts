@@ -25,8 +25,8 @@ export function weightedJaccard(a: Readonly<Record<string, number>>, b: Readonly
   return den > 0 ? clamp01(num / den) : 0.5;
 }
 
-/** 1 - exp(-k·n), n plafonné à 10. */
-export const saturation = (n: number, k: number): number => 1 - Math.exp(-k * Math.min(10, Math.max(0, n)));
+/** 1 - exp(-k·n), sans plafond préalable. */
+export const saturation = (n: number, k: number): number => 1 - Math.exp(-k * Math.max(0, n));
 
 /** Décroissance exponentielle de τ jours. */
 export const decay = (days: number, tau: number): number => tau <= 0 ? 0 : Math.exp(-Math.max(0, days) / tau);
@@ -40,7 +40,7 @@ export function bayes(p: number, n: number, prior = 0.5, k = 10): number {
 /** Tokens minuscules, sans diacritiques, sans mots vides ni tokens de ≤1 caractère. */
 export function normTokens(s: string | null | undefined): string[] {
   const flat = (s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  return flat.split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !STOP.has(t));
+  return flat.split(/[^a-z0-9]+/).filter((t) => t.length > 2 && !STOP.has(t));
 }
 
 /** Code pays normalisé, accepté seulement s'il est dans la liste blanche. */

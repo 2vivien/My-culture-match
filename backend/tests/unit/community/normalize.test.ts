@@ -28,9 +28,10 @@ describe('normalize — opérateurs bornés', () => {
     expect(weightedJaccard({ a: 1 }, { a: 1, b: 1 })).toBeCloseTo(0.5, 5);
   });
 
-  it('saturation plafonne à 10 et décroît de façon monotone', () => {
+  it('saturation suit 1-exp(-k·n) sans plafond préalable', () => {
     expect(saturation(0, 0.7)).toBe(0);
-    expect(saturation(10, 0.7)).toBeCloseTo(saturation(1e6, 0.7), 8);
+    expect(saturation(10, 0.7)).toBeCloseTo(1 - Math.exp(-7), 8);
+    expect(saturation(20, 0.7)).toBeGreaterThan(saturation(10, 0.7));
     expect(decay(30, 30)).toBeCloseTo(Math.exp(-1), 8);
     expect(decay(-5, 30)).toBe(1);
   });
