@@ -3,6 +3,7 @@ import { env } from '../../config/env';
 import { logger } from '../../middleware/logger';
 import { recomputeAllProfileVectors } from './profile-vector';
 import { computeHealthMetrics } from './health';
+import { findHealthBreaches } from './health-alerts';
 
 export const CULTURE_BATCH_QUEUE_NAME = 'culture-engine.batch';
 
@@ -26,8 +27,15 @@ export async function enqueueCultureEngineBatch(day?: string): Promise<void> {
 
 /** Batch nightly : recalcule les vecteurs de profil + métriques de santé. */
 export async function processCultureBatch(job: CultureBatchJob): Promise<{ vectors: number; metrics: Record<string, number> }> {
+  const day = job.day ? new Date(`${job.day}T00:00:00Z`) : new Date();
   const vectors = await recomputeAllProfileVectors();
-  const metrics = await computeHealthMetrics(job.day ? new Date(`${job.day}T00:00:00Z`) : new Date());
+  const metrics = await computeHealthMetrics(day);
+  for (const { metric, value, threshold } of findHealthBreaches(metrics)) {
+    logger.warn(
+      { metric, value, threshold, day: day.toISOString().slice(0, 10) },
+      'seuil de santé dépassé',
+    );
+  }
   return { vectors, metrics };
 }
 
