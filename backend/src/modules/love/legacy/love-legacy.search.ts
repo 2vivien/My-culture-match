@@ -1,5 +1,5 @@
 /** Chemin legacy : POST /search historique, formules inchangées (fallback A1). */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../../infrastructure/database';
 import { AppError } from '../../../shared/utils/AppError';
 import { loveAiSearchesTotal, loveCardsDisplayedTotal } from '../../../infrastructure/monitoring/metrics';
@@ -37,7 +37,7 @@ export async function searchLoveLegacy(
     bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region,
     birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values,
     languages: schema.users.languages, profileCompleted: schema.users.profileCompleted,
-  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(500);
+  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).orderBy(sql`${schema.users.createdAt} DESC`).limit(500);
   const likeMap = await canLikeForLoveBatch(userId, candidates.map((c) => c.id));
   const visible = candidates.filter((c) => {
     const age = computeAge(c.birthdate) ?? 0;

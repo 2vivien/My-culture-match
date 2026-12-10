@@ -1,5 +1,5 @@
 /** Chemin legacy : GET /matches historique (compatLove), conservé tel quel pour le fallback. */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../../infrastructure/database';
 import { redis } from '../../../infrastructure/redis';
 import { AppError } from '../../../shared/utils/AppError';
@@ -27,7 +27,7 @@ export async function getLoveCandidatesLegacy(userId: string): Promise<{ candida
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
     bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region,
     birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values, languages: schema.users.languages,
-  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(200);
+  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).orderBy(sql`${schema.users.createdAt} DESC`).limit(200);
   const excluded = new Set([userId, ...blocked, ...swiped, ...passed, ...alreadyMatched]);
   const eligible = candidates.filter((c) => !excluded.has(c.id) && (computeAge(c.birthdate) ?? 0) >= 18);
   const likeMap = await canLikeForLoveBatch(userId, eligible.map((c) => c.id));
