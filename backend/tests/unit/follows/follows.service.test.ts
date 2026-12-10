@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
   redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
-  createNotification: vi.fn(), emitToUser: vi.fn(),
+  createNotification: vi.fn(), emitToUser: vi.fn(), rank: vi.fn(),
 }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
@@ -19,6 +19,7 @@ vi.mock('../../../src/modules/feed/fanout', () => ({
 }));
 vi.mock('../../../src/modules/notifications/notifications.service', () => ({ createNotification: h.createNotification }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
+vi.mock('../../../src/modules/follows/follow-suggestion.service', () => ({ getRankedFollowSuggestions: h.rank }));
 
 import {
   acceptFollowRequest,
@@ -26,11 +27,10 @@ import {
   declineFollowRequest,
   dismissFollowSuggestion,
   followUser,
-  formatSuggestionReason,
   getFollowRequests,
   getFollowState,
+  getFollowSuggestions,
   setAccountPrivacy,
-  suggestionScore,
   unfollowUser,
 } from '../../../src/modules/users/users.service';
 
@@ -45,19 +45,13 @@ beforeEach(() => {
   h.removeFollower.mockResolvedValue(undefined);
 });
 
-describe('libellés et score de suggestion', () => {
-  it('formate la raison avec les amis en commun', () => {
-    expect(formatSuggestionReason('kofi', 1)).toBe('Suivi(e) par @kofi');
-    expect(formatSuggestionReason('kofi', 4)).toBe('Suivi(e) par @kofi et 3 autres');
-  });
-
-  it('retombe sur « Nouveau sur l’app » sans ami en commun', () => {
-    expect(formatSuggestionReason(null, 0)).toBe('Nouveau sur l’app');
-  });
-
-  it('classe les amis en commun avant la popularité', () => {
-    expect(suggestionScore(1, 0)).toBeGreaterThan(suggestionScore(0, 9999));
-    expect(suggestionScore(2, 5)).toBeGreaterThan(suggestionScore(1, 500));
+describe('getFollowSuggestions', () => {
+  it('délègue le classement au moteur Follow sans logique locale', async () => {
+    const ranked = { suggestions: [{ id: 'u1', score: 0.42 }] };
+    h.rank.mockResolvedValueOnce(ranked);
+    await expect(getFollowSuggestions('me')).resolves.toBe(ranked);
+    expect(h.rank).toHaveBeenCalledWith('me');
+    expect(h.rank).toHaveBeenCalledTimes(1);
   });
 });
 
