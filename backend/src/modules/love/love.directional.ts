@@ -14,7 +14,9 @@ export function sigmoid(z: number): number {
 
 /**
  * Couverture asymétrique : sᴬ_val = |V_A∩V_B|/|V_A| (hardValues si présentes),
- * sᴬ_int = |L_A∩L_B|/|L_A|, culture commune, distance au rayon déclaré par A.
+ * sᴬ_lifestyle = |L_A∩L_B|/|L_A| (exigences de A), culture commune, distance au rayon déclaré par A.
+ * `interests` utilise la similarité de Jaccard symétrique (composante W10), `lifestyle` la
+ * couverture asymétrique : deux termes distincts, aucun doublon, somme des poids W4 inchangée.
  * novelty est la nouveauté du candidat pour A (historique de A) ; comm est une propriété de paire.
  * Elles sont exclues (poids renormalisé) tant que leur contexte est indisponible.
  */
@@ -27,7 +29,8 @@ export function directionalScore(
   const parts: Array<[keyof typeof W4, number | null]> = [
     ['values', coverage(a.hardValues.length ? a.hardValues : a.values, b.values)],
     ['goal', components.goal],
-    ['interests', coverage(a.lifestyle, b.lifestyle)],
+    ['interests', components.interests],
+    ['lifestyle', coverage(a.lifestyle, b.lifestyle)],
     ['culture', components.culture],
     ['distance', distanceScore(d, a.radiusKm, a.radiusKm)],
     // comm est symétrique (propriété de la conversation) ; novelty reste propre à A.

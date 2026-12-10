@@ -34,6 +34,22 @@ describe('score directionnel', () => {
     expect(preference(a, a, c)).toBeLessThan(1);
   });
 
+  it('W4 : interests = Jaccard symétrique, lifestyle = couverture asymétrique (pas de doublon)', () => {
+    const a = f({ lifestyle: ['travel', 'music', 'art'] });
+    const b = f({ lifestyle: ['travel', 'cooking', 'sport'] });
+    const components = buildComponents(a, b);
+    expect(components.interests).toBeCloseTo(0.2, 10);
+    expect(directionalScore(a, b, components)).toBeGreaterThan(
+      directionalScore(a, b, { ...components, interests: 0 }),
+    );
+    const narrow = f({ lifestyle: ['travel'] });
+    const wide = f({ lifestyle: ['travel', 'music'] });
+    const shared = buildComponents(narrow, wide);
+    expect(directionalScore(narrow, wide, shared)).toBeGreaterThan(
+      directionalScore(wide, narrow, shared),
+    );
+  });
+
   it('aucun NaN/Inf sur 2000 paires aléatoires déterministes', () => {
     let seed = 42;
     const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
