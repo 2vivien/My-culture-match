@@ -25,15 +25,16 @@ export async function recomputeCommunityQuality(now = new Date()): Promise<numbe
     ap AS (SELECT p.tribe_id, p.author_id, least(count(*), 10)::int c FROM posts p WHERE p.tribe_id IN (${list}) AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days' GROUP BY 1, 2),
     hhi AS (SELECT tribe_id, sum(c * c)::float / nullif(power(sum(c), 2), 0) AS h FROM ap GROUP BY 1),
     posts AS (SELECT p.tribe_id, count(*)::int n FROM posts p WHERE p.tribe_id IN (${list}) AND p.status = 'published' AND p.deleted_at IS NULL AND p.created_at > ${at}::timestamptz - interval '30 days' GROUP BY 1),
-    rep AS (SELECT r.target_id AS tribe_id, sum(CASE WHEN r.created_at > ${at}::timestamptz - interval '30 days' THEN CASE r.status WHEN 'actioned' THEN 1.0 WHEN 'open' THEN 0.5 ELSE 1.0 END ELSE 0 END)::float w FROM reports r WHERE r.target_type = 'tribe' AND r.target_id IN (${list}) AND r.created_at > ${at}::timestamptz - interval '90 days' GROUP BY 1),
-    prep AS (SELECT p.tribe_id, sum(CASE WHEN r.created_at > ${at}::timestamptz - interval '30 days' THEN CASE r.status WHEN 'actioned' THEN 1.0 WHEN 'open' THEN 0.5 ELSE 1.0 END ELSE 0 END)::float w FROM reports r JOIN posts p ON p.id = r.target_id WHERE r.target_type = 'post' AND p.tribe_id IN (${list}) AND r.created_at > ${at}::timestamptz - interval '90 days' GROUP BY 1),
+    rep AS (SELECT r.target_id AS tribe_id, sum(CASE WHEN r.created_at > ${at}::timestamptz - interval '30 days' THEN CASE r.status WHEN 'actioned' THEN 1.0 WHEN 'open' THEN 0.5 ELSE 1.0 END ELSE 0 END)::float w, count(*)::int n90, count(*) FILTER (WHERE r.status = 'actioned')::int a90 FROM reports r WHERE r.target_type = 'tribe' AND r.target_id IN (${list}) AND r.created_at > ${at}::timestamptz - interval '90 days' GROUP BY 1),
+    prep AS (SELECT p.tribe_id, sum(CASE WHEN r.created_at > ${at}::timestamptz - interval '30 days' THEN CASE r.status WHEN 'actioned' THEN 1.0 WHEN 'open' THEN 0.5 ELSE 1.0 END ELSE 0 END)::float w, count(*)::int n90, count(*) FILTER (WHERE r.status = 'actioned')::int a90 FROM reports r JOIN posts p ON p.id = r.target_id WHERE r.target_type = 'post' AND p.tribe_id IN (${list}) AND r.created_at > ${at}::timestamptz - interval '90 days' GROUP BY 1),
     cm AS (SELECT p.tribe_id, count(*)::int n, count(*) FILTER (WHERE length(coalesce(c.text, '')) >= 40 AND c.status = 'published')::int good FROM comments c JOIN posts p ON p.id = c.post_id WHERE p.tribe_id IN (${list}) AND c.created_at > ${at}::timestamptz - interval '30 days' GROUP BY 1)
     SELECT t.id AS tribe_id, t.member_count, greatest(0, extract(epoch from (${at}::timestamptz - t.created_at)) / 86400)::int AS age_days,
       coalesce(a.n, 0)::int AS actifs, coalesce(p.n, 0)::int AS posts_30d, coalesce(r.w, 0) + coalesce(pr.w, 0) AS reports_weighted,
       coalesce(a.older_active::float / nullif(a.older_n, 0), 0) AS retained, coalesce(h.h, 0) AS hhi,
       coalesce(cm.good::float / nullif(cm.n, 0), 0.5) AS meaningful,
       (SELECT count(*)::int FROM tribe_rules WHERE tribe_id = t.id) AS rules,
-      (SELECT count(*)::int FROM tribe_moderators WHERE tribe_id = t.id) AS mods, 1 AS resolved
+      (SELECT count(*)::int FROM tribe_moderators WHERE tribe_id = t.id) AS mods,
+      coalesce((coalesce(r.a90, 0) + coalesce(pr.a90, 0))::float / nullif(coalesce(r.n90, 0) + coalesce(pr.n90, 0), 0), 1) AS resolved
     FROM tribes t LEFT JOIN active a ON a.tribe_id = t.id LEFT JOIN posts p ON p.tribe_id = t.id
     LEFT JOIN hhi h ON h.tribe_id = t.id LEFT JOIN rep r ON r.tribe_id = t.id LEFT JOIN prep pr ON pr.tribe_id = t.id
     LEFT JOIN cm ON cm.tribe_id = t.id WHERE t.id IN (${list})

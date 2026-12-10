@@ -54,6 +54,11 @@ describe('composantes pures — neutralité et monotonie', () => {
     expect(novelty(4, 10_000, C)).toBeGreaterThanOrEqual(0);
   });
 
+  it('q6 modération suit la part des reports résolus (pondération .4/.3/.3 inchangée)', () => {
+    expect(qualitySignals(q({ resolved90: 0.5, rulesCount: 3, modsCount: 1 }), C).qModeration).toBeCloseTo(0.85, 8);
+    expect(qualitySignals(q({ resolved90: 0, rulesCount: 0, modsCount: 0 }), C).qModeration).toBe(0);
+  });
+
   it('q_saine est monotone jusqu au logcap, sans plafond préalable', () => {
     expect(qualitySignals(q({ postsPerActive: 1 }), C).qSaine).toBeLessThan(qualitySignals(q({ postsPerActive: 6 }), C).qSaine);
     expect(qualitySignals(q({ postsPerActive: 6 }), C).qSaine).toBeLessThanOrEqual(1);
