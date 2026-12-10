@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAPS } from '../../../src/modules/follows/follow-suggestion.constants';
 import { dimensionSignals } from '../../../src/modules/follows/follow-suggestion.dimensions';
 import { mmrSelect, similarity } from '../../../src/modules/follows/follow-suggestion.mmr';
-import { clamp01, geoAffinity, jaccard, logPopularity, saturation } from '../../../src/modules/follows/follow-suggestion.operators';
+import { clamp01, geoAffinity, hashScore, jaccard, logPopularity, saturation, weightedMean } from '../../../src/modules/follows/follow-suggestion.operators';
 import { buildReasons } from '../../../src/modules/follows/follow-suggestion.reasons';
 import { scoreFollowSuggestion } from '../../../src/modules/follows/follow-suggestion.scoring';
 import { ABSENT, isAbsent, type SafeProfile, type ScoredCandidate, type ViewerFeatures } from '../../../src/modules/follows/follow-suggestion.types';
@@ -64,6 +64,18 @@ describe('opérateurs', () => {
     expect(isAbsent(geoAffinity(51))).toBe(true);
     expect(isAbsent(geoAffinity(Number.NaN))).toBe(true);
     expect(isAbsent(geoAffinity(null))).toBe(true);
+  });
+
+  it('hashScore est déterministe, distinct et borné dans [0,1)', () => {
+    const a = hashScore('me', 'u1');
+    expect(a).toBe(hashScore('me', 'u1'));
+    expect(a).not.toBe(hashScore('me', 'u2'));
+    expect(a).toBeGreaterThanOrEqual(0);
+    expect(a).toBeLessThan(1);
+  });
+
+  it('weightedMean renvoie ABSENT quand tous les termes sont absents', () => {
+    expect(isAbsent(weightedMean([{ weight: 1, value: ABSENT }, { weight: 2, value: ABSENT }]))).toBe(true);
   });
 });
 
@@ -173,5 +185,20 @@ describe('mmrSelect', () => {
     const result = mmrSelect([...regular, ...exploration], 20);
     expect(result).toHaveLength(20);
     expect(result.slice(-2).every((item) => item.profile.source === 'exploration')).toBe(true);
+  });
+
+  it('applique les plafonds tribu principale et connecteur commun', () => {
+    const tribe = Array.from({ length: 10 }, (_, index) => scored(`t${index}`, 0.5, { city: `c${index}`, topTribeId: 't1', bridgeId: null }));
+    expect(mmrSelect(tribe, 20)).toHaveLength(CAPS.sameTopTribe);
+    const connector = Array.from({ length: 10 }, (_, index) => scored(`b${index}`, 0.5, { city: `c${index}`, topTribeId: null, bridgeId: 'm1' }));
+    expect(mmrSelect(connector, 20)).toHaveLength(CAPS.sameBridge);
+  });
+
+  it('exclut l’exploration sous le seuil F ≥ 0.2', () => {
+    const regular = Array.from({ length: 20 }, (_, index) => scored(`r${index}`, 0.5, { city: `c${index}`, topTribeId: null, bridgeId: null }));
+    const low = scored('low', 0.19, { exploration: true, city: 'x', topTribeId: null, bridgeId: null });
+    const result = mmrSelect([...regular, low], 20);
+    expect(result).toHaveLength(20);
+    expect(result.some((item) => item.profile.id === 'low')).toBe(false);
   });
 });

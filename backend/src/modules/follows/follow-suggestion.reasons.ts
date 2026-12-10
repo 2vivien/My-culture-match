@@ -1,11 +1,11 @@
-import { NEW_ACCOUNT_DAYS } from './follow-suggestion.constants';
 import { isAbsent, type SafeProfile, type Signals, type Term } from './follow-suggestion.types';
 
 const present = (value: Term): boolean => !isAbsent(value) && Number.isFinite(value) && value >= 0.2;
 
 /**
  * Explications dérivées UNIQUEMENT des features utilisées par le score.
- * Aucune raison de pays si `countryVisibility` le masque, jamais de distance affichée.
+ * Aucune raison de pays si `countryVisibility` le masque, jamais de distance affichée,
+ * jamais de raison issue d'un champ non scoré (ex. `createdAt`).
  */
 export function buildReasons(candidate: SafeProfile, signals: Signals): string[] {
   const reasons: string[] = [];
@@ -18,12 +18,5 @@ export function buildReasons(candidate: SafeProfile, signals: Signals): string[]
   if (present(signals.country)) reasons.push('Même pays');
   if (candidate.sharedRsvpCount >= 1 && present(signals.activity)) reasons.push('Même événement');
   if (present(signals.geo)) reasons.push('À proximité');
-  if (signals.daysSinceCreation <= NEW_ACCOUNT_DAYS) reasons.push('Nouveau sur l’app');
   return reasons.slice(0, 2);
-}
-
-/** Libellé historique conservé pour le front (champ `reason`). */
-export function formatLegacyReason(username: string | null, mutualCount: number): string {
-  if (!username || mutualCount <= 0) return 'Nouveau sur l’app';
-  return `Suivi(e) par @${username}${mutualCount > 1 ? ` et ${mutualCount - 1} autres` : ''}`;
 }
