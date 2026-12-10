@@ -8,9 +8,9 @@ const refs = (n: number, prefix: string, original = false): CandidateRef[] =>
 describe('feed retrieval — budget et déduplication', () => {
   it('respecte la priorité des sources et les plafonds', () => {
     const out = mergeCandidates({ following: refs(200, 'f'), trending: refs(30, 't') });
-    expect(out).toHaveLength(DEFAULT_FEED_CONFIG.total);
+    expect(out).toHaveLength(DEFAULT_FEED_CONFIG.caps.following + DEFAULT_FEED_CONFIG.caps.trending);
     expect(out[0]).toBe('f0');
-    expect(out.filter((id) => id.startsWith('t'))).toHaveLength(0);
+    expect(out.filter((id) => id.startsWith('t'))).toHaveLength(DEFAULT_FEED_CONFIG.caps.trending);
   });
 
   it('dédup par postId et par originalPostId', () => {
