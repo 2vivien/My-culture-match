@@ -76,63 +76,73 @@ export interface PollUpdate {
  * - la modification du texte d'une option conserve les votes de son index (comportement voulu).
  */
 export async function updatePollForPost(postId: string, patch: PollUpdate, executor: typeof db = db): Promise<void> {
-  const poll = await loadPoll(postId, executor);
-  if (patch.question === undefined && patch.options === undefined && patch.closesAt === undefined) return;
+  // Verrou de ligne pendant toute la décision : un vote concurrent ne peut plus
+  // être inséré entre le comptage des votes et l'écriture des options. Quand
+  // l'appelant fournit déjà une transaction, `.transaction()` crée un savepoint.
+  return executor.transaction(async (tx) => {
+    const dbTx = tx as unknown as typeof db;
+    const poll = await loadPoll(postId, dbTx, true);
+    if (patch.question === undefined && patch.options === undefined && patch.closesAt === undefined) return;
 
-  if (isPollClosed(poll.closesAt)) {
-    throw AppError.badRequest('Ce sondage est terminé', 'POLL_CLOSED');
-  }
-
-  const options = patch.options ?? poll.options;
-  if (options.length < 2 || options.length > 6) {
-    throw AppError.badRequest('Un sondage nécessite entre 2 et 6 options', 'POLL_OPTIONS_REQUIRED');
-  }
-
-  if (patch.options && options.length < poll.options.length) {
-    const [row] = await executor
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(schema.postPollVotes)
-      .where(eq(schema.postPollVotes.pollId, poll.id));
-    if ((row?.count ?? 0) > 0) {
-      throw AppError.badRequest(
-        'Impossible de retirer une option une fois des votes enregistrés',
-        'POLL_OPTION_LOCKED',
-      );
+    if (isPollClosed(poll.closesAt)) {
+      throw AppError.badRequest('Ce sondage est terminé', 'POLL_CLOSED');
     }
-  }
 
-  // Les votes sont indexés par position : déplacer une option existante changerait
-  // rétroactivement le sens des votes déjà enregistrés.
-  if (patch.options) {
-    const [voteCount] = await executor
-      .select({ count: sql<number>`COUNT(*)::int` })
-      .from(schema.postPollVotes)
-      .where(eq(schema.postPollVotes.pollId, poll.id));
-    const hasVotes = (voteCount?.count ?? 0) > 0;
-    const reordered = options.some((option, index) => {
-      const previousIndex = poll.options.indexOf(option);
-      return previousIndex !== -1 && previousIndex !== index;
-    });
-    if (hasVotes && reordered) {
-      throw AppError.badRequest(
-        'Impossible de réordonner les options une fois des votes enregistrés',
-        'POLL_OPTION_ORDER_LOCKED',
-      );
+    const options = patch.options ?? poll.options;
+    if (options.length < 2 || options.length > 6) {
+      throw AppError.badRequest('Un sondage nécessite entre 2 et 6 options', 'POLL_OPTIONS_REQUIRED');
     }
-  }
 
-  await executor
-    .update(schema.postPolls)
-    .set({
-      question: patch.question !== undefined ? patch.question.trim() : poll.question,
-      options: options.map((o) => o.trim()),
-      closesAt: patch.closesAt !== undefined ? (patch.closesAt ? new Date(patch.closesAt) : null) : poll.closesAt,
-    })
-    .where(eq(schema.postPolls.postId, postId));
+    if (patch.options && options.length < poll.options.length) {
+      const [row] = await dbTx
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.postPollVotes)
+        .where(eq(schema.postPollVotes.pollId, poll.id));
+      if ((row?.count ?? 0) > 0) {
+        throw AppError.badRequest(
+          'Impossible de retirer une option une fois des votes enregistrés',
+          'POLL_OPTION_LOCKED',
+        );
+      }
+    }
+
+    // Les votes sont indexés par position : déplacer une option existante changerait
+    // rétroactivement le sens des votes déjà enregistrés.
+    if (patch.options) {
+      const [voteCount] = await dbTx
+        .select({ count: sql<number>`COUNT(*)::int` })
+        .from(schema.postPollVotes)
+        .where(eq(schema.postPollVotes.pollId, poll.id));
+      const hasVotes = (voteCount?.count ?? 0) > 0;
+      const reordered = options.some((option, index) => {
+        const previousIndex = poll.options.indexOf(option);
+        return previousIndex !== -1 && previousIndex !== index;
+      });
+      if (hasVotes && reordered) {
+        throw AppError.badRequest(
+          'Impossible de réordonner les options une fois des votes enregistrés',
+          'POLL_OPTION_ORDER_LOCKED',
+        );
+      }
+    }
+
+    await dbTx
+      .update(schema.postPolls)
+      .set({
+        question: patch.question !== undefined ? patch.question.trim() : poll.question,
+        options: options.map((o) => o.trim()),
+        closesAt: patch.closesAt !== undefined ? (patch.closesAt ? new Date(patch.closesAt) : null) : poll.closesAt,
+      })
+      .where(eq(schema.postPolls.postId, postId));
+  });
 }
 
-async function loadPoll(postId: string, executor: typeof db = db): Promise<PollLike & { options: string[] }> {
-  const [poll] = await executor
+async function loadPoll(
+  postId: string,
+  executor: typeof db = db,
+  forUpdate = false,
+): Promise<PollLike & { options: string[] }> {
+  const query = executor
     .select({
       id: schema.postPolls.id,
       question: schema.postPolls.question,
@@ -142,6 +152,7 @@ async function loadPoll(postId: string, executor: typeof db = db): Promise<PollL
     .from(schema.postPolls)
     .where(eq(schema.postPolls.postId, postId))
     .limit(1);
+  const [poll] = forUpdate ? await query.for('update') : await query;
   if (!poll) throw AppError.notFound('Sondage introuvable', 'POLL_NOT_FOUND');
   return { ...poll, options: poll.options ?? [] };
 }
@@ -199,19 +210,25 @@ export async function votePoll(userId: string, postId: string, optionIndex: numb
   // Membre muet/banni : mêmes règles d'écriture que les posts et commentaires.
   if (tribeId) await assertCanWriteInTribe(tribeId, userId);
 
-  const poll = await loadPoll(postId);
-  if (isPollClosed(poll.closesAt)) throw AppError.badRequest('Ce sondage est terminé', 'POLL_CLOSED');
-  if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= poll.options.length) {
-    throw AppError.badRequest('Option de sondage invalide', 'POLL_OPTION_INVALID');
-  }
+  await db.transaction(async (tx) => {
+    // La clôture et les bornes sont re-contrôlées SOUS le verrou : l'auteur peut
+    // modifier `closesAt`/`options` simultanément, le vote ne doit pas se baser
+    // sur une lecture périmée. L'unicité du vote reste garantie par l'index
+    // (pollId, userId), inchangé.
+    const poll = await loadPoll(postId, tx as unknown as typeof db, true);
+    if (isPollClosed(poll.closesAt)) throw AppError.badRequest('Ce sondage est terminé', 'POLL_CLOSED');
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= poll.options.length) {
+      throw AppError.badRequest('Option de sondage invalide', 'POLL_OPTION_INVALID');
+    }
 
-  await db
-    .insert(schema.postPollVotes)
-    .values({ pollId: poll.id, userId, optionIndex })
-    .onConflictDoUpdate({
-      target: [schema.postPollVotes.pollId, schema.postPollVotes.userId],
-      set: { optionIndex },
-    });
+    await tx
+      .insert(schema.postPollVotes)
+      .values({ pollId: poll.id, userId, optionIndex })
+      .onConflictDoUpdate({
+        target: [schema.postPollVotes.pollId, schema.postPollVotes.userId],
+        set: { optionIndex },
+      });
+  });
 
   return getPollResults(postId, userId);
 }
