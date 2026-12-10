@@ -3,3 +3,10 @@
 .env.*
 !.env.example
 !.env.ci
+
+# Local tooling / runtime artifacts
+.claude/
+.antigravitycli/
+.tmp/
+dump.rdb
+*.local
