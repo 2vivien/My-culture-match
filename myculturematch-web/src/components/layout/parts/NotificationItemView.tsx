@@ -4,6 +4,7 @@ import { IconMoodHeart, IconFriends } from '@tabler/icons-react';
 import type { NotificationItem } from '@/src/types/notification';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { navigate } from '@/src/lib/router';
+import { useUIStore } from '@/src/stores/useUIStore';
 
 interface NotificationItemViewProps {
   item: NotificationItem;
@@ -16,10 +17,29 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
   onToggleRead,
   onAction,
 }) => {
+  const openChatWith = useUIStore((s) => s.openChatWith);
+  const hasTarget = Boolean(item.targetType && item.targetId);
+
+  // Navigation fournie par le backend : la page cible applique son propre
+  // contrôle d'accès à l'ouverture (post supprimé, tribu privée…).
+  const goToTarget = () => {
+    if (!item.targetType || !item.targetId) return;
+    if (item.targetType === 'post') navigate('PostDetail', item.targetId);
+    else if (item.targetType === 'tribe') navigate('Tribu', item.targetId);
+    else if (item.targetType === 'profile') navigate('Profil', item.targetId);
+    else if (item.targetType === 'conversation') {
+      navigate('Messages');
+      openChatWith(item.targetId);
+    }
+  };
+
   return (
     <div
-      onClick={() => onToggleRead(item.id)}
-      className={`p-3 rounded-2xl flex gap-3.5 transition-colors relative group cursor-pointer ${
+      onClick={() => {
+        onToggleRead(item.id);
+        goToTarget();
+      }}
+      className={`p-3 rounded-2xl flex gap-3.5 transition-colors relative group ${hasTarget ? 'cursor-pointer' : 'cursor-default'} ${
         item.isUnread
           ? 'bg-zinc-50 dark:bg-zinc-900/60 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           : 'hover:bg-zinc-50/60 dark:hover:bg-zinc-900/30'

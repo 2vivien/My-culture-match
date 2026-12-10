@@ -50,11 +50,14 @@ export async function getMediaProcessFailure(uploadId: string): Promise<{ userId
   }
 }
 
-interface ProcessResult {
+export interface ProcessResult {
   uploadId: string;
   userId: string;
   objectKey: string;
   contentType: string;
+  /** Taille réelle de l'objet, mesurée par le worker (jamais la valeur client). */
+  size: number;
+  purpose: string;
   thumbKey: string | null;
   mainKey: string | null;
   avatarKey: string | null;
@@ -64,10 +67,25 @@ interface ProcessResult {
   status: 'done';
 }
 
-/** Récupère le résultat de traitement d'un upload. */
+/** Récupère le résultat de traitement d'un upload (null si absent/illisible). */
 export async function getMediaProcessResult(uploadId: string): Promise<ProcessResult | null> {
   const raw = await redis.get(doneKey(uploadId));
-  return raw ? (JSON.parse(raw) as ProcessResult) : null;
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as ProcessResult;
+  } catch {
+    return null;
+  }
+}
+
+/** Vérifie que l'objet traité existe toujours dans le bucket média. */
+export async function mediaObjectExists(objectKey: string): Promise<boolean> {
+  try {
+    await minio.statObject(mediaBucket, objectKey);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 const IMAGE_CONTENT_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic']);
@@ -162,6 +180,8 @@ async function processJob(job: MediaProcessJob): Promise<void> {
     userId: job.userId,
     objectKey,
     contentType,
+    size: body.length,
+    purpose: job.purpose,
     thumbKey,
     mainKey,
     avatarKey,

@@ -6,6 +6,8 @@ interface BackendNotification {
   type: string;
   action: string | null;
   target: string | null;
+  targetType?: NotificationItem['targetType'];
+  targetId?: string | null;
   time: string;
   isUnread: boolean;
   actionable?: boolean;
@@ -27,6 +29,9 @@ function mapNotification(n: BackendNotification): NotificationItem {
   return {
     id: n.id,
     user: {
+      // Le backend renvoie déjà une identité neutre (id vide) pour un acteur
+      // supprimé, bloqué ou non consultable.
+      id: n.user.id ?? '',
       name: n.user.name,
       username: n.user.username ?? '',
       avatar: n.user.avatar ?? '',
@@ -35,6 +40,8 @@ function mapNotification(n: BackendNotification): NotificationItem {
       target: '',
       subText: undefined,
     },
+    targetType: n.targetType ?? null,
+    targetId: n.targetId ?? null,
     type: n.type as NotificationItem['type'],
     time: timeAgo(n.time),
     isUnread: n.isUnread,

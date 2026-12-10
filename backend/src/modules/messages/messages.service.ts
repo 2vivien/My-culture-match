@@ -2,13 +2,14 @@ import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
-import { accessibleRecipientIds, canAccessConversation, isConversationParticipant } from './conversation-access';
+import { accessibleConversationIds, accessibleRecipientIds, canAccessConversation, isConversationParticipant } from './conversation-access';
 import type { SendMessageInput } from './messages.schemas';
 import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
 import { refreshAfterMessage } from '../relationship-memory/relationship-memory.service';
 import { env } from '../../config/env';
-import { getMediaProcessResult } from '../media/media.queue';
+import { getMediaProcessResult, mediaObjectExists } from '../media/media.queue';
+import { selectMessageMediaKey, type MessageMediaType } from './media-validation';
 import { rankConversations } from './ranking';
 
 const MESSAGE_RATE_LIMIT = 60; // messages / min / user
@@ -149,10 +150,9 @@ export async function listConversations(userId: string, previewChars = 100): Pro
   if (rows.length === 0) return [];
 
   // Un blocage révoque l'accès aux conversations 1:1, y compris dans la liste.
-  const accessible: typeof rows = [];
-  for (const row of rows) {
-    if (await canAccessConversation(row.conversationId, userId)) accessible.push(row);
-  }
+  // Contrôle groupé : aucune requête par conversation.
+  const allowed = await accessibleConversationIds(userId, rows.map((r) => r.conversationId));
+  const accessible = rows.filter((row) => allowed.has(row.conversationId));
   if (accessible.length === 0) return [];
 
   const ids = accessible.map((r) => r.conversationId);
@@ -229,31 +229,27 @@ export async function getMessages(conversationId: string, userId: string, cursor
   return { messages: page.map((m) => ({ id: m.id, conversationId: m.conversationId, senderId: m.senderId, senderName: m.senderName, type: m.type, text: m.text, mediaUrl: m.mediaUrl, audioDur: m.audioDur, file: (m.file as { name: string; size: number } | null) ?? null, isRead: m.isRead, createdAt: m.createdAt.toISOString() })), nextCursor };
 }
 
-const MEDIA_TYPES: Record<'image' | 'voice' | 'file', string[]> = {
-  image: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic'],
-  voice: ['audio/mpeg', 'audio/wav', 'audio/ogg'],
-  file: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'video/mp4', 'video/quicktime', 'video/webm', 'audio/mpeg', 'audio/wav', 'audio/ogg'],
-};
-
 /** URL publique construite côté serveur à partir d'une clé validée. */
 function publicMediaUrl(objectKey: string): string {
   const base = env.MEDIA_PUBLIC_URL?.trim().replace(/\/+$/, '');
-  if (base) return `${base}/${objectKey}`;
-  return `http://${env.MINIO_ENDPOINT}:${env.MINIO_PORT}/${env.MINIO_BUCKET_NAME}/${objectKey}`;
+  if (base) return `${base}/${encodeURI(objectKey)}`;
+  return `http://${env.MINIO_ENDPOINT}:${env.MINIO_PORT}/${env.MINIO_BUCKET_NAME}/${encodeURI(objectKey)}`;
 }
 
-/** Valide l'asset finalisé et renvoie l'URL à persister, ou null pour un texte. */
+/**
+ * Valide l'asset finalisé (propriétaire, statut, MIME réel, taille réelle) et
+ * vérifie que l'objet existe encore dans le stockage, puis renvoie l'URL à
+ * persister — ou null pour un message texte.
+ */
 async function validatedMediaUrl(userId: string, input: SendMessageInput): Promise<string | null> {
   if (input.type === 'text') return null;
   if (!input.uploadId) throw AppError.badRequest('Média requis', 'MESSAGE_MEDIA_REQUIRED');
   const asset = await getMediaProcessResult(input.uploadId);
-  if (!asset || asset.status !== 'done') throw AppError.badRequest('Traitement du média non terminé', 'MEDIA_NOT_READY');
-  if (asset.userId !== userId) throw AppError.forbidden('Ce média ne vous appartient pas', 'MEDIA_FORBIDDEN');
-  const allowed = MEDIA_TYPES[input.type];
-  if (!allowed?.includes(asset.contentType)) {
-    throw AppError.badRequest('Le type du média ne correspond pas au message', 'MEDIA_TYPE_MISMATCH');
+  if (!asset) throw AppError.badRequest('Traitement du média non terminé', 'MEDIA_NOT_READY');
+  const objectKey = selectMessageMediaKey(userId, input.type as MessageMediaType, asset);
+  if (!(await mediaObjectExists(objectKey))) {
+    throw AppError.badRequest('Le média n’est plus disponible, re-téléversez-le', 'MEDIA_MISSING');
   }
-  const objectKey = input.type === 'image' && asset.mainKey ? asset.mainKey : asset.objectKey;
   return publicMediaUrl(objectKey);
 }
 
