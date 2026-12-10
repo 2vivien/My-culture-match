@@ -29,6 +29,6 @@ describe('explore community — contrat HTTP et budget', () => {
     expect(C.feedPageLimit).toBe(30);
     expect(C.quota).toEqual({ topic: 3, culture: 2, owner: 1, joined: 2 });
     expect(C.explorationSlots).toBe(2);
-    expect(C.flags).toEqual({ exploreV2: false, communitySignal: false });
+    expect(C).not.toHaveProperty('flags');
   });
 });

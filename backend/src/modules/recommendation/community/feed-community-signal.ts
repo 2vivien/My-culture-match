@@ -8,9 +8,9 @@ export function communityPostScore(cTribe: number | undefined, quality: number |
   return clamp01(0.55 * (cTribe ?? 0.5) + 0.25 * (quality ?? 0.5) + 0.2 * social);
 }
 
-/** scoreFeed' = clamp(scoreFeed + w·(2·C_post − 1)) ; flag off = legacy exact. */
-export function applyCommunitySignal(legacy: number, cPost: number, cfg: CommunityConfig): number {
-  if (!cfg.flags.communitySignal) return legacy;
+/** scoreFeed' = clamp(scoreFeed + w·(2·C_post − 1)) ; enabled=false = legacy exact. */
+export function applyCommunitySignal(legacy: number, cPost: number, cfg: CommunityConfig, enabled: boolean): number {
+  if (!enabled) return legacy;
   return clamp01(legacy + cfg.wCommunityFeed * (2 * clamp01(cPost) - 1));
 }
 

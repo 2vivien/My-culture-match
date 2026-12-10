@@ -2,6 +2,7 @@ import { and, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { env } from '../../config/env';
 import { blockedCounterparts } from '../../shared/utils/blocks';
 import { CELEBRITY_FOLLOWER_THRESHOLD, followingKey } from './fanout';
 import { mergeFollowingCandidates, pairsFromWithScores } from './following.merge';
@@ -203,7 +204,8 @@ export async function getFeed(
   const sharedTribesByTribe = await fetchSharedFriends(userId, tribeIds);
   const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
     region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
-  const community = await buildCommunitySignals(userId, tribeIds, viewer, C);
+  const enabled = env.FEATURE_COMMUNITY_SIGNAL;
+  const community = await buildCommunitySignals(userId, tribeIds, viewer, C, sharedTribesByTribe, enabled);
   const scored = candidates.map((post) => {
     const ctx: FeedContext = {
       seenPostIds: [...seenIds],
@@ -214,7 +216,7 @@ export async function getFeed(
       followingAuthor: filter === 'following',
     };
     const cPost = post.tribe?.id ? community.get(post.tribe.id) ?? 0.5 : 0.5;
-    return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C) };
+    return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C, enabled) };
   });
 
   scored.sort((a, b) => (filter === 'new'
@@ -224,7 +226,7 @@ export async function getFeed(
   const k = Math.min(Math.max(limit, 10), 50);
   let consumed: number;
   let page: HydratedPost[];
-  if (C.flags.communitySignal) {
+  if (enabled) {
     const quota = applyFormatQuota(scored.slice(offset).map((s) => s.post), k, C);
     page = quota.items; consumed = offset + quota.consumed;
   } else {

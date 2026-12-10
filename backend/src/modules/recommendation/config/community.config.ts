@@ -19,7 +19,6 @@ export interface CommunityConfig {
   readonly ttl: { readonly explore: number; readonly feed: number; readonly seen: number };
   readonly countries: readonly string[]; readonly cultureVocab: Readonly<Record<string, readonly string[]>>;
   readonly langTop: number; readonly langMinRatio: number; readonly cultureTop: number; readonly cultureMinRatio: number;
-  readonly flags: { readonly exploreV2: boolean; readonly communitySignal: boolean };
 }
 
 export const DEFAULT_COMMUNITY_CONFIG: CommunityConfig = {
@@ -40,5 +39,4 @@ export const DEFAULT_COMMUNITY_CONFIG: CommunityConfig = {
     FR: ['france', 'francaise', 'francais'],
   },
   langTop: 3, langMinRatio: 0.1, cultureTop: 2, cultureMinRatio: 0.2, maxReasons: 2, eventLimit: 5,
-  flags: { exploreV2: false, communitySignal: false },
 };

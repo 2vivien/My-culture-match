@@ -6,10 +6,11 @@ import type { TribeFeatures, ViewerFeatures } from '../community/community.types
 import { fetchQuality, fetchSharedFriends } from '../data/community.repository';
 
 /** Construit C_post pour les tribus des candidats du feed (2 requêtes groupées). */
-export async function buildCommunitySignals(userId: string, tribeIds: readonly string[], viewer: ViewerFeatures, cfg: CommunityConfig): Promise<Map<string, number>> {
+export async function buildCommunitySignals(userId: string, tribeIds: readonly string[], viewer: ViewerFeatures, cfg: CommunityConfig, sharedFromCaller?: ReadonlyMap<string, number>, enabled = false): Promise<Map<string, number>> {
   const out = new Map<string, number>();
-  if (!cfg.flags.communitySignal || tribeIds.length === 0) return out;
-  const [qualities, shared] = await Promise.all([fetchQuality(tribeIds), fetchSharedFriends(userId, tribeIds)]);
+  if (!enabled || tribeIds.length === 0) return out;
+  const shared = sharedFromCaller ?? await fetchSharedFriends(userId, tribeIds);
+  const qualities = await fetchQuality(tribeIds);
   for (const id of tribeIds) {
     const q = qualities.get(id);
     if (!q) { out.set(id, 0.5); continue; }

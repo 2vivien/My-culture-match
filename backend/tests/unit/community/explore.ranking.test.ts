@@ -50,8 +50,7 @@ describe('explore V2 — explicabilité et contrat', () => {
     expect((out.tribes as Array<{ id: string }>)[0]?.id).toBe('t1');
   });
 
-  it('le flag par défaut est désactivé dans la configuration injectée', () => {
-    expect(C.flags.exploreV2).toBe(false);
-    expect(C.flags.communitySignal).toBe(false);
+  it('la configuration injectée ne porte aucun flag (source unique = env)', () => {
+    expect(C).not.toHaveProperty('flags');
   });
 });
