@@ -330,6 +330,13 @@
       "when": 1796918135492,
       "tag": "0046_community_recommendation",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796918135493,
+      "tag": "0047_product_events",
+      "breakpoints": true
     }
   ]
 }

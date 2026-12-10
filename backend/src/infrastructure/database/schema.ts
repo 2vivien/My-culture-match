@@ -834,6 +834,15 @@ export const tribeFeedback = pgTable('tribe_feedback', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 }, (t) => [primaryKey({ columns: [t.userId, t.tribeId] }), index('tribe_feedback_user_idx').on(t.userId)]);
 
+/** Événements produit (ADR-008 / ANALYTICS_EVENTS) — écriture best-effort, jamais de donnée sensible. */
+export const productEvents = pgTable('product_events', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+  event: text('event').notNull(),
+  properties: jsonb('properties').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('product_events_user_idx').on(t.userId, t.createdAt), index('product_events_event_idx').on(t.event, t.createdAt)]);
+
 // ── Relations Drizzle ──────────────────────────────────────
 export const usersRelations = relations(users, ({ many }) => ({
   posts: many(posts),
