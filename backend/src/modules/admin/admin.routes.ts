@@ -5,6 +5,8 @@ import { requireAdmin } from '../auth/require-admin';
 import { analyticsQuerySchema, banUserSchema, listAdminUsersQuerySchema, listReportsQuerySchema, reportActionSchema, unbanUserSchema } from './admin.schemas';
 import { banUser, getAdminStats, getAnalytics, getRecentActivity, getSystemHealth, listAdminUsers, listAuditLogs, listReports, logAudit, takeReportAction, unbanUser } from './admin.service';
 import { getLoveMetricsSummary } from '../love/love.metrics.service';
+import { listAppealsQuerySchema, resolveAppealSchema } from '../safety/safety.schemas';
+import { listAdminAppeals, resolveAdminAppeal } from '../safety/admin-appeals.service';
 
 const adminRoutes = new Hono();
 
@@ -25,6 +27,25 @@ adminRoutes.post('/reports/:id/action', zValidator('json', reportActionSchema), 
   const { action, reason } = c.req.valid('json');
   const { userId } = c.get('auth');
   const result = await takeReportAction(c.req.param('id'), userId, action, reason, metaOf(c));
+  return c.json(result, 200);
+});
+
+/** GET /api/admin/appeals?status=&cursor=&limit= */
+adminRoutes.get('/appeals', zValidator('query', listAppealsQuerySchema), async (c) => {
+  const { status, cursor, limit } = c.req.valid('query');
+  const { userId } = c.get('auth');
+  const result = await listAdminAppeals({ status, cursor, limit });
+  await logAudit(userId, 'appeals.list', { status, limit }, metaOf(c));
+  return c.json(result, 200);
+});
+
+/** POST /api/admin/appeals/:id/resolve — tranche l'appel sans toucher à la modération. */
+adminRoutes.post('/appeals/:id/resolve', zValidator('json', resolveAppealSchema), async (c) => {
+  const { decision, resolution } = c.req.valid('json');
+  const { userId } = c.get('auth');
+  const id = c.req.param('id');
+  const result = await resolveAdminAppeal(id, userId, decision, resolution);
+  await logAudit(userId, `appeal.${decision}`, { appealId: id, decision, resolution }, metaOf(c));
   return c.json(result, 200);
 });
 
