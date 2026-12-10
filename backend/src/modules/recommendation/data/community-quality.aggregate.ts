@@ -10,9 +10,12 @@ interface RawRow {
   rules: number; mods: number; resolved: number;
 }
 const num = (v: unknown): number => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-/** Recalcule l'agrégat qualité de toutes les tribus (une passe, écritures en lot). */
-export async function recomputeCommunityQuality(now = new Date()): Promise<number> {
-  const ids = (await db.select({ id: schema.tribes.id }).from(schema.tribes)).map((r) => r.id);
+/**
+ * Recalcule l'agrégat qualité d'une PAGE de tribus (une passe, écritures en lot).
+ * La borne et le curseur sont gérés par `community-quality.batch.ts` : ne jamais appeler
+ * cette fonction avec la liste complète des tribus.
+ */
+export async function recomputeQualityForTribes(ids: readonly string[], now: Date): Promise<number> {
   if (ids.length === 0) return 0;
   const list = sql.join(ids.map((id) => sql`${id}`), sql`, `); const at = now.toISOString();
   const rows = await db.execute(sql`

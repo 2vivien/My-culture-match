@@ -82,6 +82,11 @@ export const notificationsSentTotal = new Counter({
   help: 'Nombre de notifications créées.',
   registers: [registry],
 });
+export const communityQualityPagesTotal = new Counter({
+  name: 'community_quality_pages_total',
+  help: 'Pages de tribus recalculées par l’agrégat qualité nocturne (borne par exécution).',
+  registers: [registry],
+});
 
 // ── INFRA ──────────────────────────────────────────────────
 export const queueDepth = new Gauge({

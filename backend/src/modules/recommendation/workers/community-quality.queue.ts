@@ -1,7 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { env } from '../../../config/env';
 import { logger } from '../../../middleware/logger';
-import { recomputeCommunityQuality } from '../data/community-quality.aggregate';
+import { recomputeCommunityQuality } from '../data/community-quality.batch';
 
 export const COMMUNITY_QUALITY_QUEUE = 'community.quality';
 
