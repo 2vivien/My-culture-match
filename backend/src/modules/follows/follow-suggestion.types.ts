@@ -29,6 +29,7 @@ export interface SuggestionRow {
   diaspora: string | null; familyQuiz: string | null; bio: string | null;
   country: string | null; location: string | null;
   followersCount: number; lastLoginAt: Date | null; createdAt: Date;
+  bannedAt: Date | null; age: number | null; profileCompleted: boolean;
 }
 
 /** Signaux locaux (amis communs, tribus, RSVP...) ajoutés lors du retrieval. */
@@ -41,6 +42,8 @@ export interface CandidateExtras {
   distanceKm: number | null;
   geoAuthorized: boolean;
   source: SuggestionSource;
+  /** Candidat issu du tirage déterministe S7 : éligible aux slots de sérendipité. */
+  exploration: boolean;
 }
 
 /** Profil sûr : aucun champ sensible (ethnie, région, village, racines, résidence, IP, level, xp, glow). */
@@ -69,5 +72,5 @@ export interface SuggestContext { now: number; communication: Term }
 export interface FollowSuggestionDto {
   id: string; name: string; username: string; avatar: string | null; isPrivate: boolean;
   mutualCount: number; mutualUsername: string | null; reason: string; country: string | null;
-  score: number; signals: Record<string, number>; reasons: string[];
+  score: number; signals: Record<string, number | null>; reasons: string[];
 }

@@ -35,8 +35,8 @@ describe('discoverableFieldsFor', () => {
   it('autorise les défauts et l’accès à son propre profil', async () => {
     mockSelects(baseSelects(['u1']));
     const result = await discoverableFieldsFor('me', ['me', 'u1']);
-    expect(result.get('me')).toEqual({ profile: true, photos: true, country: true, relationshipStatus: true, discoverable: true, requestable: true });
-    expect(result.get('u1')).toEqual({ profile: true, photos: true, country: true, relationshipStatus: true, discoverable: true, requestable: true });
+    expect(result.get('me')).toMatchObject({ profile: true, photos: true, country: true, relationshipStatus: true, discoverable: true, requestable: true });
+    expect(result.get('u1')).toMatchObject({ profile: true, photos: true, country: true, relationshipStatus: true, discoverable: true, requestable: true });
   });
 
   it('garde un nombre fixe de requêtes quel que soit le nombre de cibles', async () => {

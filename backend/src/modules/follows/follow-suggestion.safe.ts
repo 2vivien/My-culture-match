@@ -22,7 +22,7 @@ export function toSafeFeatures(
     tribeIds: tribes, topTribeId: tribes[0] ?? null, bridgeId: extras.firstMutualId,
     mutualCount: extras.mutualCount, firstMutualId: extras.firstMutualId, mutualUsername: extras.mutualUsername,
     sharedRsvpCount: extras.sharedRsvpCount, distanceKm: extras.distanceKm,
-    geoAuthorized: extras.geoAuthorized, source: extras.source, communication,
+    geoAuthorized: extras.geoAuthorized, source: extras.source, exploration: extras.exploration, communication,
     followersCount: row.followersCount, lastLoginAt: row.lastLoginAt, createdAt: row.createdAt,
   };
 }

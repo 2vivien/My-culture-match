@@ -30,11 +30,12 @@ function allowed(candidate: SafeProfile, chosen: readonly ScoredCandidate[]): bo
 /** MMR glouton déterministe : lambda * pertinence - (1-lambda) * max similarité déjà retenue. */
 function pick(pool: readonly ScoredCandidate[], chosen: ScoredCandidate[], count: number): void {
   const remaining = new Set(pool);
+  const selectedIds = new Set(chosen.map((item) => item.profile.id));
   while (chosen.length < count && remaining.size > 0) {
     let best: ScoredCandidate | null = null;
     let bestValue = -Infinity;
     for (const candidate of remaining) {
-      if (!allowed(candidate.profile, chosen)) continue;
+      if (selectedIds.has(candidate.profile.id) || !allowed(candidate.profile, chosen)) continue;
       let maxSimilarity = 0;
       for (const selected of chosen) maxSimilarity = Math.max(maxSimilarity, similarity(candidate.profile, selected.profile));
       const value = MMR_LAMBDA * candidate.score - (1 - MMR_LAMBDA) * maxSimilarity;
@@ -45,6 +46,7 @@ function pick(pool: readonly ScoredCandidate[], chosen: ScoredCandidate[], count
     }
     if (best === null) break;
     remaining.delete(best);
+    selectedIds.add(best.profile.id);
     chosen.push(best);
   }
 }
@@ -52,8 +54,8 @@ function pick(pool: readonly ScoredCandidate[], chosen: ScoredCandidate[], count
 /** top 20 diversifié, avec 2 slots d'exploration (score >= 0.2) placés en fin de liste. */
 export function mmrSelect(scored: readonly ScoredCandidate[], limit = TOP_N): ScoredCandidate[] {
   const sorted = [...scored].sort(byRank);
-  const regular = sorted.filter((item) => item.profile.source !== 'exploration');
-  const exploration = sorted.filter((item) => item.profile.source === 'exploration' && item.score >= MIN_SERENDIPITY_SCORE);
+  const regular = sorted.filter((item) => !item.profile.exploration);
+  const exploration = sorted.filter((item) => item.profile.exploration && item.score >= MIN_SERENDIPITY_SCORE);
   const reserve = Math.min(SERENDIPITY_SLOTS, Math.floor(limit / 10));
   const chosen: ScoredCandidate[] = [];
   pick(regular, chosen, limit - reserve);
