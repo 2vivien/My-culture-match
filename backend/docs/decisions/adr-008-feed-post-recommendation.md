@@ -33,7 +33,7 @@ Chaque source a un plafond indépendant ; le total est borné à 300. Fenêtre p
 Raisons issues uniquement des features utilisées : « parce que tu suis… », « populaire dans ta communauté », « nouveau dans un sujet que tu apprécies ». Aucune raison fabriquée ; pas de raison pour un post sans tribu ni signal.
 
 ### Budgets
-≤8 SQL groupées (posts, auteurs, tribus, flairs, relations viewer, consentement, tribus lisibles, candidats) + 1 `MGET` compteurs pour 300 candidats. Cache `feed:foryou:{user}` TTL 15 min. Aucune boucle de requêtes par post.
+≤8 SQL groupées (posts, auteurs, tribus, flairs, relations viewer, consentement, tribus lisibles, candidats) + 1 `MGET` compteurs pour 300 candidats. Aucun cache `feed:foryou` n'existe dans le code : le retrieval V1.5 borné est derrière `FEATURE_FEED_V2` (défaut `off` = chemin legacy). Aucune boucle de requêtes par post.
 
 ### Évaluation (signaux, pas encore instrumentés)
 Offline : NDCG@k, couverture, diversité, nouveauté, taux de hide/report, stabilité de pagination. Online (après `product_events`) : interaction utile, retour, rétention, latence p95.

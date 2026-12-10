@@ -1,6 +1,6 @@
 # Index central — Documentation My Culture Match
 
-> **Vision commune.** Ce fichier est l'index unique de la documentation du dépôt (92 fichiers Markdown, hors `node_modules/`, `.claude/`, `.git/`).  
+> **Vision commune.** Ce fichier est l'index unique de la documentation du dépôt (fichiers Markdown hors `node_modules/`, `.claude/`, `.git/` ; nombre exact via `npm run docs:check`).
 > **Date de consolidation :** 29 novembre 2026.  
 > **Source de vérité technique :** `README.md` → `docs/ARCHITECTURE.md` → `backend/docs/README.md` → spécifications métier. En cas de conflit, **le code fait foi** (voir §4).  
 > **Vérification des liens :** `npm run docs:check` (92 documents, aucun lien cassé au 29/11/2026).
