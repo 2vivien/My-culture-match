@@ -2,7 +2,7 @@
 export const PRODUCT_EVENTS = [
   'signup_started', 'signup_completed', 'onboarding_started', 'onboarding_completed', 'profile_completed',
   'culture_explored', 'profile_viewed', 'match_generated', 'match_explained_viewed',
-  'connection_sent', 'connection_accepted', 'first_message_sent', 'first_message_replied', 'conversation_started',
+  'follow_sent', 'follow_accepted', 'first_message_sent', 'first_message_replied', 'conversation_started',
   'report_submitted', 'user_blocked', 'retention_D1', 'retention_D7', 'retention_D30',
   'feed_impression', 'post_open', 'post_like', 'tribe_impression', 'tribe_join', 'tribe_dismiss', 'search_performed',
 ] as const;

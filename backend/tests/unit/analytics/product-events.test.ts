@@ -5,6 +5,10 @@ describe('product_events — taxonomie et sanitisation', () => {
   it('n accepte que les événements instrumentables', () => {
     expect(isProductEvent('feed_impression')).toBe(true);
     expect(isProductEvent('user_blocked')).toBe(true);
+    expect(isProductEvent('follow_sent')).toBe(true);
+    expect(isProductEvent('follow_accepted')).toBe(true);
+    expect(isProductEvent('connection_sent')).toBe(false);
+    expect(isProductEvent('connection_accepted')).toBe(false);
     expect(isProductEvent('anything_else')).toBe(false);
   });
 
