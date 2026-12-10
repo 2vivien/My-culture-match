@@ -14,6 +14,7 @@ import { PASS_TTL, SWIPED_TTL } from './love.config';
 import { consumeLoveQuota } from './love.quota.service';
 import { computeAge, isAdultForLove } from './love.rules';
 import { toUserFeatures } from './legacy/love-legacy.shared';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 const swipedKey = (userId: string) => `love:swiped:${userId}`;
 const pairLock = (a: string, b: string) => `love:pair:${[a, b].sort().join(':')}`;
@@ -25,7 +26,13 @@ async function isBlockedBetween(a: string, b: string): Promise<boolean> {
   return rows.length > 0;
 }
 
-export async function swipe(userId: string, candidateId: string, action: 'like' | 'pass'): Promise<{ matched: boolean; conversationId?: string }> {
+/** `origin: 'request'` = acceptation/refus d'une requête : swipe déjà compté à l'envoi, on n'émet pas de second like/pass. */
+export async function swipe(
+  userId: string,
+  candidateId: string,
+  action: 'like' | 'pass',
+  origin: 'swipe' | 'request' = 'swipe',
+): Promise<{ matched: boolean; conversationId?: string }> {
   if (userId === candidateId) throw AppError.badRequest('Impossible de swiper soi-même', 'SELF_SWIPE');
   await assertLoveAdultUser(userId);
   if (await isBlockedBetween(userId, candidateId)) throw AppError.forbidden('Action impossible', 'BLOCKED');
@@ -43,16 +50,19 @@ export async function swipe(userId: string, candidateId: string, action: 'like' 
   if (action === 'pass') {
     await redis.sadd(`love:passed:${userId}`, candidateId);
     await redis.expire(`love:passed:${userId}`, PASS_TTL);
-    return db.transaction(async (tx) => {
+    await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${pairLock(userId, candidateId)}))`);
       const already = await tx.select({ id: schema.loveMatches.id }).from(schema.loveMatches)
         .where(and(eq(schema.loveMatches.userId, userId), eq(schema.loveMatches.candidateId, candidateId))).limit(1);
       if (already[0]) throw AppError.conflict('Déjà swipé', 'ALREADY_SWIPED');
       await tx.insert(schema.loveMatches).values({ userId, candidateId, action: 'pass', matchScore: score, isMutual: false });
-      return { matched: false };
     });
+    if (origin === 'swipe') await recordProductEvent(userId, 'love_pass', {});
+    return { matched: false };
   }
-  return db.transaction(async (tx) => {
+  let requestSent = false;
+  let matchedConversationId: string | undefined;
+  await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${pairLock(userId, candidateId)}))`);
     const mine = await tx.select({ id: schema.loveMatches.id }).from(schema.loveMatches).where(and(eq(schema.loveMatches.userId, userId), eq(schema.loveMatches.candidateId, candidateId))).limit(1);
     if (mine[0]) throw AppError.conflict('Déjà swipé', 'ALREADY_SWIPED');
@@ -63,9 +73,10 @@ export async function swipe(userId: string, candidateId: string, action: 'like' 
       await createNotification({ userId: candidateId, actorId: userId, type: 'match', action: 'like', target: userId });
       emitToUser(candidateId, 'love:like', { userId });
       loveRequestsTotal.inc({ outcome: 'sent' });
-      return { matched: false };
+      requestSent = true;
+      return;
     }
-    const { id: conversationId } = await createConversationForUsers(userId, candidateId);
+    const conversationId = (await createConversationForUsers(userId, candidateId)).id;
     await tx.insert(schema.loveMatches).values({ userId, candidateId, action: 'like', isMutual: true, conversationId });
     await tx.update(schema.loveMatches).set({ isMutual: true, conversationId }).where(and(eq(schema.loveMatches.userId, candidateId), eq(schema.loveMatches.candidateId, userId)));
     matchesCreatedTotal.inc();
@@ -73,6 +84,13 @@ export async function swipe(userId: string, candidateId: string, action: 'like' 
     await createNotification({ userId: candidateId, actorId: userId, type: 'match', action: 'match', target: userId, metadata: { conversationId } });
     emitToUser(userId, 'love:match', { userId: candidateId, conversationId });
     emitToUser(candidateId, 'love:match', { userId, conversationId });
-    return { matched: true, conversationId };
+    matchedConversationId = conversationId;
   });
+  if (origin === 'swipe') {
+    // Un like est un like, même s'il débouche sur un match ; la requête est comptée seulement si elle est restée en attente.
+    await recordProductEvent(userId, 'love_like', {});
+    if (requestSent) await recordProductEvent(userId, 'love_request_sent', {});
+  }
+  if (requestSent) return { matched: false };
+  return { matched: true, conversationId: matchedConversationId };
 }

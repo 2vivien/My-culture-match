@@ -8,6 +8,7 @@ import { blockedIds } from './legacy/love-legacy.shared';
 import { LOVE_REQUEST_TTL_DAYS } from './love.config';
 import { computeAge, maskForViewer } from './love.rules';
 import { swipe } from './love.swipe';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 export interface LoveRequestDto {
   userId: string; name: string; username: string; avatar: string | null; avatarSeed: string | null;
@@ -47,14 +48,16 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
 
 export async function acceptLoveRequest(userId: string, fromUserId: string): Promise<{ matched: boolean; conversationId?: string }> {
   await assertPendingLoveRequest(userId, fromUserId);
-  const result = await swipe(userId, fromUserId, 'like');
+  // Le like initial a déjà été instrumenté à l'envoi : on n'émet pas de second love_like ici.
+  const result = await swipe(userId, fromUserId, 'like', 'request');
   loveRequestsTotal.inc({ outcome: 'accepted' });
+  await recordProductEvent(userId, 'love_request_accepted', {});
   return result;
 }
 
 export async function declineLoveRequest(userId: string, fromUserId: string): Promise<{ matched: false }> {
   await assertPendingLoveRequest(userId, fromUserId);
-  await swipe(userId, fromUserId, 'pass');
+  await swipe(userId, fromUserId, 'pass', 'request');
   loveRequestsTotal.inc({ outcome: 'declined' });
   return { matched: false };
 }
