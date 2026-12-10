@@ -24,7 +24,7 @@ export function useOnboarding() {
     roots: { country: '', region: '', ethnicity: '', village: '' },
     residenceCountry: '',
     occupation: { domain: '', title: '' },
-    values: [], languages: [], preference: '', diaspora: '', familyQuiz: '', situation: '', situationDetails: {}, criteria: [], bio: ''
+    values: [], languages: [], preference: '', diaspora: '', familyQuiz: '', situation: '', criteria: [], bio: ''
   });
 
   useEffect(() => {
@@ -113,7 +113,6 @@ export function useOnboarding() {
         diaspora: onboarded?.diaspora ?? null,
         familyQuiz: onboarded?.familyQuiz ?? null,
         situation: onboarded?.situation ?? null,
-        situationDetails: onboarded?.situationDetails ?? {},
         criteria: onboarded?.criteria ?? null,
         tribes: [formData.roots.region, formData.roots.ethnicity].filter(Boolean),
       });

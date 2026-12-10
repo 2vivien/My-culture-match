@@ -57,7 +57,6 @@ export function OnboardingPage() {
                 <StepGender
                   gender={formData.gender}
                   situation={formData.situation}
-                  situationDetails={formData.situationDetails}
                   updateField={updateField}
                 />
               )}
