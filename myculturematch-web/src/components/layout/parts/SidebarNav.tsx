@@ -34,7 +34,7 @@ const navItems = [
   { name: 'Home', label: 'Home', icon: 'Home' },
   { name: 'Explore', label: 'Explore', icon: 'Explore' },
   { name: 'Love', label: 'Love', icon: 'Love' },
-  { name: 'Follows', label: 'Friends', icon: 'Follows' },
+  { name: 'Follows', label: 'Follows', icon: 'Follows' },
   { name: 'Maps', label: 'Maps', icon: 'Maps' },
   { name: 'CommunitiesManage', label: 'Manage communauté', icon: 'CommunitiesManage' },
 ];
@@ -45,7 +45,7 @@ const isAdminRole = (role?: string) => role === 'admin' || role === 'superadmin'
 
 export const SidebarNav = () => {
   const { data: requestsData } = useFollowRequests();
-  const friendBadge = requestsData?.count ?? requestsData?.requests.length ?? 0;
+  const followBadge = requestsData?.count ?? requestsData?.requests.length ?? 0;
   const { activeTab, setActiveTab, isSidebarOpen, toggleSidebar, isSidebarCollapsed, openChat } = useUIStore();
   const { setSelectedProfileUserId, setFeedSort, currentUser, isAuthenticated } = useAppStore();
   const { data: loveRequests = [] } = useQuery({
@@ -115,9 +115,9 @@ export const SidebarNav = () => {
                 <IconComponent className={cn('w-6 h-6 transition-transform shrink-0', isActive ? 'scale-100' : 'group-hover:scale-110')} />
               </div>
               {!isCollapsed && <span className="text-base font-semibold flex-1 text-left">{item.label}</span>}
-              {item.name === 'Follows' && friendBadge > 0 && (
+              {item.name === 'Follows' && followBadge > 0 && (
                 <span className="inline-flex min-w-[18px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black leading-[18px] text-white">
-                  {friendBadge > 99 ? '99+' : friendBadge}
+                  {followBadge > 99 ? '99+' : followBadge}
                 </span>
               )}
               {item.name === 'Love' && loveBadge > 0 && (

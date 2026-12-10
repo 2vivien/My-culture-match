@@ -8,11 +8,11 @@ import { closeEmbeddingQueue } from '../../src/modules/culture-engine/embedding.
 import { closeCountersFlushQueue } from '../../src/modules/feed/counters.queue';
 import { closeModerationQueue } from '../../src/modules/moderation/moderation.queue';
 import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.queue';
-import { loveQuotaKey } from '../../src/modules/love/love.quota';
+import { consumeLoveQuota } from '../../src/modules/love/love.quota.service';
 
 /**
- * Quota quotidien Love (L6) — test d'intégration ÉCRIT MAIS NON EXÉCUTÉ (Docker indisponible).
- * Pré-remplit le compteur Redis au plafond pour éviter de lancer N recherches.
+ * Quota Love (A2) — test d'intégration ÉCRIT MAIS NON EXÉCUTÉ (Docker indisponible).
+ * La fenêtre glissante 3/7 j est consommée via le service, pas en écrivant une clé Redis.
  */
 const app = createApp();
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -49,10 +49,12 @@ describe('Quota quotidien Love', () => {
     expect(body.used).toBe(0);
   });
 
-  it('renvoie 429 LOVE_SEARCH_QUOTA avec un message français une fois le plafond atteint', async () => {
+  it('renvoie 429 LOVE_SEARCH_QUOTA avec un message 7 jours glissants au plafond', async () => {
     if (env.LOVE_DAILY_SEARCH_LIMIT === 0) return; // illimité : rien à tester
     const user = await onboardUser('lq2');
-    await redis.set(loveQuotaKey('search', user.userId, new Date()), String(env.LOVE_DAILY_SEARCH_LIMIT), 'EX', 3600);
+    for (let i = 0; i < env.LOVE_DAILY_SEARCH_LIMIT; i += 1) {
+      await consumeLoveQuota('search', user.userId);
+    }
     const res = await app.request('/api/love/search', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` },
@@ -62,7 +64,7 @@ describe('Quota quotidien Love', () => {
     if (res.status === 429) {
       const body = (await res.json()) as { error?: { code?: string; message?: string } };
       expect(body.error?.code).toBe('LOVE_SEARCH_QUOTA');
-      expect(body.error?.message).toContain('limite quotidienne');
+      expect(body.error?.message).toContain('7 jours glissants');
     } else {
       expect([403]).toContain(res.status);
     }

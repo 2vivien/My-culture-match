@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema } from '../auth/auth.schemas';
+import { situationDetailsSchema } from '../../shared/utils/situation';
 
 const GENDER = ['male', 'female', 'non-binary', 'prefer-not-to-say'] as const;
 const SEEKING = ['friendship', 'love', 'companionship', 'mentorship', 'cultural'] as const;
@@ -53,6 +54,7 @@ export const onboardingSchema = z
     diaspora: z.string().trim().max(100).optional(),
     familyQuiz: z.string().trim().max(100).optional(),
     situation: z.string().trim().max(100).optional(),
+    situationDetails: situationDetailsSchema.optional(),
     criteria: z.array(z.string().trim().min(1).max(50)).max(13).optional(),
     bio: z.string().trim().min(10).max(500).optional(),
     acceptedTermsAt: z.coerce.date().refine((d) => d.getTime() <= Date.now(), 'acceptedTermsAt doit être ≤ now'),

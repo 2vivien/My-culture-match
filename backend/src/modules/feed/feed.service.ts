@@ -2,6 +2,7 @@ import { and, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { env } from '../../config/env';
 import { blockedCounterparts } from '../../shared/utils/blocks';
 import { CELEBRITY_FOLLOWER_THRESHOLD, followingKey } from './fanout';
 import { mergeFollowingCandidates, pairsFromWithScores } from './following.merge';
@@ -9,6 +10,16 @@ import { getPostsByIds, type HydratedPost } from '../posts/posts.service';
 import { readablePostCondition } from '../tribes/tribes.access';
 import { sortHot, HOME_WINDOW_MS } from './feed.home';
 import { scoreFeed, type FeedContext, type PostFeatures, type UserFeatures } from '../culture-engine/scoring';
+import { DEFAULT_COMMUNITY_CONFIG as C } from '../recommendation/config/community.config';
+import { applyCommunitySignal, applyFormatQuota } from '../recommendation/community/feed-community-signal';
+import { buildCommunitySignals } from '../recommendation/orchestration/feed.community.enricher';
+import type { ViewerFeatures } from '../recommendation/community/community.types';
+import { fetchSharedFriends } from '../recommendation/data/community.repository';
+import { DEFAULT_FEED_CONFIG } from '../recommendation/config/feed.config';
+import { mergeCandidates } from '../recommendation/feed/feed-candidates';
+import { fetchFeedSourceIds } from '../recommendation/feed/feed-sources.repository';
+import { getPostsByIdsBatch } from '../recommendation/feed/feed-hydration';
+import { filterFeedCandidates, paginateFeed, resolveFeedPageLimit } from './feed.contract';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -151,10 +162,17 @@ export async function getFeed(
   const [me] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!me) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
 
+  const v2 = env.FEATURE_FEED_V2;
   const blocked = await blockedIds(userId);
+  const seenKey = `feed:seen:${userId}`;
+  // Le suivi « déjà vus » est propre à V2 : sur main (flags OFF) aucune lecture/écriture Redis ici.
+  const seenIds = v2 ? new Set(await redis.smembers(seenKey)) : null;
 
   let postIds: string[];
-  if (filter === 'following') {
+  if (v2 && filter === 'for-you') {
+    const sources = await fetchFeedSourceIds(userId, me.values ?? [], me.languages ?? [], DEFAULT_FEED_CONFIG);
+    postIds = mergeCandidates(sources, DEFAULT_FEED_CONFIG);
+  } else if (filter === 'following') {
     postIds = await followingCandidates(userId);
   } else {
     const rows = await db
@@ -168,8 +186,10 @@ export async function getFeed(
 
   if (postIds.length === 0) return { posts: [], total: 0, nextCursor: null };
 
-  const hydrated = await getPostsByIds(postIds, userId);
-  const candidates = hydrated.filter((p) => !blocked.has(p.author.id) && p.author.id !== userId);
+  const hydrated = v2
+    ? await getPostsByIdsBatch(postIds, userId)
+    : await getPostsByIds(postIds, userId);
+  const candidates = filterFeedCandidates<HydratedPost>(hydrated, blocked, userId, seenIds);
 
   if (candidates.length === 0) return { posts: [], total: 0, nextCursor: null };
 
@@ -181,7 +201,7 @@ export async function getFeed(
   const postVectors: Record<string, Record<string, number>> = {};
   for (const row of pvecRows) postVectors[row.postId] = row.vector;
 
-  const userCulture = [...(me.values ?? []), me.country, me.region, me.ethnicity].filter((v): v is string => Boolean(v));
+  const userCulture = [...(me.values ?? []), me.country, me.region, ...(me.languages ?? [])].filter((v): v is string => Boolean(v));
   const user: UserFeatures = {
     id: me.id,
     values: me.values,
@@ -192,20 +212,45 @@ export async function getFeed(
     interests: me.values ?? [],
   };
 
+  const tribeIds = [...new Set(candidates.map((p) => p.tribe?.id).filter((id): id is string => Boolean(id)))];
+  // Sur main, le score legacy n'a aucun signal social : ni lecture Redis, ni sharedTribes dans le contexte.
+  const sharedTribesByTribe = v2 ? await fetchSharedFriends(userId, tribeIds) : new Map<string, number>();
+  // Signal dégradé volontairement neutre tant que joinedTopics, hasFollows (vrais follows) et
+  // locationConsent (consentement) sont alimentés depuis leurs dépôts : F/D restent à 0,5. Formules inchangées.
+  const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
+    region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
+  const enabled = env.FEATURE_COMMUNITY_SIGNAL;
+  const community = await buildCommunitySignals(userId, tribeIds, viewer, C, v2 ? sharedTribesByTribe : undefined, enabled);
   const scored = candidates.map((post) => {
     const ctx: FeedContext = {
-      seenPostIds: [],
+      seenPostIds: v2 ? [...(seenIds ?? [])] : [],
       userCulture,
       userVector,
       postVectors,
+      sharedTribes: v2 && post.tribe?.id ? sharedTribesByTribe.get(post.tribe.id) ?? 0 : 0,
       followingAuthor: filter === 'following',
     };
-    return { post, score: scoreFeed(toFeatures(post), user, ctx) };
+    const cPost = post.tribe?.id ? community.get(post.tribe.id) ?? 0.5 : 0.5;
+    return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C, enabled) };
   });
 
-  scored.sort((a, b) => (filter === 'new' ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() : b.score - a.score));
+  // Le départage par id est un ajout V2 : main conserve l'ordre instable des scores égaux.
+  const tieBreak = (a: typeof scored[number], b: typeof scored[number]) => (v2 ? a.post.id.localeCompare(b.post.id) : 0);
+  scored.sort((a, b) => (filter === 'new'
+    ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() || tieBreak(a, b)
+    : b.score - a.score || tieBreak(a, b)));
 
-  const page = scored.slice(offset, offset + limit).map((s) => s.post);
-  const nextCursor = offset + page.length < scored.length ? String(offset + page.length) : null;
+  const k = resolveFeedPageLimit(limit, v2);
+  let consumed: number;
+  let page: HydratedPost[];
+  if (enabled) {
+    const quota = applyFormatQuota(scored.slice(offset).map((s) => s.post), k, C);
+    page = quota.items; consumed = offset + quota.consumed;
+  } else {
+    const paged = paginateFeed<HydratedPost>(scored.map((s) => s.post), offset, limit, v2);
+    page = paged.items; consumed = paged.consumed;
+  }
+  const nextCursor = consumed < scored.length ? String(consumed) : null;
+  if (v2 && page.length > 0) { await redis.sadd(seenKey, ...page.map((p) => p.id)); await redis.expire(seenKey, C.ttl.seen * 60); }
   return { posts: page, total: scored.length, nextCursor };
 }

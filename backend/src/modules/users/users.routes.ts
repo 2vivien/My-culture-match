@@ -106,6 +106,10 @@ usersModule.get('/:id', async (c) => {
     delete safe.ethnicity;
     delete safe.roots;
   }
+  if (!(await canViewField(viewerId, targetId, 'relationshipStatus'))) {
+    delete safe.situation;
+    delete safe.situationDetails;
+  }
   if (!(await canViewField(viewerId, targetId, 'photos'))) {
     delete safe.photos;
     delete safe.media;

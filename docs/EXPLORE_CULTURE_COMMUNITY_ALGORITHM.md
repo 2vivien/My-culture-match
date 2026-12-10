@@ -71,7 +71,7 @@ C =
   interest_fit
 + culture_fit
 + language_fit
-+ friend_overlap
++ mutual_follow_overlap
 + activity_fit
 + distance_fit
 + community_quality
@@ -97,15 +97,15 @@ Ne pas favoriser une communauté uniquement parce qu'elle produit énormément d
 
 ## People in Explore
 
-People discovery doit réutiliser Friendship/Love selon la surface.
+People discovery doit réutiliser le **Follow ranker** / Love selon la surface. Le Follow ranker est le moteur de suggestions de follow (`GET /api/follows/suggestions`, score `F` : voir [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md)).
 
 ```text
 Explore people
     ↓
 intent classification
-    ├── friendship → Friendship ranker
+    ├── follow/social → Follow ranker (FOLLOWS_ALGORITHM.md)
     ├── love → Love ranker
-    └── culture/social → Friendship/social ranker
+    └── culture/social → Follow ranker
 ```
 
 Ainsi une personne n'est pas implicitement traitée comme prospect romantique.
@@ -120,7 +120,7 @@ culture
 language
 interests
 communities
-friends attending
+people I follow attending
 historical attendance
 calendar/context
 ```

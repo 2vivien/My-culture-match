@@ -3,7 +3,7 @@ import { chain } from '../helpers/drizzle-fake';
 
 const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
-  redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
+  redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), sadd: vi.fn(), smembers: vi.fn(), expire: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
   createNotification: vi.fn(), emitToUser: vi.fn(),
 }));
@@ -35,6 +35,7 @@ const userRow = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.resetAllMocks();
+  h.redis.smembers.mockResolvedValue([]);
   h.redis.get.mockResolvedValue(null);
   h.redis.set.mockResolvedValue('OK');
   h.addFollower.mockResolvedValue(undefined);

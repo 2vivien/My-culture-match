@@ -12,6 +12,7 @@ type ConsentSettings = {
   profileVisibility: Visibility;
   photosVisibility: Visibility;
   countryVisibility: Visibility;
+  relationshipStatusVisibility: Visibility;
   loveEnabled: boolean;
   loveProposalEnabled: boolean;
 };
@@ -26,7 +27,7 @@ const visibilityOptions: Array<{ value: Visibility; label: string }> = [
 
 const defaultSettings: ConsentSettings = {
   discoveryVisibility: 'everyone', requestVisibility: 'everyone', loveLikeVisibility: 'everyone', contactVisibility: 'friends',
-  profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true,
+  profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'everyone', relationshipStatusVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true,
 };
 
 export const PrivacySection: React.FC = () => {
@@ -98,6 +99,8 @@ export const PrivacySection: React.FC = () => {
         {select('Qui peut voir mes photos ?', settings.photosVisibility, (value) => update({ photosVisibility: value }))}
         <div className="flex items-center gap-2 mt-5 mb-2"><Globe2 className="w-4 h-4 text-app-gray" /><span className="text-xs uppercase font-extrabold tracking-wider text-app-gray">Pays</span></div>
         {select('Qui peut voir mon pays ?', settings.countryVisibility, (value) => update({ countryVisibility: value }))}
+        <div className="flex items-center gap-2 mt-5 mb-2"><Heart className="w-4 h-4 text-app-gray" /><span className="text-xs uppercase font-extrabold tracking-wider text-app-gray">Situation amoureuse</span></div>
+        {select('Qui peut voir ma situation amoureuse ?', settings.relationshipStatusVisibility, (value) => update({ relationshipStatusVisibility: value }))}
       </section>
 
       <div className="flex items-center gap-2 text-xs text-app-gray"><UserRoundCheck className="w-4 h-4" />{saving ? 'Enregistrement…' : saved ? 'Préférences enregistrées' : 'Vos choix sont appliqués côté serveur.'}</div>

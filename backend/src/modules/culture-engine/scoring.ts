@@ -184,7 +184,11 @@ export function interestOverlap(a: UserFeatures, b: UserFeatures): number {
   return valueAlignment(a.interests ?? [], b.interests ?? []);
 }
 
-/** COMPAT LOVE — 0..100 (§6.1). chemistry fixe en V1. */
+/**
+ * COMPAT LOVE — 0..100 (§6.1). chemistry fixe en V1.
+ * @deprecated Chemin legacy Love uniquement (`love/legacy/*`) et tests historiques.
+ * Le moteur réciproque V2 utilise `love/reciprocity.ts` (docs/love-algorithm/02 autorité).
+ */
 export function compatLove(a: UserFeatures, b: UserFeatures): number {
   const raw =
     0.3 * valueAlignment(a.values ?? [], b.values ?? []) +

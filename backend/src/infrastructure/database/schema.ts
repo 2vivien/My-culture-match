@@ -1,6 +1,7 @@
-import { pgEnum, pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex, index, primaryKey, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgEnum, pgTable, text, timestamp, boolean, integer, real, numeric, jsonb, uniqueIndex, index, primaryKey, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
+import type { SituationDetails } from '../../shared/utils/situation';
 
 // ── Enums ──────────────────────────────────────────────────
 export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll']);
@@ -59,6 +60,7 @@ export const users = pgTable(
     diaspora: text('diaspora'),
     familyQuiz: text('family_quiz'),
     situation: text('situation'),
+    situationDetails: jsonb('situation_details').$type<SituationDetails>().notNull().default({}),
     criteria: jsonb('criteria').$type<string[]>(),
     postsCount: integer('posts_count').notNull().default(0),
     culturesCount: integer('cultures_count').notNull().default(0),
@@ -643,6 +645,22 @@ export const loveProfiles = pgTable('love_profiles', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+/** Événements Love — instrumentation contrefactuelle (spec §7). Aucun contenu de conversation. */
+export const loveEvents = pgTable('love_events', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  candidateId: text('candidate_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  eventType: text('event_type').notNull(),
+  rank: integer('rank'),
+  scoreRaw: numeric('score_raw', { precision: 6, scale: 5 }),
+  confidence: numeric('confidence', { precision: 6, scale: 5 }),
+  policyVersion: text('policy_version').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('love_events_user_created_idx').on(t.userId, t.createdAt.desc()),
+  index('love_events_type_created_idx').on(t.eventType, t.createdAt.desc()),
+]);
+
 // ── Chat / Messagerie ──────────────────────────────────────
 export const conversations = pgTable('conversations', {
   id: text('id').primaryKey().$defaultFn(generateId),
@@ -772,6 +790,58 @@ export const healthMetrics = pgTable(
   },
   (t) => [uniqueIndex('health_metrics_metric_day_idx').on(t.metric, t.day)],
 );
+
+// ── Recommandation communauté (ADR-007) ───────────────────
+export interface CodeCount { code: string; n: number }
+
+export const communityQualityDaily = pgTable('community_quality_daily', {
+  tribeId: text('tribe_id').primaryKey().references(() => tribes.id, { onDelete: 'cascade' }),
+  computedAt: timestamp('computed_at', { withTimezone: true }).notNull().defaultNow(),
+  windowStart: timestamp('window_start', { withTimezone: true }).notNull(),
+  memberCountSnap: integer('member_count_snap').notNull().default(0),
+  ageDays: integer('age_days').notNull().default(0),
+  actifs: integer('actifs').notNull().default(0),
+  posts30d: integer('posts_30d').notNull().default(0),
+  postsPerActive: real('posts_per_active').notNull().default(0),
+  reports30dWeighted: real('reports_30d_weighted').notNull().default(0),
+  reportsPer100: real('reports_per_100').notNull().default(0),
+  retained90: real('retained_90').notNull().default(0),
+  hhiAuthors: real('hhi_authors').notNull().default(0),
+  meaningfulComments: real('meaningful_comments').notNull().default(0.5),
+  rulesCount: integer('rules_count').notNull().default(0),
+  modsCount: integer('mods_count').notNull().default(0),
+  resolved90: real('resolved_90').notNull().default(1),
+  qSaine: real('q_saine').notNull().default(0),
+  qReport: real('q_report').notNull().default(0),
+  qRetention: real('q_retention').notNull().default(0),
+  qDiversity: real('q_diversity').notNull().default(0),
+  qDiscussion: real('q_discussion').notNull().default(0),
+  qModeration: real('q_moderation').notNull().default(0),
+  qSeniority: real('q_seniority').notNull().default(0),
+  qActiveRate: real('q_active_rate').notNull().default(0),
+  qRaw: real('q_raw').notNull().default(0),
+  quality: real('quality').notNull().default(0.5),
+  languesActives: jsonb('langues_actives').$type<CodeCount[]>().notNull().default([]),
+  cultureCodes: jsonb('culture_codes').$type<CodeCount[]>().notNull().default([]),
+}, (t) => [index('community_quality_computed_idx').on(t.computedAt)]);
+
+/** Feedback explicite du viewer sur une communauté : pass / hide / mute / report. */
+export const tribeFeedback = pgTable('tribe_feedback', {
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  tribeId: text('tribe_id').notNull().references(() => tribes.id, { onDelete: 'cascade' }),
+  kind: text('kind').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [primaryKey({ columns: [t.userId, t.tribeId] }), index('tribe_feedback_user_idx').on(t.userId)]);
+
+/** Événements produit (ADR-008 / ANALYTICS_EVENTS) — écriture best-effort, jamais de donnée sensible. */
+export const productEvents = pgTable('product_events', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+  event: text('event').notNull(),
+  properties: jsonb('properties').$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index('product_events_user_idx').on(t.userId, t.createdAt), index('product_events_event_idx').on(t.event, t.createdAt)]);
 
 // ── Relations Drizzle ──────────────────────────────────────
 export const usersRelations = relations(users, ({ many }) => ({

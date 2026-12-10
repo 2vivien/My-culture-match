@@ -5,7 +5,6 @@ import {
   Sparkles,
   Globe,
   Users,
-  CircleUserRound,
   Target,
   FileText,
   Check,
@@ -15,6 +14,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { isProfileDetailFilled, type ProfileDetails } from '@/src/lib/onboarding.schemas';
 import { DOMAINS, VALUES, CRITERIA } from '@/src/services/onboarding.service';
 import { userService } from '@/src/services/userService';
+import { RELATIONSHIP_STATUS_OPTIONS } from '@/src/lib/relationship-status';
 import type { CurrentUser } from '@/src/types/user';
 import { cn } from '@/src/lib/utils';
 
@@ -35,13 +35,6 @@ const FAMILY_OPTIONS = [
   { id: 'strict', label: 'Accord familial essentiel' },
   { id: 'mixed', label: 'Avis important' },
   { id: 'independent', label: 'Indépendance totale' },
-];
-
-const SITUATION_OPTIONS = [
-  { id: 'celibataire', label: 'Célibataire' },
-  { id: 'divorce', label: 'Divorcé(e)' },
-  { id: 'veuf', label: 'Veuf/Veuve' },
-  { id: 'secret', label: 'Secret' },
 ];
 
 type SectionId = keyof ProfileDetails;
@@ -116,13 +109,13 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
     }
   };
 
-  const sections: { id: SectionId; title: string; desc: string; icon: React.ElementType }[] = [
+  const sections: { id: SectionId; title: string; desc: string; icon?: React.ElementType }[] = [
     { id: 'occupation', title: 'Votre activité', desc: 'Domaine professionnel', icon: Briefcase },
     { id: 'values', title: 'Vos valeurs', desc: 'Ce qui guide vos relations', icon: Heart },
     { id: 'preference', title: 'Match idéal', desc: 'Proximité d’origine souhaitée', icon: Sparkles },
     { id: 'diaspora', title: 'Profils à l’étranger', desc: 'Votre ouverture géographique', icon: Globe },
     { id: 'familyQuiz', title: 'Rapport à la famille', desc: 'Place des proches dans vos choix', icon: Users },
-    { id: 'situation', title: 'Situation civile', desc: 'Votre statut actuel', icon: CircleUserRound },
+    { id: 'situation', title: 'Situation amoureuse', desc: 'Votre statut actuel' },
     { id: 'criteria', title: 'Critères essentiels', desc: 'Vos indispensables (5 max)', icon: Target },
     { id: 'bio', title: 'Biographie', desc: 'Une ou deux phrases (10 car. min)', icon: FileText },
   ];
@@ -163,7 +156,7 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
                   className="w-full flex items-center gap-3 p-4 text-left cursor-pointer"
                 >
                   <div className={cn('w-9 h-9 rounded-xl flex items-center justify-center shrink-0', filled ? 'bg-green-100 text-green-600 dark:bg-green-950/40 dark:text-green-400' : 'bg-zinc-50 dark:bg-zinc-800 text-zinc-400')}>
-                    {filled ? <Check className="w-4.5 h-4.5" /> : <Icon className="w-4.5 h-4.5" />}
+                    {filled ? <Check className="w-4.5 h-4.5" /> : Icon ? <Icon className="w-4.5 h-4.5" /> : null}
                   </div>
                   <div className="flex-1 min-w-0">
                     <h4 className="font-bold text-sm text-zinc-900 dark:text-white truncate">{title}</h4>
@@ -329,7 +322,7 @@ function SectionEditor({
   if (id === 'situation') {
     return (
       <div className="grid grid-cols-2 gap-2">
-        {SITUATION_OPTIONS.map((opt) => (
+        {RELATIONSHIP_STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.id}
             type="button"

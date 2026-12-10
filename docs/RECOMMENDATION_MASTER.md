@@ -6,7 +6,7 @@ Les quatre spécifications détaillées (mathématiques, événements/feature st
 
 ## Objectif
 
-Construire un moteur de recommandation unifié pour **Friendship, People Nearby, Feed, Explore, Communities, Culture et Messages**, avec Love comme moteur réciproque spécialisé.
+Construire un moteur de recommandation unifié pour **Follow suggestions, People Nearby, Feed, Explore, Communities, Culture et Messages**, avec Love comme moteur réciproque spécialisé. La surface « follow suggestions » est spécifiée en détail dans [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) (filtres durs, retrieval S1–S7, score `F`, MMR, cache `follows:suggestions:v2`) ; le pipeline général ci-dessous (retrieval → ranking → reranking) reste inchangé.
 
 L'objectif n'est pas de copier une formule propriétaire d'Instagram ou TikTok. Nous reproduisons les **principes d'architecture publiquement documentés** : retrieval, ranking multi-étapes, signaux comportementaux, embeddings, graphes, diversité, exploration et feedback continu. Instagram décrit notamment un pipeline retrieval → first-stage ranking → second-stage ranking → final reranking, et YouTube décrit la séparation candidate generation / ranking. [1][2]
 
@@ -44,9 +44,9 @@ USER STATE
 
 ## Surfaces
 
-### 1. Friendship
+### 1. Follow suggestions
 
-Recommande des personnes avec une forte probabilité de connexion amicale et culturelle.
+Recommande des personnes à suivre (`follow`) avec lesquelles un lien social et culturel a du sens. Formules exactes : [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md).
 
 ### 2. People Nearby / Map
 
@@ -81,7 +81,7 @@ Utilise le même Feature Store et le même graphe, mais possède un **reciprocal
 Le même utilisateur peut avoir plusieurs états :
 
 ```text
-friendship_interest
+follow_interest
 culture_interest
 content_interest
 language_interest
@@ -326,14 +326,13 @@ Utiliser :
 
 ### Nouveau membre
 
-Friendship peut commencer avec attributs + culture + langue + proximité + intérêts, puis basculer vers le graphe après interactions.
+Les suggestions de follow peuvent commencer avec attributs + culture + langue + proximité + intérêts, puis basculer vers le graphe après interactions (voir `FOLLOWS_ALGORITHM.md` § Retrieval).
 
 ## Graph Engine
 
 Construire un graphe hétérogène :
 
 ```text
-User ──friend── User
 User ──follows── User
 User ──likes── Content
 User ──joins── Community
@@ -414,7 +413,7 @@ La priorité doit être la communication utile, pas l'engagement artificiel.
 ```text
 Postgres
  ├── users
- ├── connections
+ ├── follows
  ├── communities
  ├── posts
  ├── interactions
@@ -453,7 +452,7 @@ Mesurer :
 - meaningful interaction rate ;
 - long-term retention ;
 - conversation quality ;
-- connection acceptance ;
+- follow acceptance ;
 - hide/report/block ;
 - diversity ;
 - novelty ;

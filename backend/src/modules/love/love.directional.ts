@@ -1,0 +1,43 @@
+/** Score directionnel A→B : préférences de A projetées sur le profil de B (§3.4, grille 02§4). */
+import { distanceScore } from './love.components';
+import { coverage, haversineKm, safe01 } from './love.math';
+import { BETA, S_PRIOR, W4 } from './love.config';
+import type { Components, LoveFeatures } from './love.types';
+
+export function sigmoid(z: number): number {
+  if (!Number.isFinite(z)) return S_PRIOR;
+  if (z >= 0) return 1 / (1 + Math.exp(-z));
+  const e = Math.exp(z);
+  return e / (1 + e);
+}
+
+/**
+ * Couverture asymétrique : sᴬ_val = |V_A∩V_B|/|V_A| (hardValues si présentes),
+ * sᴬ_int = |L_A∩L_B|/|L_A|, culture commune, distance au rayon déclaré par A.
+ * comm, lifestyle (doublon de interests) et novelty sont exclus tant qu'indisponibles.
+ */
+export function directionalScore(a: LoveFeatures, b: LoveFeatures, components: Components): number {
+  const d = a.position && b.position
+    ? haversineKm(a.position.latitude, a.position.longitude, b.position.latitude, b.position.longitude)
+    : null;
+  const parts: Array<[keyof typeof W4, number | null]> = [
+    ['values', coverage(a.hardValues.length ? a.hardValues : a.values, b.values)],
+    ['goal', components.goal],
+    ['interests', coverage(a.lifestyle, b.lifestyle)],
+    ['culture', components.culture],
+    ['distance', distanceScore(d, a.radiusKm, a.radiusKm)],
+  ];
+  let numerator = 0;
+  let denominator = 0;
+  for (const [key, value] of parts) {
+    if (value === null || !Number.isFinite(value)) continue;
+    numerator += W4[key] * value;
+    denominator += W4[key];
+  }
+  return denominator > 0 ? (safe01(numerator / denominator) ?? S_PRIOR) : S_PRIOR;
+}
+
+/** P_A(B) = σ(β·(S_dir − 0,5)). */
+export function preference(a: LoveFeatures, b: LoveFeatures, components: Components): number {
+  return sigmoid(BETA * (directionalScore(a, b, components) - 0.5));
+}

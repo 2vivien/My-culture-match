@@ -1,5 +1,7 @@
 # Feed Ranking Engine
 
+> **Statut : cible ML (V2).** L'autorité de livraison V1.5 est `backend/docs/decisions/adr-008-feed-post-recommendation.md` : retrieval borné ~300, `scoreFeed` 8 termes, signal communauté ADR-007, MMR/quotas, flags désactivés par défaut. First/heavy ranker, topic graph, bandits et reward restent non livrés tant que `product_events` n'existe pas.
+
 ## Mission
 
 Le Feed doit apprendre **ce que la personne souhaite voir maintenant**, sans enfermer l'utilisateur dans une bulle.
@@ -43,7 +45,7 @@ Produire des candidats depuis plusieurs sources :
 
 ```text
 followed authors
-friends
+following
 communities
 culture topics
 recent interests
@@ -58,7 +60,7 @@ exploration
 Exemple :
 
 ```text
-C = union(C_follow, C_friend, C_interest, C_culture,
+C = union(C_follow, C_following, C_interest, C_culture,
           C_community, C_semantic, C_trending, C_explore)
 ```
 

@@ -112,7 +112,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           src={user.avatar}
           alt={user.name}
           glow="none"
-          countryFlag={user.residenceCountry || user.country || user.location}
+          countryFlag={user.residenceCountry || user.country || undefined}
           countryCode={user.residenceCountry || user.country ? getCountryCode(user.residenceCountry || user.country || '') : undefined}
         />
         <div className="flex flex-wrap items-center gap-6 text-center md:text-left">

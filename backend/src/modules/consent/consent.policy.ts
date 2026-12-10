@@ -11,16 +11,17 @@ export function visibilityAllows(value: string, flags: { friend: boolean; fof: b
   }
 }
 
-export interface FieldVisibilitySettings { profileVisibility: string; photosVisibility: string; countryVisibility: string }
-export interface FieldAccess { profile: boolean; photos: boolean; country: boolean }
+export interface FieldVisibilitySettings { profileVisibility: string; photosVisibility: string; countryVisibility: string; relationshipStatusVisibility: string }
+export interface FieldAccess { profile: boolean; photos: boolean; country: boolean; relationshipStatus: boolean }
 export type RelationFlags = { friend: boolean; fof: boolean; nearby: boolean };
 
-/** Champs (profil, photos, pays) qu'un lecteur a le droit de voir chez une personne, selon ses préférences et sa relation. */
+/** Champs (profil, photos, pays, situation amoureuse) qu'un lecteur a le droit de voir selon ses préférences et sa relation. */
 export function fieldAccess(settings: FieldVisibilitySettings, flags: RelationFlags): FieldAccess {
   return {
     profile: visibilityAllows(settings.profileVisibility, flags),
     photos: visibilityAllows(settings.photosVisibility, flags),
     country: visibilityAllows(settings.countryVisibility, flags),
+    relationshipStatus: visibilityAllows(settings.relationshipStatusVisibility, flags),
   };
 }
 

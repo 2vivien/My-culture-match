@@ -1,12 +1,14 @@
 import React from 'react';
 import type { UpdateField } from '@/src/lib/onboarding.schemas';
+import { StepRelationshipStatus } from './StepRelationshipStatus';
 
 interface StepGenderProps {
   gender: string;
+  situation: string;
   updateField: UpdateField;
 }
 
-export const StepGender: React.FC<StepGenderProps> = ({ gender, updateField }) => {
+export const StepGender: React.FC<StepGenderProps> = ({ gender, situation, updateField }) => {
   return (
     <div className="space-y-8">
       <div className="text-center md:text-left">
@@ -41,6 +43,10 @@ export const StepGender: React.FC<StepGenderProps> = ({ gender, updateField }) =
         </div>
       </div>
 
+      <StepRelationshipStatus
+        situation={situation}
+        updateField={updateField}
+      />
     </div>
   );
 };

@@ -14,12 +14,12 @@ interface BackendNotification {
   user: { id: string; name: string; username?: string; avatar: string | null; label: string; subText?: string };
 }
 
-/** Textes d'action en anglais selon le type de notification. */
-const ACTION_LABEL_EN: Record<string, string> = {
+/** Textes d'action selon le type de notification. */
+const ACTION_LABEL: Record<string, string> = {
   comment: 'commented on your post',
   like: 'liked your post',
-  invite: 'sent you a friend request',
-  request: 'sent you a friend request',
+  invite: 'vous a envoyé une demande de suivi',
+  request: 'vous a envoyé une demande de suivi',
   match: 'is interested in you',
   message: 'sent you a message',
   system: 'system',
@@ -35,7 +35,7 @@ function mapNotification(n: BackendNotification): NotificationItem {
       name: n.user.name,
       username: n.user.username ?? '',
       avatar: n.user.avatar ?? '',
-      action: ACTION_LABEL_EN[n.type] ?? n.user.label,
+      action: ACTION_LABEL[n.type] ?? n.user.label,
       // Jamais d'IDs/hashes techniques dans l'affichage (ex: md5 hex).
       target: '',
       subText: undefined,

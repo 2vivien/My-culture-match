@@ -10,6 +10,7 @@ import { refreshAfterMessage } from '../relationship-memory/relationship-memory.
 import { env } from '../../config/env';
 import { getMediaProcessResult, mediaObjectExists } from '../media/media.queue';
 import { selectMessageMediaKey, type MessageMediaType } from './media-validation';
+import { rankConversations } from './ranking';
 
 const MESSAGE_RATE_LIMIT = 60; // messages / min / user
 const messageRateKey = (userId: string) => `rl:messages:${userId}`;
@@ -218,7 +219,7 @@ export async function listConversations(userId: string, previewChars = 100): Pro
       participant: other,
     };
   });
-  return summaries.sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+  return env.FEATURE_MESSAGE_RANKING ? rankConversations(summaries) : summaries.sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
 }
 
 export async function getMessages(conversationId: string, userId: string, cursor?: string, limit = 30): Promise<{ messages: ChatMessageDto[]; nextCursor: string | null }> {

@@ -60,7 +60,7 @@ Points d'entrée utiles :
 | [docs/DOCUMENTATION_AUDIT.md](docs/DOCUMENTATION_AUDIT.md) | Audit documentaire, décisions de nettoyage et actions restantes |
 | [backend/docs/README.md](backend/docs/README.md) | Index de la documentation backend |
 | [docs/MIGRATIONS.md](docs/MIGRATIONS.md) | Convention des migrations Drizzle écrites à la main, contrôle de cohérence |
-| [SKILL-audit-fonctionnel-ultra-complet.md](SKILL-audit-fonctionnel-ultra-complet.md) | Contrat fonctionnel / endpoints attendus par le front |
+| [SKILL-audit-fonctionnel-ultra-complet.md](SKILL-audit-fonctionnel-ultra-complet.md) | Audit fonctionnel historique **obsolète** (bandeau en tête : anciennes Connexions supprimées ; pour les follows, voir `docs/FOLLOWS_ALGORITHM.md`) |
 | [stack.md](stack.md) | Référence d'infrastructure backend (à lire avec les correctifs de l'audit) |
 
 ### Spécifications produit et algorithmes
@@ -70,7 +70,7 @@ Ces documents décrivent des **cibles de conception**, pas nécessairement de l'
 - Relation et mémoire : [`docs/RELATIONSHIP_MEMORY_MASTER.md`](docs/RELATIONSHIP_MEMORY_MASTER.md), [`docs/RELATIONSHIP_MEMORY_V2.md`](docs/RELATIONSHIP_MEMORY_V2.md), [`docs/RELATIONSHIP_MEMORY_API.md`](docs/RELATIONSHIP_MEMORY_API.md), [`docs/RELATIONSHIP_MEMORY_ALGORITHMS.md`](docs/RELATIONSHIP_MEMORY_ALGORITHMS.md), [`docs/RELATIONSHIP_MEMORY_ISSUES.md`](docs/RELATIONSHIP_MEMORY_ISSUES.md), [`docs/RELATIONSHIP_FUTURE_FEATURES.md`](docs/RELATIONSHIP_FUTURE_FEATURES.md)
 - Recommandation : [`docs/RECOMMENDATION_MASTER.md`](docs/RECOMMENDATION_MASTER.md) et ses cinq documents de spécification
 - Love : [`docs/LOVE_CONVERSATIONAL_MATCHMAKING.md`](docs/LOVE_CONVERSATIONAL_MATCHMAKING.md) et la série [`docs/love-algorithm/`](docs/love-algorithm/) (index : [`docs/love-algorithm/00-README.md`](docs/love-algorithm/00-README.md))
-- Autres algorithmes : [`docs/FRIENDSHIP_ALGORITHM.md`](docs/FRIENDSHIP_ALGORITHM.md), [`docs/FEED_RANKING_ALGORITHM.md`](docs/FEED_RANKING_ALGORITHM.md), [`docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md`](docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md), [`ALGO-culture-engine.md`](ALGO-culture-engine.md)
+- Autres algorithmes : [`docs/FOLLOWS_ALGORITHM.md`](docs/FOLLOWS_ALGORITHM.md) (suggestions de follow), [`docs/RECOMMANDATIONS_AMIS_PARAMETRES.md`](docs/RECOMMANDATIONS_AMIS_PARAMETRES.md), [`docs/FEED_RANKING_ALGORITHM.md`](docs/FEED_RANKING_ALGORITHM.md), [`docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md`](docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md), [`ALGO-culture-engine.md`](ALGO-culture-engine.md)
 - Sécurité / chat : [`docs/CONSENT_TRUST_SAFETY.md`](docs/CONSENT_TRUST_SAFETY.md), [`docs/CHAT_V2.md`](docs/CHAT_V2.md), [`docs/TEMPORAL_MESSAGES.md`](docs/TEMPORAL_MESSAGES.md)
 - Audits produit : [`docs/DOCUMENTATION_AUDIT.md`](docs/DOCUMENTATION_AUDIT.md) (consolidation documentaire)
 

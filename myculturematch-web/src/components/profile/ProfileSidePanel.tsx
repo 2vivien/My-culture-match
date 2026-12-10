@@ -12,6 +12,7 @@ import { mediaUrl } from '@/src/lib/media';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { SocialLinksModal, socialHref } from './SocialLinksModal';
 import { ProfileShareModal } from './ProfileShareModal';
+import { RelationshipStatusEditor, RelationshipStatusSummary } from './RelationshipStatusFields';
 
 interface ProfileSidePanelProps {
   open: boolean;
@@ -55,6 +56,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [name, setName] = useState(user.name ?? '');
   const [bio, setBio] = useState(user.bio ?? '');
   const [gender, setGender] = useState(user.gender ?? '');
+  const [situation, setSituation] = useState(user.situation ?? '');
   const [birthdate, setBirthdate] = useState(user.birthdate ?? '');
   const [country, setCountry] = useState(user.country ?? '');
   const [region, setRegion] = useState(user.region ?? '');
@@ -76,6 +78,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setName(user.name ?? '');
     setBio(user.bio ?? '');
     setGender(user.gender ?? '');
+    setSituation(user.situation ?? '');
     setBirthdate(user.birthdate ?? '');
     setCountry(user.country ?? '');
     setRegion(user.region ?? '');
@@ -87,7 +90,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
     setLanguages(Array.isArray(user.languages) ? user.languages : []);
     setAvatar(user.avatar ?? '');
     setSocials(user.socialLinks ?? {});
-  }, [user.id, user.username, user.name, user.bio, user.gender, user.birthdate, user.avatar, user.country, user.region, user.village, user.ethnicity, user.residenceCountry, user.residenceRegion, user.residenceCity, user.languages, user.socialLinks]);
+  }, [user.id, user.username, user.name, user.bio, user.gender, user.situation, user.birthdate, user.avatar, user.country, user.region, user.village, user.ethnicity, user.residenceCountry, user.residenceRegion, user.residenceCity, user.languages, user.socialLinks]);
 
   const { data: countries } = useCountries();
   const selectedCountry = countries?.find((c) => c.name === country);
@@ -145,6 +148,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       };
       if (bio.trim() !== (user.bio ?? '')) patch.bio = bio.trim().length >= 10 ? bio.trim() : null;
       if (gender !== (user.gender ?? '')) patch.gender = gender || null;
+      if (situation !== (user.situation ?? '')) patch.situation = situation || null;
       if (avatar !== (user.avatar ?? '')) patch.avatar = avatar || null;
       if (country.trim() !== (user.country ?? '')) patch.country = country.trim() || null;
       if (region.trim() !== (user.region ?? '')) patch.region = region.trim() || null;
@@ -160,6 +164,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
       loginUser({
         name: updated.name, username: updated.username,
         avatar: updated.avatar ?? undefined, country: updated.country ?? '',
+        situation: updated.situation ?? null,
       });
       onUpdated();
     } catch (err) {
@@ -245,6 +250,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     </div>
                   </div>
                 )}
+                <RelationshipStatusSummary situation={user.situation} />
               </section>
             )}
 
@@ -268,6 +274,10 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Genre</label><SearchableSelect options={[{ value: "Homme", label: "Homme" }, { value: "Femme", label: "Femme" }, { value: "Autre", label: "Autre" }]} value={gender} onChange={(v) => setGender(v as string)} placeholder="Choisir…" /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Date de naissance</label><input type="date" className={inputClass} value={birthdate} onChange={(e) => setBirthdate(e.target.value)} /></div>
                   </div>
+                  <RelationshipStatusEditor
+                    situation={situation}
+                    onSituationChange={setSituation}
+                  />
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Pays</label><SearchableSelect options={(countries ?? []).map((c) => ({ value: c.name, label: c.name, flag: c.emoji }))} value={country} onChange={(v) => { setCountry(v as string); setRegion(''); setVillage(''); setEthnicity(''); }} placeholder="Pays…" showFlag /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région</label><SearchableSelect options={(states ?? []).map((s) => ({ value: s.name, label: s.name }))} value={region} onChange={(v) => { setRegion(v as string); setVillage(''); }} placeholder="Région…" disabled={!selectedCountry} /></div>

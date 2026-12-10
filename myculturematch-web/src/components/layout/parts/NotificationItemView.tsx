@@ -66,7 +66,7 @@ export const NotificationItemView: React.FC<NotificationItemViewProps> = ({
             </span>
           )}
           {(item.type === 'invite' || item.type === 'request') && (
-            // Demande d'ami → icône Friends
+            // Demande de suivi → icône Friends
             <span className="w-4.5 h-4.5 rounded-full flex items-center justify-center bg-sky-50 dark:bg-sky-950/50">
               <IconFriends className="w-3 h-3 text-sky-600 dark:text-sky-400" />
             </span>
