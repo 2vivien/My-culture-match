@@ -2,12 +2,12 @@ import { test, expect, type Browser, type Page } from '@playwright/test';
 import {
   AMINA, FakeWorld, KOFI, LEA,
   installFakeApi, openFollows, openMaps, setGeoMode,
-} from './support/fakeFriendApi';
+} from './support/fakeFollowApi';
 
 /**
  * Parcours Follow/Following : suggestion → demande → acceptation, puis carte People Nearby.
  *
- * 100 % simulé : aucune API, aucun Redis, aucun OTP (voir support/fakeFriendApi.ts).
+ * 100 % simulé : aucune API, aucun Redis, aucun OTP (voir support/fakeFollowApi.ts).
  * Prérequis : seulement le serveur Vite (`npm run dev`, http://localhost:5173) et chromium.
  * Chaque test construit son propre monde en mémoire : pas d'ordre ni d'état partagé entre tests.
  */

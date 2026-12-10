@@ -1,7 +1,7 @@
 # Algorithmes — Culture Engine (V1)
 
 > Implémentation : `src/modules/culture-engine/scoring.ts` (+ `embedding.ts`, `profile-vector.ts`, `health.ts`).
-> Référence produit : [ALGO-culture-engine.md](../../../ALGO-culture-engine.md) (§5 Feed, §6 Love, §7 Amitié).
+> Référence produit : [ALGO-culture-engine.md](../../../ALGO-culture-engine.md) (§5 Feed, §6 Love, §7 Follows). Suggestions de follow : [docs/FOLLOWS_ALGORITHM.md](../../../docs/FOLLOWS_ALGORITHM.md).
 
 ## Principes (fonctions pures)
 

@@ -14,9 +14,9 @@
   - `backend/src/modules/culture-engine/scoring.ts` — scores feed/culture réutilisables.
   - `backend/src/modules/events/events.policy.ts` — événements et RSVP.
   - `backend/src/infrastructure/database/schema.ts` — champs `users`, `follows`, `blocks`, `dismissed_suggestions`, `consent_settings`.
-  - `backend/src/workers/crons.ts` — cron `user.suggestions` (03 h).
+  - `backend/src/modules/workers/crons.ts` — cron `user.suggestions` (03 h).
 - Spécifications :
-  - `docs/FRIENDSHIP_ALGORITHM.md` (baseline historique, vocabulaire à traduire en Follow/Following).
+  - `docs/FOLLOWS_ALGORITHM.md` (moteur de suggestions de follow : filtres durs, retrieval S1–S7, formule `F`, MMR, cache).
   - `docs/RECOMMENDATION_MASTER.md` (pipeline retrieval → ranking → reranking, feedback, feature store).
   - `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md`, `docs/FEED_RANKING_ALGORITHM.md`, `docs/love-algorithm/*` (uniquement pour isoler Love).
   - `backend/docs/algorithms/follows.md`, `backend/docs/algorithms/culture-engine.md`.
@@ -48,10 +48,10 @@ Légende utilisée dans les tableaux :
 5. Union dédupliquée, plafonnée à **30** candidats.
 6. Filtre avec `viewableFieldsFor(me, ids)` : seuls les profils dont `profileVisibility` autorise la lecture sont conservés.
 7. Charge en une seule requête `id/name/username/avatar/isPrivate/followersCount/createdAt/country`, plus les `username` des premiers amis communs.
-8. Tri : `suggestionScore(mutualCount, followersCount) = mutualCount * 1_000_000 + min(followersCount, 999_999)`.
+8. Tri : score pondéré `F` (voir [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) § Score) — l'ancien tri lexicographique `suggestionScore()` (« amis communs d'abord, popularité ensuite ») est remplacé par la moyenne pondérée neutralisant les termes absents.
 9. Renvoie au plus **20** suggestions avec `reason`, `mutualCount`, `mutualUsername` et `country` (masqué si `countryVisibility` le refuse).
 
-⚠️ Ce n’est **pas** un score pondéré : c’est un tri lexicographique « amis communs d’abord, popularité ensuite ». Aucun signal culturel, géographique, d’activité ni de feedback n’entre encore dans ce ranking.
+Le ranking applique les filtres durs dans l'ordre self → paire existante → block → dismiss → ban → discovery → request → profile → âge ≥ 16 → profil complété (la géographie n'est jamais un filtre dur), puis le retrieval multi-sources S1–S7 et le score pondéré `F` définis dans `FOLLOWS_ALGORITHM.md`.
 
 ### 1.2 Scores déjà calculés ailleurs (réutilisables)
 
@@ -71,7 +71,7 @@ Légende utilisée dans les tableaux :
 - `DELETE /api/users/:id/follow` (unfollow). ✅
 - Blocage global conservé indépendamment des follows. ✅
 - Rate-limit sur follow/accept/block (`follows.rate.ts`). ✅
-- Cron `user.suggestions` recalcule les suggestions quotidiennement mais **ne stocke pas encore le résultat** (`workers/crons.ts:55-66`). ⚙️
+- Cron `user.suggestions` recalcule les suggestions quotidiennement et **stocke** les listes pré-générées dans le cache `follows:suggestions:v2:<userId>` (TTL 86400 s, invalidation sur follow/unfollow/block/dismiss/changement de consentement). ✅ Voir `FOLLOWS_ALGORITHM.md` § Cache et préchauffage.
 
 ---
 
@@ -86,10 +86,10 @@ Légende utilisée dans les tableaux :
 | Blocage dans un sens ou dans l’autre | Invisibilité totale | ✅ | `schema.blocks`, `blockedBetween()` |
 | Suggestion masquée (`dismiss`) | Respect du feedback négatif explicite | ✅ | `dismissedSuggestions` |
 | Profil consultable (`canViewProfile`) | Respecter `profileVisibility` + blocage + bannissement | ✅ | `viewableFieldsFor()` |
-| Découvrabilité (`discoveryVisibility`) | Ne pas proposer quelqu’un qui refuse d’être découvert | ⚙️ | `canDiscover()` — à brancher explicitement sur les suggestions |
-| Compte banni / suspendu | `bannedAt` non nul → exclusion | ⚙️ | `users.bannedAt`, `canDiscover()` |
-| Âge / règles produit | Plateforme : `MIN_AGE = 16` ; Love : 18 ans | ⚙️ | `users.birthdate/age`, `love.rules.ts` |
-| Demande de suivi autorisée (`requestVisibility`) | Un profil peut refuser les demandes | ⚙️ | `canRequestFollow()` |
+| Découvrabilité (`discoveryVisibility`) | Ne pas proposer quelqu'un qui refuse d'être découvert | ✅ | `discoverableFieldsFor()` branché sur les suggestions (filtre dur n°6, voir `FOLLOWS_ALGORITHM.md`) |
+| Compte banni / suspendu | `bannedAt` non nul → exclusion | ✅ | `users.bannedAt`, `canDiscover()` (filtre dur n°5) |
+| Âge / règles produit | Plateforme : `MIN_AGE = 16` ; Love : 18 ans | ✅ | `hardReject()` rejette tout âge inconnu ou < 16 (fail-closed) ; Love garde son seuil propre |
+| Demande de suivi autorisée (`requestVisibility`) | Un profil peut refuser les demandes | ✅ | `requestVisibility` appliqué par `hardReject()` via `discoverableFieldsFor()` |
 | Compte privé (`isPrivate`) | Autorisé, mais aboutit à `PENDING`, pas à un follow direct | ✅ | `followUser()` |
 | Profil complété (`profileCompleted`) | Éviter les profils vides | ✅ | Nouveaux profils |
 | Comptes suspects / reports / modération | Réduire ou supprimer l’exposition | 📋 | `safety`, `reports`, `moderation` |
@@ -100,12 +100,12 @@ Légende utilisée dans les tableaux :
 | Paramètre | Rôle | État | Détail |
 |---|---|---|---|
 | Nombre de suivis mutuels (amis communs) | Signal principal | ✅ | Compté sur le 2ᵉ degré, max 500 lignes |
-| Saturation du score d’amis communs | Éviter qu’un compte très connecté domine | 📋 | `fof_score = 1 - exp(-k * common_friends)` |
-| Identité du premier ami commun | Explication « Suivi(e) par @… » | ✅ | `mutualUsername`, `formatSuggestionReason()` |
+| Saturation du score d’amis communs | Éviter qu’un compte très connecté domine | ✅ | `graph = 1 - exp(-0.4 · min(mutual, 20))` |
+| Identité du premier ami commun | Explication « Suivi(e) par @… » | ✅ | `mutualUsername`, `buildReasons()` |
 | Suivi mutuel (ami confirmed) | Définit l’audience « amis » et le partage de position | ✅ | Intersection `following ∩ followers` |
 | Amis d’amis | Audience `friends_of_friends` et source de candidats | ✅ | `friendsOfFriendsIds()` |
-| Popularité (`followersCount`) | Critère secondaire | ✅ | Plafonné à 999 999, mais non logarithmique |
-| Popularité plafonnée / normalisée par cohorte | Éviter l’écrasement des nouveaux profils | 📋 | `popularity = log(1 + interactions)` |
+| Popularité (`followersCount`) | Critère secondaire | ✅ | `logPopularity = clamp01(log1p(n)/log1p(10000))` |
+| Popularité plafonnée / normalisée | Éviter l'écrasement des nouveaux profils | ✅ | Plafond à `n = 10000`, saturé au-delà (`logPopularity`) |
 | Réciprocité follow | Un bon candidat doit aussi vouloir me suivre | 📋 | `sqrt(A→B × B→A)` (Love le fait déjà) |
 | Graphe hétérogène (User→Tribe/Language/Topic/Content) | Retrieval et embeddings | 📋 | GraphSAGE / LightGCN / SocialLGN en V2 |
 
@@ -146,8 +146,8 @@ Tous ces champs existent dans `users` (`schema.ts:29-64`) et sont collectés à 
 | `showDistance`, `showActiveStatus` | Contrôle de ce qui est affiché | ✅ | `distanceKm`, `isActive` |
 | `residenceCountry/Region/City` vs origines | Ne pas confondre résidence et racines | 🚫 | Résidence détectée par IP, non exposée par défaut |
 | Fuseau horaire / heure locale | « Pourquoi maintenant ? » | 📋 | Non stocké ; à déduire prudemment de la résidence déclarée |
-| Distance → affinité douce | `exp(-d / τ)`, τ selon préférence déclarée | 📋 | Spécifié dans `FRIENDSHIP_ALGORITHM.md` |
-| Diversité géographique | `max_same_city` dans le top 20 | 📋 | Éviter 20 profils de la même ville |
+| Distance → affinité douce | `exp(-d/25)` si localisation autorisée et `d ≤ 50 km`, sinon terme absent | ✅ | Implémenté dans `follow-suggestion.operators.ts` (`geoAffinity`) ; la distance n'est pas exposée au client |
+| Diversité géographique | `max_same_city` dans le top 20 | ✅ | Plafonds `sameCity: 3` / `unknownCity: 6` du reranking MMR |
 
 ### E. Activité, conversations et temps
 
@@ -161,7 +161,7 @@ Tous ces champs existent dans `users` (`schema.ts:29-64`) et sont collectés à 
 | Équilibre de participation, initiation | Réciprocité réelle | 📋 | `balance = min(P_A,P_B)/max(P_A,P_B)` |
 | Sujets récurrents, phase de conversation | Compréhension des centres d’intérêt | 📋 | `relationship-memory.v2` |
 | Décroissance temporelle des intérêts | `w(t) = exp(-λ·Δt)`, court / moyen / long terme | 📋 | `RECOMMENDATION_MASTER.md` |
-| Fraîcheur de la suggestion | Éviter de resservir la même liste | 📋 | Cache Redis à prévoir |
+| Fraîcheur de la suggestion | Éviter de resservir la même liste | ✅ | Cache Redis `follows:suggestions:v2:<userId>` (900 s à la demande / 86400 s au cron) avec index inverse |
 
 ### F. Qualité, sécurité, confidentialité
 
@@ -182,13 +182,13 @@ Tous ces champs existent dans `users` (`schema.ts:29-64`) et sont collectés à 
 
 | Paramètre | Rôle | État | Détail |
 |---|---|---|---|
-| MMR | `MMR(x) = λ·Rel(x) − (1−λ)·max Sim(x,S)` | 📋 | Éviter 20 profils quasi identiques |
-| `max_same_city`, `max_same_community`, `max_same_topic` | Contraintes de diversité | 📋 | `FRIENDSHIP_ALGORITHM.md` |
-| Sérendipité | `relevance × novelty × plausibility` | 📋 | Petite part de profils inattendus mais plausibles |
+| MMR | `MMR(x) = λ·Rel(x) − (1−λ)·max Sim(x,S)` | ✅ | `mmrSelect()`, λ = 0.75, glouton déterministe |
+| `max_same_city`, `max_same_community`, `sameConnector` | Plafonds de diversité du reranking (même ville 3, ville inconnue 6, tribu principale 4, connecteur commun 8) | ✅ | `CAPS` et `allowed()` dans `follow-suggestion.mmr.ts` |
+| Sérendipité | 2 places sur 20 réservées à des profils inattendus mais plausibles (`F ≥ 0.2`) | ✅ | `mmrSelect()` : réserve 2 slots, puis comble avec les réguliers si aucun candidat S7 ne qualifie |
 | Exploration / contextual bandits | Tester de nouveaux candidats | 📋 | Une fois le volume de feedback suffisant |
 | Fatigue / répétition / déjà vu | Ne pas resservir la même suggestion | ⚙️ | `dismiss` existe, la fatigue non |
 | Fairness d’exposition | Ne pas favoriser seulement les déjà populaires | 📋 | Plafonnement, normalisation par cohorte |
-| Objectif réel | « meaningful friendship » : acceptation, premier message, réponse, conversation durable, absence de report/block | 📋 | Pas CTR / sessions / nombre de follows brut |
+| Objectif réel | « follow significatif » : follow conservé, premier message, réponse, conversation durable, absence de report/block | ✅ | Pas CTR / sessions / nombre de follows brut (`FOLLOWS_ALGORITHM.md` § Feedback et mesure) |
 
 ### H. Feedback et apprentissage
 
@@ -209,46 +209,24 @@ Apprentissage possible : paires `(user, candidat_positif, candidat_négatif)` et
 
 | Paramètre | Rôle | État |
 |---|---|---|
-| « Pourquoi cette personne ? » | Raison issue des features réellement utilisées | ⚙️ : seulement « ami commun » aujourd’hui |
-| « Pourquoi maintenant ? » | Activité récente, événement commun, proximité | 📋 |
-| Format des raisons | « 3 intérêts communs », « même langue », « plusieurs amis en commun », « même événement » | 📋 |
-| Ne jamais inventer une raison | Règle absolue | 📋 |
+| « Pourquoi cette personne ? » | Raison issue des features réellement utilisées | ✅ | `buildReasons()` : graphe, valeurs, langue, tribu, pays visible, événement, proximité |
+| « Pourquoi maintenant ? » | Activité récente, événement commun, proximité | ⚙️ | Terme `activity` et raisons associées ; pas de libellé horodaté |
+| Format des raisons | « intérêts communs », « même langue », « amis en commun », « même événement » | ✅ | 2 raisons maximum, `reason` = première raison scorée |
+| Ne jamais inventer une raison | Règle absolue | ✅ | Aucune raison sur terme absent/masqué/< 0.2 ; `createdAt` n'est pas une raison |
 
 ---
 
-## 3. Proposition de score — baseline à calibrer
+## 3. Score implémenté — voir `FOLLOWS_ALGORITHM.md`
 
-La formule historique de `docs/FRIENDSHIP_ALGORITHM.md`, traduite en Follow/Following, reste une **baseline initiale**, pas une vérité :
+> **Implémenté.** La formule complète, exacte et à jour est définie dans [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) § Score de suggestion : moyenne pondérée `F` (interest 0.20, culture 0.15, language 0.15, community 0.12, graph 0.10, geo 0.10, activity 0.08, communication 0.05 défini mais non branché, completeness 0.05), termes absents **neutralisés**, `interest`/`culture` en Jaccard pondérés, `geo = exp(-d/25)` uniquement si autorisé et `d ≤ 50 km`, `graph = 1 - exp(-0.4·min(mutual,20))`, MMR `0.75·F - 0.25·maxSim` avec plafonds de diversité et sérendipité 2/20 (`F ≥ 0.2`). Ce §3 ne duplique plus la formule : en cas d'écart, `FOLLOWS_ALGORITHM.md` fait foi.
 
-```text
-F(A,B) =
-  0.20 * interest_similarity      // valeurs, criteria, tags, centres d’intérêt
-+ 0.15 * culture_similarity       // pays/racines autorisés, diaspora, préférence, familyQuiz
-+ 0.15 * language_fit             // langues partagées
-+ 0.12 * community_overlap        // tribus communes
-+ 0.10 * friend_graph_affinity    // amis communs saturés, suivi mutuel
-+ 0.10 * geographic_fit           // exp(-d/τ), uniquement si autorisé
-+ 0.08 * activity_compatibility   // activité récente, événements communs
-+ 0.05 * communication_fit        // réciprocité / réponse, sous consentement
-+ 0.05 * profile_completeness     // confiance dans le score, pas récompense
-```
-
-Composants complémentaires :
-
-```text
-mutual_score   = sqrt(A→B × B→A)
-fof_score      = 1 - exp(-k * common_friends)
-popularity     = log(1 + interactions)   // plafonné
-final_top20    = MMR(score, diversité) avec limite max_same_city / max_same_community
-```
-
-Contraintes de calcul :
+Contraintes de calcul (rappel) :
 
 - scores partiels calculés avec les **mêmes normalisations** que `match-score.ts` (minuscule, sans accents, Jaccard) ;
 - dimensions absentes chez l’un des deux profils : **neutralisées**, pas pénalisées ;
-- aucune dimension comparable → score 0 ;
-- ethnie / région / résidence IP jamais dans le score, même si présentes en base ;
-- si le pays est masqué, la dimension pays est retirée **avant** le calcul (`computeVisibleMatchScore()`) ;
+- aucune dimension comparable → pas de score ;
+- ethnie / région / résidence IP jamais dans le score ni dans les raisons, même si présentes en base ;
+- si le pays est masqué, `countryEq` est absent **avant** le calcul (`computeVisibleMatchScore()`) ;
 - la situation amoureuse n’est utilisée que si `relationshipStatusVisibility` l’autorise, et uniquement comme statut (aucun partenaire saisi).
 
 ---
@@ -283,7 +261,7 @@ Contraintes de calcul :
    taux d’acceptation, premier message, réponse, report/block, diversité, latence
 ```
 
-Le cron `user.suggestions` doit pré-générer et **stocker** les listes (Redis ou table dédiée) au lieu de jeter le résultat, avec TTL court et invalidation immédiate sur follow/unfollow/block/dismiss/changement de consentement.
+Le cron `user.suggestions` pré-génère et **stocke** les listes dans le cache `follows:suggestions:v2:<userId>` (TTL 86400 s), avec invalidation immédiate sur follow/unfollow/block/dismiss/changement de consentement. ✅
 
 ---
 
@@ -291,17 +269,17 @@ Le cron `user.suggestions` doit pré-générer et **stocker** les listes (Redis 
 
 | Priorité | Écart | Action minimale |
 |---|---|---|
-| P0 | Les suggestions ne utilisent que graphe + popularité | Brancher `computeMatchScore()` et les filtres `canDiscover`/`requestVisibility` dans `getFollowSuggestions()` |
+| P0 | ~~Les suggestions n'utilisent que graphe + popularité~~ ✅ résolu | Score pondéré `F` + filtres `discoverableFieldsFor()` / `requestVisibility` branchés (voir `FOLLOWS_ALGORITHM.md`) |
 | P0 | Aucune instrumentation d’impression / acceptation / message | Créer `product_events` et `POST /api/analytics/event` |
-| P0 | Données sensibles : règle déjà bonne dans `match-score.ts`, à généraliser | Centraliser un `safeFeatures(viewer, target)` avant tout scoring |
-| P1 | Pas de diversité / MMR | Ajouter contraintes `max_same_*` puis MMR sur le top 20 |
-| P1 | Popularité linéaire | Passer à `log(1 + followersCount)` plafonné |
-| P1 | Saturation des amis communs absente | `1 - exp(-k * mutualCount)` |
-| P1 | Amis d’amis plafonnés à 500 lignes sans tri | Trier par fraîcheur/activité avant `LIMIT` |
-| P1 | Cron inutile | Stocker les suggestions pré-générées avec TTL |
-| P2 | Pas de réciprocité A→B / B→A | Score géométrique après assez de feedback |
+| P0 | ~~Données sensibles : à centraliser avant scoring~~ ✅ résolu | `SafeProfile` + `toSafeFeatures()` : projection structurelle avant tout score et toute raison |
+| P1 | ~~Pas de diversité / MMR~~ ✅ résolu | MMR `0.75·F - 0.25·maxSim` + plafonds `CAPS` sur le top 20 |
+| P1 | ~~Popularité linéaire~~ ✅ résolu | `logPopularity = clamp01(log1p(n)/log1p(10000))` |
+| P1 | ~~Saturation des amis communs absente~~ ✅ résolu | `graph = 1 - exp(-0.4·min(mutual,20))` |
+| P1 | ~~Amis d’amis plafonnés à 500 lignes sans tri~~ ✅ résolu | S1 triés avant plafonnement, 500 → 200 |
+| P1 | ~~Cron inutile~~ ✅ résolu | Suggestions pré-générées stockées (`follows:suggestions:v2`, 86400 s au cron ; 900 s à la demande) |
+| P2 | Terme `communication` défini mais non branché | Brancher les signaux de conversation uniquement quand ils sont autorisés |
 | P2 | Pas de bandits / learning-to-rank | BPR puis contextual bandits |
-| P2 | `docs/FRIENDSHIP_ALGORITHM.md` garde l’ancien vocabulaire | Le renommer en `FOLLOWS_ALGORITHM.md` et le réconcilier avec ce document |
+| P2 | ~~Ancien vocabulaire d'amitié dans le doc moteur~~ ✅ résolu | Doc moteur renommé `FOLLOWS_ALGORITHM.md`, réconcilié avec ce document |
 
 ---
 
@@ -322,7 +300,7 @@ Le cron `user.suggestions` doit pré-générer et **stocker** les listes (Redis 
 
 ## 7. Références
 
-- `docs/FRIENDSHIP_ALGORITHM.md` — baseline de score, contraintes dures, diversité, feedback.
+- `docs/FOLLOWS_ALGORITHM.md` — moteur implémenté : filtres durs ordonnés, retrieval S1–S7, formule `F` exacte, MMR/diversité, cache, feedback.
 - `docs/RECOMMENDATION_MASTER.md` — pipeline multi-étapes, feature store, explicabilité, mesure.
 - `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` — graphe culturel, diversité, découverte.
 - `docs/FEED_RANKING_ALGORITHM.md` — qualité, sécurité, anti-addiction.

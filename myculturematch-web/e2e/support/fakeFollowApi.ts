@@ -228,15 +228,26 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ id: self.id, name: self.name, username: self.username, avatar: null, location: '', country: self.country, level: 1, tribes: [], role: 'user' });
       }
 
-      // --- Follows (onglet Friends) ---
+      // --- Follows (onglet Follows) ---
       const followUser = (u: FakeUser) => ({
         id: u.id, name: u.name, username: u.username, avatar: null,
         isPrivate: false, myFollowStatus: 'NONE' as const,
         mutualCount: 0, mutualUsername: null, reason: 'Valeurs communes',
         createdAt: '2026-01-01T10:00:00.000Z',
       });
+      /** Suggestion : miroir du DTO public du ranking (score, signaux, raisons). */
+      const suggestionUser = (u: FakeUser) => ({
+        ...followUser(u),
+        score: 0.75,
+        signals: {
+          interest: 0.8, culture: 0.4, language: null, community: 0,
+          graph: 0, geo: null, activity: 0.2, communication: null,
+          completeness: 1, sharedValues: 1, sharedLanguages: 0, sharedTribes: 0,
+        },
+        reasons: ['Valeurs communes'],
+      });
       if (is('GET', /^\/api\/follows\/suggestions$/)) {
-        return json({ suggestions: world.suggestionsFor(me).map(followUser) });
+        return json({ suggestions: world.suggestionsFor(me).map(suggestionUser) });
       }
       if (is('GET', /^\/api\/follows\/requests$/)) {
         const requests = world.incomingFor(me).map(followUser);
@@ -311,7 +322,7 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
 /** Ouvre l'app en tant que `me` (contexte déjà équipé par installFakeApi) sur la page Follows. */
 export async function openFollows(page: Page): Promise<void> {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Friends' }).first().click();
+  await page.getByRole('button', { name: 'Follows' }).first().click();
   await page.getByRole('button', { name: /^Demandes/ }).waitFor({ timeout: 20_000 });
 }
 

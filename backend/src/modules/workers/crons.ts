@@ -1,10 +1,11 @@
 import { Queue, Worker } from 'bullmq';
-import { eq, lt } from 'drizzle-orm';
+import { eq, lt, sql } from 'drizzle-orm';
 import { env } from '../../config/env';
+import { EVENT_RETENTION_DAYS } from '../love/love.config';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
-import { getFollowSuggestions } from '../users/users.service';
+import { warmFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import { revealDueTemporalMessages } from '../temporal-messages/temporal-messages.service';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
@@ -52,7 +53,7 @@ const userSuggestionsQueue = new Queue(USER_SUGGESTIONS_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
-/** Pré-génère les suggestions de suivi des utilisateurs actifs. */
+/** Pré-génère et met en cache (TTL 24 h) les suggestions des profils complets. */
 export async function generateDailySuggestions(limit = 100): Promise<number> {
   const users = await db
     .select({ id: schema.users.id })
@@ -62,8 +63,7 @@ export async function generateDailySuggestions(limit = 100): Promise<number> {
   let generated = 0;
   for (const user of users) {
     try {
-      const { suggestions } = await getFollowSuggestions(user.id);
-      generated += suggestions.length;
+      generated += await warmFollowSuggestionsCache(user.id);
     } catch {
       // profil incomplet ou données instables : on ignore
     }
@@ -82,12 +82,27 @@ export async function revealTemporalMessages(): Promise<number> {
   return revealDueTemporalMessages(100);
 }
 
+// ── love.events.cleanup (quotidien 05h00) ──────────────────
+export const LOVE_EVENTS_CLEANUP_QUEUE_NAME = 'love.events.cleanup';
+const loveEventsCleanupQueue = new Queue(LOVE_EVENTS_CLEANUP_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
+/** Purge bornée (1000 lignes/pass) des événements Love au-delà de la rétention. */
+export async function cleanupLoveEvents(): Promise<number> {
+  const cutoff = new Date(Date.now() - EVENT_RETENTION_DAYS * 86400_000);
+  const result = await db.execute(sql`DELETE FROM love_events WHERE id IN (SELECT id FROM love_events WHERE created_at < ${cutoff} LIMIT 1000)`);
+  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+}
+
 // ── Scheduler global ───────────────────────────────────────
 const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unknown>; name: string }> = [
   { queue: presenceCleanupQueue, cron: '*/5 * * * *', process: cleanupPresenceKeys, name: PRESENCE_CLEANUP_QUEUE_NAME },
   { queue: sessionCleanupQueue, cron: '0 4 * * *', process: cleanupExpiredSessions, name: SESSION_CLEANUP_QUEUE_NAME },
   { queue: userSuggestionsQueue, cron: '0 3 * * *', process: () => generateDailySuggestions(), name: USER_SUGGESTIONS_QUEUE_NAME },
   { queue: temporalMessageRevealQueue, cron: '* * * * *', process: revealTemporalMessages, name: TEMPORAL_MESSAGE_REVEAL_QUEUE_NAME },
+  { queue: loveEventsCleanupQueue, cron: '0 5 * * *', process: cleanupLoveEvents, name: LOVE_EVENTS_CLEANUP_QUEUE_NAME },
 ];
 
 const workers: Worker[] = [];

@@ -11,9 +11,10 @@ interface LoveActiveMatchesProps {
 }
 
 /**
- * Active Matches — stories horizontales. Les matchs actifs (en ligne) portent
- * un anneau vert : ils sont déjà connectés. Un clic sur un match connecté
- * ouvre directement la messagerie avec lui ; sinon la fiche détail s'ouvre.
+ * Active Matches — stories horizontales. Le clic ouvre la messagerie quand le
+ * match est mutuel (`connected` du backend), sinon la fiche détail s'ouvre.
+ * L'anneau et le point vert restent réservés à une présence réellement connue
+ * (`online`) : la réciprocité n'est jamais affichée comme une présence.
  */
 export const LoveActiveMatches: React.FC<LoveActiveMatchesProps> = ({
   matches,
@@ -29,12 +30,12 @@ export const LoveActiveMatches: React.FC<LoveActiveMatchesProps> = ({
         {matches.map((item) => (
           <motion.div
             key={`story-${item.id}`}
-            onClick={() => (item.online ? onOpenChat(item) : setSelectedMatch(item))}
+            onClick={() => (item.connected ? onOpenChat(item) : setSelectedMatch(item))}
             whileHover={{ scale: 1.05 }}
             className="flex flex-col items-center gap-2 cursor-pointer shrink-0"
-            title={item.online ? `Ouvrir la conversation avec ${item.name.split(' ')[0]}` : undefined}
+            title={item.connected ? `Ouvrir la conversation avec ${item.name.split(' ')[0]}` : undefined}
           >
-            {/* Anneau vert = match actif déjà connecté (en ligne) */}
+            {/* Anneau vert = présence réellement connue, jamais déduite de connected */}
             <div
               className={
                 item.online

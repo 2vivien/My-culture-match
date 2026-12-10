@@ -15,6 +15,11 @@ import { emitToUser } from '../../infrastructure/websocket';
 import { env } from '../../config/env';
 import { mediaBucket, minio } from '../../infrastructure/minio';
 import { buildMediaBases, objectKeyFromUrl, thumbKeyFor } from './account.media';
+import { getCachedFollowSuggestions } from '../follows/follow-suggestion.cache';
+import { invalidateFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
+import type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
+
+export type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
 
 const USER_CACHE_TTL = 60 * 60; // 1h
 const userCacheKey = (id: string) => `user:${id}`;
@@ -284,6 +289,7 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
 
   await cleanupReplacedAvatar(userId, before?.avatar ?? null, updated.avatar);
   await redis.del(userCacheKey(userId));
+  await invalidateFollowSuggestionsCache([userId]);
 
   const tribes = await fetchUserTribes(userId);
   return serializePublic(updated, tribes);
@@ -371,6 +377,7 @@ export async function followUser(followerId: string, targetId: string): Promise<
     await invalidateUserProfileCache(followerId);
     await invalidateUserProfileCache(targetId);
   }
+  await invalidateFollowSuggestionsCache([followerId, targetId]);
   return { status: created ?? 'NONE', following: created === 'ACCEPTED' };
 }
 
@@ -391,6 +398,7 @@ export async function unfollowUser(followerId: string, targetId: string): Promis
     await invalidateUserProfileCache(followerId);
     await invalidateUserProfileCache(targetId);
   }
+  await invalidateFollowSuggestionsCache([followerId, targetId]);
   return { status: 'NONE', following: false };
 }
 
@@ -408,6 +416,7 @@ export async function acceptFollowRequest(currentUserId: string, requesterId: st
   await afterAccepted(requesterId, currentUserId, false);
   await createNotification({ userId: requesterId, actorId: currentUserId, type: 'request', action: 'accept', target: currentUserId });
   emitToUser(requesterId, 'follow:accepted', { userId: currentUserId });
+  await invalidateFollowSuggestionsCache([currentUserId, requesterId]);
   return { success: true };
 }
 
@@ -419,6 +428,7 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
   if (rows.length === 0) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
   await invalidateUserProfileCache(requesterId);
   await invalidateUserProfileCache(currentUserId);
+  await invalidateFollowSuggestionsCache([currentUserId, requesterId]);
   return { success: true };
 }
 
@@ -499,81 +509,15 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
   return { requests, count: requests.length, avatars: requests.slice(0, 2).map((r) => r.avatar ?? '') };
 }
 
-export interface FollowSuggestionDto {
-  id: string; name: string; username: string; avatar: string | null;
-  isPrivate: boolean; mutualCount: number; mutualUsername: string | null; reason: string; country: string | null;
-}
-
-/** Libellé de suggestion aligné sur le front (ams d'amis / nouveau sur l'app). */
-export function formatSuggestionReason(username: string | null, mutualCount: number): string {
-  if (!username || mutualCount <= 0) return 'Nouveau sur l’app';
-  return `Suivi(e) par @${username}${mutualCount > 1 ? ` et ${mutualCount - 1} autres` : ''}`;
-}
-
-/** Score de pertinence : amis en commun d'abord, popularité ensuite. */
-export function suggestionScore(mutualCount: number, followersCount: number): number {
-  return mutualCount * 1_000_000 + Math.min(followersCount, 999_999);
-}
-
-/** GET /api/follows/suggestions — amis d'amis (2e degré) + nouveaux profils. */
+/** GET /api/follows/suggestions — classement délégué au moteur Follow. */
 export async function getFollowSuggestions(currentUserId: string): Promise<{ suggestions: FollowSuggestionDto[] }> {
-  const myFollows = await db.select({ followingId: schema.follows.followingId, status: schema.follows.status })
-    .from(schema.follows).where(eq(schema.follows.followerId, currentUserId)).limit(200);
-  const acceptedIds = myFollows.filter((f) => f.status === 'ACCEPTED').map((f) => f.followingId);
-  const excluded = new Set<string>([currentUserId, ...myFollows.map((f) => f.followingId)]);
-
-  const [blockedByMe, blockedMe, dismissed] = await Promise.all([
-    db.select({ blockedId: schema.blocks.blockedId }).from(schema.blocks).where(eq(schema.blocks.blockerId, currentUserId)),
-    db.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks).where(eq(schema.blocks.blockedId, currentUserId)),
-    db.select({ dismissedUserId: schema.dismissedSuggestions.dismissedUserId }).from(schema.dismissedSuggestions).where(eq(schema.dismissedSuggestions.userId, currentUserId)),
-  ]);
-  blockedByMe.forEach((b) => excluded.add(b.blockedId));
-  blockedMe.forEach((b) => excluded.add(b.blockerId));
-  dismissed.forEach((d) => excluded.add(d.dismissedUserId));
-
-  const mutualCount = new Map<string, number>();
-  const firstMutual = new Map<string, string>();
-  if (acceptedIds.length > 0) {
-    const secondDegree = await db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId })
-      .from(schema.follows)
-      .where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, acceptedIds))).limit(500);
-    for (const row of secondDegree) {
-      mutualCount.set(row.followingId, (mutualCount.get(row.followingId) ?? 0) + 1);
-      if (!firstMutual.has(row.followingId)) firstMutual.set(row.followingId, row.followerId);
-    }
-  }
-  const newcomerIds = (await db.select({ id: schema.users.id }).from(schema.users)
-    .where(eq(schema.users.profileCompleted, true)).orderBy(desc(schema.users.createdAt)).limit(30)).map((u) => u.id);
-  const candidateIds = [...new Set([...mutualCount.keys(), ...newcomerIds])].filter((id) => !excluded.has(id)).slice(0, 30);
-  if (candidateIds.length === 0) return { suggestions: [] };
-  const access = await viewableFieldsFor(currentUserId, candidateIds);
-  const visibleIds = candidateIds.filter((id) => access.get(id)?.profile);
-  if (visibleIds.length === 0) return { suggestions: [] };
-
-  const [candidates, known] = await Promise.all([
-    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar, isPrivate: schema.users.isPrivate, followersCount: schema.users.followersCount, createdAt: schema.users.createdAt, country: schema.users.country })
-      .from(schema.users).where(inArray(schema.users.id, visibleIds)),
-    firstMutual.size > 0
-      ? db.select({ id: schema.users.id, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, [...firstMutual.values()].filter((id) => visibleIds.includes(id))))
-      : Promise.resolve([] as Array<{ id: string; username: string }>),
-  ]);
-  const names = new Map(known.map((u) => [u.id, u.username]));
-  const rank = (c: typeof candidates[number]) => suggestionScore(mutualCount.get(c.id) ?? 0, c.followersCount ?? 0);
-  const suggestions = candidates.sort((a, b) => rank(b) - rank(a)).slice(0, 20).map((c) => {
-    const count = mutualCount.get(c.id) ?? 0;
-    const username = names.get(firstMutual.get(c.id) ?? '') ?? null;
-    return {
-      id: c.id, name: c.name, username: c.username, avatar: c.avatar, isPrivate: c.isPrivate,
-      mutualCount: count, mutualUsername: username, country: access.get(c.id)?.country ? c.country : null,
-      reason: formatSuggestionReason(username, count),
-    };
-  });
-  return { suggestions };
+  return getCachedFollowSuggestions(currentUserId);
 }
 
 /** POST /api/follows/suggestions/:id/dismiss — masque définitivement la suggestion. */
 export async function dismissFollowSuggestion(userId: string, targetId: string): Promise<{ success: true }> {
   await db.insert(schema.dismissedSuggestions).values({ userId, dismissedUserId: targetId }).onConflictDoNothing();
+  await invalidateFollowSuggestionsCache([userId]);
   return { success: true };
 }
 
@@ -596,6 +540,7 @@ export async function setAccountPrivacy(userId: string, isPrivate: boolean): Pro
     await createNotification({ userId: followerId, actorId: userId, type: 'request', action: 'accept', target: userId });
   }
   await invalidateUserProfileCache(userId);
+  await invalidateFollowSuggestionsCache([userId, ...promotedIds]);
   return { isPrivate, promoted: promotedIds.length };
 }
 
@@ -614,6 +559,7 @@ export async function blockFollowUser(blockerId: string, blockedId: string): Pro
   if (removed) { await afterRemoved(blockerId, blockedId); await afterRemoved(blockedId, blockerId); }
   await invalidateUserProfileCache(blockerId);
   await invalidateUserProfileCache(blockedId);
+  await invalidateFollowSuggestionsCache([blockerId, blockedId]);
   return { success: true };
 }
 

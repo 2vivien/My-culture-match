@@ -21,7 +21,7 @@ L'autorité de livraison est **le code + cette ADR**. Les specs ML (first/heavy 
 Score R 13 termes / bandits / Two-Tower : coût supérieur, gain non mesurable sans instrumentation, incompatible avec l'ADR-004 et le budget SQL actuel.
 
 ## Conséquences
-- Nouvelles tables `community_quality_daily` et `tribe_feedback` via migration `0045_community_recommendation.sql` (écrite à la main ; snapshots Drizzle arrêtés à 0010). Le numéro `0020` proposé initialement était déjà occupé : premier numéro libre = 0045.
+- Nouvelles tables `community_quality_daily` et `tribe_feedback` via migration `0046_community_recommendation.sql` (écrite à la main ; snapshots Drizzle arrêtés à 0010). Le numéro `0020` proposé initialement était déjà occupé : premier numéro libre = 0045.
 - Worker `community.quality` planifié à 03h00 UTC, enregistré dans `src/index.ts` (start, close, métriques).
 - Config centralisée typée et injectée : `community.config.ts`. Paramètres dans `.env.ci`, pas dans les workflows.
 - Flags désactivés : chaque commit laisse le comportement existant intact.

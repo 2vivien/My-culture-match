@@ -10,7 +10,7 @@
 - culture_explored
 - profile_viewed
 - match_generated, match_explained_viewed
-- connection_sent, connection_accepted
+- follow_sent, follow_accepted, follow_declined
 - first_message_sent, first_message_replied
 - conversation_started
 - report_submitted, user_blocked
@@ -20,7 +20,7 @@
 
 - Activation (signup → profile completed)
 - Match rate (match_generated / profile_viewed)
-- Connection acceptance rate
+- Follow acceptance rate
 - First-message rate
 - Conversation rate & depth
 - Retention D1/D7/D30

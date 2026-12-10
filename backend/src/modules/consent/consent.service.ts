@@ -1,17 +1,28 @@
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
+import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { loveCandidatesKey } from '../love/love.blocks';
 import { haversineKm } from '../users/users.service';
 import type { ConsentSettings } from './consent.schema';
-import { visibilityAllows, fieldAccess, relationFlagsFor, type FieldAccess } from './consent.policy';
+import { fieldAccess, visibilityAllows, type FieldAccess } from './consent.policy';
 import { isAdultForLove } from '../love/love.rules';
+import { DEFAULT_VISIBILITIES } from './consent.defaults';
+import { relationContext } from './consent.relations';
 
-const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = { discoveryVisibility: 'everyone', requestVisibility: 'everyone', loveLikeVisibility: 'everyone', contactVisibility: 'friends', profileVisibility: 'everyone', photosVisibility: 'everyone', countryVisibility: 'everyone', relationshipStatusVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true };
+export { discoverableFieldsFor, type DiscoverableAccess } from './consent.discoverable';
+
+const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = { ...DEFAULT_VISIBILITIES, loveEnabled: false, loveProposalEnabled: true };
 const VISIBILITIES = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
 function validVisibility(value: unknown): boolean { return typeof value === 'string' && VISIBILITIES.includes(value as typeof VISIBILITIES[number]); }
 
 export async function getConsentSettings(userId: string): Promise<ConsentSettings> { const [row] = await db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, userId)).limit(1); if (row) return row; const [created] = await db.insert(schema.consentSettings).values({ userId, ...DEFAULTS }).returning(); if (!created) throw AppError.badRequest('Impossible de créer les préférences de consentement', 'CONSENT_CREATE_FAILED'); return created; }
-export async function updateConsentSettings(userId: string, patch: Partial<Omit<typeof DEFAULTS, never>>): Promise<ConsentSettings> { const current = await getConsentSettings(userId); const keys = ['discoveryVisibility','requestVisibility','loveLikeVisibility','contactVisibility','profileVisibility','photosVisibility','countryVisibility','relationshipStatusVisibility'] as const; for (const key of keys) if (patch[key] !== undefined && !validVisibility(patch[key])) throw AppError.badRequest(`Valeur invalide pour ${key}`, 'INVALID_CONSENT_VISIBILITY'); if (patch.loveEnabled === true) { const [u] = await db.select({ birthdate: schema.users.birthdate }).from(schema.users).where(eq(schema.users.id, userId)).limit(1); if (!isAdultForLove(u?.birthdate)) throw AppError.forbidden('Love est réservé aux personnes majeures : renseigne ta date de naissance (18 ans minimum)', 'LOVE_ADULT_REQUIRED'); } if (patch.loveEnabled === false) patch.loveProposalEnabled = false; const [updated] = await db.update(schema.consentSettings).set({ ...patch, updatedAt: new Date() }).where(eq(schema.consentSettings.userId, userId)).returning(); if (!updated) throw AppError.notFound('Préférences introuvables', 'CONSENT_NOT_FOUND'); return updated ?? current; }
+export async function updateConsentSettings(userId: string, patch: Partial<Omit<typeof DEFAULTS, never>>): Promise<ConsentSettings> { const current = await getConsentSettings(userId); const keys = ['discoveryVisibility','requestVisibility','loveLikeVisibility','contactVisibility','profileVisibility','photosVisibility','countryVisibility','relationshipStatusVisibility'] as const; for (const key of keys) if (patch[key] !== undefined && !validVisibility(patch[key])) throw AppError.badRequest(`Valeur invalide pour ${key}`, 'INVALID_CONSENT_VISIBILITY'); if (patch.loveEnabled === true) { const [u] = await db.select({ birthdate: schema.users.birthdate }).from(schema.users).where(eq(schema.users.id, userId)).limit(1); if (!isAdultForLove(u?.birthdate)) throw AppError.forbidden('Love est réservé aux personnes majeures : renseigne ta date de naissance (18 ans minimum)', 'LOVE_ADULT_REQUIRED'); } if (patch.loveEnabled === false) patch.loveProposalEnabled = false; const [updated] = await db.update(schema.consentSettings).set({ ...patch, updatedAt: new Date() }).where(eq(schema.consentSettings.userId, userId)).returning(); if (!updated) throw AppError.notFound('Préférences introuvables', 'CONSENT_NOT_FOUND');
+  // Import différé : évite un cycle consent.service → follows.cache → follows.service → consent.
+  const { invalidateFollowSuggestionsCache } = await import('../follows/follow-suggestion.cache');
+  await invalidateFollowSuggestionsCache([userId]);
+  await redis.del(loveCandidatesKey(userId)); // consentement modifié ⇒ cache candidats Love invalide
+  return updated ?? current; }
 async function relationFlags(viewerId: string, targetId: string): Promise<{ friend: boolean; fof: boolean; nearby: boolean }> {
   const [outgoing, incoming] = await Promise.all([
     db.select({ id: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.followerId, viewerId), eq(schema.follows.status, 'ACCEPTED'))),
@@ -87,24 +98,7 @@ export async function viewableFieldsFor(viewerId: string, targetIds: string[]): 
   const ids = [...new Set(targetIds)].filter((id) => id !== viewerId);
   if (targetIds.includes(viewerId)) out.set(viewerId, { profile: true, photos: true, country: true, relationshipStatus: true });
   if (ids.length === 0) return out;
-  const [settingsRows, outgoing, incoming, positions] = await Promise.all([
-    db.select().from(schema.consentSettings).where(inArray(schema.consentSettings.userId, ids)),
-    db.select({ id: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.followerId, viewerId), eq(schema.follows.status, 'ACCEPTED'))),
-    db.select({ id: schema.follows.followerId }).from(schema.follows).where(and(eq(schema.follows.followingId, viewerId), eq(schema.follows.status, 'ACCEPTED'))),
-    db.select({ id: schema.users.id, latitude: schema.users.latitude, longitude: schema.users.longitude }).from(schema.users).where(inArray(schema.users.id, [viewerId, ...ids])),
-  ]);
-  const following = new Set(outgoing.map((r) => r.id));
-  const followers = new Set(incoming.map((r) => r.id));
-  const friends = new Set([...following].filter((id) => followers.has(id)));
-  const friendsOfFriends = new Set<string>();
-  if (friends.size > 0) {
-    const second = await db.select({ followingId: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.status, 'ACCEPTED'), inArray(schema.follows.followerId, [...friends])));
-    for (const r of second) if (r.followingId !== viewerId && !friends.has(r.followingId)) friendsOfFriends.add(r.followingId);
-  }
-  const me = positions.find((p) => p.id === viewerId);
-  const nearby = new Set<string>();
-  if (me && me.latitude !== null && me.longitude !== null) for (const p of positions) if (p.id !== viewerId && p.latitude !== null && p.longitude !== null && haversineKm(me.latitude, me.longitude, p.latitude, p.longitude) <= 50) nearby.add(p.id);
-  const byUser = new Map(settingsRows.map((r) => [r.userId, r]));
-  for (const id of ids) out.set(id, fieldAccess(byUser.get(id) ?? DEFAULTS, relationFlagsFor(id, { friends, friendsOfFriends, nearby })));
+  const context = await relationContext(viewerId, ids);
+  for (const id of ids) out.set(id, fieldAccess(context.settings.get(id) ?? DEFAULTS, context.flagsFor(id)));
   return out;
 }

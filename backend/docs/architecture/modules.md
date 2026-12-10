@@ -21,7 +21,8 @@
 | Reports | `modules/reports/` | Signalement d'entités |
 | Admin | `modules/admin/` | Modération, bannissement, stats (RBAC admin) |
 | Moderation | `modules/moderation/` | Auto-modération IA + dead letter |
-| Culture Engine | `modules/culture-engine/` | Vecteurs, scoring feed/love/amitié, health metrics |
+| Culture Engine | `modules/culture-engine/` | Vecteurs, scoring feed/love/follows, health metrics |
+| Follows (suggestions) | `modules/follows/follow-suggestion.*.ts` | Retrieval S1–S7, score `F`, MMR, cache `follows:suggestions:v2` (voir `docs/FOLLOWS_ALGORITHM.md`) |
 | Email | `modules/email/` | Queue email (Brevo/SMTP), templates OTP i18n |
 | Workers | `modules/workers/` | Crons : présence, sessions, suggestions |
 

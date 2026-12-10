@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
+import { invalidateFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import { userLocationSettings } from './location.schema';
 import { sharingOffPatch, sharingOnPatch, type Coordinates } from './location.sharing.patch';
 
@@ -22,7 +23,10 @@ export async function ensureLocationSettingsRow(userId: string): Promise<void> {
 
 /** Retire les caches qui reflètent l'état du partage (réglages de position et profil mis en cache). */
 export async function invalidateLocationCaches(userId: string): Promise<void> {
-  await redis.del(locationSettingsCacheKey(userId), userCacheKey(userId));
+  await Promise.all([
+    redis.del(locationSettingsCacheKey(userId), userCacheKey(userId)),
+    invalidateFollowSuggestionsCache([userId]),
+  ]);
 }
 
 /**

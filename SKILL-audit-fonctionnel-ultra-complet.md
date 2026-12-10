@@ -1,5 +1,13 @@
 # AUDIT FONCTIONNEL ULTRA-COMPLET — MY CULTURE MATCH
 
+> ## ⚠️ DOCUMENT OBSOLÈTE — NE PAS UTILISER COMME SPÉCIFICATION COURANTE
+>
+> Ce fichier est un **audit historique** du front (mock, avant implémentation backend complète). Il décrit comme « à construire » des surfaces et endpoints **supprimés depuis** : Connexions / Compagnons / Interested entre personnes et routes `/api/connections/*`, `/api/requests/*`.
+>
+> La seule relation sociale actuelle est **Follow / Following / Followers** : suggestions via `GET /api/follows/suggestions`, demandes via `POST /api/users/:id/follow` (`ACCEPTED` public, `PENDING` privé), acceptation via `POST /api/follows/requests/:id/accept`. Voir [`docs/FOLLOWS_ALGORITHM.md`](docs/FOLLOWS_ALGORITHM.md) et [`docs/RECOMMANDATIONS_AMIS_PARAMETRES.md`](docs/RECOMMANDATIONS_AMIS_PARAMETRES.md).
+>
+> Le fichier est **conservé** (pas supprimé) parce qu'il couvre aussi des domaines historiques encore lisibles comme archives (auth, feed, tribus, chat, settings) ; seule sa partie « connexions » est fausse aujourd'hui. Toute affirmation ci-dessous sur les connexions est à lire comme un état passé, pas comme une cible.
+
 > **Objectif** : catalogue exhaustif de **chaque page, composant, fonctionnalité et sous-fonctionnalité** du site web (`myculturematch-web`), servant de **spécification pour construire le backend**.
 > Pour chaque entrée : à quoi ça sert, quelles données sont manipulées, quelles actions sont déclenchées, et **quels endpoints / modèles backend** sont à prévoir.
 > Audit réalisé sur la base d'une lecture exhaustive du code source (pages, composants, services, stores, hooks, types, mocks).

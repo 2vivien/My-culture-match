@@ -10,11 +10,3 @@ CREATE INDEX IF NOT EXISTS users_location_updated_idx
 
 CREATE INDEX IF NOT EXISTS blocks_blocked_lookup_idx
   ON blocks(blocked_id, blocker_id);
-
-CREATE INDEX IF NOT EXISTS connections_companion_from_idx
-  ON connections(from_user_id, to_user_id)
-  WHERE status = 'companion';
-
-CREATE INDEX IF NOT EXISTS connections_companion_to_idx
-  ON connections(to_user_id, from_user_id)
-  WHERE status = 'companion';

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { FakeWorld, installFakeApi, KOFI, LEA } from './support/fakeFriendApi';
+import { FakeWorld, installFakeApi, KOFI, LEA } from './support/fakeFollowApi';
 
 test('carte : fond chargé, hauteur correcte et marqueur cliquable', async ({ browser }) => {
   const world = new FakeWorld([LEA, KOFI]);

@@ -66,6 +66,11 @@ export const loveCardsDisplayedTotal = new Counter({
   help: 'Cartes de profil Love renvoyées dans la conversation.',
   registers: [registry],
 });
+export const loveV2FallbackTotal = new Counter({
+  name: 'love_v2_fallback_total',
+  help: 'Bascules du moteur Love V2 vers le chemin legacy après erreur.',
+  registers: [registry],
+});
 export const loveRequestsTotal = new Counter({
   name: 'love_requests_total',
   help: 'Requêtes Love par issue : sent, accepted, declined.',

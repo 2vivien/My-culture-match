@@ -11,7 +11,7 @@ interface Props {
   tribes: TribeOption[];
 }
 
-/** Ancien design des recommandations en carte, mais pour des communautés. */
+/** Recommandations en carte pour les communautés. */
 export const InlineCommunityRecommendation = ({ tribes }: Props) => {
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [joined, setJoined] = useState<string[]>([]);
