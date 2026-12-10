@@ -1,5 +1,6 @@
-import { and, inArray, isNotNull, or } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
+import { CONSENT_RELATION_LIMIT } from './consent.constants';
 import { DEFAULT_VISIBILITIES } from './consent.defaults';
 import { fieldAccess, visibilityAllows, type FieldAccess, type RelationFlags } from './consent.policy';
 import { relationContext } from './consent.relations';
@@ -30,9 +31,13 @@ export async function discoverableFieldsFor(
   const [context, blockedRows, bannedRows] = await Promise.all([
     relationContext(viewerId, ids),
     db.select({ blockerId: schema.blocks.blockerId, blockedId: schema.blocks.blockedId }).from(schema.blocks)
-      .where(or(inArray(schema.blocks.blockerId, ids), inArray(schema.blocks.blockedId, ids))),
+      .where(or(
+        and(eq(schema.blocks.blockerId, viewerId), inArray(schema.blocks.blockedId, ids)),
+        and(eq(schema.blocks.blockedId, viewerId), inArray(schema.blocks.blockerId, ids)),
+      )).limit(CONSENT_RELATION_LIMIT),
     db.select({ id: schema.users.id }).from(schema.users)
-      .where(and(inArray(schema.users.id, [viewerId, ...ids]), isNotNull(schema.users.bannedAt))),
+      .where(and(inArray(schema.users.id, [viewerId, ...ids]), isNotNull(schema.users.bannedAt)))
+      .limit(CONSENT_RELATION_LIMIT),
   ]);
   const blocked = new Set<string>();
   for (const row of blockedRows) {
