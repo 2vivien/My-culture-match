@@ -1,6 +1,8 @@
 import { and, eq, inArray, isNotNull, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
+import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
+import { loveCandidatesKey } from '../love/love.blocks';
 import { haversineKm } from '../users/users.service';
 import type { ConsentSettings } from './consent.schema';
 import { fieldAccess, visibilityAllows, type FieldAccess } from './consent.policy';
@@ -19,6 +21,7 @@ export async function updateConsentSettings(userId: string, patch: Partial<Omit<
   // Import différé : évite un cycle consent.service → follows.cache → follows.service → consent.
   const { invalidateFollowSuggestionsCache } = await import('../follows/follow-suggestion.cache');
   await invalidateFollowSuggestionsCache([userId]);
+  await redis.del(loveCandidatesKey(userId)); // consentement modifié ⇒ cache candidats Love invalide
   return updated ?? current; }
 async function relationFlags(viewerId: string, targetId: string): Promise<{ friend: boolean; fof: boolean; nearby: boolean }> {
   const [outgoing, incoming] = await Promise.all([
