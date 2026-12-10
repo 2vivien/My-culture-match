@@ -1,6 +1,6 @@
 # 02 — Modèle mathématique de compatibilité
 
-> **Statut d'implémentation (V2).** Ce document reste l'autorité des formules Love. Le moteur V2 est implémenté derrière le flag `LOVE_RANKER_V2` (défaut `off` dans `backend/src/config/env.ts` : tant qu'il n'est pas basculé sur `on`, le chemin legacy s'exécute). Deux composantes des grilles ci-dessous — `communication` (§4, §10) et `novelty` (§10) — sont **indisponibles** dans l'implémentation V2 actuelle : elles valent `null` et sont exclues des sommes (`backend/src/modules/love/love.reciprocity.ts`, `love.directional.ts`). La grille n'est donc jamais exercée à 100 % ; les poids disponibles sont renormalisés sur leur couverture.
+> **Statut d'implémentation (V2).** Ce document reste l'autorité des formules Love. Le moteur V2 est implémenté derrière le flag `LOVE_RANKER_V2` (défaut `off` dans `backend/src/config/env.ts` : tant qu'il n'est pas basculé sur `on`, le chemin legacy s'exécute). Les composantes `communication` (§4, §10) et `novelty` (§10) sont **calculées bornées** quand l'historique existe (`backend/src/modules/love/love.pair-signals.ts`, `love.interactions.ts`) : `communication` depuis les messages des conversations 1:1 préexistantes (fenêtre 90 j), `novelty` depuis les expositions `love_events` du demandeur ; sans historique, elles valent `null` et sont exclues des sommes avec renormalisation des poids disponibles.
 
 ## 1. Philosophie
 
@@ -73,7 +73,7 @@ Exemple initial :
 
 Ces poids sont des **paramètres de départ**. Le système doit ensuite les apprendre et les recalibrer à partir des résultats.
 
-> **Écart d'implémentation (§4).** Dans le V2 actuel, la composante `communication` (et `lifestyle`, doublon d'`interests`) n'est pas calculée : le score directionnel ne pondère que les dimensions disponibles et renormalise sur leur somme (`backend/src/modules/love/love.directional.ts`). Le poids `communication` de la grille n'est donc pas exercé.
+> **Implémentation (§4).** La composante `communication` est calculée depuis les échanges réels des conversations 1:1 préexistantes (bornée [0,1], `null` sans historique commun) ; `lifestyle` est une couverture asymétrique distincte d'`interests` (Jaccard symétrique en §10). Les dimensions sans données ne sont pas pondérées : le score directionnel renormalise sur la somme des poids disponibles (`backend/src/modules/love/love.directional.ts`, `love.pair-signals.ts`).
 
 ## 5. Valeurs : intersection + importance
 
@@ -199,7 +199,7 @@ S_conf = C × S_raw + (1-C) × S_prior
 
 `C` représente la confiance dans les données disponibles.
 
-> **Écart d'implémentation (§10).** Dans le V2 actuel, `S_communication` et `S_novelty` sont toujours indisponibles (`null`, listées comme dimensions non disponibles) : elles sont exclues du score intrinsèque, dont la couverture — et donc `C` — ne peut structurellement pas atteindre 1 sur ces deux composantes (`backend/src/modules/love/love.reciprocity.ts`). La formule ci-dessus décrit la grille cible complète ; l'exécution renormalise sur les composantes disponibles.
+> **Implémentation (§10).** `S_communication` (échanges 1:1 récents) et `S_novelty` (expositions antérieures du demandeur) sont calculées bornées quand l'historique existe ; sans historique, elles sont `null`, exclues du score intrinsèque et listées comme dimensions non disponibles — la couverture `C` ne les compte alors pas (`backend/src/modules/love/love.pair-signals.ts`, `love.reciprocity.ts`).
 
 ## 11. Similarité vs complémentarité
 
