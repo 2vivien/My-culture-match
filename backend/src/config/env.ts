@@ -76,10 +76,14 @@ const envSchema = z.object({
   CULTURE_ENGINE_BATCH_ENABLED: booleanFlag.default(true),
   CULTURE_ENGINE_VERSION: z.string().default('v1'),
 
-  // Quotas quotidiens Love (L6) — VALEURS PAR DÉFAUT À VALIDER (décision produit non tranchée).
-  // 0 = illimité ; le compteur repart à zéro à minuit UTC.
-  LOVE_DAILY_SEARCH_LIMIT: z.coerce.number().int().min(0).default(20),
+  // Love (spec A1/A2/A5) : le nom LOVE_DAILY_SEARCH_LIMIT est conservé mais porte
+  // désormais une fenêtre glissante de LOVE_SEARCH_WINDOW_DAYS jours (défaut 7), pas un jour UTC.
+  // 0 = illimité. LOVE_RANKER_V2='off' = chemin legacy, 'on' = moteur réciproque V2.
+  LOVE_DAILY_SEARCH_LIMIT: z.coerce.number().int().min(0).default(3),
   LOVE_DAILY_REQUEST_LIMIT: z.coerce.number().int().min(0).default(30),
+  LOVE_SEARCH_WINDOW_DAYS: z.coerce.number().int().min(1).default(7),
+  LOVE_CONVERSATION_LLM_LIMIT: z.coerce.number().int().min(0).default(12),
+  LOVE_RANKER_V2: z.enum(['on', 'off']).default('off'),
 }).superRefine((value, ctx) => {
   if (value.NODE_ENV !== 'production') return;
   if (value.MINIO_ACCESS_KEY === 'minioadmin' || value.MINIO_SECRET_KEY === 'minioadmin') {
