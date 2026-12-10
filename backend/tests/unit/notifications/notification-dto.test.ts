@@ -51,3 +51,24 @@ describe('P1-3 — DTO de notification à partir du contexte batché', () => {
     expect(notificationDto(row(), context({ pending: false }))?.actionable).toBe(false);
   });
 });
+
+describe('P1-4 — invitations de tribu actionnables', () => {
+  const invite = (overrides: Record<string, unknown> = {}) => row({
+    type: 'invite', action: 'invite', target: 'tribe-1', ...overrides,
+  });
+
+  it('rend l’acceptation possible quand l’acteur est visible', () => {
+    const dto = notificationDto(invite(), context());
+    expect(dto?.actionable).toBe(true);
+    expect(dto?.targetType).toBe('tribe');
+    expect(dto?.targetId).toBe('tribe-1');
+  });
+
+  it('ne rend pas actionnable une invitation d’un acteur invisible', () => {
+    expect(notificationDto(invite(), context({ discoverable: false }))?.actionable).toBe(false);
+  });
+
+  it('ne rend pas actionnable une invitation sans tribu cible', () => {
+    expect(notificationDto(invite({ target: null }), context())?.actionable).toBe(false);
+  });
+});

@@ -199,6 +199,12 @@ export function notificationDto(row: schema.Notification, context: NotificationC
   if (row.type === 'request' && row.action === 'follow_request' && actorId && context.pendingFollowers.has(actorId)) {
     actionable = true;
   }
+  // Les invitations de tribu sont acceptables depuis l'UI, mais uniquement si
+  // l'acteur est encore visible : un acteur bloqué/supprimé ne doit pas proposer
+  // d'action. `handleNotificationAction` sait déjà rejoindre la tribu cible.
+  if (row.type === 'invite' && visible && actorId && row.target) {
+    actionable = true;
+  }
 
   const { targetType, targetId } = resolveTarget(row, visible);
 
