@@ -6,7 +6,8 @@
 ## Périmètre et sources consultées
 
 - Implémentation active :
-  - `backend/src/modules/users/users.service.ts` — `getFollowSuggestions()`, `suggestionScore()`, transitions follow.
+  - `backend/src/modules/follows/follow-suggestion.*.ts` — moteur de suggestions : retrieval, filtres durs, features sûres, score, MMR/diversité, raisons et cache (`follow-suggestion.service.ts` : `getRankedFollowSuggestions()` ; `follow-suggestion.cache.ts` : `getCachedFollowSuggestions()`). La route `GET /api/follows/suggestions` (`backend/src/modules/follows/followsassistant.routes.ts`) appelle `getFollowSuggestions()` dans `backend/src/modules/users/users.service.ts`, qui n'est plus qu'un **wrapper historique** déléguant au cache du moteur (`getCachedFollowSuggestions`) ; l'ancien `suggestionScore()` n'existe plus dans le code.
+  - `backend/src/modules/users/users.service.ts` — transitions follow (follow/unfollow, demandes, blocage, dismiss) et ce wrapper `getFollowSuggestions()`.
   - `backend/src/modules/users/match-score.ts` — score d’affinité valeurs / langues / pays.
   - `backend/src/modules/consent/consent.service.ts` et `consent.policy.ts` — découvrabilité, visibilité par champ, suivi mutuel.
   - `backend/src/modules/location/` — carte « People Nearby », Haversine, audience, ghost mode, flou.
@@ -34,24 +35,13 @@ Légende utilisée dans les tableaux :
 
 ### 1.1 `GET /api/follows/suggestions`
 
-`backend/src/modules/users/users.service.ts:519-572` :
+Chemin d'appel actuel :
 
-1. Lit jusqu’à **200** relations de l’utilisateur (`follows` où `followerId = me`).
-2. Considère comme « amis » les relations `ACCEPTED` ; exclut `me` et **toutes** les relations déjà présentes (y compris `PENDING`).
-3. Exclut :
-   - les personnes que j’ai bloquées (`schema.blocks.blockerId = me`) ;
-   - les personnes qui m’ont bloqué (`schema.blocks.blockedId = me`) ;
-   - les suggestions masquées (`schema.dismissedSuggestions`).
-4. Génère les candidats :
-   - **amis d’amis (2ᵉ degré)** : `follows` `ACCEPTED` dont le `followerId` est un de mes suivis, max **500** lignes ; comptage du nombre de suivis mutuels et mémorisation du premier ami commun ;
-   - **nouveaux profils** : `profileCompleted = true`, triés par `createdAt DESC`, max **30**.
-5. Union dédupliquée, plafonnée à **30** candidats.
-6. Filtre avec `viewableFieldsFor(me, ids)` : seuls les profils dont `profileVisibility` autorise la lecture sont conservés.
-7. Charge en une seule requête `id/name/username/avatar/isPrivate/followersCount/createdAt/country`, plus les `username` des premiers amis communs.
-8. Tri : score pondéré `F` (voir [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) § Score) — l'ancien tri lexicographique `suggestionScore()` (« amis communs d'abord, popularité ensuite ») est remplacé par la moyenne pondérée neutralisant les termes absents.
-9. Renvoie au plus **20** suggestions avec `reason`, `mutualCount`, `mutualUsername` et `country` (masqué si `countryVisibility` le refuse).
+1. `backend/src/modules/follows/follows.routes.ts` — `GET /follows/suggestions` appelle `getFollowSuggestions(userId)`.
+2. `backend/src/modules/users/users.service.ts` — `getFollowSuggestions()` est un wrapper historique de trois lignes qui délègue à `getCachedFollowSuggestions()` (cache `follow-suggestion.cache.ts`) ; les anciennes étapes décrites ici avant le portage (200 relations lues dans `users.service.ts`, candidats amis-d'amis/nouveaux profils plafonnés à 30, tri `suggestionScore()`) ne décrivent plus le code.
+3. `backend/src/modules/follows/follow-suggestion.service.ts` — `getRankedFollowSuggestions()` exécute le pipeline complet du moteur (retrieval `follow-suggestion.retrieval.ts`, filtres durs `follow-suggestion.filters.ts` / `follow-suggestion.eligibility.ts`, features sûres, score `follow-suggestion.scoring.ts`, reranking `follow-suggestion.mmr.ts`, DTO `follow-suggestion.dto.ts`).
 
-Le ranking applique les filtres durs dans l'ordre self → paire existante → block → dismiss → ban → discovery → request → profile → âge ≥ 16 → profil complété (la géographie n'est jamais un filtre dur), puis le retrieval multi-sources S1–S7 et le score pondéré `F` définis dans `FOLLOWS_ALGORITHM.md`.
+Pour le détail du pipeline (filtres durs ordonnés, retrieval S1–S7, score et cache), voir [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md), qui fait foi — ce document ne recopie pas la formule.
 
 ### 1.2 Scores déjà calculés ailleurs (réutilisables)
 

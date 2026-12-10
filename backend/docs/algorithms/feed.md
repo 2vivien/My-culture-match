@@ -1,6 +1,6 @@
 # Algorithmes — Feed
 
-> **Autorité V1.5 :** [ADR-008](decisions/adr-008-feed-post-recommendation.md) pour la recommandation de posts (retrieval multi-sources, score, rerank, exclusions, budgets). Ce document décrit le socle fanout push/pull conservé tel quel.
+> **Autorité V1.5 :** [ADR-008](../decisions/adr-008-feed-post-recommendation.md) pour la recommandation de posts (retrieval multi-sources, score, rerank, exclusions, budgets). Ce document décrit le socle fanout push/pull conservé tel quel.
 
 ## Modèle : Fanout push (+ pull pour célébrités)
 
@@ -26,12 +26,19 @@ ZREVRANGE feed:following:{userId} cursor cursor+limit
 
 Pagination **cursor-based** (timestamp + id), jamais d'OFFSET.
 
+**Hybride célébrités (réel) :** au-delà du seuil `CELEBRITY_FOLLOWER_THRESHOLD` (10 000 abonnés), `fanoutPostToFollowers` saute le push (`fanout.ts`) ; à la lecture, `followingCandidates` fusionne les posts poussés du ZSET et les posts récents tirés à la demande des auteurs populaires suivis (`feed.service.ts`), puis déduplique le tout.
+
 ### Lecture "For You" (recommandation)
 
-1. ~500 candidats depuis Meilisearch (récents, pas vus, pas bloqués).
-2. Score via Culture Engine (`scoreFeed`).
-3. Tri décroissant + **minimum 30 % de diversité** (hors bulle).
-4. Cache Redis `feed:foryou:{userId}` TTL 15 min.
+**Chemin par défaut (legacy, `FEATURE_FEED_V2=false`) :**
+
+1. 100 posts publiés les plus récents des 7 derniers jours lus en PostgreSQL (`FEED_CANDIDATES = 100`, `feed.service.ts`) — aucun retrieval Meilisearch sur ce chemin.
+2. Score via Culture Engine (`scoreFeed`), tri décroissant (chronologique pour le filtre `new`).
+3. Aucune étape « minimum 30 % de diversité » dans `getFeed`, et aucun cache Redis `feed:foryou:{userId}` dans le code du feed.
+
+Nuance : le seul `0,3` de diversité existant est `diversityFloor` de la config communauté, appliqué au MMR des **tribus** (`recommendation/community/mmr.ts`), pas un quota du feed « For You ».
+
+**V1.5 multi-sources (derrière `FEATURE_FEED_V2`, défaut `false` dans `backend/src/config/env.ts`) :** les candidats viennent de `fetchFeedSourceIds` fusionnés par `mergeCandidates` (`feed.service.ts`, branche `v2 && filter === 'for-you'`), avec hydratation par lot et suivi des posts déjà vus (`feed:seen:{userId}`) propres à ce chemin. Autorité : ADR-008 (lien en tête).
 
 ### Lecture "Popular" / "New"
 
@@ -40,9 +47,9 @@ Pagination **cursor-based** (timestamp + id), jamais d'OFFSET.
 
 ## Cache & trim
 
-- `feed:following:{userId}` : ZSET sans TTL, **trim à 1000 posts**.
-- `feed:foryou:{userId}` : STRING JSON, TTL 15 min.
+- `feed:following:{userId}` : ZSET sans TTL, **trim à 1000 posts** (dans le même pipeline que le `ZADD` de fanout, `fanout.ts`).
 - `post:{id}` : HASH, TTL 30 min.
+- Aucune clé `feed:foryou:{userId}` n'est écrite ou lue par le feed actuel.
 
 ## Compteurs
 

@@ -1,5 +1,7 @@
 # Explore, Culture & Community Recommendation
 
+> **Statut : spec.** Ce document décrit une cible de conception, pas l'exécution courante. Les parties implémentées le sont derrière des flags **désactivés par défaut** : la recommandation de communauté V2 (ADR-007, `backend/docs/decisions/adr-007-community-recommendation.md`) ne route que si `FEATURE_EXPLORE_V2` passe à `true` (dispatch dans `backend/src/app.ts`, défaut `false` dans `backend/src/config/env.ts`), et le signal communauté associé exige `FEATURE_COMMUNITY_SIGNAL` (défaut `false`). À défaut, Explore exécute le module historique. Ne pas lire ce document comme la preuve que ces chemins sont actifs en production.
+
 ## Objectif
 
 Explore doit être le moteur de découverte de My Culture Match : personnes, cultures, langues, communautés, événements, contenus et sujets.

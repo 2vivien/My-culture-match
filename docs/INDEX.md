@@ -34,7 +34,7 @@
 
 ## 2. Inventaire complet par cluster
 
-### 2.1 Racine (10)
+### 2.1 Racine (8)
 
 | Fichier | Titre | Cat | Statut | Notes |
 |---|---|---|---|---|
@@ -44,56 +44,44 @@
 | `ALGO-culture-engine.md` | Culture Engine — Spécification | algo | partial | V1 scoring implémenté ; le reste cible |
 | `SKILL_web.md` | React Web — Règles de production | skill | impl | Conventions web |
 
-| `skill.md` | *(sans titre)* | skill | partial | **Orphelin** (aucun index) |
 | `skill-refractory.md` | *(sans titre)* | skill | impl | Architecture propre |
 | `SKILL-audit-fonctionnel-ultra-complet.md` | Audit fonctionnel ultra-complet | aud | obsolete-risk | **Obsolète** (bandeau en tête) : décrit les anciennes Connexions/UI supprimées comme cible ; remplacé, pour les follows, par `docs/FOLLOWS_ALGORITHM.md` |
 | `myculturematch-web/README.md` | My Culture Match — Web | fe | impl | Setup workspace web |
 
-### 2.2 `docs/` — architecture, audits, spécifications (26)
+### 2.2 `docs/` — architecture, audits, spécifications (17)
 
 | Fichier | Titre | Cat | Statut | Notes |
 |---|---|---|---|---|
 | `docs/ARCHITECTURE.md` | Architecture — My Culture Match | arch | partial | Vérité as-built ; comptages à rafraîchir |
 | `docs/DOCUMENTATION_AUDIT.md` | Audit — Architecture & Documentation | aud | audit | Meta-audit 27-28/11 |
-| `docs/AUDIT_360_PRE_PRODUCTION_2026-11-27.md` | Audit 360 | aud | audit | Verdict NO-GO daté |
-| `docs/MY_CULTURE_MATCH_AUDIT_ROADMAP.md` | Audit produit, technique et roadmap | aud | audit | 780 lignes |
-| `docs/PLAN_ISSUES_2026-11-27.md` | Plan de travail | aud/ops | partial | Suivi PR #63–#89 |
 | `docs/MIGRATIONS.md` | Migrations de base de données | ops | impl | Convention main écrite |
-| `docs/F11_CONTENU_SUR_LA_CARTE.md` | F11 — Contenu sur la carte | spec | obsolete-risk | Lots livrés (places/events) |
 | `docs/CHAT_V2.md` | Chat V2 | spec | impl | Migration 0016 |
 | `docs/CONSENT_TRUST_SAFETY.md` | Consent & Trust & Safety | spec | impl | `modules/consent` |
 | `docs/TEMPORAL_MESSAGES.md` | Messages temporels | spec | impl | Migrations 0018/0019 |
 | `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` | Explore, Culture & Community | algo | partial | V1.5 livrée via ADR-007 ; events additifs |
 | `docs/FEED_RANKING_ALGORITHM.md` | Feed Ranking Engine | algo | spec | V1 = Redis ZSET ; signal communauté ADR-007 derrière flag |
 | `docs/FOLLOWS_ALGORITHM.md` | Follows Recommendation Engine | algo | impl | Score pondéré `F`, retrieval S1–S7, MMR ; inventaire des paramètres : `docs/RECOMMANDATIONS_AMIS_PARAMETRES.md` |
-| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Couche conversation uniquement ; formules = autorité `love-algorithm/02` |
-| `docs/RECOMMENDATION_MASTER.md` | Recommendation Intelligence Master Plan | spec | spec | N'indexe pas ses 4 frères |
-| `docs/RECOMMENDATION_MATH.md` | Recommendation Mathematics & Models | algo | spec | Orphelin |
-| `docs/RECOMMENDATION_EVENTS_FEATURE_STORE.md` | Recommendation Events & Feature Store | algo | spec | Orphelin |
-| `docs/RECOMMENDATION_EVALUATION.md` | Recommendation Evaluation | algo | spec | Orphelin |
-| `docs/RECOMMENDATION_SAFETY_FAIRNESS.md` | Recommendation Safety, Privacy & Fairness | algo | spec | Orphelin |
+| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Couche conversation uniquement ; formules = autorité unique `love-algorithm/02` (implémenté derrière `LOVE_RANKER_V2`, défaut `off` = legacy) |
+| `docs/RECOMMENDATION_MASTER.md` | Recommendation Intelligence Master Plan | spec | spec | Pipeline cible ; les 4 `RECOMMENDATION_*` satellites ont été supprimés (§9) |
 | `docs/RELATIONSHIP_MEMORY_MASTER.md` | Relationship Memory — Master | spec | partial | Core implémenté |
 | `docs/RELATIONSHIP_MEMORY_V2.md` | Relationship Intelligence V2 | spec | partial | Boîte à souvenirs 0017 |
-| `docs/RELATIONSHIP_MEMORY_DATA_MODEL.md` | Relationship Memory — Data Model | be/spec | impl | Orphelin |
 | `docs/RELATIONSHIP_MEMORY_API.md` | Relationship Memory — API Contract | spec | impl | — |
 | `docs/RELATIONSHIP_MEMORY_ALGORITHMS.md` | Relationship Memory — Algorithms | algo | partial | — |
 | `docs/RELATIONSHIP_MEMORY_ISSUES.md` | Relationship Memory — Issues | aud | partial | Backlog ouvert |
 | `docs/RELATIONSHIP_FUTURE_FEATURES.md` | Relationship Future Features | spec | spec | Explicitement pré-implémentation |
 
-### 2.3 `docs/frontend/` (8)
+### 2.3 `docs/frontend/` (6)
 
 | Fichier | Titre | Cat | Statut | Notes |
 |---|---|---|---|---|
 | `docs/frontend/00-INDEX.md` | Documentation frontend | aud | impl | Index web ; non lié depuis README racine |
 | `docs/frontend/01-ARCHITECTURE.md` | 01 — Architecture frontend | fe | impl | History API router |
 | `docs/frontend/02-FONCTIONNALITES-ETAT.md` | 02 — Fonctionnalités et état réel | aud | partial | Snapshot as-built |
-| `docs/frontend/03-AUTH-SECURITE.md` | 03 — Auth et sécurité | aud | obsolete-risk | Token mémoire (plus localStorage) |
 | `docs/frontend/04-API-INTEGRATION.md` | 04 — Intégration API | fe | impl | — |
 | `docs/frontend/05-ETAT-ET-GAPS.md` | 05 — État de production, dettes | aud | partial | Pas de tests unitaires web |
 | `docs/frontend/06-TESTS-ET-VERIFICATION.md` | 06 — Tests et vérification | fe/ops | impl | — |
-| `docs/frontend/07-PLAN-CORRECTIFS-FRONTEND.md` | 07 — Plan de correctifs frontend | ops | obsolete-risk | Actions déjà faites ; orphelin |
 
-### 2.4 `docs/love-algorithm/` (11) — cible
+### 2.4 `docs/love-algorithm/` (11) — cible, sauf `02` (autorité des formules, `partial` derrière flag)
 
 | Fichier | Titre | Cat | Statut |
 |---|---|---|---|
@@ -109,7 +97,7 @@
 | `docs/love-algorithm/09-evaluation-and-experiments.md` | 09 — Évaluation | algo | spec |
 | `docs/love-algorithm/10-implementation-roadmap.md` | 10 — Roadmap d'implémentation | ops/spec | spec |
 
-### 2.5 `backend/docs/` (30)
+### 2.5 `backend/docs/` (33)
 
 | Fichier | Titre | Cat | Statut | Notes |
 |---|---|---|---|---|
@@ -128,7 +116,7 @@
 | `backend/docs/security/rate-limiting.md` | Sécurité — Rate Limiting | be | impl | — |
 | `backend/docs/security/rbac.md` | Sécurité — RBAC | be | impl | — |
 | `backend/docs/security/threat-model.md` | Sécurité — Modèle de menace | be | partial | À jour sur les findings 28/11 |
-| `backend/docs/algorithms/culture-engine.md` | Algorithmes — Culture Engine (V1) | algo | impl | Lien relatif cassé vers `ALGO-culture-engine.md` |
+| `backend/docs/algorithms/culture-engine.md` | Algorithmes — Culture Engine (V1) | algo | partial | Vecteurs partiels : dims Hofstede/Schwartz/BigFive constantes à 0,5, embedding hash signé sans sémantique ; table de santé L01–L12 corrigée sur les valeurs réelles de `health.ts` |
 | `backend/docs/algorithms/feed.md` | Algorithmes — Feed | algo | impl | — |
 | `backend/docs/algorithms/follows.md` | Algorithmes — Follow / Following | algo | impl | — |
 | `backend/docs/algorithms/love.md` | Algorithmes — Love | algo | impl | Pointeur court vers l'autorité `docs/love-algorithm/02-mathematical-scoring.md` (source unique des formules) ; état réel du flag V2 (défaut `off`) |
@@ -140,15 +128,14 @@
 | `backend/docs/decisions/adr-003-feed.md` | ADR-003 — Fanout push | be | impl | — |
 | `backend/docs/decisions/adr-004-culture-engine.md` | ADR-004 — Pure functions | be | impl | — |
 | `backend/docs/decisions/adr-005-websocket.md` | ADR-005 — socket.io + Redis | be | impl | — |
-| `backend/docs/decisions/adr-006-minio.md` | ADR-006 — MinIO | be | obsolete-risk | Image prod non publiée |
-| `backend/docs/decisions/adr-007-community-recommendation.md` | ADR-007 — Recommandation de communauté | algo | impl | Autorité unique des formules C/Q/MMR et du signal feed |
+| `backend/docs/decisions/adr-007-community-recommendation.md` | ADR-007 — Recommandation de communauté | algo | impl | Autorité unique des formules C/Q/MMR et du signal feed ; implémenté derrière flags (défauts `false`) |
 | `backend/docs/decisions/adr-008-feed-post-recommendation.md` | ADR-008 — Recommandation de posts | algo | impl | Autorité V1.5 du feed : retrieval ~300, scoreFeed + signal, rerank, budgets |
 | `backend/docs/algorithms/search.md` | Algorithmes — Recherche | algo | impl | Meilisearch posts avec fallback ILIKE ; users/tribus différés |
 | `backend/docs/decisions/adr-009-messages-ranking.md` | ADR-009 — Classement Messages | algo | impl | Score borné derrière flag, exclusions blocage |
 | `backend/docs/observability/monitoring.md` | Observabilité & Monitoring | ops | impl | — |
 | `backend/docs/operations/deploy.md` | Déploiement & Ops | ops | partial | Prod manuel |
 
-### 2.6 `loop/` (7)
+### 2.6 `loop/` (6)
 
 | Fichier | Titre | Cat | Statut | Notes |
 |---|---|---|---|---|
@@ -158,7 +145,6 @@
 | `loop/verificateur-01-audit-technique.md` | verificateur-01 | skill | impl | — |
 | `loop/verificateur-02-securite.md` | verificateur-02 | skill | impl | — |
 | `loop/verificateur-03-frontend-qa.md` | verificateur-03 | skill | impl | — |
-| `loop/experiments.md` | experiments.md — Mémoire | skill | obsolete-risk | Baseline mentionne Expo SDK 54 |
 
 ---
 
@@ -191,7 +177,7 @@
 - **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`. Autorité unique des formules Love : `docs/love-algorithm/02-mathematical-scoring.md` (implémenté derrière `LOVE_RANKER_V2`, défaut `off`) ; `backend/docs/algorithms/love.md` n'est qu'un pointeur vers cette autorité.
 - **Feed** : spec ML (`FEED_RANKING_ALGORITHM.md`) vs V1 Redis ZSET (`backend/docs/algorithms/feed.md`) — désambiguïsés pour la livraison par ADR-007 (V1.5 déterministe, bandits différés).
 - **Mémoire relationnelle** : 7 documents pour un sous-système ; V2 supersède des parties du MASTER sans le dire.
-- **Audits** : 4 audits datés 27-28/11 avec verdicts différents, non réconciliés.
+- **Audits** : `DOCUMENTATION_AUDIT.md` est le seul audit 27-28/11 encore inventorié en §2 ; les trois autres (`AUDIT_360…`, `MY_CULTURE_MATCH_AUDIT_ROADMAP`, `PLAN_ISSUES…`) ont été supprimés (§9).
 - **Skills** : `skill.md`, `SKILL_web.md`, `skill-refractory.md` répètent les mêmes règles.
 - **Migrations** : contradiction directe entre `docs/MIGRATIONS.md` (correct) et `backend/docs/database/migrations.md` (stale).
 
@@ -199,7 +185,7 @@
 
 ## 5. Orphelins (non référencés par aucun index)
 
-`skill.md` · `docs/RECOMMENDATION_MATH.md` · `RECOMMENDATION_EVALUATION.md` · `RECOMMENDATION_EVENTS_FEATURE_STORE.md` · `RECOMMENDATION_SAFETY_FAIRNESS.md` · `docs/RELATIONSHIP_MEMORY_DATA_MODEL.md` · `docs/frontend/00-INDEX.md` (non lié depuis README) · `docs/frontend/07-PLAN-CORRECTIFS-FRONTEND.md` · 18 sous-docs de `backend/docs/` (architecture/data-flow, modules ; api/errors ; database/indexing, migrations ; security/rate-limiting, rbac, threat-model ; algorithms/feed, follows, love ; scalability/feed, sharding ; decisions/adr-002…adr-006) · `myculturematch-web/README.md` · `docs/love-algorithm/00-README.md` (atteignable seulement via lien de dossier).
+`docs/frontend/00-INDEX.md` (non lié depuis README) · 18 sous-docs de `backend/docs/` (architecture/data-flow, modules ; api/errors ; database/indexing, migrations ; security/rate-limiting, rbac, threat-model ; algorithms/feed, follows, love ; scalability/feed, sharding ; decisions/adr-002…adr-005) · `myculturematch-web/README.md` · `docs/love-algorithm/00-README.md` (atteignable seulement via lien de dossier). Les anciens orphelins supprimés (§9 : `skill.md`, les 4 `RECOMMENDATION_*` satellites, `RELATIONSHIP_MEMORY_DATA_MODEL`, `frontend/07`) ne sont plus inventoriés en §2.
 
 ---
 
@@ -235,7 +221,7 @@
 
 ## 7. Documents à ne pas lire comme preuve d'implémentation
 
-Tout ce qui est marqué **spec** dans §2 : `RECOMMENDATION_*`, `love-algorithm/*`, `RELATIONSHIP_FUTURE_FEATURES`, `FEED_RANKING_ALGORITHM`, `EXPLORE_CULTURE_COMMUNITY_ALGORITHM`, `ALGO-culture-engine` (au-delà du V1), `F11` (lots déjà livrés), `SKILL_react_native.md`. `FOLLOWS_ALGORITHM.md` est **impl** (pas une spec).  
+Tout ce qui est marqué **spec** dans §2 : `RECOMMENDATION_MASTER`, `love-algorithm/*` (sauf `02`, autorité des formules Love en `partial` derrière `LOVE_RANKER_V2` défaut `off`), `RELATIONSHIP_FUTURE_FEATURES`, et — pour leur partie non livrée — `FEED_RANKING_ALGORITHM`, `EXPLORE_CULTURE_COMMUNITY_ALGORITHM`, `ALGO-culture-engine` (au-delà du V1). Les fichiers supprimés (§9) n'apparaissent plus en §2 et ne sont pas à lire comme preuve d'implémentation. `FOLLOWS_ALGORITHM.md` est **impl** (pas une spec).  
 Les audits datés (`AUDIT_360_*`, `MY_CULTURE_MATCH_AUDIT_ROADMAP`, `PLAN_ISSUES_*`, `DOCUMENTATION_AUDIT`) sont des registres de risques, pas l'état courant.
 
 ---

@@ -1,6 +1,6 @@
 # Feed Ranking Engine
 
-> **Statut : cible ML (V2).** L'autorité de livraison V1.5 est `backend/docs/decisions/adr-008-feed-post-recommendation.md` : retrieval borné ~300, `scoreFeed` 8 termes, signal communauté ADR-007, MMR/quotas, flags désactivés par défaut. First/heavy ranker, topic graph, bandits et reward restent non livrés tant que `product_events` n'existe pas.
+> **Statut : spec (cible ML V2).** Ce document décrit une cible, pas l'exécution courante. Ce qui est implémenté l'est derrière des flags **désactivés par défaut** : l'autorité de livraison V1.5 est `backend/docs/decisions/adr-008-feed-post-recommendation.md` (retrieval borné ~300, `scoreFeed` 8 termes, signal communauté ADR-007, MMR/quotas), active seulement si `FEATURE_FEED_V2` / `FEATURE_COMMUNITY_SIGNAL` passent à `true` (`backend/src/config/env.ts`, défauts `false`) ; à défaut, le feed exécuté est le chemin legacy. First/heavy ranker, topic graph, bandits et reward restent non livrés tant que `product_events` n'existe pas.
 
 ## Mission
 

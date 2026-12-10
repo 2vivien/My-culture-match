@@ -28,20 +28,32 @@ scoreFeed = 0.25·P-ENG + 0.20·P-SOC + 0.15·P-INT + 0.15·P-CUL
 ```
 `P-SAFE` non-passant → score **0** (jamais proposé).
 
-## Vecteurs
+## Vecteurs (tels quels)
 
-- **user_profile_vector** : 768 dims (Hofstede 6, Schwartz 10, BigFive 5, racines 4, langues N, valeurs 12), normalisé L2.
-- **post_vector** : 768 dims (émotions Plutchik 24, vertus stoïques 4, champs lexicaux 20, tags).
+Ces vecteurs sont des **constructions V1 déterministes sans sémantique apprise** — pas des plongements sémantiques de modèle ML.
+
+- **user_profile_vector** (`profile-vector.ts`) : 15 dimensions nommées constantes — Hofstede (6), Schwartz (4) et BigFive (5) valent toutes **0,5** par défaut — fusionnées avec un sac de mots haché (valeurs, langues, racines, ethnie, pays, région) sur 768 positions (`hashEmbedding`). La partie hachée est normalisée L2 à l'intérieur de `hashEmbedding` ; le vecteur fusionné n'est pas renormalisé ensuite.
+- **post_vector** (`embedding.queue.ts`) : sac de mots haché du titre + corps + tags du post, sur 768 positions, via le même `hashEmbedding`. Aucune dimension « émotions/vertus/champs lexicaux » n'est calculée.
+- **hash signé** (`embedding.ts`) : chaque token est envoyé par SHA-256 vers un indice de dimension et un signe (+/−) stables, compté, puis normalisé L2. Déterministe, mais sans rapport de sens entre tokens : deux textes proches en sens sans tokens communs ne sont pas rapprochés.
 
 Calculés de façon asynchrone (`post.embedding` queue, `culture-engine.batch` nightly).
 
-## Santé (L01-L12)
+## Santé (`health.ts` — étiquettes ≠ mesures)
 
-`src/modules/culture-engine/health.ts` + table `health_metrics` :
-- L01 Diversité du feed, L02 Qualité, L03-L04 Toxicité, L05 Voix marginalisées,
-  L06 Authenticité, L07 Addictivité, L08 Transparence, L09-L12 autres garde-fous.
-- Calcul nightly (queue `culture-engine.batch`, cron `0 2 * * *`).
-- Si un seuil est dépassé → alerte (Sentry/Slack à brancher).
+`src/modules/culture-engine/health.ts` calcule **8 métriques** stockées dans `health_metrics`, mais leurs noms ne décrivent pas ce qu'elles mesurent. Valeurs réelles du code :
+
+| Métrique stockée | Valeur calculée |
+|---|---|
+| `L01_diversity` | posts `flagged` de la semaine / total des posts — **pas** une diversité |
+| `L03_toxicity_rate` | signalements de la semaine / posts publiés de la semaine (`max(postsW, 1)`) |
+| `L05_emotion_balance` | nombre brut de posts `flagged` de la semaine |
+| `L06_growth` | nombre d'utilisateurs dont le profil est complété |
+| `L07_addiction_index` | **0, constant** |
+| `L08_reciprocity` | nombre de matchs Love mutuels |
+| `L09_curiosity` | nombre de signalements encore ouverts |
+| `L11_flagged_rate` | posts `flagged` de la semaine / posts publiés de la semaine |
+
+Aucune métrique `L02`, `L04`, `L10` ou `L12` n'est calculée. Calcul nightly (queue `culture-engine.batch`, cron `0 2 * * *`, `batch.queue.ts`) : les métriques sont stockées, **aucun seuil ni alerte** n'est appliqué dans le worker.
 
 ## Apprentissage V1 (simplifié)
 

@@ -114,11 +114,22 @@ Future versions should use calibrated multilingual sentiment models and contextu
 
 ## 8. Importance score
 
-A memory candidate can combine:
+**Delivered V2 formula** (`backend/src/modules/relationship-memory/relationship-memory.v2.ts`). For a phase-derived candidate, importance combines, clamped to [0,1]:
 
-`I = 0.25 temporal + 0.20 rarity + 0.20 conversational_intensity + 0.15 reciprocity + 0.10 media_significance + 0.10 user_confirmation`
+`I = 0.25·intensity + 0.25·semantic + 0.20·reciprocity + 0.15·(positive-dominant ? 1 : 0.4) + 0.15·(phase length > 8 ? 1 : 0.4)`
 
-V1 stores a manually assigned importance based on event type. This formula is the target for V2.
+where intensity is the phase message count divided by 20 (clamped to [0,1]), semantic is the cosine-based similarity of the phase text to its dominant terms (rescaled to [0,1]), and reciprocity is the min/max participation ratio inside the phase. Candidates that are not phase-derived carry fixed importances in the same file: `first` memory 0.96, first shared media 0.72.
+
+The previously documented target formula (`temporal` / `rarity` / `media_significance` / `user_confirmation` weights) was **not** implemented as such and is superseded by the delivered V2 computation above. The V1 engine (`relationship-memory.service.ts`) instead stores fixed per-event-type importances (e.g. first message 0.95, dominant topics 0.78) — see the authority conflict below.
+
+### Authority conflict: V1 auto-rebuild vs V2 (actual precedence)
+
+Both engines write the same `relationship_memories` table, with **no version guard** — the last writer wins:
+
+- **V1, automatic per message.** Sending a message fire-and-forget calls `refreshAfterMessage()` (`backend/src/modules/messages/messages.service.ts`), which rebuilds with the V1 engine (`relationship-memory.service.ts`, errors swallowed). V1 deletes all memory rows for the conversation and re-inserts them with `source = 'algorithm'`, `algorithm_version = 'v1'`.
+- **V2, explicit.** `POST /conversations/:id/relationship-memory/rebuild` (`relationship-memory.routes.ts`) runs `rebuildRelationshipMemoryV2()` only. Additionally, `GET /conversations/:id/relationship-timeline` **corrects on read**: if there are no memories or any row's source is not `algorithm-v2`, it rebuilds with V2 and re-reads the timeline.
+
+Concretely: after a manual V2 rebuild, the next sent message can overwrite the V2 rows with V1 (`source = 'algorithm'`) until the next timeline read triggers the V2 correction again. There is no flag or precedence rule in code that prevents this flip-flop; the timeline GET is the only mechanism that re-asserts V2.
 
 ## 9. Confidence
 

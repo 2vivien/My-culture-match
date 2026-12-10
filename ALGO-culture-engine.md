@@ -295,8 +295,8 @@ F(A,B) = weightedMean[(0.20, interest), (0.15, culture), (0.15, language),
                       (0.05, completeness)]     // terme absent = neutralisé
 
 interest = weightedMean[(2, J(values)), (1, J(criteria))]
-culture  = weightedMean[(2, countryEq si visible), (1, J(diaspora)),
-                        (1, J(preference)), (1, J(familyQuiz))]
+culture  = weightedMean[(2, countryEq si visible), (1, eq(diaspora)),
+                        (1, eq(preference)), (1, eq(familyQuiz))]
 language = J(languages) ; community = J(tribeIds)
 graph    = 1 - exp(-0.4 * min(mutual, 20))
 geo      = exp(-d/25) si autorisé et d ≤ 50 km, sinon ABSENT
