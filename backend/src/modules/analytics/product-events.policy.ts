@@ -5,6 +5,10 @@ export const PRODUCT_EVENTS = [
   'follow_sent', 'follow_accepted', 'first_message_sent', 'first_message_replied', 'conversation_started',
   'report_submitted', 'user_blocked', 'retention_D1', 'retention_D7', 'retention_D30',
   'feed_impression', 'post_open', 'post_like', 'tribe_impression', 'tribe_join', 'tribe_dismiss', 'search_performed',
+  // `impression` : agrégat d'un getFeed (count). `feed_impression` reste accepté pour les clients HTTP historiques.
+  'impression',
+  // Love : arêtes nommées dans docs/love-algorithm/04 + transitions de requête (ajoutées à la liste fermée).
+  'love_like', 'love_pass', 'love_request_sent', 'love_request_accepted',
 ] as const;
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number];
 

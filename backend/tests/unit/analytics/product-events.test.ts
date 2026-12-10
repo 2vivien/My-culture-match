@@ -9,6 +9,9 @@ describe('product_events — taxonomie et sanitisation', () => {
     expect(isProductEvent('follow_accepted')).toBe(true);
     expect(isProductEvent('connection_sent')).toBe(false);
     expect(isProductEvent('connection_accepted')).toBe(false);
+    for (const event of ['impression', 'love_like', 'love_pass', 'love_request_sent', 'love_request_accepted'] as const) {
+      expect(isProductEvent(event)).toBe(true);
+    }
     expect(isProductEvent('anything_else')).toBe(false);
   });
 
