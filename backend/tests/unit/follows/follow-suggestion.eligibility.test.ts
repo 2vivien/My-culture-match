@@ -63,10 +63,11 @@ describe('toSafeFeatures', () => {
     seeking: 'friendship', preference: 'cid', diaspora: null, familyQuiz: null,
     bio: 'bonjour', country: 'CI', location: 'Abidjan',
     followersCount: 42, lastLoginAt: new Date('2026-01-01T00:00:00Z'), createdAt: new Date('2025-12-01T00:00:00Z'),
+    bannedAt: null, age: 25, profileCompleted: true,
   };
   const extras: CandidateExtras = {
     tribeIds: ['z', 'a'], mutualCount: 2, firstMutualId: 'm2', mutualUsername: 'kofi',
-    sharedRsvpCount: 1, distanceKm: 12, geoAuthorized: true, source: 'fof',
+    sharedRsvpCount: 1, distanceKm: 12, geoAuthorized: true, source: 'fof', exploration: false,
   };
 
   it('masque le pays quand sa visibilité le refuse', () => {

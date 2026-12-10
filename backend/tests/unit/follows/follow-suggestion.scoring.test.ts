@@ -23,7 +23,7 @@ function candidate(id: string, overrides: Partial<SafeProfile> = {}): SafeProfil
     intention: 'friendship', seeking: 'friendship', preference: null, diaspora: null,
     familyQuiz: null, bio: 'bonjour', country: 'FR',
     tribeIds: ['t1'], mutualCount: 1, firstMutualId: 'm1', mutualUsername: 'kofi',
-    sharedRsvpCount: 0, distanceKm: null, geoAuthorized: false, source: 'pool',
+    sharedRsvpCount: 0, distanceKm: null, geoAuthorized: false, source: 'pool', exploration: false,
     city: 'paris', topTribeId: 't1', bridgeId: 'm1', followersCount: 100,
     lastLoginAt: new Date(NOW), createdAt: new Date(NOW - 10 * DAY),
     communication: ABSENT, ...overrides,
@@ -169,7 +169,7 @@ describe('mmrSelect', () => {
 
   it('renvoie 20 profils avec les slots d’exploration en fin de liste', () => {
     const regular = Array.from({ length: 30 }, (_, index) => scored(`r${index}`, 0.9 - index / 100, { city: `c${index}`, topTribeId: null, bridgeId: null }));
-    const exploration = Array.from({ length: 5 }, (_, index) => scored(`e${index}`, 0.4, { source: 'exploration', city: `x${index}`, topTribeId: null, bridgeId: null }));
+    const exploration = Array.from({ length: 5 }, (_, index) => scored(`e${index}`, 0.4, { source: 'exploration', exploration: true, city: `x${index}`, topTribeId: null, bridgeId: null }));
     const result = mmrSelect([...regular, ...exploration], 20);
     expect(result).toHaveLength(20);
     expect(result.slice(-2).every((item) => item.profile.source === 'exploration')).toBe(true);
