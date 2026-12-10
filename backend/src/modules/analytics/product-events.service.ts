@@ -1,4 +1,4 @@
-import { lt } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { logger } from '../../middleware/logger';
 import { isProductEvent, sanitizeProperties, type ProductEvent } from './product-events.policy';
@@ -13,11 +13,18 @@ export async function recordProductEvent(userId: string | null, event: string, p
   }
 }
 
-/** Rétention : purge bornée des événements plus anciens que `days`. */
-export async function purgeProductEvents(days = 90): Promise<number> {
+/**
+ * Rétention : une passe bornée à `batchSize` lignes par exécution, comme `cleanupLoveEvents` (crons.ts).
+ * Pas de RETURNING en mémoire : la cron quotidienne reprend là où elle s'est arrêtée le lendemain.
+ */
+export async function purgeProductEvents(days = 90, batchSize = 1000): Promise<number> {
   const cutoff = new Date(Date.now() - days * 864e5);
-  const rows = await db.delete(schema.productEvents).where(lt(schema.productEvents.createdAt, cutoff)).returning({ id: schema.productEvents.id });
-  return rows.length;
+  const result = await db.execute(sql`
+    DELETE FROM product_events WHERE id IN (
+      SELECT id FROM product_events WHERE created_at < ${cutoff} LIMIT ${batchSize}
+    )
+  `);
+  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
 }
 
 export type { ProductEvent };
