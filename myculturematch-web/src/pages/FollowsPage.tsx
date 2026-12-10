@@ -38,7 +38,7 @@ export const FollowsPage = () => {
           <ChevronLeft className="h-5 w-5 text-app-black dark:text-zinc-100" />
         </button>
         <div>
-          <h1 className="text-2xl font-black tracking-tight text-app-black dark:text-zinc-100">Friends</h1>
+          <h1 className="text-2xl font-black tracking-tight text-app-black dark:text-zinc-100">Abonnements</h1>
           <p className="text-xs text-zinc-500">Demandes d’abonnement et suggestions</p>
         </div>
       </div>
