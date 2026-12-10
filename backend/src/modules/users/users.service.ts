@@ -8,6 +8,7 @@ import { computeAge } from '../love/love.rules';
 import { isAdult, MIN_AGE } from '../../shared/utils/age';
 import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
+import type { SituationDetails } from '../../shared/utils/situation';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
 import { createNotification } from '../notifications/notifications.service';
 import { emitToUser } from '../../infrastructure/websocket';
@@ -65,6 +66,7 @@ export interface PublicUser {
   diaspora: string | null;
   familyQuiz: string | null;
   situation: string | null;
+  situationDetails: SituationDetails;
   criteria: string[] | null;
   bio: string | null;
   isPrivate?: boolean;
@@ -113,6 +115,7 @@ function serializePublic(row: schema.User, tribeNames: string[], extra?: Partial
     diaspora: row.diaspora,
     familyQuiz: row.familyQuiz,
     situation: row.situation,
+    situationDetails: row.situationDetails,
     criteria: row.criteria ?? null,
     bio: row.bio,
     isPrivate: row.isPrivate,
@@ -254,6 +257,9 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
   // social_links est NOT NULL avec une valeur par défaut : on efface avec {}.
   if (Object.prototype.hasOwnProperty.call(values, 'socialLinks') && values.socialLinks === null) {
     values.socialLinks = {};
+  }
+  if (Object.prototype.hasOwnProperty.call(values, 'situationDetails') && values.situationDetails === null) {
+    values.situationDetails = {};
   }
   if (birthdate) {
     const date = new Date(birthdate);

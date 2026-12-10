@@ -4,6 +4,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { isAdult, calculateAge } from '../../shared/utils/age';
 import { generateUsernameSuggestions } from '../../shared/utils/usernames';
 import type { OnboardingInput } from './onboarding.schemas';
+import type { SituationDetails } from '../../shared/utils/situation';
 
 function dicebearAvatar(seed: string): string {
   return `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
@@ -53,6 +54,7 @@ export interface OnboardedUserDto {
   diaspora: string | null;
   familyQuiz: string | null;
   situation: string | null;
+  situationDetails: SituationDetails;
   criteria: string[] | null;
   bio: string | null;
   profileCompleted: boolean;
@@ -86,6 +88,7 @@ function toSafeUser(user: schema.User): OnboardedUserDto {
     diaspora: user.diaspora,
     familyQuiz: user.familyQuiz,
     situation: user.situation,
+    situationDetails: user.situationDetails,
     criteria: user.criteria ?? null,
     bio: user.bio,
     profileCompleted: user.profileCompleted,
@@ -155,6 +158,7 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
       diaspora: input.diaspora ?? null,
       familyQuiz: input.familyQuiz ?? null,
       situation: input.situation ?? null,
+      situationDetails: input.situationDetails ?? {},
       criteria: input.criteria ?? null,
       bio: input.bio ?? null,
       acceptedTermsAt: input.acceptedTermsAt,

@@ -6,7 +6,7 @@ import type { ConsentSettings } from './consent.schema';
 import { visibilityAllows, fieldAccess, relationFlagsFor, type FieldAccess } from './consent.policy';
 import { isAdultForLove } from '../love/love.rules';
 
-const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = { discoveryVisibility: 'everyone', requestVisibility: 'everyone', loveLikeVisibility: 'everyone', contactVisibility: 'friends', profileVisibility: 'everyone', photosVisibility: 'everyone', countryVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true };
+const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = { discoveryVisibility: 'everyone', requestVisibility: 'everyone', loveLikeVisibility: 'everyone', contactVisibility: 'friends', profileVisibility: 'everyone', photosVisibility: 'everyone', countryVisibility: 'everyone', relationshipStatusVisibility: 'everyone', loveEnabled: false, loveProposalEnabled: true };
 const VISIBILITIES = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
 function validVisibility(value: unknown): boolean { return typeof value === 'string' && VISIBILITIES.includes(value as typeof VISIBILITIES[number]); }
 

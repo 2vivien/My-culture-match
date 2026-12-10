@@ -1,6 +1,7 @@
 import { pgEnum, pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex, index, primaryKey, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
+import type { SituationDetails } from '../../shared/utils/situation';
 
 // ── Enums ──────────────────────────────────────────────────
 export const postTypeEnum = pgEnum('post_type', ['Text', 'Images', 'Link', 'Repost', 'discussion', 'question', 'story', 'recommendation', 'resource', 'announcement', 'poll']);
@@ -59,6 +60,7 @@ export const users = pgTable(
     diaspora: text('diaspora'),
     familyQuiz: text('family_quiz'),
     situation: text('situation'),
+    situationDetails: jsonb('situation_details').$type<SituationDetails>().notNull().default({}),
     criteria: jsonb('criteria').$type<string[]>(),
     postsCount: integer('posts_count').notNull().default(0),
     culturesCount: integer('cultures_count').notNull().default(0),

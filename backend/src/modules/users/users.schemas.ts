@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isValidPublicUrl } from '../../shared/utils/content';
+import { situationDetailsSchema } from '../../shared/utils/situation';
 
 /** Occupation professionnelle (domaine + titre). */
 const occupationSchema = z
@@ -55,6 +56,7 @@ export const profilePatchSchema = z
     diaspora: z.string().trim().max(100).nullable().optional(),
     familyQuiz: z.string().trim().max(100).nullable().optional(),
     situation: z.string().trim().max(100).nullable().optional(),
+    situationDetails: situationDetailsSchema.nullable().optional(),
     criteria: z.array(z.string().trim().min(1).max(50)).max(13).nullable().optional(),
     /** `null` efface la bio ; une valeur non nulle reste soumise au minimum de 10 caractères. */
     bio: z
