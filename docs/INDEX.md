@@ -66,7 +66,7 @@
 | `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` | Explore, Culture & Community | algo | partial | `modules/explore` |
 | `docs/FEED_RANKING_ALGORITHM.md` | Feed Ranking Engine | algo | spec | V1 = Redis ZSET fanout |
 | `docs/FOLLOWS_ALGORITHM.md` | Follows Recommendation Engine | algo | impl | Score pondéré `F`, retrieval S1–S7, MMR ; inventaire des paramètres : `docs/RECOMMANDATIONS_AMIS_PARAMETRES.md` |
-| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Entrée du corpus love |
+| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Couche conversation uniquement ; formules = autorité `love-algorithm/02` |
 | `docs/RECOMMENDATION_MASTER.md` | Recommendation Intelligence Master Plan | spec | spec | N'indexe pas ses 4 frères |
 | `docs/RECOMMENDATION_MATH.md` | Recommendation Mathematics & Models | algo | spec | Orphelin |
 | `docs/RECOMMENDATION_EVENTS_FEATURE_STORE.md` | Recommendation Events & Feature Store | algo | spec | Orphelin |
@@ -99,7 +99,7 @@
 |---|---|---|---|
 | `docs/love-algorithm/00-README.md` | Love Match Engine — Architecture | spec | spec |
 | `docs/love-algorithm/01-onboarding-and-features.md` | 01 — Onboarding, questions et Feature Store | spec | spec |
-| `docs/love-algorithm/02-mathematical-scoring.md` | 02 — Modèle mathématique | algo | spec |
+| `docs/love-algorithm/02-mathematical-scoring.md` | 02 — Modèle mathématique — **autorité unique des formules Love** | algo | partial | Implémenté derrière `LOVE_RANKER_V2` (défaut `off` = legacy en prod tant que l'env n'est pas basculé) ; migration `0045_love_events.sql` à appliquer au déploiement |
 | `docs/love-algorithm/03-conversation-intelligence.md` | 03 — Intelligence conversationnelle | algo | spec |
 | `docs/love-algorithm/04-reciprocal-graph.md` | 04 — Graphe relationnel | algo | spec |
 | `docs/love-algorithm/05-learning-and-bandits.md` | 05 — Apprentissage continu | algo | spec |
@@ -131,7 +131,7 @@
 | `backend/docs/algorithms/culture-engine.md` | Algorithmes — Culture Engine (V1) | algo | impl | Lien relatif cassé vers `ALGO-culture-engine.md` |
 | `backend/docs/algorithms/feed.md` | Algorithmes — Feed | algo | impl | — |
 | `backend/docs/algorithms/follows.md` | Algorithmes — Follow / Following | algo | impl | — |
-| `backend/docs/algorithms/love.md` | Algorithmes — Love | algo | impl | Poids à recouper avec love-algorithm/02 |
+| `backend/docs/algorithms/love.md` | Algorithmes — Love | algo | impl | Pointeur court vers l'autorité `docs/love-algorithm/02-mathematical-scoring.md` (source unique des formules) ; état réel du flag V2 (défaut `off`) |
 | `backend/docs/scalability/roadmap.md` | Scalabilité — Roadmap | ops | partial | Cible |
 | `backend/docs/scalability/feed.md` | Scalabilité — Feed | ops/algo | partial | — |
 | `backend/docs/scalability/sharding.md` | Scalabilité — Sharding | ops | spec | Cible |
@@ -184,7 +184,7 @@
 ## 4. Doublons et chevauchements
 
 - **Scoring culture/love/follows** : décrit dans au moins 4 corpus parallèles (`ALGO-culture-engine.md`, `backend/docs/algorithms/*`, `docs/*_ALGORITHM.md`, `docs/love-algorithm/*` + `RECOMMENDATION_*`). Pour les suggestions de follow, l'autorité unique est `docs/FOLLOWS_ALGORITHM.md`.
-- **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`.
+- **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`. Autorité unique des formules Love : `docs/love-algorithm/02-mathematical-scoring.md` (implémenté derrière `LOVE_RANKER_V2`, défaut `off`) ; `backend/docs/algorithms/love.md` n'est qu'un pointeur vers cette autorité.
 - **Feed** : spec ML (`FEED_RANKING_ALGORITHM.md`) vs V1 Redis ZSET (`backend/docs/algorithms/feed.md`) non désambiguïsés.
 - **Mémoire relationnelle** : 7 documents pour un sous-système ; V2 supersède des parties du MASTER sans le dire.
 - **Audits** : 4 audits datés 27-28/11 avec verdicts différents, non réconciliés.

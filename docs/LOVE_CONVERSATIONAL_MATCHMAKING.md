@@ -1,5 +1,9 @@
 # Love — Conversational Matchmaking
 
+> **Renvoi d'autorité.** Les formules et le scoring Love font foi dans [`docs/love-algorithm/02-mathematical-scoring.md`](love-algorithm/02-mathematical-scoring.md), **source unique**. Le présent document couvre uniquement la couche conversationnelle : parsing de la demande, clarification et consommation des quotas.
+>
+> Séquence A5 (conversation V2) : chaque tour consomme d'abord 1 `conversation_llm` (défaut 12/jour UTC, jamais remboursé) ; un tour de clarification ne consomme **aucun** quota search ; seuls les résultats consomment 1 recherche (défaut 3 sur 7 jours glissants). Implémentation : `backend/src/modules/love/love.conversation.v2.ts`.
+
 ## Vision
 
 Love n'est plus un catalogue de profils à swiper. L'utilisateur décrit naturellement la personne qu'il souhaite rencontrer et My Culture Match lui propose une sélection courte de **4 profils maximum**.

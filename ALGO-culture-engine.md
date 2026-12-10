@@ -213,6 +213,8 @@ score(post, user) =
 
 ## 6. Love : le matching amoureux
 
+> ⚠️ **Section historique — ne pas utiliser ces formules pour Love V2.** La formule §6.1 (`compatLove`, `backend/src/modules/culture-engine/scoring.ts`) est conservée marquée `@deprecated` pour le seul fallback legacy Love (`backend/src/modules/love/legacy/*`, et score persisté au swipe dans `love.swipe.ts`) ; le feed utilise `scoreFeed`, pas `compatLove`. Le moteur Love V2 (réciprocité, grilles W10/W4, calibration affichée 0..97 sans plancher, MMR) a pour autorité unique [`docs/love-algorithm/02-mathematical-scoring.md`](docs/love-algorithm/02-mathematical-scoring.md) ; il est implémenté derrière `LOVE_RANKER_V2` (défaut `off` = legacy en production tant que l'env n'est pas basculé). Le gate profil réel est le booléen `profileCompleted`, pas un seuil « ≥ 80 % » (§6.4 ci-dessous est historique).
+
 ### 6.1 Le score de compatibilité
 
 ```
