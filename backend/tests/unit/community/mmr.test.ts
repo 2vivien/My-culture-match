@@ -44,6 +44,24 @@ describe('selectDiverse — quotas, diversité, déterminisme', () => {
     expect(out.filter((c) => c.horsBulle).length).toBeGreaterThanOrEqual(1);
   });
 
+  it('remplit la page quand tous les candidats violent deux quotas', () => {
+    const pool = Array.from({ length: 5 }, (_, i) => {
+      const c = make(i);
+      return { ...c, tribe: { ...c.tribe, ownerId: 'same', cultures: ['same'], topic: 'same' } };
+    });
+    const out = selectDiverse(pool, 5, C);
+    expect(out).toHaveLength(Math.min(5, pool.length));
+    expect(new Set(out.map((c) => c.tribe.id)).size).toBe(5);
+  });
+
+  it('remplit tous les slots exploration, pas un seul', () => {
+    const items = Array.from({ length: 6 }, (_, i) => ({
+      ...make(i), exploration: i >= 3, horsBulle: false,
+    }));
+    const out = selectDiverse(items, 3, C);
+    expect(out.filter((c) => c.exploration).length).toBeGreaterThanOrEqual(C.explorationSlots);
+  });
+
   it('dégrade sans erreur avec moins de candidats que la page', () => {
     expect(selectDiverse([make(1), make(2)], 12, C)).toHaveLength(2);
     expect(selectDiverse([], 12, C)).toEqual([]);
