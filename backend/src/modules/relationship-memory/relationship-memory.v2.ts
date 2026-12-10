@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { db } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import { randomUUID } from 'node:crypto';
+import { MEMORY_BOUNDS, takeRecent } from './relationship-memory.bounds';
 
 type RelationshipType = 'love' | 'friendship';
 type PeriodKey = '1m' | '3m' | '6m' | '1y';
@@ -45,8 +46,9 @@ async function relationshipType(conversationId: string): Promise<RelationshipTyp
   return rows[0]?.isLove ? 'love' : 'friendship';
 }
 async function messages(conversationId: string): Promise<Message[]> {
-  const rows = await db.execute(sql`SELECT id, sender_id AS "senderId", text, type, created_at AS "createdAt" FROM messages WHERE conversation_id = ${conversationId} AND deleted_at IS NULL ORDER BY created_at ASC`) as unknown as Message[];
-  return rows.map((m) => ({ ...m, createdAt: new Date(m.createdAt) }));
+  const rows = await db.execute(sql`SELECT id, sender_id AS "senderId", text, type, created_at AS "createdAt" FROM messages WHERE conversation_id = ${conversationId} AND deleted_at IS NULL ORDER BY created_at DESC LIMIT ${MEMORY_BOUNDS.messages}`) as unknown as Message[];
+  return rows.map((m) => ({ ...m, createdAt: new Date(m.createdAt) }))
+    .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 }
 
 type Phase = { key: string; label: string; start: Date; end: Date; items: Message[]; activity: number; pos: number; ten: number };
@@ -71,7 +73,7 @@ async function semanticScore(text: string, queryTerms: string[]) { const a = awa
 
 export async function rebuildRelationshipMemoryV2(conversationId: string, userId: string) {
   await participants(conversationId, userId); const type = await relationshipType(conversationId); const msgs = await messages(conversationId); if (!msgs.length) return { relationshipType: type, memories: [], phases: [], messageCount: 0, embeddingModel: provider.model };
-  const phases = phasesFor(msgs);
+  const phases = takeRecent(phasesFor(msgs), MEMORY_BOUNDS.phases);
   await db.execute(sql`DELETE FROM relationship_memory_phases WHERE conversation_id = ${conversationId}`);
   for (const p of phases) {
     const terms = termsFor(p.items); const text = p.items.map((m) => m.text ?? '').join(' ').slice(0, 12000); const embedding = await provider.embed(text);
@@ -86,7 +88,7 @@ export async function rebuildRelationshipMemoryV2(conversationId: string, userId
   }
 
   await db.execute(sql`DELETE FROM relationship_memories WHERE conversation_id = ${conversationId}`);
-  for (const c of candidates.sort((a, b) => b.importance - a.importance)) await db.execute(sql`INSERT INTO relationship_memories (id, conversation_id, relationship_type, kind, title, summary, occurred_at, actor_user_id, evidence_message_ids, metadata, confidence, importance, source, embedding, phase_key, semantic_score, algorithm_version) VALUES (${randomUUID()}, ${conversationId}, ${type}, ${c.kind}, ${c.title}, ${c.summary}, ${c.date}, ${c.actor}, ${JSON.stringify(c.evidence)}, ${JSON.stringify({ embeddingModel: provider.model })}, ${c.confidence}, ${c.importance}, 'algorithm-v2', ${JSON.stringify(await provider.embed(c.summary))}, ${c.phase}, ${c.semantic}, 'v2')`);
+  for (const c of candidates.sort((a, b) => b.importance - a.importance).slice(0, MEMORY_BOUNDS.memories)) await db.execute(sql`INSERT INTO relationship_memories (id, conversation_id, relationship_type, kind, title, summary, occurred_at, actor_user_id, evidence_message_ids, metadata, confidence, importance, source, embedding, phase_key, semantic_score, algorithm_version) VALUES (${randomUUID()}, ${conversationId}, ${type}, ${c.kind}, ${c.title}, ${c.summary}, ${c.date}, ${c.actor}, ${JSON.stringify(c.evidence)}, ${JSON.stringify({ embeddingModel: provider.model })}, ${c.confidence}, ${c.importance}, 'algorithm-v2', ${JSON.stringify(await provider.embed(c.summary))}, ${c.phase}, ${c.semantic}, 'v2')`);
   await db.execute(sql`UPDATE relationship_memory_runs SET algorithm_version = 'v2', analyzed_message_count = ${msgs.length}, last_message_at = ${msgs.at(-1)!.createdAt}, updated_at = now() WHERE conversation_id = ${conversationId}`);
   return { relationshipType: type, memories: candidates, phases, messageCount: msgs.length, embeddingModel: provider.model };
 }
