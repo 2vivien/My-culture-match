@@ -11,6 +11,7 @@ import { DEFAULT_VISIBILITIES } from './consent.defaults';
 import { relationContext } from './consent.relations';
 
 export { discoverableFieldsFor, type DiscoverableAccess } from './consent.discoverable';
+export { canLikeForLoveBatch } from './consent.love.like.batch';
 
 const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt'> = { ...DEFAULT_VISIBILITIES, loveEnabled: false, loveProposalEnabled: true };
 const VISIBILITIES = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
