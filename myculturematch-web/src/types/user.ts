@@ -1,3 +1,5 @@
+import type { SituationDetails } from '@/src/lib/relationship-status';
+
 export interface CurrentUser {
   id: string;
   name: string;
@@ -40,6 +42,8 @@ export interface CurrentUser {
   diaspora?: string | null;
   familyQuiz?: string | null;
   situation?: string | null;
+  /** Détails facultatifs : nom du partenaire, date de début, profil lié. */
+  situationDetails?: SituationDetails | null;
   criteria?: string[] | null;
   followersCount?: number;
   followingCount?: number;
