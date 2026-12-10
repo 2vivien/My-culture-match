@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
   redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), sadd: vi.fn(), smembers: vi.fn(), expire: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
-  createNotification: vi.fn(), emitToUser: vi.fn(),
+  createNotification: vi.fn(), emitToUser: vi.fn(), recordProductEvent: vi.fn(),
 }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
@@ -19,6 +19,7 @@ vi.mock('../../../src/modules/feed/fanout', () => ({
 }));
 vi.mock('../../../src/modules/notifications/notifications.service', () => ({ createNotification: h.createNotification }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
+vi.mock('../../../src/modules/analytics/product-events.service', () => ({ recordProductEvent: h.recordProductEvent }));
 
 import {
   followUser, getCurrentUser, getFollowingIds, getPublicUser, haversineKm, unfollowUser, updateLocation, updateProfile,
@@ -204,6 +205,7 @@ describe('followUser', () => {
     expect(h.update).toHaveBeenCalledTimes(2);
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'u2', actorId: 'u1' }));
     expect(h.addFollower).toHaveBeenCalledWith('u2', 'u1');
+    expect(h.recordProductEvent).toHaveBeenCalledWith('u1', 'follow_sent', { status: 'ACCEPTED' });
     expect(pipe.zadd).toHaveBeenCalledWith('feed:following:u1', 1000, 'p1');
     expect(pipe.exec).toHaveBeenCalledTimes(1);
   });

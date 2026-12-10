@@ -18,6 +18,7 @@ import { buildMediaBases, objectKeyFromUrl, thumbKeyFor } from './account.media'
 import { getCachedFollowSuggestions } from '../follows/follow-suggestion.cache';
 import { invalidateFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 export type { FollowSuggestionDto } from '../follows/follow-suggestion.types';
 
@@ -350,6 +351,7 @@ export async function followUser(followerId: string, targetId: string): Promise<
   if (followerId === targetId) throw AppError.badRequest('Impossible de se suivre soi-même', 'SELF_FOLLOW');
 
   let created: FollowStatus | null = null;
+  let inserted = false;
   await db.transaction(async (tx) => {
     const [target] = await tx.select({ id: schema.users.id, isPrivate: schema.users.isPrivate }).from(schema.users).where(eq(schema.users.id, targetId)).limit(1);
     if (!target) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
@@ -366,10 +368,13 @@ export async function followUser(followerId: string, targetId: string): Promise<
 
     const status: FollowStatus = target.isPrivate ? 'PENDING' : 'ACCEPTED';
     await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() }).onConflictDoNothing();
+    inserted = true;
     if (status === 'ACCEPTED') await moveCounters(tx, followerId, targetId, 1);
     created = status;
   });
 
+  // Un seul événement par suivi réellement créé (pas de doublon sur un clic répété).
+  if (inserted && created) await recordProductEvent(followerId, 'follow_sent', { status: created });
   if (created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
   if (created === 'PENDING') {
     await createNotification({ userId: targetId, actorId: followerId, type: 'request', action: 'follow_request', target: followerId });
@@ -413,6 +418,7 @@ export async function acceptFollowRequest(currentUserId: string, requesterId: st
     if (rows.length > 0) { accepted = true; await moveCounters(tx, requesterId, currentUserId, 1); }
   });
   if (!accepted) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
+  await recordProductEvent(currentUserId, 'follow_accepted', {});
   await afterAccepted(requesterId, currentUserId, false);
   await createNotification({ userId: requesterId, actorId: currentUserId, type: 'request', action: 'accept', target: currentUserId });
   emitToUser(requesterId, 'follow:accepted', { userId: currentUserId });

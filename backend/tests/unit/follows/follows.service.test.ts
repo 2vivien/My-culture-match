@@ -5,7 +5,7 @@ const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
   redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), sadd: vi.fn(), smembers: vi.fn(), expire: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
-  createNotification: vi.fn(), emitToUser: vi.fn(), rank: vi.fn(),
+  createNotification: vi.fn(), emitToUser: vi.fn(), rank: vi.fn(), recordProductEvent: vi.fn(),
 }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
@@ -20,6 +20,7 @@ vi.mock('../../../src/modules/feed/fanout', () => ({
 vi.mock('../../../src/modules/notifications/notifications.service', () => ({ createNotification: h.createNotification }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
 vi.mock('../../../src/modules/follows/follow-suggestion.service', () => ({ getRankedFollowSuggestions: h.rank }));
+vi.mock('../../../src/modules/analytics/product-events.service', () => ({ recordProductEvent: h.recordProductEvent }));
 
 import {
   acceptFollowRequest,
@@ -63,6 +64,7 @@ describe('acceptFollowRequest', () => {
     expect(h.update).toHaveBeenCalledTimes(3); // statut + 2 compteurs
     expect(h.addFollower).toHaveBeenCalledWith('me', 'r1');
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'r1', actorId: 'me', action: 'accept' }));
+    expect(h.recordProductEvent).toHaveBeenCalledWith('me', 'follow_accepted', {});
     expect(h.redis.del).toHaveBeenCalledWith('user:r1');
     expect(h.redis.del).toHaveBeenCalledWith('user:me');
     expect(h.redis.del).toHaveBeenCalledWith(
@@ -76,6 +78,7 @@ describe('acceptFollowRequest', () => {
     await expect(acceptFollowRequest('me', 'ghost')).rejects.toMatchObject({ status: 404, code: 'FOLLOW_REQUEST_NOT_FOUND' });
     expect(h.update).toHaveBeenCalledTimes(1);
     expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
   });
 });
 
@@ -166,6 +169,7 @@ describe('followUser — unique source de vérité sociale', () => {
     expect(h.addFollower).toHaveBeenCalledWith('other', 'me');
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow' }));
     expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:new', { userId: 'me' });
+    expect(h.recordProductEvent).toHaveBeenCalledWith('me', 'follow_sent', { status: 'ACCEPTED' });
   });
 
   it('demande un suivi sur un profil privé (PENDING)', async () => {
@@ -181,6 +185,7 @@ describe('followUser — unique source de vérité sociale', () => {
     expect(h.addFollower).not.toHaveBeenCalled();
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'other', action: 'follow_request' }));
     expect(h.emitToUser).toHaveBeenCalledWith('other', 'follow:request', { userId: 'me' });
+    expect(h.recordProductEvent).toHaveBeenCalledWith('me', 'follow_sent', { status: 'PENDING' });
   });
 
   it('est idempotent sur un suivi déjà présent', async () => {
@@ -192,6 +197,7 @@ describe('followUser — unique source de vérité sociale', () => {
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
     expect(h.insert).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
   });
 
   it('refuse de se suivre soi-même et les profils bloqués', async () => {
