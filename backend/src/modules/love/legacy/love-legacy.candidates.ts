@@ -1,10 +1,10 @@
 /** Chemin legacy : GET /matches historique (compatLove), conservé tel quel pour le fallback. */
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../../infrastructure/database';
 import { redis } from '../../../infrastructure/redis';
 import { AppError } from '../../../shared/utils/AppError';
 import { compatLove } from '../../culture-engine/scoring';
-import { canLikeForLove, viewableFieldsFor } from '../../consent/consent.service';
+import { canLikeForLoveBatch, viewableFieldsFor } from '../../consent/consent.service';
 import { CACHE_TTL, MAX_CANDIDATES } from '../love.config';
 import { loveCandidatesKey } from '../love.blocks';
 import { computeAge, maskForViewer } from '../love.rules';
@@ -27,11 +27,11 @@ export async function getLoveCandidatesLegacy(userId: string): Promise<{ candida
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
     bio: schema.users.bio, location: schema.users.location, country: schema.users.country, region: schema.users.region,
     birthdate: schema.users.birthdate, gender: schema.users.gender, values: schema.users.values, languages: schema.users.languages,
-  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).limit(200);
+  }).from(schema.users).where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt))).orderBy(sql`${schema.users.createdAt} DESC`).limit(200);
   const excluded = new Set([userId, ...blocked, ...swiped, ...passed, ...alreadyMatched]);
   const eligible = candidates.filter((c) => !excluded.has(c.id) && (computeAge(c.birthdate) ?? 0) >= 18);
-  const allowed = [] as typeof eligible;
-  for (const candidate of eligible) if (await canLikeForLove(userId, candidate.id)) allowed.push(candidate);
+  const likeMap = await canLikeForLoveBatch(userId, eligible.map((c) => c.id));
+  const allowed = eligible.filter((c) => likeMap.get(c.id));
   const access = await viewableFieldsFor(userId, allowed.map((c) => c.id));
   const visible = allowed.map((c) => maskForViewer(c, access.get(c.id) ?? { profile: false, photos: false, country: false }));
   const result = visible.slice(0, MAX_CANDIDATES).map((c) => ({
