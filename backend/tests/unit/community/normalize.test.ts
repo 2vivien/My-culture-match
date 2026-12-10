@@ -46,7 +46,7 @@ describe('normalize — opérateurs bornés', () => {
     expect(normTokens(null)).toEqual([]);
   });
 
-  it('countryCode n'accepte que les codes de la liste blanche', () => {
+  it('countryCode accepte seulement les codes de la liste blanche', () => {
     expect(countryCode(' sn ', ['SN', 'BJ'])).toBe('SN');
     expect(countryCode('ZZ', ['SN', 'BJ'])).toBeNull();
     expect(countryCode('SEN', ['SN'])).toBeNull();
