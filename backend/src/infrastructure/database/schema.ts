@@ -1,4 +1,4 @@
-import { pgEnum, pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex, index, primaryKey, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { pgEnum, pgTable, text, timestamp, boolean, integer, jsonb, uniqueIndex, index, primaryKey, doublePrecision, numeric, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
 import type { SituationDetails } from '../../shared/utils/situation';
@@ -644,6 +644,22 @@ export const loveProfiles = pgTable('love_profiles', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Événements Love — instrumentation contrefactuelle (spec §7). Aucun contenu de conversation. */
+export const loveEvents = pgTable('love_events', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  candidateId: text('candidate_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  eventType: text('event_type').notNull(),
+  rank: integer('rank'),
+  scoreRaw: numeric('score_raw', { precision: 6, scale: 5 }),
+  confidence: numeric('confidence', { precision: 6, scale: 5 }),
+  policyVersion: text('policy_version').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  index('love_events_user_created_idx').on(t.userId, t.createdAt.desc()),
+  index('love_events_type_created_idx').on(t.eventType, t.createdAt.desc()),
+]);
 
 // ── Chat / Messagerie ──────────────────────────────────────
 export const conversations = pgTable('conversations', {
