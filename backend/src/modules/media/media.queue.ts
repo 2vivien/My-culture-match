@@ -5,6 +5,7 @@ import { mediaBucket, minio } from '../../infrastructure/minio';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
 import { MAGIC_HEAD_BYTES, matchesDeclaredType, maxBytesFor } from '../uploads/file-validation';
+import type { MediaObjectStat } from '../messages/media-validation';
 
 export const MEDIA_QUEUE_NAME = 'media.process';
 
@@ -64,6 +65,8 @@ export interface ProcessResult {
   focalPoint?: { x: number; y: number };
   width: number | null;
   height: number | null;
+  /** ETag de l'objet original au moment du traitement (pour détecter un remplacement). */
+  etag?: string | null;
   status: 'done';
 }
 
@@ -78,13 +81,13 @@ export async function getMediaProcessResult(uploadId: string): Promise<ProcessRe
   }
 }
 
-/** Vérifie que l'objet traité existe toujours dans le bucket média. */
-export async function mediaObjectExists(objectKey: string): Promise<boolean> {
+/** Stat de l'objet dans le bucket média (null si absent/illisible). */
+export async function statMediaObject(objectKey: string): Promise<MediaObjectStat | null> {
   try {
-    await minio.statObject(mediaBucket, objectKey);
-    return true;
+    const stat = await minio.statObject(mediaBucket, objectKey);
+    return { size: Number(stat.size), etag: stat.etag ?? null };
   } catch {
-    return false;
+    return null;
   }
 }
 
@@ -107,6 +110,9 @@ async function processJob(job: MediaProcessJob): Promise<void> {
 
   await redis.del(failedKey(uploadId));
 
+  // Le stat est pris AVANT la lecture : l'ETag enregistré correspond ainsi
+  // exactement au corps traité, pas à un éventuel écrasement concurrent.
+  const stat = await minio.statObject(mediaBucket, objectKey);
   const file = await minio.getObject(mediaBucket, objectKey);
   const chunks: Buffer[] = [];
   for await (const chunk of file) {
@@ -114,6 +120,9 @@ async function processJob(job: MediaProcessJob): Promise<void> {
     else chunks.push(chunk as Buffer);
   }
   const body = Buffer.concat(chunks);
+  if (body.length !== Number(stat.size)) {
+    throw new Error(`Objet remplacé pendant le traitement : ${objectKey}`);
+  }
 
   // Défense en profondeur : le worker ne traite jamais un objet qui n'a pas
   // été validé, même si un job est réémis directement dans la file.
@@ -188,6 +197,7 @@ async function processJob(job: MediaProcessJob): Promise<void> {
     focalPoint: job.focalPoint,
     width,
     height,
+    etag: stat.etag ?? null,
     status: 'done',
   };
   await redis.set(doneKey(uploadId), JSON.stringify(result), 'EX', DONE_TTL);

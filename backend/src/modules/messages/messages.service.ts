@@ -8,8 +8,8 @@ import { emitToUser } from '../../infrastructure/websocket';
 import { messagesSentTotal } from '../../infrastructure/monitoring/metrics';
 import { refreshAfterMessage } from '../relationship-memory/relationship-memory.service';
 import { env } from '../../config/env';
-import { getMediaProcessResult, mediaObjectExists } from '../media/media.queue';
-import { selectMessageMediaKey, type MessageMediaType } from './media-validation';
+import { getMediaProcessResult, statMediaObject } from '../media/media.queue';
+import { assertMediaObjectMatchesAsset, selectMessageMediaKey, type MessageMediaType } from './media-validation';
 import { rankConversations } from './ranking';
 
 const MESSAGE_RATE_LIMIT = 60; // messages / min / user
@@ -238,19 +238,25 @@ function publicMediaUrl(objectKey: string): string {
 
 /**
  * Valide l'asset finalisé (propriétaire, statut, MIME réel, taille réelle) et
- * vérifie que l'objet existe encore dans le stockage, puis renvoie l'URL à
- * persister — ou null pour un message texte.
+ * vérifie que l'objet stocké n'a pas été remplacé depuis le traitement, puis
+ * renvoie l'URL à persister — ou null pour un message texte.
  */
 async function validatedMediaUrl(userId: string, input: SendMessageInput): Promise<string | null> {
   if (input.type === 'text') return null;
   if (!input.uploadId) throw AppError.badRequest('Média requis', 'MESSAGE_MEDIA_REQUIRED');
   const asset = await getMediaProcessResult(input.uploadId);
   if (!asset) throw AppError.badRequest('Traitement du média non terminé', 'MEDIA_NOT_READY');
-  const objectKey = selectMessageMediaKey(userId, input.type as MessageMediaType, asset);
-  if (!(await mediaObjectExists(objectKey))) {
+  const servedKey = selectMessageMediaKey(userId, input.type as MessageMediaType, asset);
+  const served = await statMediaObject(servedKey);
+  if (!served) {
     throw AppError.badRequest('Le média n’est plus disponible, re-téléversez-le', 'MEDIA_MISSING');
   }
-  return publicMediaUrl(objectKey);
+  // L'URL présignée ne permet d'écraser que l'objet original : c'est lui qui
+  // doit correspondre à l'asset figé par le worker. Pour les images, la clé
+  // servie est une variante générée par le serveur, donc adressable uniquement
+  // par lui ; on vérifie malgré tout que l'original n'a pas été remplacé.
+  assertMediaObjectMatchesAsset(asset, servedKey === asset.objectKey ? served : await statMediaObject(asset.objectKey));
+  return publicMediaUrl(servedKey);
 }
 
 export async function sendMessage(conversationId: string, userId: string, input: SendMessageInput): Promise<ChatMessageDto> {

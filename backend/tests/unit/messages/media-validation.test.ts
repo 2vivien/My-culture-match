@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  assertMediaObjectMatchesAsset,
   selectMessageMediaKey,
   type MessageMediaAsset,
 } from '../../../src/modules/messages/media-validation';
@@ -85,5 +86,27 @@ describe('#301 — validation des pièces jointes de message', () => {
         selectMessageMediaKey(OWNER, 'file', asset({ objectKey: '/etc/passwd', mainKey: null, purpose: 'file' })),
       ),
     ).toBe('MEDIA_INVALID');
+  });
+});
+
+describe('P1-1 — objet stocké conforme à l’asset traité', () => {
+  it('accepte un objet intact (taille et ETag identiques)', () => {
+    expect(() => assertMediaObjectMatchesAsset(asset({ etag: 'etag-initial' }), { size: 1024, etag: 'etag-initial' })).not.toThrow();
+  });
+
+  it('accepte un asset legacy sans ETag si la taille correspond', () => {
+    expect(() => assertMediaObjectMatchesAsset(asset(), { size: 1024, etag: 'etag-quelconque' })).not.toThrow();
+  });
+
+  it('refuse un objet absent', () => {
+    expect(codeOf(() => assertMediaObjectMatchesAsset(asset(), null))).toBe('MEDIA_MISSING');
+  });
+
+  it('refuse un objet remplacé (taille différente)', () => {
+    expect(codeOf(() => assertMediaObjectMatchesAsset(asset({ etag: 'etag-initial' }), { size: 4096, etag: 'etag-initial' }))).toBe('MEDIA_CHANGED');
+  });
+
+  it('refuse un objet remplacé à taille égale (ETag différent)', () => {
+    expect(codeOf(() => assertMediaObjectMatchesAsset(asset({ etag: 'etag-initial' }), { size: 1024, etag: 'etag-remplace' }))).toBe('MEDIA_CHANGED');
   });
 });

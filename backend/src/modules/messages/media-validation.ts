@@ -35,12 +35,38 @@ export interface MessageMediaAsset {
   size: number;
   purpose: string;
   status: string;
+  /** ETag de l'objet original figé par le worker (absent sur les anciens assets en cache). */
+  etag?: string | null;
+}
+
+/** Stat minimum renvoyé par le stockage pour l'objet original. */
+export interface MediaObjectStat {
+  size: number;
+  etag: string | null;
+}
+
+/**
+ * Vérifie que l'objet stocké est toujours celui que le worker a traité.
+ * L'URL présignée reste valable quelques minutes après le traitement : sans
+ * cette comparaison, un client peut remplacer l'objet (voice/file servis
+ * depuis l'original) avant d'envoyer le message.
+ * Les stat MinIO exposent taille et ETag de façon fiable ; les assets écrits
+ * avant l'ajout de l'ETag sont vérifiés sur la taille seule.
+ */
+export function assertMediaObjectMatchesAsset(asset: MessageMediaAsset, stat: MediaObjectStat | null): void {
+  if (!stat) {
+    throw AppError.badRequest('Le média n’est plus disponible, re-téléversez-le', 'MEDIA_MISSING');
+  }
+  if (stat.size !== asset.size || (asset.etag && stat.etag !== asset.etag)) {
+    throw AppError.badRequest('Le média a été modifié depuis son traitement, re-téléversez-le', 'MEDIA_CHANGED');
+  }
 }
 
 /**
  * Valide un asset finalisé pour un message et renvoie la clé d'objet à
  * exposer. Fonction pure : aucune I/O, donc testable sans base ni Redis.
- * L'appelant reste responsable de vérifier l'existence de l'objet stocké.
+ * L'appelant reste responsable de vérifier l'objet stocké (existence et
+ * correspondance avec l'asset) via `assertMediaObjectMatchesAsset`.
  */
 export function selectMessageMediaKey(
   userId: string,
