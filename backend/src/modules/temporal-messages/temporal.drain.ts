@@ -2,8 +2,8 @@
 export async function drainBatches(run: (limit: number) => Promise<number>, batch = 100, max = 1000): Promise<number> {
   let total = 0;
   while (total < max) {
-    const n = await run(Math.min(batch, max - total));
-    total += Math.max(0, n);
+    const remaining = max - total; const n = await run(Math.min(batch, remaining));
+    total += Math.min(Math.max(0, n), remaining);
     if (n < batch) break;
   }
   return total;
