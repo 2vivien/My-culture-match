@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, isNull, lt, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -7,8 +7,7 @@ import type { NOTIFICATION_TYPE } from '../../shared/constants/enums';
 import { emitToUser } from '../../infrastructure/websocket';
 import { joinTribe } from '../tribes/tribes.service';
 import { acceptFollowRequest, declineFollowRequest } from '../users/users.service';
-import { canViewField, canViewProfile } from '../consent/consent.service';
-import { blockedCounterparts } from '../../shared/utils/blocks';
+import { discoverableFieldsFor, type DiscoverableAccess } from '../consent/consent.service';
 
 type NotificationType = (typeof NOTIFICATION_TYPE)[keyof typeof NOTIFICATION_TYPE];
 
@@ -101,7 +100,7 @@ export async function createNotification(input: CreateNotificationInput): Promis
   if (!row) return;
   notificationsSentTotal.inc();
   await redis.del(unreadCacheKey(input.userId));
-  const dto = await toDto(row);
+  const [dto] = await toDtos([row]);
   if (dto) emitToUser(input.userId, 'notification:new', dto);
 }
 
@@ -137,29 +136,68 @@ function resolveTarget(
   return { targetType: null, targetId: null };
 }
 
-async function toDto(row: schema.Notification): Promise<NotificationDto | null> {
-  const viewerId = row.userId;
+interface NotificationActor {
+  id: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+}
+
+interface NotificationContext {
+  actors: ReadonlyMap<string, NotificationActor>;
+  access: ReadonlyMap<string, DiscoverableAccess>;
+  pendingFollowers: ReadonlySet<string>;
+}
+
+/**
+ * Précharge en un nombre FIXE de requêtes acteurs, consentement/relations/blocages
+ * (helper batché du module consent) et demandes de suivi en attente. Remplace
+ * les lectures répétées par notification.
+ */
+async function loadNotificationContext(
+  viewerId: string,
+  rows: readonly schema.Notification[],
+): Promise<NotificationContext> {
+  const actorIds = [...new Set(rows.map((row) => row.actorId).filter((id): id is string => Boolean(id)))];
+  const [actors, access, follows] = await Promise.all([
+    actorIds.length > 0
+      ? db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar })
+        .from(schema.users).where(inArray(schema.users.id, actorIds))
+      : Promise.resolve([] as NotificationActor[]),
+    discoverableFieldsFor(viewerId, actorIds),
+    actorIds.length > 0
+      ? db.select({ followerId: schema.follows.followerId }).from(schema.follows)
+        .where(and(
+          eq(schema.follows.followingId, viewerId),
+          eq(schema.follows.status, 'PENDING'),
+          inArray(schema.follows.followerId, actorIds),
+        ))
+      : Promise.resolve([] as { followerId: string }[]),
+  ]);
+  return {
+    actors: new Map(actors.map((actor) => [actor.id, actor])),
+    access,
+    pendingFollowers: new Set(follows.map((follow) => follow.followerId)),
+  };
+}
+
+/** Pure : transforme une ligne avec le contexte déjà chargé. Testable sans base. */
+export function notificationDto(row: schema.Notification, context: NotificationContext): NotificationDto | null {
   const actorId = row.actorId;
-  const [actor] = actorId
-    ? await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar }).from(schema.users).where(eq(schema.users.id, actorId)).limit(1)
-    : [];
-  const blocked = actorId ? new Set(await blockedCounterparts(viewerId)) : new Set<string>();
-  const visible = Boolean(actor && actorId && !blocked.has(actorId) && await canViewProfile(viewerId, actorId!));
-  const canSeePhotos = visible && await canViewField(viewerId, actorId!, 'photos');
+  const actor = actorId ? context.actors.get(actorId) ?? null : null;
+  // Même masquage que canViewProfile + canViewField('photos') : le helper batché
+  // découvre blocage, bannissement, découvrabilité puis les champs du profil.
+  const access = actorId ? context.access.get(actorId) : undefined;
+  const visible = Boolean(actor && actorId && access?.discoverable && access.profile);
+  const canSeePhotos = visible && Boolean(access?.photos);
   const label = row.type === 'system'
     ? SYSTEM_ACTION_LABEL[row.action ?? ''] ?? row.action ?? ACTION_LABEL.system
     : actor ? ACTION_LABEL[row.type] ?? row.action ?? '' : '';
 
   // Une notification ancienne ne doit plus proposer d'action si la relation a disparu.
   let actionable = false;
-  if (row.type === 'request' && row.action === 'follow_request' && actorId) {
-    const [follow] = await db.select({ followerId: schema.follows.followerId }).from(schema.follows)
-      .where(and(
-        eq(schema.follows.followerId, actorId),
-        eq(schema.follows.followingId, viewerId),
-        eq(schema.follows.status, 'PENDING'),
-      )).limit(1);
-    actionable = Boolean(follow);
+  if (row.type === 'request' && row.action === 'follow_request' && actorId && context.pendingFollowers.has(actorId)) {
+    actionable = true;
   }
 
   const { targetType, targetId } = resolveTarget(row, visible);
@@ -187,6 +225,17 @@ async function toDto(row: schema.Notification): Promise<NotificationDto | null> 
   };
 }
 
+async function toDtos(rows: readonly schema.Notification[]): Promise<NotificationDto[]> {
+  if (rows.length === 0) return [];
+  const context = await loadNotificationContext(rows[0]!.userId, rows);
+  const out: NotificationDto[] = [];
+  for (const row of rows) {
+    const dto = notificationDto(row, context);
+    if (dto) out.push(dto);
+  }
+  return out;
+}
+
 /** Curseur composite : date + id, pour ne pas sauter les notifications du même instant. */
 function parseNotificationCursor(raw?: string): { at: Date; id: string } | null {
   if (!raw) return null;
@@ -210,9 +259,7 @@ export async function listNotifications(userId: string, cursor?: string, limit =
   const page = rows.slice(0, limit);
   const last = page[page.length - 1];
   const nextCursor = hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null;
-  const notifications: NotificationDto[] = [];
-  for (const row of page) { const dto = await toDto(row); if (dto) notifications.push(dto); }
-  return { notifications, nextCursor };
+  return { notifications: await toDtos(page), nextCursor };
 }
 
 export async function setNotificationRead(userId: string, id: string, isUnread: boolean): Promise<{ success: true }> {
