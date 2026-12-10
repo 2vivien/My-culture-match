@@ -1,10 +1,15 @@
 import { and, inArray, isNotNull, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { DEFAULT_VISIBILITIES } from './consent.defaults';
-import { fieldAccess, visibilityAllows, type FieldAccess } from './consent.policy';
+import { fieldAccess, visibilityAllows, type FieldAccess, type RelationFlags } from './consent.policy';
 import { relationContext } from './consent.relations';
 
-export interface DiscoverableAccess extends FieldAccess { discoverable: boolean; requestable: boolean }
+export interface DiscoverableAccess extends FieldAccess {
+  discoverable: boolean;
+  requestable: boolean;
+  flags: RelationFlags;
+  visibility: { discovery: string; request: string; profile: string };
+}
 
 /**
  * Découvrabilité, droit de demande et champs visibles pour plusieurs cibles, en un nombre fixe
@@ -17,7 +22,9 @@ export async function discoverableFieldsFor(
   const all = { profile: true, photos: true, country: true, relationshipStatus: true };
   const out = new Map<string, DiscoverableAccess>();
   const ids = [...new Set(targetIds)].filter((id) => id !== viewerId);
-  if (targetIds.includes(viewerId)) out.set(viewerId, { ...all, discoverable: true, requestable: true });
+  const nobody = { friend: false, fof: false, nearby: false };
+  const open = { discovery: 'everyone', request: 'everyone', profile: 'everyone' };
+  if (targetIds.includes(viewerId)) out.set(viewerId, { ...all, discoverable: true, requestable: true, flags: nobody, visibility: open });
   if (ids.length === 0) return out;
 
   const [context, blockedRows, bannedRows] = await Promise.all([
@@ -39,7 +46,14 @@ export async function discoverableFieldsFor(
     const discoverable = !blocked.has(id) && !banned.has(id) && !banned.has(viewerId)
       && visibilityAllows(settings.discoveryVisibility, flags);
     const requestable = discoverable && visibilityAllows(settings.requestVisibility, flags);
-    out.set(id, { ...fieldAccess(settings, flags), discoverable, requestable });
+    out.set(id, {
+      ...fieldAccess(settings, flags), discoverable, requestable, flags,
+      visibility: {
+        discovery: settings.discoveryVisibility,
+        request: settings.requestVisibility,
+        profile: settings.profileVisibility,
+      },
+    });
   }
   return out;
 }
