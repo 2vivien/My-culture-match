@@ -34,7 +34,8 @@ export function hardReject(input: EligibilityInput): Rejection | null {
   if (!visibilityAllows(input.visibility.discovery, input.flags)) return 'discovery';
   if (!visibilityAllows(input.visibility.request, input.flags)) return 'request';
   if (!visibilityAllows(input.visibility.profile, input.flags)) return 'profile';
-  if (input.candidateAge !== null && input.candidateAge < MIN_AGE) return 'age';
+  // Âge inconnu = non éligible : seuil plateforme appliqué en fail-closed.
+  if (input.candidateAge === null || input.candidateAge < MIN_AGE) return 'age';
   if (!input.profileCompleted) return 'incomplete';
   return null;
 }

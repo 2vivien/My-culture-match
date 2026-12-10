@@ -50,9 +50,14 @@ describe('hardReject — ordre exact des filtres', () => {
     }
   });
 
-  it('ne rejette pas un candidat sans âge connu et n’utilise pas la géo comme filtre', () => {
-    expect(hardReject(input({ candidateAge: null }))).toBeNull();
+  it('rejette un candidat sans âge connu (fail-closed) et n’utilise pas la géo comme filtre', () => {
+    expect(hardReject(input({ candidateAge: null }))).toBe('age');
     expect(hardReject(input({ flags: { ...flags, nearby: false } }))).toBeNull();
+  });
+
+  it('rejette un lecteur banni et une demande refusée', () => {
+    expect(hardReject(input({ viewerBanned: true }))).toBe('banned');
+    expect(hardReject(input({ visibility: { ...everyone, request: 'nobody' } }))).toBe('request');
   });
 });
 
