@@ -43,6 +43,22 @@ describe('projection sûre des features', () => {
     expect(out.position).toEqual({ latitude: 48.85, longitude: 2.35 });
   });
 
+  it('lit valuesHard/valuesSoft du profil quand ils sont déclarés', () => {
+    const out = toLoveFeatures(source(), {
+      ...answers, valuesHard: ['honesty'], valuesSoft: ['respect', 'family'],
+    });
+    expect(out.hardValues).toEqual(['honesty']);
+    expect(out.softValues).toEqual(['respect', 'family']);
+    // La valeur dure reste dans l’union des valeurs (les poids W_HARD sont inchangés).
+    expect(out.values).toEqual(['respect', 'honesty', 'family']);
+  });
+
+  it('rétrocompat : sans qualification, toutes les valeurs restent dures', () => {
+    const out = toLoveFeatures(source(), answers);
+    expect(out.hardValues).toEqual(['respect', 'honesty', 'family']);
+    expect(out.softValues).toBeUndefined();
+  });
+
   it('le rayon de la requête prime sur celui du profil', () => {
     const out = toLoveFeatures(source(), answers);
     expect(withSearchRadius(out, 100).radiusKm).toBe(100);

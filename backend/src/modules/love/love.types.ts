@@ -6,6 +6,8 @@ export interface LoveFeatures {
   id: string;
   values: string[];
   hardValues: string[];
+  /** Optionnel : sous-ensemble explicitement négociable ; absent = rétrocompatibilité. */
+  softValues?: string[];
   lifestyle: string[];
   languages: string[];
   goal: Goal | null;

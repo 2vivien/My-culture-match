@@ -35,6 +35,20 @@ describe('loveProfileSchema', () => {
   it('limite la réponse libre à 500 caractères', () => {
     expect(loveProfileSchema.safeParse({ ...valid, understood: 'a'.repeat(501) }).success).toBe(false);
   });
+
+  it('accepte valuesHard/valuesSoft optionnels et les restaure à l’identique', () => {
+    const extended = { ...valid, valuesHard: ['respect', 'family'], valuesSoft: ['honesty'] };
+    const parsed = loveProfileSchema.parse(extended);
+    expect(parsed.valuesHard).toEqual(['respect', 'family']);
+    expect(parsed.valuesSoft).toEqual(['honesty']);
+    expect(loveProfileSchema.safeParse(parsed).success).toBe(true);
+  });
+
+  it('rejette un sous-ensemble hors valeurs déclarées ou chevauchant', () => {
+    expect(loveProfileSchema.safeParse({ ...valid, valuesHard: ['humor'] }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, valuesHard: ['respect'], valuesSoft: ['respect'] }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, valuesHard: ['respect', 'respect'] }).success).toBe(false);
+  });
 });
 
 describe('profileSearchDefaults', () => {
@@ -64,6 +78,14 @@ describe('garde-fous du profil (matchingSignals)', () => {
   it('retire la valeur « spirituality » des signaux de matching', () => {
     const s = matchingSignals({ ...base, values: ['respect', 'spirituality', 'family'] });
     expect(s.values).toEqual(['respect', 'family']);
+  });
+
+  it('expose valuesHard/valuesSoft sans les confondre avec values', () => {
+    const s = matchingSignals({ ...base, valuesHard: ['respect'], valuesSoft: ['honesty', 'family'] });
+    expect(s.hardValues).toEqual(['respect']);
+    expect(s.softValues).toEqual(['honesty', 'family']);
+    expect(s.values).toEqual(base.values);
+    expect(matchingSignals(base)).not.toHaveProperty('hardValues');
   });
 
   it('signale les catégories sensibles évoquées, sans doublon', () => {

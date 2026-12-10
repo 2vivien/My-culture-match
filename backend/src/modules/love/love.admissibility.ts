@@ -64,7 +64,9 @@ export async function admissibleCandidates(
     const position = candidate.locationSharingEnabled && candidate.latitude !== null && candidate.longitude !== null
       ? { latitude: candidate.latitude, longitude: candidate.longitude } : null;
     const hard: HardPrefRow = { age: computeAge(candidate.birthdate), gender: masked.gender, country: masked.country, position };
-    if (!respectsHardPreferences(viewer, hard, signals?.values ?? [], radius, criteria)) continue;
+    // Valeurs dures du candidat si qualifiées, sinon toutes ses valeurs (rétrocompat).
+    const candidateHardValues = signals?.hardValues ?? signals?.values ?? [];
+    if (!respectsHardPreferences(viewer, hard, candidateHardValues, radius, criteria)) continue;
     rows.push(masked);
     if (rows.length >= SCORING_POOL_LIMIT) break;
   }

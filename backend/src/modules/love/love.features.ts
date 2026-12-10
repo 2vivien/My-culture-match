@@ -34,13 +34,18 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
   const signals = profile ? matchingSignals(profile) : null;
   const defaults = profile ? profileSearchDefaults(profile) : null;
   const values = clean(signals ? signals.values : source.values);
+  // Rétrocompat : sans qualification explicite dans le profil, toutes les valeurs restent dures
+  // (comportement historique inchangé). Sinon on persiste exactement les listes déclarées.
+  const hardValues = signals?.hardValues !== undefined ? clean(signals.hardValues) : (signals ? values : []);
+  const softValues = signals?.softValues !== undefined ? clean(signals.softValues) : undefined;
   const hasPosition = source.locationSharingEnabled
     && source.latitude !== null && source.longitude !== null
     && Number.isFinite(source.latitude) && Number.isFinite(source.longitude);
   return {
     id: source.id,
     values,
-    hardValues: signals ? values : [],
+    hardValues,
+    ...(softValues !== undefined ? { softValues } : {}),
     lifestyle: clean(signals?.lifestyle),
     languages: clean(source.languages),
     goal: (defaults?.relationshipGoal as Goal | undefined) ?? null,
