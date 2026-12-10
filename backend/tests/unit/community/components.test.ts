@@ -10,7 +10,7 @@ import { novelty } from '../../../src/modules/recommendation/community/novelty';
 import { qualitySignals } from '../../../src/modules/recommendation/community/community-quality';
 import type { QualityRow, TribeFeatures, ViewerFeatures } from '../../../src/modules/recommendation/community/community.types';
 
-const tribe: TribeFeatures = { id: 't1', name: 'Cuisine béninoise', tag: 'cuisine', topic: 'cuisine béninoise', desc: 'recettes du Bénin', createdAt: new Date().toISOString(), memberCount: 100, cultures: ['BJ'], langs: ['fr'], ownerId: 'u1' };
+const tribe: TribeFeatures = { id: 't1', name: 'Cuisine béninoise', tag: 'cuisine', topic: 'cuisine béninoise', desc: 'recettes du Bénin', createdAt: new Date().toISOString(), memberCount: 100, cultures: ['BJ'], langs: ['fr'], ownerId: 'u1', joined: false };
 const viewer: ViewerFeatures = { id: 'v1', values: ['cuisine'], languages: ['fr'], country: 'BJ', region: 'Dakar', diaspora: null, joinedTopics: [], hasFollows: true, locationConsent: true };
 const q = (patch: Partial<QualityRow> = {}): QualityRow => ({
   tribeId: 't1', computedAt: new Date(), windowStart: new Date(), actifs: 10, memberCount: 100, ageDays: 60,

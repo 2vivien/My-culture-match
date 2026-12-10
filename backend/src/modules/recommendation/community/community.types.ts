@@ -4,7 +4,7 @@ export type { CodeCount };
 
 export interface TribeFeatures {
   id: string; name: string; tag: string | null; topic: string | null; desc: string | null;
-  createdAt: string; memberCount: number; cultures: string[]; langs: string[]; ownerId: string;
+  createdAt: string; memberCount: number; cultures: string[]; langs: string[]; ownerId: string; joined: boolean;
 }
 
 export interface ViewerFeatures {
@@ -24,7 +24,7 @@ export interface QualityRow extends QualityRaw {
   tribeId: string; computedAt: Date; windowStart: Date;
   languesActives: CodeCount[]; cultureCodes: CodeCount[];
   qSaine: number; qReport: number; qRetention: number; qDiversity: number; qDiscussion: number;
-  qModeration: number; qSeniority: number; qActiveRate: number; qRaw: number; quality: number;
+  qModeration: number; qSeniority: number; qActiveRate: number; qRaw: number; quality: number; lastPostAgeDays?: number;
 }
 
 export interface CommunityComponents {
@@ -43,5 +43,5 @@ export interface CommunityInput {
 }
 
 export interface RankCandidate extends CommunityInput {
-  score: number; reason: string | null; exploration: boolean; horsBulle: boolean;
+  score: number; components: CommunityComponents; reason: string | null; exploration: boolean; horsBulle: boolean;
 }

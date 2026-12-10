@@ -39,7 +39,7 @@ describe('scoreCommunity — bornes, pénalités, kill switch', () => {
   });
 
   it('départage C↓ Q↓ taille↓ date↑ id↑ de façon déterministe', () => {
-    const a = input(); const mk = (id: string): RankCandidate => ({ ...a, score: 0.5, reason: null, exploration: false, horsBulle: false, tribe: { ...a.tribe, id } });
+    const a = input(); const mk = (id: string): RankCandidate => ({ ...a, score: 0.5, components: { interest: 0.5, culture: 0.5, language: 0.5, friend: 0.5, activity: 0.5, distance: 0.5, quality: 0.5, novelty: 0.5 }, reason: null, exploration: false, horsBulle: false, tribe: { ...a.tribe, id } });
     expect(compareRanked(mk('b'), mk('a'), C)).toBeGreaterThan(0);
     expect(compareRanked(mk('a'), mk('a'), C)).toBe(0);
   });

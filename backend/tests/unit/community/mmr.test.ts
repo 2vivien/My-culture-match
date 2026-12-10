@@ -9,7 +9,8 @@ const make = (i: number): RankCandidate => {
     viewer: { id: 'v', values: ['x'], languages: ['fr'], country: null, region: null, diaspora: null, joinedTopics: [], hasFollows: true, locationConsent: true },
     quality: { tribeId: `t${i}`, computedAt: new Date(), windowStart: new Date(), actifs: 5, memberCount: i * 10, posts30d: 5, postsPerActive: 1, reports30dWeighted: 0, reportsPer100: 0, retained90: 0.5, hhiAuthors: 0.2, meaningfulComments: 0.5, rulesCount: 1, modsCount: 1, resolved90: 1, ageDays: 30, languesActives: [], cultureCodes: [], qSaine: 0.5, qReport: 1, qRetention: 0.5, qDiversity: 0.8, qDiscussion: 0.5, qModeration: 0.7, qSeniority: 0.6, qActiveRate: 0.5, qRaw: 0.6, quality: 0.6 },
     ctx: { seenCount: 0, negativeFeedback: 0, sharedFriends: 0, eventsSameBucket: 0, eventsTotal: 0, daysSinceLastPost: 1, unexpectedness: 0.5, isExploration: false },
-    score: 0.9 - i * 0.001, reason: null, exploration: i % 5 === 0, horsBulle: i % 7 === 0,
+    score: 0.9 - i * 0.001, components: { interest: 0.5, culture: 0.5, language: 0.5, friend: 0.5, activity: 0.5, distance: 0.5, quality: 0.6, novelty: 0.5 },
+    reason: null, exploration: i % 5 === 0, horsBulle: i % 7 === 0,
   };
   return base as RankCandidate;
 };
