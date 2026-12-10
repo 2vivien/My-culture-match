@@ -1,5 +1,15 @@
 import { api } from './api';
 import type { OnboardingData } from '@/src/lib/onboarding.schemas';
+import type { SituationDetails } from '@/src/lib/relationship-status';
+
+function hasSituationDetails(details?: SituationDetails | null): boolean {
+  return Boolean(
+    details &&
+      [details.partnerName, details.partnerSince, details.partnerId, details.partnerHandle].some(
+        (value) => typeof value === 'string' && value.trim().length > 0,
+      ),
+  );
+}
 
 export const DOMAINS = [
   { id: 'tech', label: 'Tech & Digital' },
@@ -129,6 +139,7 @@ export function toOnboardingApiPayload(data: OnboardingSubmitPayload) {
     ...(optionalText(data.diaspora) ? { diaspora: optionalText(data.diaspora) } : {}),
     ...(optionalText(data.familyQuiz) ? { familyQuiz: optionalText(data.familyQuiz) } : {}),
     ...(optionalText(data.situation) ? { situation: optionalText(data.situation) } : {}),
+    ...(hasSituationDetails(data.situationDetails) ? { situationDetails: data.situationDetails } : {}),
     ...(data.criteria?.length ? { criteria: data.criteria } : {}),
     ...(bio && bio.length >= 10 ? { bio } : {}),
     acceptedTermsAt: data.acceptedTermsAt,
@@ -162,6 +173,7 @@ export interface OnboardingSubmitResult {
     diaspora: string | null;
     familyQuiz: string | null;
     situation: string | null;
+    situationDetails: SituationDetails;
     criteria: string[] | null;
     bio: string | null;
     profileCompleted: boolean;

@@ -15,6 +15,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { isProfileDetailFilled, type ProfileDetails } from '@/src/lib/onboarding.schemas';
 import { DOMAINS, VALUES, CRITERIA } from '@/src/services/onboarding.service';
 import { userService } from '@/src/services/userService';
+import { RELATIONSHIP_STATUS_OPTIONS } from '@/src/lib/relationship-status';
 import type { CurrentUser } from '@/src/types/user';
 import { cn } from '@/src/lib/utils';
 
@@ -35,13 +36,6 @@ const FAMILY_OPTIONS = [
   { id: 'strict', label: 'Accord familial essentiel' },
   { id: 'mixed', label: 'Avis important' },
   { id: 'independent', label: 'Indépendance totale' },
-];
-
-const SITUATION_OPTIONS = [
-  { id: 'celibataire', label: 'Célibataire' },
-  { id: 'divorce', label: 'Divorcé(e)' },
-  { id: 'veuf', label: 'Veuf/Veuve' },
-  { id: 'secret', label: 'Secret' },
 ];
 
 type SectionId = keyof ProfileDetails;
@@ -122,7 +116,7 @@ export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: ()
     { id: 'preference', title: 'Match idéal', desc: 'Proximité d’origine souhaitée', icon: Sparkles },
     { id: 'diaspora', title: 'Profils à l’étranger', desc: 'Votre ouverture géographique', icon: Globe },
     { id: 'familyQuiz', title: 'Rapport à la famille', desc: 'Place des proches dans vos choix', icon: Users },
-    { id: 'situation', title: 'Situation civile', desc: 'Votre statut actuel', icon: CircleUserRound },
+    { id: 'situation', title: 'Situation amoureuse', desc: 'Votre statut actuel', icon: CircleUserRound },
     { id: 'criteria', title: 'Critères essentiels', desc: 'Vos indispensables (5 max)', icon: Target },
     { id: 'bio', title: 'Biographie', desc: 'Une ou deux phrases (10 car. min)', icon: FileText },
   ];
@@ -329,7 +323,7 @@ function SectionEditor({
   if (id === 'situation') {
     return (
       <div className="grid grid-cols-2 gap-2">
-        {SITUATION_OPTIONS.map((opt) => (
+        {RELATIONSHIP_STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.id}
             type="button"

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { situationDetailsSchema, type SituationDetails } from '@/src/lib/relationship-status';
 
 export interface OnboardingRoots {
   country: string;
@@ -30,6 +31,7 @@ export interface OnboardingData {
   diaspora: string;
   familyQuiz: string;
   situation: string;
+  situationDetails: SituationDetails;
   criteria: string[];
   bio: string;
 }
@@ -99,6 +101,7 @@ export const onboardingDataSchema = z.object({
   diaspora: z.string().optional(),
   familyQuiz: z.string().optional(),
   situation: z.string().optional(),
+  situationDetails: situationDetailsSchema.optional(),
   criteria: z.array(z.string()).optional(),
   bio: z.string().optional(),
 });
