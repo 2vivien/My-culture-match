@@ -70,14 +70,8 @@ export async function recomputeUserVector(userId: string): Promise<void> {
     .onConflictDoUpdate({ target: schema.userProfileVectors.userId, set: { vector, updatedAt: new Date() } });
 }
 
-/** Batch complet : tous les profils complétés. */
+/** Batch nocturne : délègue au passage incrémental par lots (plus de balayage séquentiel). */
 export async function recomputeAllProfileVectors(): Promise<number> {
-  const rows = await db
-    .select({ id: schema.users.id })
-    .from(schema.users)
-    .where(eq(schema.users.profileCompleted, true));
-  for (const row of rows) {
-    await recomputeUserVector(row.id);
-  }
-  return rows.length;
+  const { recomputeStaleProfileVectors } = await import('./profile-vector.batch');
+  return recomputeStaleProfileVectors();
 }
