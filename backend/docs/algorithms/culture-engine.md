@@ -38,22 +38,23 @@ Ces vecteurs sont des **constructions V1 déterministes sans sémantique apprise
 
 Calculés de façon asynchrone (`post.embedding` queue, `culture-engine.batch` nightly).
 
-## Santé (`health.ts` — étiquettes ≠ mesures)
+## Santé (`health.ts` — mesures réelles)
 
-`src/modules/culture-engine/health.ts` calcule **8 métriques** stockées dans `health_metrics`, mais leurs noms ne décrivent pas ce qu'elles mesurent. Valeurs réelles du code :
+`src/modules/culture-engine/health.ts` calcule **7 métriques** stockées dans `health_metrics`. Les clés décrivent la mesure effective, pas un principe éthique : les sigles L01–L12 du document produit ne sont pas des mesures.
 
 | Métrique stockée | Valeur calculée |
 |---|---|
-| `L01_diversity` | posts `flagged` de la semaine / total des posts — **pas** une diversité |
-| `L03_toxicity_rate` | signalements de la semaine / posts publiés de la semaine (`max(postsW, 1)`) |
-| `L05_emotion_balance` | nombre brut de posts `flagged` de la semaine |
-| `L06_growth` | nombre d'utilisateurs dont le profil est complété |
-| `L07_addiction_index` | **0, constant** |
-| `L08_reciprocity` | nombre de matchs Love mutuels |
-| `L09_curiosity` | nombre de signalements encore ouverts |
-| `L11_flagged_rate` | posts `flagged` de la semaine / posts publiés de la semaine |
+| `flaggedAllPostsRatio` | posts `flagged` de la semaine / total des posts (toutes dates), 0 si aucun post |
+| `reportsWeeklyRatio` | signalements de la semaine / posts de la semaine (`max(postsW, 1)`) |
+| `flaggedWeeklyCount` | nombre brut de posts `flagged` de la semaine |
+| `completedProfilesCount` | nombre d'utilisateurs dont le profil est complété |
+| `mutualMatchesCount` | nombre de matchs Love mutuels |
+| `openReportsCount` | nombre de signalements encore `open` |
+| `flaggedWeeklyRatio` | posts `flagged` de la semaine / posts de la semaine (`max(postsW, 1)`) |
 
-Aucune métrique `L02`, `L04`, `L10` ou `L12` n'est calculée. Calcul nightly (queue `culture-engine.batch`, cron `0 2 * * *`, `batch.queue.ts`) : les métriques sont stockées, **aucun seuil ni alerte** n'est appliqué dans le worker.
+**Absentes du payload** (non calculées, et non pas à zéro) : `L02` (authenticité), `L04` (sûreté), `L07` (anti-addiction — l'ancien `L07_addiction_index` valait `0` en constant et a été retiré), `L10` (bienveillance), `L12` (réversibilité). Les anciennes clés `L01_diversity`, `L03_toxicity_rate`, `L05_emotion_balance`, `L06_growth`, `L08_reciprocity`, `L09_curiosity` et `L11_flagged_rate` ne sont plus écrites ; des lignes historiques de `health_metrics` peuvent encore les contenir. Aucun consommateur applicatif de ces clés (routes, métriques Prometheus) n'existe dans le dépôt.
+
+**Seuils et alertes** : calcul nightly (queue `culture-engine.batch`, cron `0 2 * * *`, planifiée dans `src/index.ts`, worker dans `batch.queue.ts`). `health-alerts.ts` porte les seuils locaux et bornés, uniquement sur les signaux de risque réellement mesurés : `flaggedAllPostsRatio > 0,1`, `flaggedWeeklyRatio > 0,15`, `reportsWeeklyRatio > 0,05`, `openReportsCount > 50`. Chaque dépassement est journalisé en `warn` structuré (`metric`, `value`, `threshold`, `day`) par le worker, sans nouvel endpoint ni cron. `completedProfilesCount` et `mutualMatchesCount` n'ont pas de seuil haut : une valeur élevée n'est pas un risque.
 
 ## Apprentissage V1 (simplifié)
 
