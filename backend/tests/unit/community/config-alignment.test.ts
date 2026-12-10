@@ -11,7 +11,8 @@ describe('flags — source unique (env au composition root, ADR-007)', () => {
   it('feed.service bascule le signal depuis env et réutilise le map de follows', () => {
     const s = source('../../../src/modules/feed/feed.service.ts');
     expect(s).toContain('env.FEATURE_COMMUNITY_SIGNAL');
-    expect(s).toContain('sharedTribesByTribe, enabled');
+    // Le map de follows est réinjecté en V2 ; en legacy le signal communauté le charge lui-même.
+    expect(s).toContain('v2 ? sharedTribesByTribe : undefined, enabled');
   });
 
   it('la config typée ne contient aucun flag', () => {
