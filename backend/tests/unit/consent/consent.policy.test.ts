@@ -15,10 +15,10 @@ describe('consent visibility policy', () => {
 import { fieldAccess, relationFlagsFor } from '../../../src/modules/consent/consent.policy';
 
 describe('fieldAccess', () => {
-  const settings = { profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'nobody' };
+  const settings = { profileVisibility: 'everyone', photosVisibility: 'friends', countryVisibility: 'nobody', relationshipStatusVisibility: 'friends' };
   it('applique chaque champ séparément', () => {
-    expect(fieldAccess(settings, { friend: false, fof: false, nearby: false })).toEqual({ profile: true, photos: false, country: false });
-    expect(fieldAccess(settings, { friend: true, fof: true, nearby: false })).toEqual({ profile: true, photos: true, country: false });
+    expect(fieldAccess(settings, { friend: false, fof: false, nearby: false })).toEqual({ profile: true, photos: false, country: false, relationshipStatus: false });
+    expect(fieldAccess(settings, { friend: true, fof: true, nearby: false })).toEqual({ profile: true, photos: true, country: false, relationshipStatus: true });
   });
 });
 
