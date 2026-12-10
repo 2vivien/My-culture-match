@@ -80,7 +80,7 @@ activity  = weightedMean[
               (0.15, logPopularity)
             ]
 logPopularity = clamp01(log1p(n) / log1p(10000))   // n = followersCount du candidat
-communication = défini mais NON branché : absent tant que les signaux de conversation ne sont pas autorisés
+communication = structurellement indisponible pré-follow : toujours ABSENT, renormalisé sur les 8 autres termes
 completeness  = filled / 9
 ```
 
@@ -92,7 +92,12 @@ Précisions :
 - `d` = distance Haversine en km. `geo` n'existe que si la localisation est autorisée et `d ≤ 50 km` ; sinon le terme est absent. La géographie ne filtre jamais : elle ne fait que moduler le score.
 - `ageDays` = âge en jours du signal d'activité retenu dans le terme de fraîcheur `2^(-ageDays/30)` (décroissance, demi-vie 30 jours).
 - `sharedRsvp` = nombre d'événements avec RSVP partagé (`going` ou `interested` — le RSVP `interested` est conservé).
-- `communication` : le poids (0.05) existe dans la formule mais le terme reste **absent** tant que l'usage de signaux de conversation (délai de réponse, réciprocité…) n'est pas autorisé et branché. En attendant, la moyenne pondérée renormalise sur les huit autres termes.
+- `communication` : le poids (0.05) existe dans la grille mais le terme est **structurellement indisponible** au moment de la suggestion : il vaut toujours **ABSENT** et la moyenne pondérée renormalise sur les huit autres termes. Ce n'est pas un simple gel en attente d'un câblage ; le cas d'usage « suggérer des personnes à suivre » ne dispose d'aucune source de communication par paire. Preuve par les sources examinées :
+  - les candidats proviennent des sources S1–S7 : ce sont des connaissances de 2ᵉ degré que le lecteur ne suit **pas encore**. Dans le flux social, la conversation 1:1 naît **après** le follow (cf. « follow significatif » plus bas : follow → premier message → réponse, puis conversation durable). Il n'existe donc aucun échange A↔B au moment où la suggestion est calculée ;
+  - `relationship_memories` (V1 `0014`, V2 `0015`) est indexée par `conversation_id`, **jamais par paire** : aucune colonne A/B. Ses compteurs (`relationship_memory_runs.analyzed_message_count`, `relationship_memory_phases.message_count`, `metadata.participationRatio`, réciprocité V2 repliée dans `importance`) sont des agrégats **par conversation**, pas un signal directionnel borné [0,1] par paire. Sans conversation préalable entre A et B, la table est vide pour cette paire ;
+  - `conversations`/`messages` 1:1 ne sont créés que par un match ou une demande acceptée **Love** (domaine séparé, qui ne crée jamais de follow — `CONSENT_TRUST_SAFETY.md`), ou par une création manuelle incidente (aucune source systématique pour le vivier 2ᵉ degré, et les conversations de groupe ne sont pas un signal de paire). Aucun flag de consentement n'autorise aujourd'hui l'usage de signaux de conversation dans le score follow (cf. P2 dans `RECOMMANDATIONS_AMIS_PARAMETRES.md`) ;
+  - `love_matches` A↔B relève du domaine Love (non modifié ici) et serait un proxy de relation, pas une mesure de communication.
+  Aucune source n'est simultanément réelle, bornée par paire, disponible au moment de la suggestion et autorisée : le terme reste ABSENT. Ne brancher que si une telle source apparaît — sans inventer de proxy (popularité déguisée, match Love déguisé) et sans modifier la renormalisation.
 - `filled` = nombre de champs de profil remplis parmi les 9 champs retenus pour le calcul de complétude.
 
 Plancher explicite : `activity` et `completeness` sont toujours définis (terme RSVP/popularité à 0 et `filled/9`). Le score reste donc toujours comparable, même sans aucun chevauchement : il se réduit alors à `0.08·activity + 0.05·completeness`. Ce plancher exprime la confiance dans le profil, pas une similarité, et ne déclenche aucune raison.

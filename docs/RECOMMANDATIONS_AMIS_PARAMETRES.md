@@ -208,7 +208,7 @@ Apprentissage possible : paires `(user, candidat_positif, candidat_négatif)` et
 
 ## 3. Score implémenté — voir `FOLLOWS_ALGORITHM.md`
 
-> **Implémenté.** La formule complète, exacte et à jour est définie dans [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) § Score de suggestion : moyenne pondérée `F` (interest 0.20, culture 0.15, language 0.15, community 0.12, graph 0.10, geo 0.10, activity 0.08, communication 0.05 défini mais non branché, completeness 0.05), termes absents **neutralisés**, `interest`/`culture` en Jaccard pondérés, `geo = exp(-d/25)` uniquement si autorisé et `d ≤ 50 km`, `graph = 1 - exp(-0.4·min(mutual,20))`, MMR `0.75·F - 0.25·maxSim` avec plafonds de diversité et sérendipité 2/20 (`F ≥ 0.2`). Ce §3 ne duplique plus la formule : en cas d'écart, `FOLLOWS_ALGORITHM.md` fait foi.
+> **Implémenté.** La formule complète, exacte et à jour est définie dans [`docs/FOLLOWS_ALGORITHM.md`](FOLLOWS_ALGORITHM.md) § Score de suggestion : moyenne pondérée `F` (interest 0.20, culture 0.15, language 0.15, community 0.12, graph 0.10, geo 0.10, activity 0.08, communication 0.05 structurellement indisponible pré-follow (ABSENT, renormalisé), completeness 0.05), termes absents **neutralisés**, `interest`/`culture` en Jaccard pondérés, `geo = exp(-d/25)` uniquement si autorisé et `d ≤ 50 km`, `graph = 1 - exp(-0.4·min(mutual,20))`, MMR `0.75·F - 0.25·maxSim` avec plafonds de diversité et sérendipité 2/20 (`F ≥ 0.2`). Ce §3 ne duplique plus la formule : en cas d'écart, `FOLLOWS_ALGORITHM.md` fait foi.
 
 Contraintes de calcul (rappel) :
 
@@ -267,7 +267,7 @@ Le cron `user.suggestions` pré-génère et **stocke** les listes dans le cache 
 | P1 | ~~Saturation des amis communs absente~~ ✅ résolu | `graph = 1 - exp(-0.4·min(mutual,20))` |
 | P1 | ~~Amis d’amis plafonnés à 500 lignes sans tri~~ ✅ résolu | S1 triés avant plafonnement, 500 → 200 |
 | P1 | ~~Cron inutile~~ ✅ résolu | Suggestions pré-générées stockées (`follows:suggestions:v2`, 86400 s au cron ; 900 s à la demande) |
-| P2 | Terme `communication` défini mais non branché | Brancher les signaux de conversation uniquement quand ils sont autorisés |
+| P2 | ~~Terme `communication` défini mais non branché~~ ✅ clarifié : indisponibilité structurelle pré-follow | Le terme reste **ABSENT** : les candidats 2ᵉ degré ne sont pas encore suivis, donc aucune conversation A↔B n'existe au moment de la suggestion ; `relationship_memories` est indexée par `conversation_id` (pas par paire) et `love_matches` relève du domaine Love séparé. Poids renormalisé sur les 8 autres termes. Ne brancher que si une source par paire réelle, bornée et autorisée apparaît (preuve détaillée : `FOLLOWS_ALGORITHM.md` § Termes) |
 | P2 | Pas de bandits / learning-to-rank | BPR puis contextual bandits |
 | P2 | ~~Ancien vocabulaire d'amitié dans le doc moteur~~ ✅ résolu | Doc moteur renommé `FOLLOWS_ALGORITHM.md`, réconcilié avec ce document |
 
