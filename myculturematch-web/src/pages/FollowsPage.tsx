@@ -8,8 +8,20 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { navigate } from '@/src/lib/router';
 import type { FollowUser } from '@/src/services/followService';
 
-const reasonFor = (user: FollowUser) => {
-  if (!user.mutualUsername || user.mutualCount === 0) return 'Nouveau sur l’app';
+/** Champs optionnels du DTO de suggestion : `reason` est déjà typé par FollowUser. */
+type ReasonedUser = FollowUser & {
+  reasons?: readonly string[];
+  signals?: { label?: unknown } | null;
+};
+
+/** Raison fournie par le backend : reason → reasons[0] → label de signals → amis en commun → ''. */
+const reasonFor = (user: ReasonedUser): string => {
+  const signalLabel = user.signals?.label;
+  const provided = [user.reason, user.reasons?.[0], typeof signalLabel === 'string' ? signalLabel : undefined]
+    .find((value): value is string => Boolean(value?.trim()));
+  if (provided) return provided.trim();
+  // Signal « graphe » : libellé dérivé des champs backend, jamais de texte inventé.
+  if (!user.mutualUsername || user.mutualCount === 0) return '';
   return `Suivi(e) par @${user.mutualUsername}${user.mutualCount > 1 ? ` et ${user.mutualCount - 1} autres` : ''}`;
 };
 
@@ -124,7 +136,7 @@ export const FollowsPage = () => {
                 <button type="button" onClick={() => navigate('Profil', user.id)} className="cursor-pointer"><ProfileAvatar src={user.avatar} alt={user.name} size="md" glow="none" shape="cloud" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} /></button>
                 <button type="button" onClick={() => navigate('Profil', user.id)} className="min-w-0 flex-1 text-left cursor-pointer">
                   <p className="truncate text-sm font-bold text-app-black dark:text-zinc-100">{user.username}</p>
-                  <p className="truncate text-[11px] text-zinc-500">{user.reason ?? reasonFor(user)}</p>
+                  <p className="truncate text-[11px] text-zinc-500">{reasonFor(user)}</p>
                 </button>
                 <FollowButton targetId={user.id} status="NONE" isPrivate={user.isPrivate} size="sm" />
                 <button type="button" onClick={() => dismiss(user.id)} title="Masquer" className="rounded-full p-1 text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer">
