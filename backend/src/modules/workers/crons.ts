@@ -3,6 +3,7 @@ import { eq, lt, sql } from 'drizzle-orm';
 import { env } from '../../config/env';
 import { EVENT_RETENTION_DAYS } from '../love/love.config';
 import { purgeProductEvents } from '../analytics/product-events.service';
+import { drainBatches } from '../temporal-messages/temporal.drain';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
@@ -80,7 +81,7 @@ const temporalMessageRevealQueue = new Queue(TEMPORAL_MESSAGE_REVEAL_QUEUE_NAME,
 });
 
 export async function revealTemporalMessages(): Promise<number> {
-  return revealDueTemporalMessages(100);
+  return drainBatches((limit) => revealDueTemporalMessages(limit), 100, 1000);
 }
 
 // ── love.events.cleanup (quotidien 05h00) ──────────────────
