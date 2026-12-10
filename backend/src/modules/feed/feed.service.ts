@@ -13,6 +13,7 @@ import { DEFAULT_COMMUNITY_CONFIG as C } from '../recommendation/config/communit
 import { applyCommunitySignal, applyFormatQuota } from '../recommendation/community/feed-community-signal';
 import { buildCommunitySignals } from '../recommendation/orchestration/feed.community.enricher';
 import type { ViewerFeatures } from '../recommendation/community/community.types';
+import { fetchSharedFriends } from '../recommendation/data/community.repository';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -197,6 +198,7 @@ export async function getFeed(
   };
 
   const tribeIds = [...new Set(candidates.map((p) => p.tribe?.id).filter((id): id is string => Boolean(id)))];
+  const sharedTribesByTribe = await fetchSharedFriends(userId, tribeIds);
   const viewer: ViewerFeatures = { id: me.id, values: me.values ?? [], languages: me.languages ?? [], country: me.country,
     region: me.region, diaspora: me.diaspora, joinedTopics: [], hasFollows: filter === 'following', locationConsent: false };
   const community = await buildCommunitySignals(userId, tribeIds, viewer, C);
@@ -206,6 +208,7 @@ export async function getFeed(
       userCulture,
       userVector,
       postVectors,
+      sharedTribes: post.tribe?.id ? sharedTribesByTribe.get(post.tribe.id) ?? 0 : 0,
       followingAuthor: filter === 'following',
     };
     const cPost = post.tribe?.id ? community.get(post.tribe.id) ?? 0.5 : 0.5;
