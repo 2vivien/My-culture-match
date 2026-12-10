@@ -13,6 +13,11 @@ describe('product_events — taxonomie et sanitisation', () => {
     expect(out).toEqual({ ok: 'yes', n: 3 });
   });
 
+  it('rejette une valeur contenant un email ou des coordonnées, sans toucher aux autres propriétés', () => {
+    const out = sanitizeProperties({ source: 'checkbox', contact: 'jean@example.com', geo: '48.8566,2.3522', ok: 'yes' });
+    expect(out).toEqual({ source: 'checkbox', ok: 'yes' });
+  });
+
   it('borne longueur et nombre de champs', () => {
     const input: Record<string, string> = {};
     for (let i = 0; i < 20; i++) input[`k${i}`] = 'x'.repeat(200);
