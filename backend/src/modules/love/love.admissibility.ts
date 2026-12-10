@@ -2,12 +2,13 @@
 import { eq, inArray, or } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
+import { AppError } from '../../shared/utils/AppError';
 import { loveLikeAllowedFor } from '../consent/consent.love';
 import { viewableFieldsFor } from '../consent/consent.service';
 import type { LoveSearchCriteria } from './love.ai';
 import { counterpartsBlockedWith } from './love.blocks';
 import { SCORING_POOL_LIMIT } from './love.config';
-import { computeAge, maskForViewer } from './love.rules';
+import { computeAge, isAdultForLove, maskForViewer } from './love.rules';
 import { matchingSignals, loveProfileSchema, profileSearchDefaults } from './love.profile';
 import { respectsHardPreferences, type HardPrefRow } from './love.hard-prefs';
 import type { LoveCandidateRow } from './love.retrieval';
@@ -16,6 +17,15 @@ import type { LoveFeatures } from './love.types';
 export interface AdmissibleResult {
   rows: LoveCandidateRow[];
   profiles: Map<string, unknown>;
+}
+
+/** Contrôle d'âge du demandeur, pour les points d'entrée qui ne chargent pas son profil. */
+export async function assertLoveAdultUser(userId: string): Promise<void> {
+  const [row] = await db.select({ birthdate: schema.users.birthdate }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  if (!row) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
+  if (!isAdultForLove(row.birthdate)) {
+    throw AppError.forbidden('Love est réservé aux personnes majeures : renseigne ta date de naissance (18 ans minimum)', 'LOVE_ADULT_REQUIRED');
+  }
 }
 
 export async function admissibleCandidates(

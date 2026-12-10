@@ -3,9 +3,13 @@ import { S_PRIOR } from './love.config';
 import { jaccard } from './love.math';
 import type { LoveBreakdown, LoveFeatures } from './love.types';
 
+/** Jetons sûrs pour la redondance MMR : valeurs, lifestyle, langues, pays visible. */
+export function loveTokens(f: LoveFeatures): Set<string> {
+  return new Set([...f.values, ...f.lifestyle, ...f.languages, ...(f.country ? [f.country] : [])]);
+}
+
 export function simTokens(a: LoveFeatures, b: LoveFeatures): number {
-  const tokens = (f: LoveFeatures) => [...f.values, ...f.lifestyle, ...f.languages, ...(f.country ? [f.country] : [])];
-  return jaccard(tokens(a), tokens(b)) ?? 0;
+  return jaccard([...loveTokens(a)], [...loveTokens(b)]) ?? 0;
 }
 
 /** Entiers round(100·S) clampés [0,100] ; indisponible = 50. */
