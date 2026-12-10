@@ -18,6 +18,7 @@ import { fetchSharedFriends } from '../recommendation/data/community.repository'
 import { DEFAULT_FEED_CONFIG } from '../recommendation/config/feed.config';
 import { mergeCandidates } from '../recommendation/feed/feed-candidates';
 import { fetchFeedSourceIds } from '../recommendation/feed/feed-sources.repository';
+import { getPostsByIdsBatch } from '../recommendation/feed/feed-hydration';
 
 const FEED_CANDIDATES = 100;
 const FOR_YOU_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -182,7 +183,9 @@ export async function getFeed(
 
   if (postIds.length === 0) return { posts: [], total: 0, nextCursor: null };
 
-  const hydrated = await getPostsByIds(postIds, userId);
+  const hydrated = env.FEATURE_FEED_V2
+    ? await getPostsByIdsBatch(postIds, userId)
+    : await getPostsByIds(postIds, userId);
   const candidates = hydrated.filter((p) => !blocked.has(p.author.id) && p.author.id !== userId && !seenIds.has(p.id));
 
   if (candidates.length === 0) return { posts: [], total: 0, nextCursor: null };
