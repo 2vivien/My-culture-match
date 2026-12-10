@@ -2,6 +2,7 @@ import { Queue, Worker } from 'bullmq';
 import { eq, lt, sql } from 'drizzle-orm';
 import { env } from '../../config/env';
 import { EVENT_RETENTION_DAYS } from '../love/love.config';
+import { purgeProductEvents } from '../analytics/product-events.service';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
@@ -96,6 +97,13 @@ export async function cleanupLoveEvents(): Promise<number> {
   return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
 }
 
+// ── product_events.purge (quotidien 06h00) ─────────────────
+export const PRODUCT_EVENTS_PURGE_QUEUE_NAME = 'product-events.purge';
+const productEventsPurgeQueue = new Queue(PRODUCT_EVENTS_PURGE_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
 // ── Scheduler global ───────────────────────────────────────
 const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unknown>; name: string }> = [
   { queue: presenceCleanupQueue, cron: '*/5 * * * *', process: cleanupPresenceKeys, name: PRESENCE_CLEANUP_QUEUE_NAME },
@@ -103,6 +111,7 @@ const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unk
   { queue: userSuggestionsQueue, cron: '0 3 * * *', process: () => generateDailySuggestions(), name: USER_SUGGESTIONS_QUEUE_NAME },
   { queue: temporalMessageRevealQueue, cron: '* * * * *', process: revealTemporalMessages, name: TEMPORAL_MESSAGE_REVEAL_QUEUE_NAME },
   { queue: loveEventsCleanupQueue, cron: '0 5 * * *', process: cleanupLoveEvents, name: LOVE_EVENTS_CLEANUP_QUEUE_NAME },
+  { queue: productEventsPurgeQueue, cron: '0 6 * * *', process: () => purgeProductEvents(90), name: PRODUCT_EVENTS_PURGE_QUEUE_NAME },
 ];
 
 const workers: Worker[] = [];
