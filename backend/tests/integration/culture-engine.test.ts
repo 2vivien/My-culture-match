@@ -184,16 +184,22 @@ describe('Culture Engine (L03-L11)', () => {
     expect(norm).toBeLessThanOrEqual(3);
   });
 
-  it('calcule et persiste les métriques de santé (L11)', async () => {
+  it('calcule et persiste les métriques de santé sous leurs noms réels', async () => {
     await onboardUser('hlt');
     const metrics = await computeHealthMetrics(new Date('2025-01-15'));
-    expect(metrics.L01_diversity).toBeGreaterThanOrEqual(0);
-    expect(metrics.L03_toxicity_rate).toBeGreaterThanOrEqual(0);
-    expect(metrics.L07_addiction_index).toBe(0);
-    expect(metrics.L11_flagged_rate).toBeGreaterThanOrEqual(0);
+    expect(Object.keys(metrics).sort()).toEqual([
+      'completedProfilesCount', 'flaggedAllPostsRatio', 'flaggedWeeklyCount',
+      'flaggedWeeklyRatio', 'mutualMatchesCount', 'openReportsCount', 'reportsWeeklyRatio',
+    ]);
+    for (const value of Object.values(metrics)) {
+      expect(Number.isFinite(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(0);
+    }
+    expect(metrics).not.toHaveProperty('L01_diversity');
+    expect(metrics).not.toHaveProperty('L07_addiction_index');
 
     const persisted = await getLastHealthMetrics();
-    expect(persisted.L01_diversity).toBeDefined();
+    expect(persisted.flaggedAllPostsRatio).toBeDefined();
   });
 
   it('enfile et traite le batch nightly (vecteur + métriques)', async () => {

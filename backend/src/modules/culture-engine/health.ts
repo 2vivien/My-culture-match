@@ -1,24 +1,28 @@
 import { and, eq, gte, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 
+/**
+ * Noms des métriques réellement calculées : ils décrivent la mesure, pas une
+ * vertu. Les sigles L01-L12 du document produit sont des principes, pas des
+ * mesures. L02/L04/L10/L12 ne sont pas calculées ; L07 était un 0 constant et
+ * a été retiré du payload plutôt que présenté comme une mesure.
+ */
 export type HealthMetricName =
-  | 'L01_diversity'
-  | 'L03_toxicity_rate'
-  | 'L05_emotion_balance'
-  | 'L06_growth'
-  | 'L07_addiction_index'
-  | 'L08_reciprocity'
-  | 'L09_curiosity'
-  | 'L11_flagged_rate';
+  | 'flaggedAllPostsRatio'
+  | 'reportsWeeklyRatio'
+  | 'flaggedWeeklyCount'
+  | 'completedProfilesCount'
+  | 'mutualMatchesCount'
+  | 'openReportsCount'
+  | 'flaggedWeeklyRatio';
 
 function dayString(d = new Date()): string {
   return d.toISOString().slice(0, 10);
 }
 
 /**
- * Métriques de santé quotidiennes (L01-L12). Chaque mesure est stockée
- * dans `health_metrics` (upsert sur (metric, day)) et peut déclencher une
- * alerte si elle dépasse un seuil (côté worker).
+ * Métriques de santé quotidiennes, stockées dans `health_metrics` (upsert sur
+ * (metric, day)). Chaque clé correspond exactement à la formule ci-dessous.
  */
 export async function computeHealthMetrics(day = new Date()): Promise<Record<HealthMetricName, number>> {
   const weekAgo = new Date(day.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -40,14 +44,15 @@ export async function computeHealthMetrics(day = new Date()): Promise<Record<Hea
   const totalPosts = postsTotal[0]!.count;
 
   const metrics: Record<HealthMetricName, number> = {
-    L01_diversity: totalPosts > 0 ? flaggedW / totalPosts : 0,
-    L03_toxicity_rate: postsW > 0 ? reportsW / Math.max(postsW, 1) : 0,
-    L05_emotion_balance: flaggedW,
-    L06_growth: usersActive[0]!.count,
-    L07_addiction_index: 0,
-    L08_reciprocity: matches[0]!.count,
-    L09_curiosity: openReports[0]!.count,
-    L11_flagged_rate: postsW > 0 ? flaggedW / Math.max(postsW, 1) : 0,
+    // Posts flagged de la semaine / total des posts (toutes dates) — pas une diversité.
+    flaggedAllPostsRatio: totalPosts > 0 ? flaggedW / totalPosts : 0,
+    // Signalements de la semaine / posts publiés de la semaine.
+    reportsWeeklyRatio: postsW > 0 ? reportsW / Math.max(postsW, 1) : 0,
+    flaggedWeeklyCount: flaggedW,
+    completedProfilesCount: usersActive[0]!.count,
+    mutualMatchesCount: matches[0]!.count,
+    openReportsCount: openReports[0]!.count,
+    flaggedWeeklyRatio: postsW > 0 ? flaggedW / Math.max(postsW, 1) : 0,
   };
 
   await storeHealthMetrics(metrics, dayLabel);
