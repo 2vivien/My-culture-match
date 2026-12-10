@@ -289,6 +289,7 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
 
   await cleanupReplacedAvatar(userId, before?.avatar ?? null, updated.avatar);
   await redis.del(userCacheKey(userId));
+  await invalidateFollowSuggestionsCache([userId]);
 
   const tribes = await fetchUserTribes(userId);
   return serializePublic(updated, tribes);

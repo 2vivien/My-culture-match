@@ -3,7 +3,7 @@ import { chain } from '../helpers/drizzle-fake';
 
 const h = vi.hoisted(() => ({
   select: vi.fn(), update: vi.fn(), insert: vi.fn(), delete: vi.fn(),
-  redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
+  redis: { get: vi.fn(), set: vi.fn(), del: vi.fn(), sadd: vi.fn(), smembers: vi.fn(), expire: vi.fn(), zrem: vi.fn(), multi: vi.fn() },
   addFollower: vi.fn(), removeFollower: vi.fn(),
   createNotification: vi.fn(), emitToUser: vi.fn(), rank: vi.fn(),
 }));
@@ -36,6 +36,7 @@ import {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  h.redis.smembers.mockResolvedValue([]);
   h.update.mockReturnValue(chain(undefined));
   h.insert.mockReturnValue(chain(undefined));
   h.delete.mockReturnValue(chain([]));
@@ -64,7 +65,10 @@ describe('acceptFollowRequest', () => {
     expect(h.createNotification).toHaveBeenCalledWith(expect.objectContaining({ userId: 'r1', actorId: 'me', action: 'accept' }));
     expect(h.redis.del).toHaveBeenCalledWith('user:r1');
     expect(h.redis.del).toHaveBeenCalledWith('user:me');
-    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me', 'follows:suggestions:v2:r1');
+    expect(h.redis.del).toHaveBeenCalledWith(
+      'follows:suggestions:v2:me', 'follows:suggestions:v2:r1',
+      'follows:suggestions:v2:by-user:me', 'follows:suggestions:v2:by-user:r1',
+    );
   });
 
   it('rejette une demande introuvable sans toucher aux compteurs', async () => {
@@ -96,6 +100,7 @@ describe('setAccountPrivacy', () => {
     expect(h.createNotification).toHaveBeenCalledTimes(2);
     expect(h.redis.del).toHaveBeenCalledWith(
       'follows:suggestions:v2:me', 'follows:suggestions:v2:r1', 'follows:suggestions:v2:r2',
+      'follows:suggestions:v2:by-user:me', 'follows:suggestions:v2:by-user:r1', 'follows:suggestions:v2:by-user:r2',
     );
   });
 
@@ -117,7 +122,10 @@ describe('blockFollowUser', () => {
     expect(h.update).toHaveBeenCalledTimes(2);
     expect(h.removeFollower).toHaveBeenCalledWith('me', 'other');
     expect(h.removeFollower).toHaveBeenCalledWith('other', 'me');
-    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me', 'follows:suggestions:v2:other');
+    expect(h.redis.del).toHaveBeenCalledWith(
+      'follows:suggestions:v2:me', 'follows:suggestions:v2:other',
+      'follows:suggestions:v2:by-user:me', 'follows:suggestions:v2:by-user:other',
+    );
   });
 
   it('refuse de se bloquer soi-même', async () => {
@@ -131,7 +139,9 @@ describe('dismissFollowSuggestion', () => {
     h.insert.mockReturnValue(ins);
     await expect(dismissFollowSuggestion('me', 'other')).resolves.toEqual({ success: true });
     expect(ins.calls).toContain('onConflictDoNothing');
-    expect(h.redis.del).toHaveBeenCalledWith('follows:suggestions:v2:me');
+    expect(h.redis.del).toHaveBeenCalledWith(
+      'follows:suggestions:v2:me', 'follows:suggestions:v2:by-user:me',
+    );
   });
 });
 
