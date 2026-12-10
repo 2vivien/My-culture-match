@@ -1,0 +1,58 @@
+/** Orchestration commune du ranking V2 : chargement viewer, scores, MMR, DTO. */
+import { eq } from 'drizzle-orm';
+import { db, schema } from '../../infrastructure/database';
+import { getConsentSettings } from '../consent/consent.service';
+import { AppError } from '../../shared/utils/AppError';
+import { assertLoveAdultUser } from './love.admissibility';
+import { loveTokens } from './love.breakdown';
+import { toLoveFeatures } from './love.features';
+import { getLoveProfileAnswers } from './love.profile.service';
+import { computeAge } from './love.rules';
+import { rerank, type Rankable } from './love.rerank';
+import { scorePair } from './love.reciprocity';
+import type { LoveCandidateRow } from './love.retrieval';
+import type { LoveCandidateDto, LoveFeatures, PairScore } from './love.types';
+
+export interface LoveViewer { row: LoveCandidateRow; features: LoveFeatures; enabled: boolean }
+export interface RankedEntry { row: LoveCandidateRow; features: LoveFeatures; score: PairScore }
+
+export async function loadViewer(userId: string): Promise<LoveViewer> {
+  await assertLoveAdultUser(userId);
+  const [row] = await db.select({
+    id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
+    bio: schema.users.bio, location: schema.users.location, country: schema.users.country, gender: schema.users.gender,
+    birthdate: schema.users.birthdate, latitude: schema.users.latitude, longitude: schema.users.longitude,
+    locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values, languages: schema.users.languages,
+  }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  if (!row) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
+  const answers = await getLoveProfileAnswers(userId);
+  const consent = await getConsentSettings(userId);
+  return { row, features: toLoveFeatures(row, answers), enabled: consent.loveEnabled };
+}
+
+export function rankPool(
+  viewer: LoveFeatures, rows: LoveCandidateRow[], profiles: Map<string, unknown>,
+  k: number, lambda: number, maxPerCountry: number, maxPerGoal: number,
+): RankedEntry[] {
+  const entries = rows.map((row) => {
+    const features = toLoveFeatures(row, profiles.get(row.id));
+    return { row, features, score: scorePair(viewer, features) };
+  });
+  const rankables: Rankable[] = entries.map((e) => ({
+    id: e.row.id, p: e.score.p, confidence: e.score.confidence, reciprocity: e.score.reciprocity,
+    complete: e.features.completed ? 1 : 0, tokens: loveTokens(e.features),
+    country: e.features.country, goal: e.features.goal,
+  }));
+  const selected = rerank(rankables, k, lambda, maxPerCountry, maxPerGoal);
+  const byId = new Map(entries.map((e) => [e.row.id, e]));
+  return selected.flatMap((r) => { const entry = byId.get(r.id); return entry ? [entry] : []; });
+}
+
+export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures): LoveCandidateDto {
+  return {
+    id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
+    location: row.location, country: row.country, gender: row.gender,
+    age: computeAge(row.birthdate), matchScore: score.ui,
+    sharedValues: (row.values ?? []).filter((v) => viewer.values.includes(v)),
+  };
+}
