@@ -30,6 +30,8 @@ export function directionalScore(
     ['interests', coverage(a.lifestyle, b.lifestyle)],
     ['culture', components.culture],
     ['distance', distanceScore(d, a.radiusKm, a.radiusKm)],
+    // comm est symétrique (propriété de la conversation) ; novelty reste propre à A.
+    ['comm', context.comm],
     ['novelty', context.novelty],
   ];
   let numerator = 0;

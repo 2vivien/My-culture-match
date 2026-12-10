@@ -3,6 +3,37 @@ import type { PairContext } from './love.types';
 
 export const EMPTY_PAIR_CONTEXT: PairContext = { comm: null, novelty: null };
 
+/** Trois échanges réciproques suffisent à saturer la composante communication. */
+export const COMM_SATURATION = 3;
+
+export interface MessageCountRow { candidateId: string; senderId: string; count: number }
+export interface ExchangeCounts { outgoing: number; incoming: number }
+
+/**
+ * S_communication = min(1, min(échanges sortants, échanges entrants) / 3).
+ * Unidirectionnel ⇒ 0 (échange réellement réciproque absent) ; aucune conversation ⇒ null
+ * (dimension indisponible, poids renormalisé). Aucune valeur inventée.
+ */
+export function commScore(outgoing: number, incoming: number): number | null {
+  if (!Number.isFinite(outgoing) || !Number.isFinite(incoming) || outgoing < 0 || incoming < 0) return null;
+  if (outgoing === 0 && incoming === 0) return null;
+  return Math.min(1, Math.min(outgoing, incoming) / COMM_SATURATION);
+}
+
+/** Agrégation pure des messages d'une conversation 1:1 vers des compteurs par candidat. */
+export function exchangesByCandidate(
+  rows: readonly MessageCountRow[], viewerId: string,
+): Map<string, ExchangeCounts> {
+  const result = new Map<string, ExchangeCounts>();
+  for (const row of rows) {
+    const counts = result.get(row.candidateId) ?? { outgoing: 0, incoming: 0 };
+    if (row.senderId === viewerId) counts.outgoing += row.count;
+    else counts.incoming += row.count;
+    result.set(row.candidateId, counts);
+  }
+  return result;
+}
+
 /** Nouveauté : 3 expositions suffisent à considérer le candidat comme déjà proposé. */
 export const NOVELTY_SATURATION = 3;
 
