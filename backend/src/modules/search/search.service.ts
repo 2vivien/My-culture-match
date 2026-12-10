@@ -5,6 +5,8 @@ import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { blockedCounterparts } from '../../shared/utils/blocks';
 import { canViewField, canViewProfile } from '../consent/consent.service';
+import { meiliPostIds } from './search-meili';
+import { orderByRelevance } from './search-relevance';
 
 const RATE_LIMIT = 30; // requêtes / min / user
 const rlKey = (userId: string) => `rl:search:${userId}`;
@@ -113,6 +115,7 @@ export async function search(
   }
 
   if (type === 'posts' || type === 'all') {
+    const meiliIds = type === 'posts' ? await meiliPostIds(q, limit + offset) : null;
     const posts = await db
       .select({
         id: schema.posts.id,
@@ -127,15 +130,16 @@ export async function search(
         and(
           eq(schema.posts.status, 'published'),
           readablePostCondition(userId ?? ''),
-          or(...patterns.flatMap((p) => [ilike(schema.posts.title, p), ilike(schema.posts.body, p)])),
+          meiliIds ? inArray(schema.posts.id, meiliIds) : or(...patterns.flatMap((p) => [ilike(schema.posts.title, p), ilike(schema.posts.body, p)])),
         ),
       )
       .orderBy(desc(schema.posts.createdAt))
-      .limit(limit)
-      .offset(offset);
+      .limit(meiliIds ? limit + offset : limit)
+      .offset(meiliIds ? 0 : offset);
 
-    const visiblePosts: typeof posts = [];
-    for (const post of posts) {
+    const ranked = meiliIds ? orderByRelevance(posts, meiliIds).slice(offset, offset + limit) : posts;
+    const visiblePosts = [] as typeof posts;
+    for (const post of ranked) {
       if (blocked.includes(post.authorId)) continue;
       if (!(await canViewProfile(userId ?? '', post.authorId))) continue;
       visiblePosts.push(post);

@@ -143,6 +143,7 @@
 | `backend/docs/decisions/adr-006-minio.md` | ADR-006 — MinIO | be | obsolete-risk | Image prod non publiée |
 | `backend/docs/decisions/adr-007-community-recommendation.md` | ADR-007 — Recommandation de communauté | algo | impl | Autorité unique des formules C/Q/MMR et du signal feed |
 | `backend/docs/decisions/adr-008-feed-post-recommendation.md` | ADR-008 — Recommandation de posts | algo | impl | Autorité V1.5 du feed : retrieval ~300, scoreFeed + signal, rerank, budgets |
+| `backend/docs/algorithms/search.md` | Algorithmes — Recherche | algo | impl | Meilisearch posts avec fallback ILIKE ; users/tribus différés |
 | `backend/docs/observability/monitoring.md` | Observabilité & Monitoring | ops | impl | — |
 | `backend/docs/operations/deploy.md` | Déploiement & Ops | ops | partial | Prod manuel |
 
