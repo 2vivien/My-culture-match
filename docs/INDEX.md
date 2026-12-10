@@ -63,8 +63,8 @@
 | `docs/CHAT_V2.md` | Chat V2 | spec | impl | Migration 0016 |
 | `docs/CONSENT_TRUST_SAFETY.md` | Consent & Trust & Safety | spec | impl | `modules/consent` |
 | `docs/TEMPORAL_MESSAGES.md` | Messages temporels | spec | impl | Migrations 0018/0019 |
-| `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` | Explore, Culture & Community | algo | partial | `modules/explore` |
-| `docs/FEED_RANKING_ALGORITHM.md` | Feed Ranking Engine | algo | spec | V1 = Redis ZSET fanout |
+| `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` | Explore, Culture & Community | algo | partial | V1.5 livrée via ADR-007 ; events additifs |
+| `docs/FEED_RANKING_ALGORITHM.md` | Feed Ranking Engine | algo | spec | V1 = Redis ZSET ; signal communauté ADR-007 derrière flag |
 | `docs/FRIENDSHIP_ALGORITHM.md` | Friendship Recommendation Engine | algo | partial | V1 `synergy()` |
 | `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Entrée du corpus love |
 | `docs/RECOMMENDATION_MASTER.md` | Recommendation Intelligence Master Plan | spec | spec | N'indexe pas ses 4 frères |
@@ -141,6 +141,7 @@
 | `backend/docs/decisions/adr-004-culture-engine.md` | ADR-004 — Pure functions | be | impl | — |
 | `backend/docs/decisions/adr-005-websocket.md` | ADR-005 — socket.io + Redis | be | impl | — |
 | `backend/docs/decisions/adr-006-minio.md` | ADR-006 — MinIO | be | obsolete-risk | Image prod non publiée |
+| `backend/docs/decisions/adr-007-community-recommendation.md` | ADR-007 — Recommandation de communauté | algo | impl | Autorité unique des formules C/Q/MMR et du signal feed |
 | `backend/docs/observability/monitoring.md` | Observabilité & Monitoring | ops | impl | — |
 | `backend/docs/operations/deploy.md` | Déploiement & Ops | ops | partial | Prod manuel |
 
@@ -183,9 +184,9 @@
 
 ## 4. Doublons et chevauchements
 
-- **Scoring culture/love/friendship** : décrit dans au moins 4 corpus parallèles (`ALGO-culture-engine.md`, `backend/docs/algorithms/*`, `docs/*_ALGORITHM.md`, `docs/love-algorithm/*` + `RECOMMENDATION_*`). Aucune autorité unique sur la formule implémentée.
+- **Scoring culture/love/friendship** : décrit dans au moins 4 corpus parallèles (`ALGO-culture-engine.md`, `backend/docs/algorithms/*`, `docs/*_ALGORITHM.md`, `docs/love-algorithm/*` + `RECOMMENDATION_*`). Aucune autorité unique sur la formule implémentée, **sauf pour la recommandation de communauté : ADR-007 + `community.config.ts` font autorité**.
 - **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`.
-- **Feed** : spec ML (`FEED_RANKING_ALGORITHM.md`) vs V1 Redis ZSET (`backend/docs/algorithms/feed.md`) non désambiguïsés.
+- **Feed** : spec ML (`FEED_RANKING_ALGORITHM.md`) vs V1 Redis ZSET (`backend/docs/algorithms/feed.md`) — désambiguïsés pour la livraison par ADR-007 (V1.5 déterministe, bandits différés).
 - **Mémoire relationnelle** : 7 documents pour un sous-système ; V2 supersède des parties du MASTER sans le dire.
 - **Audits** : 4 audits datés 27-28/11 avec verdicts différents, non réconciliés.
 - **Skills** : `skill.md`, `SKILL_web.md`, `skill-refractory.md` répètent les mêmes règles.
