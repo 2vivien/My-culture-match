@@ -6,8 +6,9 @@ import { DEFAULT_COMMUNITY_CONFIG as C } from '../config/community.config';
 import { compareRanked, scoreCommunity } from '../community/community-score';
 import { neutralQuality } from '../community/community-quality';
 import { deriveCultures } from '../community/culture-fit';
-import type { RankCandidate } from '../community/community.types';
+import type { CommunityInput, RankCandidate } from '../community/community.types';
 import { selectDiverse } from '../community/mmr';
+import { assignExploration } from '../community/serendipity';
 import { visitorCounts, seenCounts, markSeen } from '../data/community.cache';
 import { fetchEventsForTribes } from '../data/community-events.repository';
 import { fetchFeedback, fetchQuality, fetchSharedFriends, fetchTribes, fetchViewer } from '../data/community.repository';
@@ -38,21 +39,24 @@ export async function getRankedExploreData(userId: string, explain = false): Pro
     buckets.set(e.tribeId, b);
   }
   const cultures = new Map<string, string[]>();
-  const candidates: RankCandidate[] = tribes.map((t) => {
+  const inputs: CommunityInput[] = tribes.map((t) => {
     const q = qualities.get(t.id) ?? neutralQuality(t.id, t.memberCount);
     cultures.set(t.id, deriveCultures(`${t.topic} ${t.name} ${t.tag} ${t.desc}`, q.cultureCodes, C));
     const bucket = buckets.get(t.id) ?? { same: 0, total: 0 };
     const ctx = { seenCount: seen.get(t.id) ?? 0, negativeFeedback: kind.get(t.id) === 'hide' || kind.get(t.id) === 'report' || kind.get(t.id) === 'mute' ? 1 : kind.get(t.id) === 'pass' ? 0.5 : 0,
-      sharedFriends: shared.get(t.id) ?? 0, eventsSameBucket: bucket.same, eventsTotal: bucket.total, daysSinceLastPost: Number(q.lastPostAgeDays ?? 365), unexpectedness: 0.5, isExploration: false };
+      sharedFriends: shared.get(t.id) ?? 0, eventsSameBucket: bucket.same, eventsTotal: bucket.total, daysSinceLastPost: Number(q.lastPostAgeDays ?? 365), unexpectedness: 0, isExploration: false };
     const v = { id: viewer.user.id, values: viewer.user.values ?? [], languages: viewer.user.languages ?? [], country: viewer.user.country, region: viewer.user.region,
       diaspora: viewer.user.diaspora, joinedTopics: viewer.joined.map((j) => ({ token: j.topic ?? '', ageDays: (Date.now() - j.joinedAt.getTime()) / 864e5 })),
       hasFollows: viewer.follows.length > 0, locationConsent: viewer.locationConsent };
     const tribe = { id: t.id, name: t.name, tag: t.tag, topic: t.topic, desc: t.desc, createdAt: t.createdAt.toISOString(), memberCount: t.memberCount,
       cultures: cultures.get(t.id) ?? [], langs: q.languesActives.map((l) => l.code), ownerId: t.createdById, joined: joined.has(t.id) };
-    const { score, components } = scoreCommunity({ tribe, viewer: v, quality: q, ctx }, C);
-    return { tribe, viewer: v, quality: q, ctx, score, components, reason: null,
-      exploration: components.interest * (1 - components.interest) * q.quality >= C.serendipityMin && !joined.has(t.id),
-      horsBulle: components.interest < 0.4 && q.quality >= 0.6 };
+    return { tribe, viewer: v, quality: q, ctx };
+  });
+  assignExploration(inputs, C);
+  const candidates: RankCandidate[] = inputs.map((input) => {
+    const { score, components } = scoreCommunity(input, C);
+    return { ...input, score, components, reason: null, exploration: input.ctx.isExploration,
+      horsBulle: components.interest < 0.4 && input.quality.quality >= 0.6 };
   });
   const selected = selectDiverse(candidates, 12, C);
   const chosen = new Set(selected.map((c) => c.tribe.id));

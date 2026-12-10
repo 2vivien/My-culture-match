@@ -4,7 +4,7 @@ import { compareRanked } from './community-score';
 import { clamp01, jaccard } from './normalize';
 
 /** sim = 0,5·topic + 0,3·cultures∩ + 0,2·J(langues). */
-export function tribeSimilarity(a: RankCandidate, b: RankCandidate): number {
+export function tribeSimilarity(a: Pick<RankCandidate, 'tribe'>, b: Pick<RankCandidate, 'tribe'>): number {
   const topic = a.tribe.topic === b.tribe.topic ? 0.5 : 0;
   const culture = a.tribe.cultures.some((c) => b.tribe.cultures.includes(c)) ? 0.3 : 0;
   return clamp01(topic + culture + 0.2 * jaccard(a.tribe.langs, b.tribe.langs));
