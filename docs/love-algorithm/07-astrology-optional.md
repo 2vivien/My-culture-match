@@ -131,6 +131,13 @@ consentement
 + apprentissage
 ```
 
+## Implémentation livrée
+
+- `backend/src/modules/love/love.astro.ts` (pur, déterministe) : jour julien, Soleil (formule NOAA), Lune (série basse précision), Mercure→Saturne (éléments képlériens JPL 1800–2050, géocentrique), ascendant (temps sidéral local) et maisons Placidus (repli Equal) si heure + latitude/longitude de naissance déclarées ; sans heure/lieu, seuls les signes planétaires sont calculés — jamais de thème inventé.
+- Synastrie symétrique pondérée (`ASTRO_SYN_W` dans `love.config.ts`, renormalisée sur les groupes disponibles) : Soleil–Lune, Vénus–Mars, Soleil–Soleil, Lune–Lune, Mercure (communication), Vénus–Vénus, Mars–Mars, Jupiter/Saturne, recouvrements de maisons angulaires/harmonieuses et moyenne des aspects inter-planètes. Aspects : conjonction 0,85, sextile 0,8, trigone 0,95, carré 0,4, opposition 0,35, neutre 0,45 hors orbe.
+- Opt-in binaire dans le questionnaire (`astrology.enabled`, heure/lieu facultatifs) ; le thème est calculé à la projection des features uniquement si opt-in et date de naissance connues.
+- Score : `S_raw = 0.97·S_scientifique + 0.03·S_astrologie` seulement si les deux ont opt-in (`ASTRO_WEIGHT = 0.03`) ; l'affinité est exposée séparément (`astro: {score 0–100, label}` au DTO, jamais dans breakdown/raisons, jamais un filtre ni une exclusion).
+
 ## Référence générale
 
 Les dimensions psychologiques et les résultats relationnels doivent privilégier les travaux empiriques. Par exemple, une méta-analyse sur le modèle des Big Five a trouvé des associations entre certaines dimensions de personnalité et la satisfaction relationnelle ; cela ne signifie toutefois pas que la personnalité puisse prédire parfaitement une relation individuelle. https://doi.org/10.1016/j.jrp.2009.09.004

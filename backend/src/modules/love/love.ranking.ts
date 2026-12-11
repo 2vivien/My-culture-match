@@ -58,5 +58,6 @@ export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: Lo
     location: row.location, country: row.country, gender: row.gender,
     age: computeAge(row.birthdate), matchScore: score.ui,
     sharedValues: (row.values ?? []).filter((v) => viewer.values.includes(v)),
+    ...(score.astro ? { astro: score.astro } : {}),
   };
 }

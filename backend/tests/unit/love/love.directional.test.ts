@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildComponents } from '../../../src/modules/love/love.components';
-import { directionalScore, preference, sigmoid } from '../../../src/modules/love/love.directional';
+import { directionalScore, lifestyleCoverageWeighted, preference, sigmoid } from '../../../src/modules/love/love.directional';
 import type { LoveFeatures } from '../../../src/modules/love/love.types';
 
 const f = (over: Partial<LoveFeatures> = {}): LoveFeatures => ({
@@ -48,6 +48,20 @@ describe('score directionnel', () => {
     expect(directionalScore(narrow, wide, shared)).toBeGreaterThan(
       directionalScore(wide, narrow, shared),
     );
+  });
+
+  it('partage déclaré (Q6) : « absolument » pèse ×2, « personnel » ×0,5, défaut ×1', () => {
+    const a = f({ lifestyle: ['travel', 'music', 'sport'], lifestyleShared: ['travel'], lifestylePersonal: ['sport'] });
+    const onlyShared = f({ lifestyle: ['travel'] });
+    const onlyPersonal = f({ lifestyle: ['sport'] });
+    // travel présent (×2) : 2/(2+1+0,5) = 4/7 ; sport présent (×0,5) : 0,5/3,5 = 1/7.
+    expect(lifestyleCoverageWeighted(a, onlyShared)).toBeCloseTo(4 / 7, 10);
+    expect(lifestyleCoverageWeighted(a, onlyPersonal)).toBeCloseTo(1 / 7, 10);
+    expect(lifestyleCoverageWeighted(a, f({ lifestyle: ['music'] }))).toBeCloseTo(1 / 3.5, 10);
+    // Sans déclaration : couverture simple historique inchangée.
+    const bare = f({ lifestyle: ['travel', 'music', 'sport'] });
+    expect(lifestyleCoverageWeighted(bare, onlyShared)).toBeCloseTo(1 / 3, 10);
+    expect(lifestyleCoverageWeighted(f(), onlyShared)).toBeNull();
   });
 
   it('aucun NaN/Inf sur 2000 paires aléatoires déterministes', () => {

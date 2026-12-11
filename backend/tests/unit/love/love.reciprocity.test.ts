@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { confidence, reciprocity, scorePair } from '../../../src/modules/love/love.reciprocity';
+import { natalChart } from '../../../src/modules/love/love.astro';
+import { communicationScore, confidence, conflictScore, reciprocity, scorePair } from '../../../src/modules/love/love.reciprocity';
 import type { LoveFeatures } from '../../../src/modules/love/love.types';
 
 /** Fixture canonique A3 : aucun questionnaire, values + langues présents, objectif indisponible. */
@@ -64,6 +65,49 @@ describe('réciprocité et confiance', () => {
     // Deux mots-clés sur trois présents : couverture 2/3, comptée une seule fois.
     const partial = scorePair({ ...a, lifestyle: ['travel'] }, { ...b, lifestyle: ['travel', 'music'] }, undefined, ['travel', 'music', 'sport']);
     expect(partial.components.interests).toBeCloseTo(2 / 3, 12);
+  });
+
+  it('communication déclarée (Q7) : même=1, proximités, none/absent = indisponible', () => {
+    expect(communicationScore('daily', 'daily')).toBe(1);
+    expect(communicationScore('frequent', 'daily')).toBe(0.85);
+    expect(communicationScore('daily', 'spontaneous')).toBe(0.6);
+    expect(communicationScore('none', 'daily')).toBeNull();
+    expect(communicationScore(undefined, 'daily')).toBeNull();
+  });
+
+  it('désaccord déclaré (Q8) : différent ≠ incompatible (plancher 0,5), depends neutre', () => {
+    expect(conflictScore('reflect', 'reflect')).toBe(1);
+    expect(conflictScore('immediate', 'distance')).toBe(0.5);
+    expect(conflictScore('distance', 'reflect')).toBe(0.8);
+    expect(conflictScore('depends', 'reflect')).toBeNull();
+  });
+
+  it('préférences déclarées des deux côtés rendent la communication disponible et relèvent le score', () => {
+    const base = scorePair(cold('a'), cold('b'));
+    expect(base.unavailable).toContain('communication');
+    const a = { ...cold('a'), communication: 'daily' as const };
+    const b = { ...cold('b'), communication: 'daily' as const, conflictStyle: 'reflect' as const };
+    const declared = scorePair({ ...a, conflictStyle: 'reflect' as const }, b);
+    expect(declared.unavailable).not.toContain('communication');
+    expect(declared.raw).toBeGreaterThan(base.raw);
+  });
+
+  it('astrologie : affinité séparée + blend ≤ 3 %, absente sans double opt-in', () => {
+    const astroA = natalChart(new Date('1990-05-17T10:00:00Z'), 48.85, 2.35);
+    const astroB = natalChart(new Date('1993-09-02T21:40:00Z'), 45.76, 4.83);
+    const plain = scorePair(cold('a'), cold('b'));
+    const oneSide = scorePair({ ...cold('a'), astro: astroA }, cold('b'));
+    expect(oneSide.astro).toBeUndefined();
+    expect(oneSide.raw).toBe(plain.raw);
+    const both = scorePair({ ...cold('a'), astro: astroA }, { ...cold('b'), astro: astroB });
+    expect(both.astro?.score).toBeGreaterThanOrEqual(0);
+    expect(both.astro?.score).toBeLessThanOrEqual(100);
+    expect(both.astro?.label).toMatch(/forte|harmonieuse|nuancée|tendue/);
+    // |blend - scientifique| ≤ 0,03 · |astro - scientifique| ≤ 0,03.
+    expect(Math.abs(both.raw - plain.raw)).toBeLessThanOrEqual(0.03 + 1e-9);
+    // Jamais dans le breakdown ni dans les raisons.
+    expect(both.breakdown).toEqual(plain.breakdown);
+    expect(both.reasons).toEqual(plain.reasons);
   });
 
   it('confidence : bornes et profils complets', () => {
