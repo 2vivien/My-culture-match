@@ -24,19 +24,25 @@ export function normalized(value: string | null | undefined): string {
 }
 
 /**
- * Thème natal si opt-in explicite (07) et date de naissance connue : l'heure de naissance
- * déclarée (HH:MM, interprétée en UTC) complète l'instant ; latitude/longitude du lieu de
- * naissance débloquent ascendant et maisons. Sinon null — jamais de thème inventé.
+ * Thème natal calculé dans le moteur depuis la seule date de naissance déjà connue du profil :
+ * l'utilisateur n'a aucune question astro à répondre (ni heure, ni lieu, ni opt-in demandé —
+ * les gens ne connaissent souvent pas leur heure de naissance). Sans heure déclarée, l'instant
+ * retenu est midi UTC du jour de naissance : planètes et signes restent valides, ascendant et
+ * maisons restent null (ils exigeraient heure + lieu). Une ancienne préférence `enabled:false`
+ * stockée est respectée ; une ancienne heure/lieu stockés sont honorés s'ils existent déjà.
+ * Sans date de naissance : null — jamais de thème inventé.
  */
 function astroChart(profile: LoveProfileAnswers | null, birthdate: Date | null): AstrologyChart | null {
   const astro = profile?.astrology;
-  if (!astro?.enabled || !birthdate || !Number.isFinite(birthdate.getTime())) return null;
+  if (astro?.enabled === false || !birthdate || !Number.isFinite(birthdate.getTime())) return null;
   const instant = new Date(birthdate.getTime());
-  if (astro.birthTime) {
+  if (astro?.birthTime) {
     const [hh, mm] = astro.birthTime.split(':').map(Number);
     instant.setUTCHours(hh ?? 0, mm ?? 0, 0, 0);
+  } else {
+    instant.setUTCHours(12, 0, 0, 0);
   }
-  return natalChart(instant, astro.birthLatitude ?? null, astro.birthLongitude ?? null);
+  return natalChart(instant, astro?.birthLatitude ?? null, astro?.birthLongitude ?? null);
 }
 
 function clean(values: string[] | null | undefined): string[] {

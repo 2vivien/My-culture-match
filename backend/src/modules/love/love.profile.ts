@@ -22,9 +22,9 @@ const valueSubset = () => unique(z.enum(LOVE_VALUES), 0, LOVE_VALUES.length).opt
 const lifestyleSubset = () => unique(z.enum(LOVE_LIFESTYLE), 0, LOVE_LIFESTYLE.length).optional();
 
 /**
- * Astrologie strictement opt-in (07) : lieu de naissance jamais la localisation actuelle.
- * Heure et coordonnées facultatives (thème solaire/lunaire seul) ; latitude sans longitude
- * (ou l'inverse) est refusée : l'ascendant exigerait les deux.
+ * Legacy : ancien champ astrologie du profil (heure/lieu déclarés). Conservé pour compatibilité
+ * des profils déjà stockés ; le questionnaire ne le pose plus — le moteur calcule le thème depuis
+ * la date de naissance seule. Latitude sans longitude (ou l'inverse) reste refusée.
  */
 const astrologySchema = z.object({
   enabled: z.boolean(),
@@ -113,14 +113,15 @@ export const LOVE_QUESTIONS = [
   { key: 'goals', kind: 'multi', min: 1, max: 4, options: LOVE_GOALS },
   { key: 'relationship', kind: 'single', options: LOVE_RELATIONSHIPS },
   { key: 'values', kind: 'multi', min: 3, max: 5, options: LOVE_VALUES },
-  { key: 'valuesHard', kind: 'multi', min: 0, max: 5, optional: true, options: LOVE_VALUES },
+  // Questions au choix (Q1-Q8) : on répond à tout, pas de « passer ». Seul le texte libre est facultatif.
+  { key: 'valuesHard', kind: 'multi', min: 1, max: 5, options: LOVE_VALUES },
   { key: 'lifestyle', kind: 'multi', min: 5, max: 8, options: LOVE_LIFESTYLE },
-  { key: 'lifestyleShared', kind: 'multi', min: 0, max: 8, optional: true, options: LOVE_LIFESTYLE },
-  { key: 'lifestylePersonal', kind: 'multi', min: 0, max: 8, optional: true, options: LOVE_LIFESTYLE },
+  { key: 'lifestyleShared', kind: 'multi', min: 1, max: 8, options: LOVE_LIFESTYLE },
+  { key: 'lifestylePersonal', kind: 'multi', min: 1, max: 8, options: LOVE_LIFESTYLE },
   { key: 'distance', kind: 'single', options: LOVE_DISTANCES },
-  { key: 'communication', kind: 'single', optional: true, options: LOVE_COMMUNICATIONS },
-  { key: 'conflictStyle', kind: 'single', optional: true, options: LOVE_CONFLICT_STYLES },
-  { key: 'astrology', kind: 'module', optional: true },
+  { key: 'communication', kind: 'single', options: LOVE_COMMUNICATIONS },
+  { key: 'conflictStyle', kind: 'single', options: LOVE_CONFLICT_STYLES },
+  // Aucune question astro : l'astrologie est calculée dans le moteur depuis la date de naissance.
   { key: 'understood', kind: 'text', max: 500, optional: true },
 ] as const;
 

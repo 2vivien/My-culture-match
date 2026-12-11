@@ -84,19 +84,23 @@ describe('projection sûre des features', () => {
     expect(bare.communication).toBeUndefined();
   });
 
-  it('astrologie : thème calculé seulement en opt-in explicite avec date de naissance', () => {
-    const on = toLoveFeatures(source(), {
+  it('astrologie : thème calculé depuis la seule date de naissance, sans aucune question', () => {
+    // Aucun champ astrology dans le profil : le moteur calcule quand même (date seule, midi UTC).
+    const fromDate = toLoveFeatures(source(), answers);
+    expect(fromDate.astro).not.toBeNull();
+    expect(fromDate.astro?.ascendant).toBeNull();
+    expect(fromDate.astro?.planets.sun.sign).toBeDefined();
+    // Ancienne heure/lieu déjà stockés : honorés (ascendant calculé).
+    const legacy = toLoveFeatures(source(), {
       ...answers, astrology: { enabled: true, birthTime: '08:30', birthLatitude: 48.85, birthLongitude: 2.35 },
     });
-    expect(on.astro?.hasTimePlace).toBe(true);
-    expect(on.astro?.ascendant).not.toBeNull();
+    expect(legacy.astro?.ascendant).not.toBeNull();
+    // Ancien refus explicite stocké : respecté.
     const off = toLoveFeatures(source(), { ...answers, astrology: { enabled: false } });
     expect(off.astro).toBeNull();
-    const noDate = toLoveFeatures(source({ birthdate: null }), { ...answers, astrology: { enabled: true } });
+    // Sans date de naissance : jamais de thème inventé.
+    const noDate = toLoveFeatures(source({ birthdate: null }), answers);
     expect(noDate.astro).toBeNull();
-    const noPlace = toLoveFeatures(source(), { ...answers, astrology: { enabled: true } });
-    expect(noPlace.astro?.ascendant).toBeNull();
-    expect(noPlace.astro?.planets.sun.sign).toBeDefined();
   });
 
   it('les préférences déclarées de la demande priment côté demandeur', () => {
