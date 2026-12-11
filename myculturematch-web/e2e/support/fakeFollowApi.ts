@@ -324,10 +324,12 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         const ids = world.audience.get(me) ?? [];
         return json({ success: true, mode: world.settingsOf(me).audienceMode, members: ids.map((id) => profileOf(world.users.get(id)!)) });
       }
+      // Écriture atomique mode + liste : un seul appel, état relu dans la réponse.
       if (is('PUT', /^\/api\/location\/audience$/)) {
-        const { memberIds } = body as { memberIds: string[] };
-        world.audience.set(me, memberIds);
-        return json({ success: true, mode: world.settingsOf(me).audienceMode, members: memberIds.map((id) => profileOf(world.users.get(id)!)) });
+        const { mode, userIds } = body as { mode: AudienceMode; userIds: string[] };
+        world.settingsOf(me).audienceMode = mode;
+        world.audience.set(me, userIds);
+        return json({ settings: world.settingsOf(me), audience: { members: userIds.map((id) => profileOf(world.users.get(id)!)) } });
       }
 
       world.unmocked.push(`${method} ${path}`);

@@ -190,9 +190,10 @@ test.describe('Follow — carte People Nearby (API simulée)', () => {
 
     await audience.getByRole('button', { name: 'Enregistrer l’audience' }).click();
 
-    // Le serveur reçoit la liste puis le mode, et la portée recalculée apparaît sur la carte.
+    // Mode et liste partent dans un seul appel atomique ; aucun second PATCH settings.
     await expect.poll(() => world.settingsOf(LEA.id).audienceMode).toBe('selected');
-    expect(world.callsTo('PUT', /\/api\/location\/audience$/, LEA.id)[0].body).toEqual({ memberIds: [KOFI.id] });
+    expect(world.callsTo('PUT', /\/api\/location\/audience$/, LEA.id)[0].body).toEqual({ mode: 'selected', userIds: [KOFI.id] });
+    expect(world.callsTo('PATCH', /\/api\/location\/settings$/, LEA.id)).toHaveLength(0);
     expect(world.audience.get(LEA.id)).toEqual([KOFI.id]);
 
     await lea.getByRole('button', { name: 'Fermer' }).click();

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { api } from '@/src/services/api';
+import { apiErrorMessage } from '@/src/lib/apiErrors';
 import { followService } from '@/src/services/followService';
 import { useAppStore } from '@/src/stores/useAppStore';
 
@@ -27,6 +28,33 @@ const MODES: Array<{ value: AudienceMode; label: string; hint: string }> = [
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
 
+const isAudienceMode = (value: unknown): value is AudienceMode =>
+  value === 'default' || value === 'selected' || value === 'except';
+
+const sameIds = (a: Set<string>, b: Set<string>): boolean =>
+  a.size === b.size && [...a].every((id) => b.has(id));
+
+interface AudienceState {
+  mode: AudienceMode;
+  ids: string[];
+}
+
+/** Accepte l'état relu par l'API atomique ({settings, audience}) comme la relecture GET ({members}). */
+function parseState(payload: unknown, fallbackMode: AudienceMode): AudienceState {
+  if (!payload || typeof payload !== 'object') return { mode: fallbackMode, ids: [] };
+  const p = payload as Record<string, unknown>;
+  const settings = p.settings as Record<string, unknown> | undefined;
+  const mode = settings?.audienceMode ?? p.mode;
+  const rawAudience = p.audience ?? p.members;
+  const members = Array.isArray(rawAudience)
+    ? rawAudience
+    : (rawAudience as { members?: unknown } | null | undefined)?.members;
+  const ids = Array.isArray(members)
+    ? members.map((m) => (m as { id?: unknown }).id).filter((id): id is string => typeof id === 'string')
+    : [];
+  return { mode: isAudienceMode(mode) ? mode : fallbackMode, ids };
+}
+
 /**
  * Choix de l'audience de partage de position : mode + liste de personnes suivies.
  * La liste ne contient que des suivis (le serveur le vérifie) ; « personne » reste prioritaire côté serveur.
@@ -34,13 +62,23 @@ const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]
 export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   const meId = useAppStore((s) => s.currentUser.id);
   const [draftMode, setDraftMode] = useState<AudienceMode>(mode);
+  const [serverMode, setServerMode] = useState<AudienceMode>(mode);
   const [followed, setFollowed] = useState<FollowedUser[]>([]);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
+  const [serverIds, setServerIds] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setDraftMode(mode), [mode]);
+  const applyState = (state: AudienceState) => {
+    setServerMode(state.mode);
+    setDraftMode(state.mode);
+    const next = new Set(state.ids);
+    setChosen(next);
+    setServerIds(next);
+  };
+
+  useEffect(() => { setDraftMode(mode); setServerMode(mode); }, [mode]);
 
   useEffect(() => {
     let cancelled = false;
@@ -48,13 +86,13 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
       try {
         const [f, a] = await Promise.all([
           followService.getFollowing(meId),
-          api.get<{ members: FollowedUser[] }>('/api/location/audience'),
+          api.get<unknown>('/api/location/audience'),
         ]);
         if (cancelled) return;
         setFollowed(f.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })));
-        setChosen(new Set((a.members ?? []).map((m) => m.id)));
-      } catch {
-        if (!cancelled) setError('Impossible de charger les personnes suivies.');
+        applyState(parseState(a, mode));
+      } catch (e) {
+        if (!cancelled) setError(apiErrorMessage(e, 'Impossible de charger les personnes suivies.'));
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -64,7 +102,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
 
   const usesList = draftMode !== 'default';
   const needsPeople = draftMode === 'selected' && chosen.size === 0;
-  const dirty = useMemo(() => draftMode !== mode || usesList, [draftMode, mode, usesList]);
+  const dirty = useMemo(() => draftMode !== serverMode || !sameIds(chosen, serverIds), [draftMode, serverMode, chosen, serverIds]);
 
   const toggle = (id: string) =>
     setChosen((prev) => {
@@ -73,15 +111,33 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
       return next;
     });
 
+  /** Relit l'état réel après un échec : on n'affiche jamais un succès supposé. */
+  const reloadState = async () => {
+    try {
+      const [s, a] = await Promise.all([
+        api.get<{ settings?: { audienceMode?: AudienceMode } }>('/api/location/settings'),
+        api.get<unknown>('/api/location/audience'),
+      ]);
+      applyState(parseState({ settings: s.settings, audience: a }, serverMode));
+    } catch {
+      // Le message d'échec de l'enregistrement reste affiché tel quel.
+    }
+  };
+
   const save = async () => {
     setSaving(true);
     setError(null);
     try {
-      if (usesList) await api.put('/api/location/audience', { memberIds: [...chosen] });
-      await api.patch('/api/location/settings', { audienceMode: draftMode });
+      const response: unknown = await api.put('/api/location/audience', { mode: draftMode, userIds: [...chosen] });
+      if (response && typeof response === 'object' && ('settings' in response || 'audience' in response)) {
+        applyState(parseState(response, draftMode));
+      } else {
+        await reloadState();
+      }
       await onSaved();
-    } catch {
-      setError('Enregistrement impossible. Réessaie.');
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Enregistrement impossible. Réessaie.'));
+      await reloadState();
     } finally {
       setSaving(false);
     }
