@@ -6,7 +6,7 @@
 
 | Événement | Producteur | Propriétés |
 | --- | --- | --- |
-| `follow_sent` | `followUser()` (`users.service.ts`), à la création d'un suivi public ou d'une demande PENDING | `status` (statut du suivi créé, public ou `PENDING`) |
+| `follow_sent` | `followUser()` (`users.service.ts`), à la création d'un suivi public ou d'une demande PENDING | `status` = `ACCEPTED` (public, accepté immédiatement) ou `PENDING` (demande sur compte privé) |
 | `follow_accepted` | `acceptFollowRequest()` (`users.service.ts`) | `{}` |
 | `love_like`, `love_pass` | `swipe()` (`love.swipe.ts`), sur un swipe direct | `{}` |
 | `love_request_sent` | `swipe()` (`love.swipe.ts`), seulement si le like reste en attente | `{}` |
@@ -33,7 +33,7 @@ Limites connues :
 ## KPIs
 
 - Activation (signup → profile completed) : **à instrumenter**.
-- Follow acceptance rate : mesurable (`follow_sent` / `follow_accepted`).
+- Follow acceptance rate : **calculé uniquement sur le sous-ensemble `status = 'PENDING'`**. Un suivi public est accepté immédiatement (`status = 'ACCEPTED'`) et n'émet aucun `follow_accepted` : il ne doit pas entrer dans le dénominateur. Dénominateur = `COUNT(follow_sent WHERE properties->>'status' = 'PENDING')`, numérateur = `COUNT(follow_accepted)`, sur la même fenêtre temporelle. Le ratio global `follow_accepted / follow_sent` serait artificiellement bas et ne mesure pas l'acceptation des demandes.
 - Love request rate : mesurable (`love_request_sent` / `love_request_accepted`, `love_like`).
 - Feed exposure : mesurable via `impression.count`.
 - Match rate, first-message rate, conversation rate & depth, retention D1/D7/D30, report/abuse rate, culture discovery : **à instrumenter**.
