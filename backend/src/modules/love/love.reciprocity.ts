@@ -1,7 +1,7 @@
 /** Réciprocité géométrique, fusion W10, confiance et calibration (spec §3.5). */
 import { buildComponents } from './love.components';
 import { toBreakdown } from './love.breakdown';
-import { safe01 } from './love.math';
+import { coverage as lifestyleCoverage, safe01 } from './love.math';
 import { CAL_A, CAL_B, S_PRIOR, SCORE_UI_MAX, W10 } from './love.config';
 import { preference, sigmoid } from './love.directional';
 import { buildReasons } from './love.explanations';
@@ -51,12 +51,26 @@ function unavailableFrom(components: Components, context: PairContext): Unavaila
   return out;
 }
 
-/** UI = clamp(round(97·σ(a·S_conf+b)), 0, 97) — aucun plancher 50. */
-export function scorePair(a: LoveFeatures, b: LoveFeatures, context: PairContext = EMPTY_PAIR_CONTEXT): PairScore {
+/**
+ * UI = clamp(round(97·σ(a·S_conf+b)), 0, 97) — aucun plancher 50.
+ * `keywordLifestyle` (#336) : signaux lifestyle issus des mots-clés de la demande. Signal
+ * souple du seul côté demandeur — jamais un filtre — relevé au plus au niveau de la
+ * couverture des intérêts déclarés, sans nouveau poids ni double comptage.
+ */
+export function scorePair(
+  a: LoveFeatures, b: LoveFeatures, context: PairContext = EMPTY_PAIR_CONTEXT, keywordLifestyle: readonly string[] = [],
+): PairScore {
   const components = buildComponents(a, b);
+  // b n'a rien demandé : son score directionnel est calculé sans les mots-clés de a.
+  const directedBA = preference(b, a, components, { comm: context.comm, novelty: null });
+  if (keywordLifestyle.length > 0) {
+    const kc = lifestyleCoverage([...keywordLifestyle], b.lifestyle);
+    // Souple dans les deux sens : un mot-clé absent chez le candidat ne pénalise jamais —
+    // seul un recouvrement strictement positif relève la composante (depuis null ou non).
+    if (kc !== null && kc > 0) components.interests = Math.max(components.interests ?? 0, kc);
+  }
   // a = demandeur : son historique d'exposition est disponible ; celui de b ne l'est pas.
   const directedAB = preference(a, b, components, context);
-  const directedBA = preference(b, a, components, { comm: context.comm, novelty: null });
   const r = reciprocity(directedAB, directedBA);
   const { raw, coverage } = intrinsic(components, r, context);
   const c = confidence(coverage, a.completed, b.completed);

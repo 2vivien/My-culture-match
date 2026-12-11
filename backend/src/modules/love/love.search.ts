@@ -6,6 +6,7 @@ import { admissibleCandidates } from './love.admissibility';
 import { LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, TOP_K } from './love.config';
 import { recordLoveEvent } from './love.events';
 import { withSearchGoal, withSearchRadius } from './love.features';
+import { mapKeywordsToLifestyle } from './love.keywords';
 import { loadPairContexts } from './love.interactions';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
 import { candidateDto, loadViewer, rankPool } from './love.ranking';
@@ -47,7 +48,7 @@ export async function searchLoveV2WithCriteria(
   const pool = await retrieveLovePool(userId);
   const { rows, profiles } = await admissibleCandidates(userId, pool, effectiveViewer, criteria);
   const contexts = await loadPairContexts(userId, rows.map((r) => r.id));
-  const ranked = rankPool(effectiveViewer, rows, profiles, TOP_K, LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, contexts);
+  const ranked = rankPool(effectiveViewer, rows, profiles, TOP_K, LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, contexts, mapKeywordsToLifestyle(criteria.keywords));
   const results: LoveSearchResult[] = ranked.map((entry, index) => ({
     ...candidateDto(entry.row, entry.score, effectiveViewer),
     rank: index + 1,

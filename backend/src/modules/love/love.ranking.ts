@@ -35,11 +35,12 @@ export function rankPool(
   viewer: LoveFeatures, rows: LoveCandidateRow[], profiles: Map<string, unknown>,
   k: number, lambda: number, maxPerCountry: number, maxPerGoal: number,
   contexts: Map<string, PairContext> | null = null,
+  keywordLifestyle: readonly string[] = [],
 ): RankedEntry[] {
   const entries = rows.map((row) => {
     const features = toLoveFeatures(row, profiles.get(row.id));
     const context = contexts?.get(row.id) ?? EMPTY_PAIR_CONTEXT;
-    return { row, features, score: scorePair(viewer, features, context) };
+    return { row, features, score: scorePair(viewer, features, context, keywordLifestyle) };
   });
   const rankables: Rankable[] = entries.map((e) => ({
     id: e.row.id, p: e.score.p, confidence: e.score.confidence, reciprocity: e.score.reciprocity,

@@ -39,6 +39,33 @@ describe('réciprocité et confiance', () => {
     expect(Number.isFinite(score.raw) && Number.isFinite(score.p)).toBe(true);
   });
 
+  it('mots-clés (#336) : recouvrement positif chez le candidat relève interests, côté demandeur seul', () => {
+    const a = cold('a');
+    const b = { ...cold('b'), lifestyle: ['travel', 'music', 'sport', 'cooking', 'reading'] };
+    const base = scorePair(a, b);
+    const withKeywords = scorePair(a, b, undefined, ['travel']);
+    expect(base.components.interests).toBe(0);
+    expect(withKeywords.components.interests).toBe(1);
+    expect(withKeywords.breakdown.interests).toBe(100);
+    expect(withKeywords.ui).toBeGreaterThanOrEqual(base.ui);
+    // Le candidat n'a rien demandé : son score directionnel ne bouge pas.
+    expect(withKeywords.directedBA).toBe(base.directedBA);
+    expect(withKeywords.directedAB).toBeGreaterThanOrEqual(base.directedAB);
+  });
+
+  it('mots-clés (#336) : absent chez le candidat = aucune pénalité (souple), pas de double comptage', () => {
+    const a = cold('a');
+    const b = { ...cold('b'), lifestyle: ['sport'] };
+    const base = scorePair(a, b);
+    const absent = scorePair(a, b, undefined, ['travel']);
+    expect(absent.components.interests).toBe(base.components.interests);
+    expect(absent.ui).toBe(base.ui);
+    expect(absent.raw).toBe(base.raw);
+    // Deux mots-clés sur trois présents : couverture 2/3, comptée une seule fois.
+    const partial = scorePair({ ...a, lifestyle: ['travel'] }, { ...b, lifestyle: ['travel', 'music'] }, undefined, ['travel', 'music', 'sport']);
+    expect(partial.components.interests).toBeCloseTo(2 / 3, 12);
+  });
+
   it('confidence : bornes et profils complets', () => {
     expect(confidence(0.86, true, true)).toBeCloseTo(0.86, 10);
     expect(confidence(0.86, true, false)).toBeCloseTo(0.43, 10);
