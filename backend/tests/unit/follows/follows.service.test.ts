@@ -87,10 +87,12 @@ describe('declineFollowRequest', () => {
     h.delete.mockReturnValueOnce(chain([{ followerId: 'r1' }]));
     await expect(declineFollowRequest('me', 'r1')).resolves.toEqual({ success: true });
     expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).toHaveBeenCalledWith('me', 'follow_declined', {});
   });
 
-  it('rejette une demande déjà traitée', async () => {
+  it('rejette une demande déjà traitée sans événement analytics', async () => {
     await expect(declineFollowRequest('me', 'ghost')).rejects.toMatchObject({ code: 'FOLLOW_REQUEST_NOT_FOUND' });
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
   });
 });
 

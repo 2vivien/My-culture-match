@@ -29,6 +29,8 @@ describe('recordProductEvent — écriture best-effort partagée par les product
       ['follow_sent', { status: FOLLOW_SENT_STATUSES[0] }],
       ['follow_sent', { status: 'PENDING' }],
       ['follow_accepted', {}],
+      ['follow_declined', {}],
+      ['love_request_declined', {}],
       ['love_like', {}],
       ['love_pass', {}],
       ['love_request_sent', {}],

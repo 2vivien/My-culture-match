@@ -40,7 +40,8 @@ describe('POST /api/analytics/event — frontière client/serveur', () => {
   });
 
   it('rejette aussi follow_sent / impression / onboarding_completed', async () => {
-    for (const event of ['follow_sent', 'impression', 'onboarding_completed', 'love_request_accepted']) {
+    for (const event of ['follow_sent', 'impression', 'onboarding_completed', 'love_request_accepted',
+      'follow_declined', 'love_request_declined']) {
       const res = await post({ event, properties: {} });
       expect(res.status).toBe(400);
       expect((await res.json() as { error: { code: string } }).error.code).toBe('PRODUCT_EVENT_SERVER_ONLY');

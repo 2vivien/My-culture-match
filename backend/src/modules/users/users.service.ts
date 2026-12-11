@@ -432,6 +432,7 @@ export async function declineFollowRequest(currentUserId: string, requesterId: s
     eq(schema.follows.followerId, requesterId), eq(schema.follows.followingId, currentUserId), eq(schema.follows.status, 'PENDING'),
   )).returning({ followerId: schema.follows.followerId });
   if (rows.length === 0) throw AppError.notFound('Demande introuvable', 'FOLLOW_REQUEST_NOT_FOUND');
+  await recordProductEvent(currentUserId, 'follow_declined', {});
   await invalidateUserProfileCache(requesterId);
   await invalidateUserProfileCache(currentUserId);
   await invalidateFollowSuggestionsCache([currentUserId, requesterId]);

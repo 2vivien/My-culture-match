@@ -16,6 +16,8 @@ describe('product_events — taxonomie et frontière client/serveur', () => {
       expect(isProductEvent(event)).toBe(true);
     }
     expect(isProductEvent('anything_else')).toBe(false);
+    expect(isProductEvent('follow_declined')).toBe(true);
+    expect(isProductEvent('love_request_declined')).toBe(true);
   });
 
   it('réserve toute la taxonomie au backend : aucun émetteur client réel', () => {

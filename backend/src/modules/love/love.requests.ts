@@ -59,6 +59,7 @@ export async function declineLoveRequest(userId: string, fromUserId: string): Pr
   await assertPendingLoveRequest(userId, fromUserId);
   await swipe(userId, fromUserId, 'pass', 'request');
   loveRequestsTotal.inc({ outcome: 'declined' });
+  await recordProductEvent(userId, 'love_request_declined', {});
   return { matched: false };
 }
 
