@@ -1,6 +1,6 @@
 /** États affichés par la carte People Nearby (logique pure, sans React ni DOM). */
 
-export type MapStatus = 'loading' | 'error' | 'ghost' | 'not-sharing' | 'empty' | 'ready';
+export type MapStatus = 'loading' | 'error' | 'ghost' | 'not-sharing' | 'stale' | 'empty' | 'ready';
 
 export interface MapStatusInput {
   loading: boolean;
@@ -10,6 +10,8 @@ export interface MapStatusInput {
   ghostMode: boolean;
   /** Nombre de personnes visibles après filtre. */
   visibleCount: number;
+  /** Aucun heartbeat réussi depuis le seuil de fraîcheur : miroir client du masquage serveur. */
+  positionStale?: boolean;
 }
 
 /** Statut principal de la carte. Le chargement initial prime ; une erreur prime sur un état vide trompeur. */
@@ -18,6 +20,7 @@ export function computeMapStatus(i: MapStatusInput): MapStatus {
   if (i.failed) return 'error';
   if (i.ghostMode) return 'ghost';
   if (!i.sharingEnabled) return 'not-sharing';
+  if (i.positionStale) return 'stale';
   if (i.visibleCount === 0) return 'empty';
   return 'ready';
 }
