@@ -32,9 +32,13 @@ import { OnboardingPage } from './pages/OnboardingPage';
 import { PeopleNearbyMapV2 } from './components/map/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import { AboutPage } from './pages/AboutPage';
+import { ShareLinkPage } from './pages/ShareLinkPage';
+import { usePublicShareRoute } from './hooks/usePublicShareRoute';
 import { navigate } from './lib/router';
 
 export default function App() {
+  // #342 : lu avant la garde auth — /partage/:token reste consultable sans compte.
+  const shareToken = usePublicShareRoute();
   const { theme, isAuthenticated, isOnboarded } = useAppStore();
   const { activeTab, openAuthModal } = useUIStore();
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
@@ -49,10 +53,11 @@ export default function App() {
   // Un visiteur non connecté qui ouvre une page réservée aux membres est
   // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
   useEffect(() => {
+    if (shareToken) return; // la page publique ne déclenche aucune redirection
     if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu'].includes(activeTab)) {
       navigate('Home');
     }
-  }, [isAuthenticated, isFeedTab, activeTab]);
+  }, [isAuthenticated, isFeedTab, activeTab, shareToken]);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -61,6 +66,15 @@ export default function App() {
       document.documentElement.classList.remove('dark');
     }
   }, [theme]);
+
+  // Page publique standalone : aucun chrome applicatif (sidebar/nav) et aucune garde auth.
+  if (shareToken) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ShareLinkPage token={shareToken} />
+      </QueryClientProvider>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>
