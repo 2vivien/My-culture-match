@@ -57,8 +57,6 @@ export interface LoveSearchResult extends LoveMatch {
   rank: number;
   reasons: string[];
   breakdown: LoveSearchBreakdown;
-  /** Affinité astrologique séparée (doc 07) : jamais un filtre ni une raison du score. */
-  astroLabel?: string;
 }
 
 export interface LoveSearchResponse {
