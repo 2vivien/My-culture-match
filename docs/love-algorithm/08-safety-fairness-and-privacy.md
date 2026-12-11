@@ -108,6 +108,12 @@ Principes :
 - accès administratif audité ;
 - pas de données privées dans les explications publiques.
 
+**Données internes du moteur vs affichage (implémentation livrée).** Les réglages de visibilité de champs (`country`, `photos`, `profile`) gouvernent l'**affichage** envoyé au client, pas les calculs internes du moteur — qui n'est pas un autre utilisateur. Le pays d'origine brut est donc lu en interne (`internalCountry`) pour deux usages seulement : respecter un critère de pays explicite de la personne qui cherche, et le quota pays du reclassement. Il n'est jamais utilisé comme preuve de compatibilité (« même pays » ne donne aucun bonus), n'entre ni dans les raisons, ni dans le breakdown, ni dans les jetons de redondance, et le DTO candidat conserve le pays masqué quand la personne l'a caché. En revanche, les autorisations d'interaction (bannissement, blocage, âge légal, compte Love activé) et l'opt-in de géolocalisation GPS restent des politiques non négociables, inchangées.
+
+Sans questionnaire Love valide, les critères essentiels du profil général entrent dans le repli souple (valeurs canonisées, jamais non négociables) ; avec un questionnaire, ils sont ignorés au profit des réponses Love.
+
+**Refusés même en interne pour le scoring**, parce qu'ils déduiraient une compatibilité de l'origine ou de la vie privée plutôt que des préférences déclarées : ethnie, région, village et `roots`, résidence détectée par IP ou déclarée (contournerait l'opt-in GPS), situation amoureuse et ses détails partenaires, préférence culturelle, quiz familial (`familyQuiz`) et `seeking`. La profession (`occupation`) n'est pas chargée par le scoring V2 : elle reste une information de profil affichée ailleurs, sans aucun usage score — un métier n'est pas un centre d'intérêt.
+
 ## 8. Conversations
 
 Le système ne doit pas donner à un utilisateur :

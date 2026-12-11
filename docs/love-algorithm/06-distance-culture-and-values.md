@@ -68,6 +68,8 @@ L(A,B) = max_{la ∈ A, lb ∈ B} compatibility(la,lb)
 
 Exemple : une langue commune parlée à haut niveau peut produire un score plus fort qu'une longue liste de langues faiblement maîtrisées.
 
+> **Implémentation livrée.** Les niveaux de langue ne sont pas collectés : `compatibility` vaut donc 1 dès qu'au moins une langue est commune aux deux listes, et `LANG_NO_SHARE` (0,5, neutre) sinon ; la composante est indisponible (`null`) si une liste est vide. Une personne multilingue n'est jamais pénalisée par le nombre de langues supplémentaires qu'elle parle — seule la possibilité de se parler compte. Aucun filtre éliminatoire : sans langue commune, la composante reste neutre.
+
 ## 5. Valeurs
 
 Les valeurs sont une dimension plus importante que les goûts superficiels.
