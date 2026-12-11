@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { swipeSchema, loveSearchSchema } from './love.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
-import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, acceptLoveRequest, declineLoveRequest } from './love.service';
+import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
 import { handleLoveConversation, loveConversationSchema } from './love.conversation';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
@@ -66,6 +66,13 @@ loveRoutes.post('/love/requests/:userId/decline', async (c) => {
   const { userId } = c.get('auth');
   const fromId = c.req.param('userId');
   return c.json(await withIdempotency(`love:decline:${userId}:${fromId}`, idempotencyKeyFrom(c), () => declineLoveRequest(userId, fromId)), 200);
+});
+
+/** Ici :id = DESTINATAIRE de la requête (contrairement à accept/decline où :id = expéditeur). */
+loveRoutes.post('/love/requests/outgoing/:userId/cancel', async (c) => {
+  const { userId } = c.get('auth');
+  const recipientId = c.req.param('userId');
+  return c.json(await withIdempotency(`love:cancel:${userId}:${recipientId}`, idempotencyKeyFrom(c), () => cancelOutgoingLoveRequest(userId, recipientId)), 200);
 });
 
 export { loveRoutes };

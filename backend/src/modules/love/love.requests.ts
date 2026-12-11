@@ -1,13 +1,16 @@
 /** Requêtes Love reçues / accepter / refuser — extraction move-only depuis love.service. */
-import { and, eq, gt, inArray, isNull } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
+import { redis } from '../../infrastructure/redis';
+import { emitToUser } from '../../infrastructure/websocket';
 import { loveRequestsTotal } from '../../infrastructure/monitoring/metrics';
 import { AppError } from '../../shared/utils/AppError';
 import { canLikeForLoveBatch, viewableFieldsFor } from '../consent/consent.service';
 import { blockedIds } from './legacy/love-legacy.shared';
+import { assertLoveAdultUser } from './love.admissibility';
 import { LOVE_REQUEST_TTL_DAYS } from './love.config';
 import { computeAge, maskForViewer } from './love.rules';
-import { swipe } from './love.swipe';
+import { isBlockedBetween, pairLock, swipe, swipedKey } from './love.swipe';
 import { recordProductEvent } from '../analytics/product-events.service';
 
 export interface LoveRequestDto {
@@ -61,6 +64,38 @@ export async function declineLoveRequest(userId: string, fromUserId: string): Pr
   loveRequestsTotal.inc({ outcome: 'declined' });
   await recordProductEvent(userId, 'love_request_declined', {});
   return { matched: false };
+}
+
+/**
+ * Annulation par l'expéditeur de sa propre requête en attente (#335).
+ * Le paramètre est le DESTINATAIRE ; l'expéditeur est l'utilisateur authentifié.
+ * Même advisory lock pair que swipe/accept/decline : aucune course ne peut
+ * produire un état incohérent (acceptation simultanée, match créé à tort…).
+ */
+export async function cancelOutgoingLoveRequest(senderId: string, recipientId: string): Promise<{ cancelled: true }> {
+  if (senderId === recipientId) throw AppError.badRequest('Requête invalide', 'SELF_REQUEST');
+  await assertLoveAdultUser(senderId);
+  if (await isBlockedBetween(senderId, recipientId)) throw AppError.forbidden('Action impossible', 'BLOCKED');
+  const since = new Date(Date.now() - LOVE_REQUEST_TTL_DAYS * 86400_000);
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${pairLock(senderId, recipientId)}))`);
+    const [row] = await tx.select({ id: schema.loveMatches.id }).from(schema.loveMatches)
+      .where(and(eq(schema.loveMatches.userId, senderId), eq(schema.loveMatches.candidateId, recipientId), eq(schema.loveMatches.action, 'like'), eq(schema.loveMatches.isMutual, false), gt(schema.loveMatches.createdAt, since))).limit(1);
+    if (!row) throw AppError.notFound('Requête Love introuvable ou expirée', 'LOVE_REQUEST_NOT_FOUND');
+    const [reciprocal] = await tx.select({ id: schema.loveMatches.id }).from(schema.loveMatches)
+      .where(and(eq(schema.loveMatches.userId, recipientId), eq(schema.loveMatches.candidateId, senderId))).limit(1);
+    if (reciprocal) throw AppError.notFound('Requête Love introuvable ou expirée', 'LOVE_REQUEST_NOT_FOUND');
+    await tx.delete(schema.loveMatches).where(eq(schema.loveMatches.id, row.id));
+    await tx.delete(schema.notifications).where(and(
+      eq(schema.notifications.userId, recipientId), eq(schema.notifications.actorId, senderId),
+      eq(schema.notifications.type, 'match'), eq(schema.notifications.action, 'like'), eq(schema.notifications.target, senderId)));
+  });
+  await redis.srem(swipedKey(senderId), recipientId);
+  await redis.del(`love:candidates:${senderId}`, `love:candidates:${recipientId}`);
+  emitToUser(recipientId, 'love:like:cancelled', { userId: senderId });
+  loveRequestsTotal.inc({ outcome: 'cancelled' });
+  await recordProductEvent(senderId, 'love_request_cancelled', {});
+  return { cancelled: true };
 }
 
 async function assertPendingLoveRequest(userId: string, fromUserId: string): Promise<void> {

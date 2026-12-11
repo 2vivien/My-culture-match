@@ -8,7 +8,7 @@ export const PRODUCT_EVENTS = [
   // `impression` : agrégat d'un getFeed (count). `feed_impression` reste accepté pour les clients HTTP historiques.
   'impression',
   // Love : arêtes nommées dans docs/love-algorithm/04 + transitions de requête (ajoutées à la liste fermée).
-  'love_like', 'love_pass', 'love_request_sent', 'love_request_accepted', 'love_request_declined',
+  'love_like', 'love_pass', 'love_request_sent', 'love_request_accepted', 'love_request_declined', 'love_request_cancelled',
 ] as const;
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number];
 

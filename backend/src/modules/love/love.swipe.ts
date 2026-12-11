@@ -16,10 +16,10 @@ import { computeAge, isAdultForLove } from './love.rules';
 import { toUserFeatures } from './legacy/love-legacy.shared';
 import { recordProductEvent } from '../analytics/product-events.service';
 
-const swipedKey = (userId: string) => `love:swiped:${userId}`;
-const pairLock = (a: string, b: string) => `love:pair:${[a, b].sort().join(':')}`;
+export const swipedKey = (userId: string) => `love:swiped:${userId}`;
+export const pairLock = (a: string, b: string) => `love:pair:${[a, b].sort().join(':')}`;
 
-async function isBlockedBetween(a: string, b: string): Promise<boolean> {
+export async function isBlockedBetween(a: string, b: string): Promise<boolean> {
   const rows = await db.select({ blockerId: schema.blocks.blockerId }).from(schema.blocks)
     .where(or(and(eq(schema.blocks.blockerId, a), eq(schema.blocks.blockedId, b)),
       and(eq(schema.blocks.blockerId, b), eq(schema.blocks.blockedId, a)))).limit(1);
