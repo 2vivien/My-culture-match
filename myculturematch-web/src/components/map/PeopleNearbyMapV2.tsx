@@ -20,6 +20,7 @@ import{MapStateNotice}from'./MapStateNotice';
 import{PlaceProposalDialog}from'./PlaceProposalDialog';
 import{PlaceReportButton}from'./PlaceReportButton';
 import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
+import{MyShareLinks}from'./MyShareLinks';
 import{placeCategory}from'@/src/lib/placeCategories';
 import{checkinRemainingLabel,CHECKIN_GEO_MESSAGES,inspectGpsPosition,normalizeCheckinNote,validateCheckinDraft,type CheckinGeoProblem,type CheckinPoint}from'@/src/lib/checkinDraft';
 import{classifyGeoError,computeMapStatus}from'@/src/lib/mapState';
@@ -56,7 +57,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
-  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true);
+  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true),[showShareLinks,setShowShareLinks]=useState(false);
   const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
@@ -228,6 +229,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
        {errors.checkinRemove && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.checkinRemove}</p>}
        <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
         <ShareLinkCreatePanel point={{lat:selected.latitude,lon:selected.longitude}} />
+        <div className="mt-4"><MyShareLinks /></div>
        </div>
       </>
      ) : (
@@ -240,14 +242,21 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
     <AnimatePresence>{open && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[60] flex items-end justify-center bg-black/50 md:items-center" labelledBy="loc-privacy-title"><motion.div initial={{ y: 40 }} animate={{ y: 0 }} className="max-h-[90%] w-full overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 shadow-2xl dark:bg-zinc-950 md:max-w-xl md:rounded-[30px]"><div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" /><div className="flex justify-between"><div><h2 id="loc-privacy-title" className="text-xl font-black">Position & confidentialité</h2><p className="mt-1 text-xs text-zinc-500">Le partage est volontaire : rien n’est publié sans confirmation.</p></div><button onClick={() => setOpen(false)} aria-label="Fermer"><X /></button></div><LocationAudienceSection mode={settings?.audienceMode ?? 'default'} onSaved={() => refresh()} /></motion.div></Dialog>}</AnimatePresence>
 
-    <AnimatePresence>{showActions && <Dialog onClose={() => setShowActions(false)} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Actions de la carte">
+    <AnimatePresence>{showActions && <Dialog onClose={() => { setShowActions(false); setShowShareLinks(false); }} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] max-h-[70%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={showShareLinks ? 'Mes liens privés' : 'Actions de la carte'}>
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-     <div className="flex items-center justify-between"><h2 className="text-base font-black">Explorer la carte</h2><button onClick={() => setShowActions(false)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
-     <p className="mt-5 text-[11px] font-black uppercase tracking-wide text-zinc-400">Afficher</p>
-     <div className="mt-2 grid grid-cols-2 gap-2">
-      <button type="button" aria-pressed={showPlaces} onClick={() => setShowPlaces((v) => !v)} className={`rounded-2xl border p-3 text-left text-sm font-bold ${showPlaces ? 'border-zinc-950 dark:border-white' : 'border-zinc-200 dark:border-zinc-800'}`}>📍 Lieux</button>
-      <button type="button" onClick={() => { setShowActions(false); setProposing(true); }} className="rounded-2xl border border-zinc-200 p-3 text-left text-sm font-bold dark:border-zinc-800">＋ Proposer un lieu</button>
-     </div>
+     {showShareLinks ? (
+      <MyShareLinks onBack={() => setShowShareLinks(false)} />
+     ) : (
+      <>
+       <div className="flex items-center justify-between"><h2 className="text-base font-black">Explorer la carte</h2><button onClick={() => setShowActions(false)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
+       <p className="mt-5 text-[11px] font-black uppercase tracking-wide text-zinc-400">Afficher</p>
+       <div className="mt-2 grid grid-cols-2 gap-2">
+        <button type="button" aria-pressed={showPlaces} onClick={() => setShowPlaces((v) => !v)} className={`rounded-2xl border p-3 text-left text-sm font-bold ${showPlaces ? 'border-zinc-950 dark:border-white' : 'border-zinc-200 dark:border-zinc-800'}`}>📍 Lieux</button>
+        <button type="button" onClick={() => { setShowActions(false); setProposing(true); }} className="rounded-2xl border border-zinc-200 p-3 text-left text-sm font-bold dark:border-zinc-800">＋ Proposer un lieu</button>
+       </div>
+       <button type="button" onClick={() => setShowShareLinks(true)} className="mt-2 w-full rounded-lg border border-zinc-200 p-3 text-left text-sm font-bold dark:border-zinc-800">Mes liens privés</button>
+      </>
+     )}
     </Dialog>}</AnimatePresence>
 
     <AnimatePresence>{showSaved && <Dialog onClose={() => setShowSaved(false)} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] max-h-[60%] overflow-y-auto rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Lieux enregistrés">
