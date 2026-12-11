@@ -81,6 +81,12 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     queryFn: loveService.getRequests,
     staleTime: 30_000,
   });
+  const { data: outgoing = [] } = useQuery({
+    queryKey: ['love', 'outgoing-requests'],
+    queryFn: loveService.getOutgoingRequests,
+    staleTime: 30_000,
+  });
+  const [cancelled, setCancelled] = useState<string[]>([]);
 
   const accept = useMutation({
     mutationFn: (id: string) => loveService.acceptRequest(id),
@@ -92,6 +98,11 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['love', 'requests'] }),
   });
 
+  const cancel = useMutation({
+    mutationFn: (id: string) => loveService.cancelRequest(id),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['love', 'outgoing-requests'] }),
+  });
+
   const handleAccept = (item: RowProps) => {
     setDeclined((prev) => [...prev, item.id]);
     if (!item.sample) accept.mutate(item.id);
@@ -100,6 +111,11 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   const handleDecline = (item: RowProps) => {
     setDeclined((prev) => [...prev, item.id]);
     if (!item.sample) decline.mutate(item.id);
+  };
+
+  const handleCancel = (id: string) => {
+    setCancelled((prev) => [...prev, id]);
+    cancel.mutate(id, { onError: () => setCancelled((prev) => prev.filter((x) => x !== id)) });
   };
 
   const openProfile = (id: string) => {
@@ -122,7 +138,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
             <p className="truncate text-xs text-zinc-500">{item.sample ? 'Score illustratif (exemple dev)' : item.score ? `${item.score}% d’affinité` : ''}</p>
-            <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Demande envoyée {timeAgo(item.receivedAt)}</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Reçue {timeAgo(item.receivedAt)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt, glow: color, reasons: item.reasons, sample: item.sample })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
@@ -134,6 +150,20 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     );
   };
 
+  const OutgoingCard: FC<{ item: RowProps }> = ({ item }) => (
+    <article className="rounded-2xl border border-app-border bg-white p-3 dark:bg-zinc-950">
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="md" glow={item.glow ?? 'none'} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
+        <div className="min-w-0 flex-1 text-left">
+          <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
+          <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : item.subtitle}</p>
+          <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Envoyée {timeAgo(item.receivedAt)} · en attente</p>
+        </div>
+        <button type="button" onClick={() => handleCancel(item.id)} disabled={cancel.isPending} aria-label={`Annuler la demande envoyée à ${item.name}`} className="shrink-0 rounded-full border border-red-200 px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50 dark:border-red-950 dark:hover:bg-red-950/40">Annuler</button>
+      </div>
+    </article>
+  );
+
   const realRows: RowProps[] = requests.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
     score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow, receivedAt: p.receivedAt,
@@ -143,6 +173,12 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     id: p.id, name: p.name, age: p.age, subtitle: `${p.bio} · ${p.country}`, score: p.score,
     avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, reasons: p.reasons, sample: true,
   })) : [];
+
+  const outgoingRows: RowProps[] = outgoing.map((p) => ({
+    id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
+    score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow ?? 'none', receivedAt: p.sentAt ?? p.receivedAt,
+    reasons: [], sample: false,
+  }));
 
   return (
     <div className={`${embedded ? 'flex min-w-0 flex-1 flex-col' : 'flex-1 mx-auto w-full max-w-4xl h-full'} overflow-y-auto hide-scrollbar pb-10`}>
@@ -172,6 +208,18 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
               </>
             )}
           </>
+        )}
+      </section>
+
+      <section className="mt-8">
+        <h2 className="mb-1 text-lg font-black tracking-tight text-zinc-500 dark:text-zinc-400">Demandes envoyées</h2>
+        <p className="mb-3 text-xs text-zinc-500">En attente de réponse — vous pouvez annuler une demande tant qu’elle n’a pas été acceptée.</p>
+        {outgoingRows.filter((row) => !cancelled.includes(row.id)).length > 0 ? (
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {outgoingRows.filter((row) => !cancelled.includes(row.id)).map((row) => <OutgoingCard key={row.id} item={row} />)}
+          </div>
+        ) : (
+          <p className="text-sm text-zinc-500">Aucune demande envoyée en attente.</p>
         )}
       </section>
 

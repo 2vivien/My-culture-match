@@ -4,7 +4,25 @@ import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { fallbackAvatar } from '@/src/lib/media';
 import type { UserProfile } from '@/src/lib/compatibility/types';
 
-type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string };
+type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string; sentAt?: string };
+
+function mapLoveRequest(r: LoveRequestPayload): LoveRequestUser {
+  return {
+    id: `${LOVE_REQUEST_PREFIX}${r.userId}`,
+    name: r.name,
+    avatar: r.avatar || fallbackAvatar(r.name) || '',
+    avatarSeed: r.avatarSeed ?? null,
+    glow: (r.glow as LoveRequestUser['glow']) ?? 'none',
+    receivedAt: r.receivedAt,
+    sentAt: r.sentAt,
+    matchScore: r.matchScore,
+    country: r.country ?? '',
+    countryFlag: resolveCountryFlag(r.country ?? '') ?? '🌍',
+    countryCode: (r.country ?? '').slice(0, 2).toUpperCase(),
+    interests: r.bio ? [r.bio] : [],
+    age: r.age ?? undefined,
+  };
+}
 
 export const LOVE_REQUEST_PREFIX = 'love:';
 
@@ -41,24 +59,16 @@ export const loveService = {
   /** Requêtes Love reçues : l'autre personne doit accepter avant toute conversation. */
   async getRequests(): Promise<LoveRequestUser[]> {
     const data = await api.get<{ requests: LoveRequestPayload[] }>('/api/love/requests');
-    return (data.requests ?? []).map((r) => ({
-      id: `${LOVE_REQUEST_PREFIX}${r.userId}`,
-      name: r.name,
-      avatar: r.avatar || fallbackAvatar(r.name) || '',
-      avatarSeed: r.avatarSeed ?? null,
-      glow: (r.glow as LoveRequestUser['glow']) ?? 'none',
-      receivedAt: r.receivedAt,
-      matchScore: r.matchScore,
-      country: r.country ?? '',
-      countryFlag: resolveCountryFlag(r.country ?? '') ?? '🌍',
-      countryCode: (r.country ?? '').slice(0, 2).toUpperCase(),
-      interests: r.bio ? [r.bio] : [],
-      age: r.age ?? undefined,
-      mode: 'love' as const,
-    }));
+    return (data.requests ?? []).map(mapLoveRequest);
+  },
+  /** Demandes Love envoyées encore en attente : annulables par l'expéditeur. */
+  async getOutgoingRequests(): Promise<LoveRequestUser[]> {
+    const data = await api.get<{ requests: LoveRequestPayload[] }>('/api/love/requests/outgoing');
+    return (data.requests ?? []).map(mapLoveRequest);
   },
   async acceptRequest(prefixedId: string): Promise<{ matched: boolean; conversationId?: string }> { return api.post(`/api/love/requests/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/accept`); },
   async declineRequest(prefixedId: string): Promise<{ matched: false }> { return api.post(`/api/love/requests/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/decline`); },
+  async cancelRequest(prefixedId: string): Promise<{ cancelled: true }> { return api.post(`/api/love/requests/outgoing/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/cancel`); },
   async search(query: string): Promise<LoveSearchResponse> { const data = await api.post<LoveSearchResponse>('/api/love/search', { query }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
   async conversation(messages: string[]): Promise<LoveConversationResponse> { const data = await api.post<LoveConversationResponse>('/api/love/conversation', { messages }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
   async getSearchQuota(): Promise<LoveSearchQuota> { return api.get<LoveSearchQuota>('/api/love/search/quota'); },

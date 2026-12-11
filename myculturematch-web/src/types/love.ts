@@ -8,6 +8,7 @@ export interface LoveRequestUser {
   avatarSeed?: string | null;
   glow?: LoveGlow;
   receivedAt?: string;
+  sentAt?: string;
   matchScore: number;
   country: string;
   countryFlag?: string;
