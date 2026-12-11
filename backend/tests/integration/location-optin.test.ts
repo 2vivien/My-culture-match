@@ -95,7 +95,9 @@ describe('opt-in de la position', () => {
 describe('GET /location/reach — « partagé avec N »', () => {
   it('suit la visibilité choisie et retombe à zéro en mode fantôme', async () => {
     const t = await login();
-    await patchSettings(t, { sharingEnabled: true, consent: true });
+    // Une portée non nulle exige une position fraîche : activer le seul réglage ne suffit plus.
+    await patchLocation(t, { ...coords, enabled: true, consent: true });
+    await patchSettings(t, { visibility: 'friends' });
     expect(await reach(t)).toMatchObject({ scope: 'friends', openToStrangers: false });
 
     await patchSettings(t, { visibility: 'everyone' });

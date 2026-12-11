@@ -3,7 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { emitToUser } from '../../infrastructure/websocket';
 import { userLocationSettings, locationAudience, audienceModes, locationPrecision, locationVisibility, type AudienceMode, type LocationPrecision, type LocationVisibility } from './location.schema';
-import { requiresConsent, computeReach, type Reach } from './location.policy';
+import { requiresConsent, computeReach, isPositionFresh, type Reach } from './location.policy';
 import { AppError } from '../../shared/utils/AppError';
 import { haversineKm } from '../users/users.service';
 import { evaluateNearbyCandidate, NEARBY_RADIUS_KM, type NearbyCandidate, type NearbyRelations } from './location.nearby.filter';
@@ -353,16 +353,26 @@ export async function saveAudience(userId: string, mode: AudienceMode, userIds: 
 /** GET /location/reach — « Ta position est partagée avec N personnes ». */
 export async function getReach(userId: string): Promise<Reach> {
   const settings = await getLocationSettings(userId);
-  if (!settings.sharingEnabled) return computeReach({ sharingEnabled: false, ghostMode: settings.ghostMode, expiresAt: null, visibility: settings.visibility, mode: settings.audienceMode, friendIds: new Set(), friendOfFriendIds: new Set(), listedIds: new Set() });
+  const [me] = await db.select({ locationUpdatedAt: schema.users.locationUpdatedAt }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  const locationUpdatedAt = me?.locationUpdatedAt ?? null;
+  if (!settings.sharingEnabled) return computeReach({ sharingEnabled: false, ghostMode: settings.ghostMode, expiresAt: null, locationUpdatedAt, viewerFreshIds: new Set(), visibility: settings.visibility, mode: settings.audienceMode, friendIds: new Set(), friendOfFriendIds: new Set(), listedIds: new Set() });
   const [friends, blocked] = await Promise.all([mutualFollowIds(userId), blockedBetween(userId)]);
   for (const id of blocked) friends.delete(id);
   const fof = await friendsOfFriendsIds(friends, userId);
   for (const id of blocked) fof.delete(id);
   const listedRows = await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, userId));
+  // Une seule requête pour tous les spectateurs connus : un spectateur périmé ne peut pas me localiser.
+  const viewerIds = [...new Set([...friends, ...fof])];
+  const viewerRows = viewerIds.length > 0
+    ? await db.select({ id: schema.users.id, locationUpdatedAt: schema.users.locationUpdatedAt }).from(schema.users).where(inArray(schema.users.id, viewerIds))
+    : [];
+  const viewerFreshIds = new Set(viewerRows.filter((r) => isPositionFresh(r.locationUpdatedAt, new Date())).map((r) => r.id));
   return computeReach({
     sharingEnabled: true,
     ghostMode: settings.ghostMode,
     expiresAt: settings.expiresAt ? new Date(settings.expiresAt) : null,
+    locationUpdatedAt,
+    viewerFreshIds,
     visibility: settings.visibility,
     mode: settings.audienceMode,
     friendIds: friends,

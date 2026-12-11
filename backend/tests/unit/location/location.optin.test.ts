@@ -24,6 +24,8 @@ const base: ReachInput = {
   sharingEnabled: true,
   ghostMode: false,
   expiresAt: null,
+  locationUpdatedAt: new Date(),
+  viewerFreshIds: new Set(['a', 'b', 'c', 'x', 'y']),
   visibility: 'friends',
   mode: 'default',
   friendIds: new Set(['a', 'b', 'c']),
@@ -60,11 +62,23 @@ describe('computeReach — « partagé avec N »', () => {
     expect(r.count).toBe(0);
   });
 
+  it('cible périmée ou sans position : exposée à personne', () => {
+    const now = Date.parse('2026-06-01T12:00:00Z');
+    const zero = { count: 0, friends: 0, friendsOfFriends: 0, scope: 'none', openToStrangers: false };
+    expect(computeReach({ ...base, locationUpdatedAt: new Date(now - 5 * 60 * 1000 - 1), expiresAt: null }, now)).toEqual(zero);
+    expect(computeReach({ ...base, locationUpdatedAt: null, expiresAt: null }, now)).toEqual(zero);
+  });
+
+  it('spectateur périmé : exclu du décompte, sans modifier les réglages', () => {
+    const r = computeReach({ ...base, visibility: 'friends_of_friends', viewerFreshIds: new Set(['b', 'c', 'x', 'y']) });
+    expect(r).toMatchObject({ count: 4, friends: 2, friendsOfFriends: 2, scope: 'friends_of_friends', openToStrangers: false });
+  });
+
   it('personne, mode fantôme, partage désactivé ou expiré : zéro', () => {
     const zero = { count: 0, friends: 0, friendsOfFriends: 0, scope: 'none', openToStrangers: false };
     expect(computeReach({ ...base, visibility: 'nobody' })).toEqual(zero);
     expect(computeReach({ ...base, ghostMode: true })).toEqual(zero);
     expect(computeReach({ ...base, sharingEnabled: false })).toEqual(zero);
-    expect(computeReach({ ...base, expiresAt: new Date(1000) }, 2000)).toEqual(zero);
+    expect(computeReach({ ...base, expiresAt: new Date(1000), locationUpdatedAt: new Date(2000) }, 2000)).toEqual(zero);
   });
 });

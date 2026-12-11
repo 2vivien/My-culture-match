@@ -70,6 +70,10 @@ export interface ReachInput {
   sharingEnabled: boolean;
   ghostMode: boolean;
   expiresAt: Date | null;
+  /** Horodatage de ma position : une cible périmée n'est exposée à personne. */
+  locationUpdatedAt: Date | string | null | undefined;
+  /** Spectateurs dont la position de référence est fraîche ; les autres ne peuvent pas me localiser. */
+  viewerFreshIds: ReadonlySet<string>;
   visibility: LocationVisibility;
   mode: AudienceMode;
   friendIds: ReadonlySet<string>;
@@ -90,16 +94,19 @@ export interface Reach {
 
 /** « Partagé avec N » : applique exactement les mêmes règles que `canSeeLocation` à chaque personne connue. */
 export function computeReach(input: ReachInput, now = Date.now()): Reach {
-  if (shouldHideLocation({ sharingEnabled: input.sharingEnabled, ghostMode: input.ghostMode, expiresAt: input.expiresAt }, now) || input.visibility === 'nobody') {
+  if (!isPositionFresh(input.locationUpdatedAt, new Date(now))
+    || shouldHideLocation({ sharingEnabled: input.sharingEnabled, ghostMode: input.ghostMode, expiresAt: input.expiresAt }, now)
+    || input.visibility === 'nobody') {
     return { count: 0, friends: 0, friendsOfFriends: 0, scope: 'none', openToStrangers: false };
   }
   let friends = 0;
   let friendsOfFriends = 0;
   for (const id of input.friendIds) {
+    if (!input.viewerFreshIds.has(id)) continue;
     if (canSeeLocation({ visibility: input.visibility, mode: input.mode, listed: input.listedIds.has(id), isFriend: true, isFriendOfFriend: false })) friends += 1;
   }
   for (const id of input.friendOfFriendIds) {
-    if (input.friendIds.has(id)) continue;
+    if (!input.viewerFreshIds.has(id) || input.friendIds.has(id)) continue;
     if (canSeeLocation({ visibility: input.visibility, mode: input.mode, listed: input.listedIds.has(id), isFriend: false, isFriendOfFriend: true })) friendsOfFriends += 1;
   }
   const open = input.mode !== 'selected' && (input.visibility === 'nearby' || input.visibility === 'everyone');
