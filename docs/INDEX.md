@@ -61,7 +61,7 @@
 | `docs/EXPLORE_CULTURE_COMMUNITY_ALGORITHM.md` | Explore, Culture & Community | algo | partial | V1.5 livrée via ADR-007 ; events additifs |
 | `docs/FEED_RANKING_ALGORITHM.md` | Feed Ranking Engine | algo | spec | V1 = Redis ZSET ; signal communauté ADR-007 derrière flag |
 | `docs/FOLLOWS_ALGORITHM.md` | Follows Recommendation Engine | algo | impl | Score pondéré `F`, retrieval S1–S7, MMR ; inventaire des paramètres : `docs/RECOMMANDATIONS_AMIS_PARAMETRES.md` |
-| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Couche conversation uniquement ; formules = autorité unique `love-algorithm/02` (implémenté derrière `LOVE_RANKER_V2`, défaut `off` = legacy) |
+| `docs/LOVE_CONVERSATIONAL_MATCHMAKING.md` | Love — Conversational Matchmaking | spec | partial | Couche conversation uniquement ; formules = autorité unique `love-algorithm/02` (implémenté derrière `LOVE_RANKER_V2`, défaut `on`) |
 | `docs/RECOMMENDATION_MASTER.md` | Recommendation Intelligence Master Plan | spec | spec | Pipeline cible ; les 4 `RECOMMENDATION_*` satellites ont été supprimés (§9) |
 | `docs/RELATIONSHIP_MEMORY_MASTER.md` | Relationship Memory — Master | spec | partial | Core implémenté |
 | `docs/RELATIONSHIP_MEMORY_V2.md` | Relationship Intelligence V2 | spec | partial | Boîte à souvenirs 0017 |
@@ -87,7 +87,7 @@
 |---|---|---|---|
 | `docs/love-algorithm/00-README.md` | Love Match Engine — Architecture | spec | spec |
 | `docs/love-algorithm/01-onboarding-and-features.md` | 01 — Onboarding, questions et Feature Store | spec | spec |
-| `docs/love-algorithm/02-mathematical-scoring.md` | 02 — Modèle mathématique — **autorité unique des formules Love** | algo | partial | Implémenté derrière `LOVE_RANKER_V2` (défaut `off` = legacy en prod tant que l'env n'est pas basculé) ; migration `0045_love_events.sql` à appliquer au déploiement |
+| `docs/love-algorithm/02-mathematical-scoring.md` | 02 — Modèle mathématique — **autorité unique des formules Love** | algo | partial | Implémenté derrière `LOVE_RANKER_V2` (défaut `on`) ; migration `0045_love_events.sql` à appliquer au déploiement |
 | `docs/love-algorithm/03-conversation-intelligence.md` | 03 — Intelligence conversationnelle | algo | spec |
 | `docs/love-algorithm/04-reciprocal-graph.md` | 04 — Graphe relationnel | algo | spec |
 | `docs/love-algorithm/05-learning-and-bandits.md` | 05 — Apprentissage continu | algo | spec |
@@ -174,7 +174,7 @@
 ## 4. Doublons et chevauchements
 
 - **Scoring culture/love/follows** : décrit dans au moins 4 corpus parallèles (`ALGO-culture-engine.md`, `backend/docs/algorithms/*`, `docs/*_ALGORITHM.md`, `docs/love-algorithm/*` + `RECOMMENDATION_*`). Autorités uniques : `docs/FOLLOWS_ALGORITHM.md` (follows), `docs/love-algorithm/02-mathematical-scoring.md` (Love), ADR-007 + `community.config.ts` (communauté).
-- **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`. Autorité unique des formules Love : `docs/love-algorithm/02-mathematical-scoring.md` (implémenté derrière `LOVE_RANKER_V2`, défaut `off`) ; `backend/docs/algorithms/love.md` n'est qu'un pointeur vers cette autorité.
+- **Love** : `LOVE_CONVERSATIONAL_MATCHMAKING.md` fait doublon d'index avec `docs/love-algorithm/00-README.md`. Autorité unique des formules Love : `docs/love-algorithm/02-mathematical-scoring.md` (implémenté derrière `LOVE_RANKER_V2`, défaut `on`) ; `backend/docs/algorithms/love.md` n'est qu'un pointeur vers cette autorité.
 - **Feed** : spec ML (`FEED_RANKING_ALGORITHM.md`) vs V1 Redis ZSET (`backend/docs/algorithms/feed.md`) — désambiguïsés pour la livraison par ADR-007 (V1.5 déterministe, bandits différés).
 - **Mémoire relationnelle** : 7 documents pour un sous-système ; V2 supersède des parties du MASTER sans le dire.
 - **Audits** : `DOCUMENTATION_AUDIT.md` est le seul audit 27-28/11 encore inventorié en §2 ; les trois autres (`AUDIT_360…`, `MY_CULTURE_MATCH_AUDIT_ROADMAP`, `PLAN_ISSUES…`) ont été supprimés (§9).
@@ -221,7 +221,7 @@
 
 ## 7. Documents à ne pas lire comme preuve d'implémentation
 
-Tout ce qui est marqué **spec** dans §2 : `RECOMMENDATION_MASTER`, `love-algorithm/*` (sauf `02`, autorité des formules Love en `partial` derrière `LOVE_RANKER_V2` défaut `off`), `RELATIONSHIP_FUTURE_FEATURES`, et — pour leur partie non livrée — `FEED_RANKING_ALGORITHM`, `EXPLORE_CULTURE_COMMUNITY_ALGORITHM`, `ALGO-culture-engine` (au-delà du V1). Les fichiers supprimés (§9) n'apparaissent plus en §2 et ne sont pas à lire comme preuve d'implémentation. `FOLLOWS_ALGORITHM.md` est **impl** (pas une spec).  
+Tout ce qui est marqué **spec** dans §2 : `RECOMMENDATION_MASTER`, `love-algorithm/*` (sauf `02`, autorité des formules Love en `partial` derrière `LOVE_RANKER_V2` défaut `on`), `RELATIONSHIP_FUTURE_FEATURES`, et — pour leur partie non livrée — `FEED_RANKING_ALGORITHM`, `EXPLORE_CULTURE_COMMUNITY_ALGORITHM`, `ALGO-culture-engine` (au-delà du V1). Les fichiers supprimés (§9) n'apparaissent plus en §2 et ne sont pas à lire comme preuve d'implémentation. `FOLLOWS_ALGORITHM.md` est **impl** (pas une spec).  
 Les audits datés (`AUDIT_360_*`, `MY_CULTURE_MATCH_AUDIT_ROADMAP`, `PLAN_ISSUES_*`, `DOCUMENTATION_AUDIT`) sont des registres de risques, pas l'état courant.
 
 ---
