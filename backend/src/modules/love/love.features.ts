@@ -4,6 +4,7 @@
  */
 import { natalChart, type AstrologyChart } from './love.astro';
 import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES, type LoveProfileAnswers } from './love.profile';
+import { canonicalizeGeneralValues } from './love.profile-bridge';
 import { computeAge } from './love.rules';
 import type { Goal, LoveCommunication, LoveConflictStyle, LoveFeatures, LoveGoal } from './love.types';
 
@@ -56,7 +57,9 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
   const profile = parsed.success ? parsed.data : null;
   const signals = profile ? matchingSignals(profile) : null;
   const defaults = profile ? profileSearchDefaults(profile) : null;
-  const values = clean(signals ? signals.values : source.values);
+  // Sans questionnaire Love valide : seuls les libellés généraux exactement
+  // équivalents entrent dans le scoring ; aucun libellé inconnu n'est deviné.
+  const values = signals ? clean(signals.values) : canonicalizeGeneralValues(source.values);
   // Rétrocompat : sans qualification explicite dans le profil, toutes les valeurs restent dures
   // (comportement historique inchangé). Sinon on persiste exactement les listes déclarées.
   const hardValues = signals?.hardValues !== undefined ? clean(signals.hardValues) : (signals ? values : []);

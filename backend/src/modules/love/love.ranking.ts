@@ -7,6 +7,7 @@ import { assertLoveAdultUser } from './love.admissibility';
 import { loveTokens } from './love.breakdown';
 import { toLoveFeatures } from './love.features';
 import { EMPTY_PAIR_CONTEXT } from './love.pair-signals';
+import { canonicalizeGeneralValues } from './love.profile-bridge';
 import { getLoveProfileAnswers } from './love.profile.service';
 import { computeAge } from './love.rules';
 import { rerank, type Rankable } from './love.rerank';
@@ -52,12 +53,13 @@ export function rankPool(
   return selected.flatMap((r) => { const entry = byId.get(r.id); return entry ? [entry] : []; });
 }
 
-export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures): LoveCandidateDto {
+export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures, candidateFeatures?: LoveFeatures): LoveCandidateDto {
+  const candidateValues = candidateFeatures?.values ?? canonicalizeGeneralValues(row.values);
   return {
     id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
     location: row.location, country: row.country, gender: row.gender,
     age: computeAge(row.birthdate), matchScore: score.ui,
-    sharedValues: (row.values ?? []).filter((v) => viewer.values.includes(v)),
+    sharedValues: candidateValues.filter((v) => viewer.values.includes(v)),
     ...(score.astro ? { astro: score.astro } : {}),
   };
 }

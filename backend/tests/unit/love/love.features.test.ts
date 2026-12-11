@@ -17,6 +17,13 @@ describe('projection sûre des features', () => {
     expect(toLoveFeatures(source(), null).values).toEqual(['respect']);
   });
 
+  it('sans questionnaire : les libellés généraux équivalents deviennent des codes, sans hardValues', () => {
+    const out = toLoveFeatures(source({ values: ["Famille d'abord", 'Liberté', 'Santé', 'Communication'] }), null);
+    expect(out.values).toEqual(['family', 'freedom', 'communication']);
+    expect(out.hardValues).toEqual([]);
+    expect(out.softValues).toBeUndefined();
+  });
+
   it('aucun champ sensible ne sort de la projection', () => {
     const out = toLoveFeatures(source(), answers);
     for (const key of ['ethnicity', 'region', 'residenceCountry', 'residenceRegion', 'residenceCity', 'situation', 'relationshipStatus']) {

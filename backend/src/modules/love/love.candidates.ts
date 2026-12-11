@@ -19,7 +19,7 @@ export async function getLoveCandidatesV2(userId: string): Promise<{ candidates:
   const contexts = await loadPairContexts(userId, rows.map((r) => r.id));
   // Un seul cap pays est spécifié pour le Top 50 ; le cap objectif est désactivé (MAX_CANDIDATES).
   const ranked = rankPool(viewer.features, rows, profiles, MAX_CANDIDATES, LAMBDA_MMR_TOP50, MAX_PER_COUNTRY_TOP50, MAX_CANDIDATES, contexts);
-  const candidates = ranked.map((entry) => candidateDto(entry.row, entry.score, viewer.features));
+  const candidates = ranked.map((entry) => candidateDto(entry.row, entry.score, viewer.features, entry.features));
   await Promise.all(ranked.map((entry, index) => recordLoveEvent(userId, entry.row.id, 'impression', index + 1, entry.score.raw, entry.score.confidence)));
   await redis.set(loveCandidatesKey(userId), JSON.stringify(candidates), 'EX', CACHE_TTL);
   return { candidates };

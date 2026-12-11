@@ -53,7 +53,7 @@ export async function searchLoveV2WithCriteria(
   const contexts = await loadPairContexts(userId, rows.map((r) => r.id));
   const ranked = rankPool(effectiveViewer, rows, profiles, TOP_K, LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, contexts, mapKeywordsToLifestyle(criteria.keywords));
   const results: LoveSearchResult[] = ranked.map((entry, index) => ({
-    ...candidateDto(entry.row, entry.score, effectiveViewer),
+    ...candidateDto(entry.row, entry.score, effectiveViewer, entry.features),
     rank: index + 1,
     reasons: entry.score.reasons,
     breakdown: entry.score.breakdown,
