@@ -297,7 +297,6 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
       }
       if (is('DELETE', /^\/api\/location\/notes\/([^/]+)$/)) return json({ success: true });
       if (is('GET', /^\/api\/places/)) return json({ places: [] });
-      if (is('GET', /^\/api\/events/)) return json({ events: [] });
       if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
         if (world.nearbyFails) return json({ error: { code: 'INTERNAL', message: 'Erreur serveur simulée' } }, 500);
