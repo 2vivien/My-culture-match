@@ -47,8 +47,9 @@ export function culturalScore(a: readonly string[], b: readonly string[], langua
 
 /** S_val = min/max pondéré (02§5) avec importance W_HARD sur les valeurs non négociables. */
 export function valuesScore(a: LoveFeatures, b: LoveFeatures): number | null {
+  // Liste vide d'un côté = composante indisponible (renormalisation), jamais 0 pénalisant.
+  if (a.values.length === 0 || b.values.length === 0) return null;
   const union = new Set([...a.values, ...b.values]);
-  if (union.size === 0) return null;
   const inA = new Set(a.values);
   const inB = new Set(b.values);
   const hard = new Set([...a.hardValues, ...b.hardValues]);

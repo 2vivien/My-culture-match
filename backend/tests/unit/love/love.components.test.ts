@@ -73,6 +73,10 @@ describe('math et composantes pures', () => {
     const b = features({ values: ['respect', 'aventure'] });
     // union 3 : respect (2) + famille (1) + aventure (1) ; partagé = respect (2) → 2/4
     expect(valuesScore(a, b)).toBe(0.5);
+    // Aucune valeur déclarée d'un côté : indisponible (null), pas un échec à 0.
+    expect(valuesScore(features({ values: ['respect'] }), features())).toBeNull();
+    expect(valuesScore(features(), features({ values: ['respect'] }))).toBeNull();
+    expect(buildComponents(features({ values: ['respect'] }), features()).values).toBeNull();
   });
 
   it('composantes et breakdown finies : indisponible = 50', () => {
