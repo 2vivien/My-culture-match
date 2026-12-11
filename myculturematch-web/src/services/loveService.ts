@@ -57,7 +57,10 @@ export interface LoveProfileAnswers {
   understood?: string;
 }
 
-export type LoveProfileResponse = { completed: boolean; answers: LoveProfileAnswers | null; ignoredCategories?: string[]; notice?: string };
+/** Suggestions de pré-remplissage issues du profil général : à confirmer dans le questionnaire. */
+export interface LoveProfileSuggestions { goals?: string[]; relationship?: string; values?: string[]; distance?: string }
+
+export type LoveProfileResponse = { completed: boolean; answers: LoveProfileAnswers | null; suggestions?: LoveProfileSuggestions; ignoredCategories?: string[]; notice?: string };
 
 export const loveService = {
   /** Questionnaire Love : `completed` est faux tant que la personne n'a pas répondu. */

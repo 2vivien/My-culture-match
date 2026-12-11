@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { loveService, type LoveProfileAnswers, type LoveProfileResponse } from '@/src/services/loveService';
+import { loveService, type LoveProfileAnswers, type LoveProfileResponse, type LoveProfileSuggestions } from '@/src/services/loveService';
 
 /**
  * Questionnaire Love (complément relationnel, pas un second onboarding) : les 9 questions
@@ -45,6 +45,8 @@ interface Props {
   onDone: (saved?: LoveProfileResponse) => void;
   /** Réponses déjà enregistrées : active le mode « modification », questionnaire pré-rempli. */
   initialAnswers?: LoveProfileAnswers | null;
+  /** Suggestions issues du profil général : pré-remplissent, sans jamais enregistrer seules. */
+  suggestions?: LoveProfileSuggestions | null;
   /** Mode modification : permet de quitter sans rien changer. */
   onCancel?: () => void;
   /** Aperçu de la discussion sans terminer le questionnaire. */
@@ -53,19 +55,21 @@ interface Props {
   embedded?: boolean;
 }
 
-/** Sélection / texte pré-remplis d'une étape à partir des réponses déjà enregistrées. */
-function prefill(step: Step, initial?: LoveProfileAnswers | null): { selection: string[]; text: string } {
-  const value = initial?.[step.key];
+/** Sélection / texte pré-remplis : réponse enregistrée d'abord, suggestion du profil général ensuite. */
+function prefill(step: Step, initial?: LoveProfileAnswers | null, suggestions?: LoveProfileSuggestions | null): { selection: string[]; text: string } {
+  const savedValue = initial?.[step.key];
+  const suggestedValue = (suggestions as Partial<Record<keyof LoveProfileAnswers, unknown>> | null | undefined)?.[step.key];
+  const value = savedValue !== undefined ? savedValue : suggestedValue;
   if (step.kind === 'text') return { selection: [], text: typeof value === 'string' ? value : '' };
   return { selection: Array.isArray(value) ? value : typeof value === 'string' ? [value] : [], text: '' };
 }
 
-export const LoveOnboarding: React.FC<Props> = ({ onDone, initialAnswers, onCancel, embedded = false }) => {
+export const LoveOnboarding: React.FC<Props> = ({ onDone, initialAnswers, suggestions, onCancel, embedded = false }) => {
   const editing = Boolean(initialAnswers);
   const [index, setIndex] = useState(0);
   const [answers, setAnswers] = useState<Partial<Record<keyof LoveProfileAnswers, unknown>>>({});
-  const [selection, setSelection] = useState<string[]>(() => prefill(STEPS[0]!, initialAnswers).selection);
-  const [text, setText] = useState(() => prefill(STEPS[0]!, initialAnswers).text);
+  const [selection, setSelection] = useState<string[]>(() => prefill(STEPS[0]!, initialAnswers, suggestions).selection);
+  const [text, setText] = useState(() => prefill(STEPS[0]!, initialAnswers, suggestions).text);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -100,7 +104,7 @@ export const LoveOnboarding: React.FC<Props> = ({ onDone, initialAnswers, onCanc
     }
     setAnswers(next);
     if (index === STEPS.length - 1) { void finish(next); return; }
-    const following = prefill(STEPS[index + 1]!, initialAnswers);
+    const following = prefill(STEPS[index + 1]!, initialAnswers, suggestions);
     setSelection(following.selection); setText(following.text); setIndex(index + 1);
   };
 
