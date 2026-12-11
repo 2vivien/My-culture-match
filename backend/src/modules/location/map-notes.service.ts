@@ -21,7 +21,9 @@ export interface MapNoteDto {
 export async function createMapNote(userId: string, input: { text: string; latitude: number; longitude: number }): Promise<MapNoteDto> {
   const text = input.text.trim();
   if (!text || text.length > 280) throw AppError.badRequest('La note doit contenir entre 1 et 280 caractères', 'NOTE_INVALID');
-  if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) {
+  // 0,0 est un point valide : on borne et on vérifie la finitude, sans fallback arbitraire côté serveur.
+  if (!Number.isFinite(input.latitude) || input.latitude < -90 || input.latitude > 90
+    || !Number.isFinite(input.longitude) || input.longitude < -180 || input.longitude > 180) {
     throw AppError.badRequest('Coordonnées invalides', 'NOTE_INVALID_COORDINATES');
   }
   const expiresAt = new Date(Date.now() + NOTE_TTL_MS);
@@ -29,9 +31,13 @@ export async function createMapNote(userId: string, input: { text: string; latit
     userId, text, latitude: input.latitude, longitude: input.longitude, expiresAt,
   }).returning();
   if (!row) throw AppError.badRequest('La note n’a pas pu être créée', 'NOTE_CREATE_FAILED');
+  // Même jointure que la relecture GET : l'auteur complet est renvoyé dès la création.
+  const [author] = await db.select({ name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar })
+    .from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  if (!author) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   return {
     id: row.id, userId: row.userId, text: row.text, latitude: row.latitude, longitude: row.longitude,
-    author: { id: userId, name: '', username: '', avatar: null },
+    author: { id: userId, ...author },
     createdAt: row.createdAt.toISOString(), expiresAt: row.expiresAt.toISOString(),
   };
 }
