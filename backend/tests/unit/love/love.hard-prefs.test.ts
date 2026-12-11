@@ -31,6 +31,13 @@ describe('préférences dures (fail-closed)', () => {
     expect(respectsHardPreferences(viewer({ hardValues: ['respect'] }), row(), ['freedom'], null)).toBe(true);
   });
 
+  it('IA-proof : relationshipGoal et keywords ne sont jamais des hard gates', () => {
+    const v = viewer({ goal: 'serious' });
+    expect(respectsHardPreferences(v, row(), [], null, { relationshipGoal: 'casual' })).toBe(true);
+    expect(respectsHardPreferences(v, row(), [], null, { keywords: ['musique'] })).toBe(true);
+    expect(respectsHardPreferences(v, row(), [], null, { relationshipGoal: 'casual', keywords: ['musique'] })).toBe(true);
+  });
+
   it('distance bilatérale : rayon du viewer et du candidat, coords requises', () => {
     const b = row({ position: { latitude: 0, longitude: 2 } }); // ≈ 222 km
     expect(respectsHardPreferences(viewer({ position: { latitude: 0, longitude: 0 }, radiusKm: 10 }), b, [], null)).toBe(false);

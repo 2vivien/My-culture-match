@@ -3,10 +3,11 @@ import { env } from '../../config/env';
 import { logger } from '../../middleware/logger';
 import { loveV2FallbackTotal } from '../../infrastructure/monitoring/metrics';
 import { AppError } from '../../shared/utils/AppError';
+import type { LoveSearchCriteria } from './love.ai';
 import { getLoveCandidatesLegacy } from './legacy/love-legacy.candidates';
-import { searchLoveLegacy } from './legacy/love-legacy.search';
+import { searchLoveLegacy, searchLoveLegacyWithCriteria } from './legacy/love-legacy.search';
 import { getLoveCandidatesV2 } from './love.candidates';
-import { searchLoveV2 } from './love.search';
+import { searchLoveV2, searchLoveV2WithCriteria } from './love.search';
 import type { LoveCandidateDto } from './love.types';
 
 export { assertLoveAdultUser } from './love.admissibility';
@@ -33,6 +34,23 @@ export async function searchLove(userId: string, query: string, options: SearchO
     logger.warn({ err: { message: error instanceof Error ? error.message : String(error) } }, 'love V2 indisponible : fallback legacy');
     // Le V2 a pu consommer le quota recherche : le legacy ne le reconsomme pas.
     return searchLoveLegacy(userId, query, { ...options, skipQuota: true });
+  }
+}
+
+/**
+ * Voie structurée (conversations) : mêmes dispatch et fallback que la voie texte, mais les
+ * critères validés traversent tels quels — aucun re-parse du texte de la demande.
+ */
+export async function searchLoveWithCriteria(
+  userId: string, criteria: LoveSearchCriteria, options: SearchOptions = {},
+): Promise<SearchResult> {
+  if (env.LOVE_RANKER_V2 === 'off') return searchLoveLegacyWithCriteria(userId, criteria, options);
+  try {
+    return await searchLoveV2WithCriteria(userId, criteria, options);
+  } catch (error) {
+    loveV2FallbackTotal.inc();
+    logger.warn({ err: { message: error instanceof Error ? error.message : String(error) } }, 'love V2 indisponible : fallback legacy');
+    return searchLoveLegacyWithCriteria(userId, criteria, { ...options, skipQuota: true });
   }
 }
 

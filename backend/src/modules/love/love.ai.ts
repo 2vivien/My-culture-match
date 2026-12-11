@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { stripSensitiveKeywords } from './love.guardrails';
 
-const criteriaSchema = z.object({
+export const criteriaSchema = z.object({
   ageMin: z.number().int().min(18).max(100).optional(),
   ageMax: z.number().int().min(18).max(100).optional(),
   genders: z.array(z.enum(['female', 'male', 'non-binary'])).max(3).optional(),
@@ -16,6 +16,16 @@ const criteriaSchema = z.object({
 });
 
 export type LoveSearchCriteria = z.infer<typeof criteriaSchema>;
+
+/**
+ * Valide un objet de critères déjà structuré (conversation IA, adaptateurs) sans repasser par
+ * le texte : même schéma que le parseur et même garde-fou sensible sur les mots-clés que
+ * `parseLoveQuery`. Lève si l'objet est invalide ; l'appelant décide du repli (clarification).
+ */
+export function validateCriteria(input: LoveSearchCriteria): LoveSearchCriteria {
+  const parsed = criteriaSchema.parse(input);
+  return { ...parsed, keywords: stripSensitiveKeywords(parsed.keywords) };
+}
 
 function normalized(value: string | null | undefined): string {
   return (value ?? '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');

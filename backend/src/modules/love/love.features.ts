@@ -63,3 +63,16 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
 export function withSearchRadius(features: LoveFeatures, km?: number): LoveFeatures {
   return km !== undefined && Number.isFinite(km) && km > 0 ? { ...features, radiusKm: km } : features;
 }
+
+/**
+ * L'objectif relationnel explicite de la demande prime sur celui du profil, côté demandeur
+ * uniquement : le candidat garde le sien, donc `directedBA` et la réciprocité ne supposent
+ * rien de sa part. `friendship` n'est pas un objectif Love et ne remplace rien (le V2 le
+ * rejette en amont) ; `undefined` laisse le profil tel quel.
+ */
+export function withSearchGoal(
+  features: LoveFeatures,
+  goal?: 'serious' | 'casual' | 'open' | 'friendship',
+): LoveFeatures {
+  return goal === 'serious' || goal === 'casual' || goal === 'open' ? { ...features, goal } : features;
+}

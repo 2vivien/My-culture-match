@@ -5,7 +5,7 @@ import { AppError } from '../../../shared/utils/AppError';
 import { loveAiSearchesTotal, loveCardsDisplayedTotal } from '../../../infrastructure/monitoring/metrics';
 import { compatLove } from '../../culture-engine/scoring';
 import { canLikeForLoveBatch, viewableFieldsFor } from '../../consent/consent.service';
-import { parseLoveQuery, type LoveSearchCriteria } from '../love.ai';
+import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from '../love.ai';
 import { consumeLoveQuota, getLoveQuota } from '../love.quota.service';
 import { computeAge, maskForViewer } from '../love.rules';
 import type { LoveSearchResult } from '../love.types';
@@ -21,6 +21,15 @@ export async function searchLoveLegacy(
 ): Promise<{ query: string; criteria: LoveSearchCriteria; results: LoveSearchResult[]; remainingSearches: number }> {
   const clean = query.trim();
   if (clean.length < 3) throw AppError.badRequest('Décris un peu la personne que tu recherches', 'LOVE_QUERY_TOO_SHORT');
+  const criteria = await parseLoveQuery(clean);
+  return searchLoveLegacyWithCriteria(userId, criteria, options, clean);
+}
+
+/** Entrée structurée du chemin legacy : critères appliqués tels quels, formule inchangée. */
+export async function searchLoveLegacyWithCriteria(
+  userId: string, criteriaInput: LoveSearchCriteria, options: { skipQuota?: boolean } = {}, query = '',
+): Promise<{ query: string; criteria: LoveSearchCriteria; results: LoveSearchResult[]; remainingSearches: number }> {
+  const criteria = validateCriteria(criteriaInput);
   const [me] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!me) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   assertAdult(me.birthdate);
@@ -28,7 +37,6 @@ export async function searchLoveLegacy(
   if (!consent.loveEnabled) throw AppError.forbidden('Active Love dans tes préférences de consentement pour lancer une recherche', 'LOVE_DISABLED');
   const quota = options.skipQuota ? await getLoveQuota('search', userId) : await consumeLoveQuota('search', userId);
   loveAiSearchesTotal.inc();
-  const criteria = await parseLoveQuery(clean);
   const blocked = await blockedIds(userId);
   const existingRows = await db.select({ candidateId: schema.loveMatches.candidateId }).from(schema.loveMatches).where(eq(schema.loveMatches.userId, userId));
   const excluded = new Set([userId, ...blocked, ...existingRows.map((r) => r.candidateId)]);
@@ -71,5 +79,5 @@ export async function searchLoveLegacy(
     return { id: c.id, name: c.name, username: c.username, avatar: c.avatar, bio: c.bio, location: c.location, country: c.country, gender: c.gender, age: computeAge(c.birthdate), matchScore: score, sharedValues, rank: 0, reasons: reasons.slice(0, 3), breakdown: { values, goals, language, culture, interests } };
   }).sort((a, b) => b.matchScore - a.matchScore).slice(0, 4).map((r, i) => ({ ...r, rank: i + 1 }));
   loveCardsDisplayedTotal.inc(ranked.length);
-  return { query: clean, criteria, results: ranked, remainingSearches: quota.remaining ?? -1 };
+  return { query, criteria, results: ranked, remainingSearches: quota.remaining ?? -1 };
 }

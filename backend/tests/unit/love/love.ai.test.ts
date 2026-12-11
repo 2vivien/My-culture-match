@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { parseLoveQuery } from '../../../src/modules/love/love.ai';
+import { parseLoveQuery, validateCriteria } from '../../../src/modules/love/love.ai';
 
 const ENV_KEYS = ['LOVE_AI_ENABLED', 'LOVE_AI_API_KEY', 'LOVE_AI_MODEL', 'LOVE_AI_BASE_URL', 'LOVE_AI_TIMEOUT_MS'] as const;
 const saved: Record<string, string | undefined> = {};
@@ -126,5 +126,19 @@ describe('parseLoveQuery — avec IA', () => {
     enableAi();
     fetchMock.mockRejectedValue(new Error('réseau'));
     expect((await parseLoveQuery('un homme')).genders).toEqual(['male']);
+  });
+});
+
+describe('validateCriteria — entrée structurée sans re-parse', () => {
+  it('valide les critères et retire les mots-clés sensibles', () => {
+    const out = validateCriteria({ genders: ['female'], ageMin: 25, keywords: ['musique', 'musulman'] });
+    expect(out.genders).toEqual(['female']);
+    expect(out.ageMin).toBe(25);
+    expect(out.keywords).toEqual(['musique']);
+  });
+
+  it('lève sur des critères invalides (âges incohérents, hors bornes)', () => {
+    expect(() => validateCriteria({ ageMin: 50, ageMax: 20 })).toThrow();
+    expect(() => validateCriteria({ ageMin: 10 })).toThrow();
   });
 });

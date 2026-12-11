@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalized, toLoveFeatures, withSearchRadius, type LoveFeatureSource } from '../../../src/modules/love/love.features';
+import { normalized, toLoveFeatures, withSearchGoal, withSearchRadius, type LoveFeatureSource } from '../../../src/modules/love/love.features';
 
 const source = (over: Partial<LoveFeatureSource> = {}): LoveFeatureSource => ({
   id: 'u1', values: ['respect', 'spirituality'], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'),
@@ -63,5 +63,13 @@ describe('projection sûre des features', () => {
     const out = toLoveFeatures(source(), answers);
     expect(withSearchRadius(out, 100).radiusKm).toBe(100);
     expect(withSearchRadius(out, 0).radiusKm).toBe(25);
+  });
+
+  it('l’objectif explicite de la demande prime sur celui du profil, côté demandeur', () => {
+    const out = toLoveFeatures(source(), answers); // profil serious
+    expect(withSearchGoal(out, 'casual').goal).toBe('casual');
+    expect(withSearchGoal(out, 'open').goal).toBe('open');
+    expect(withSearchGoal(out, undefined).goal).toBe('serious');
+    expect(withSearchGoal(out, 'friendship').goal).toBe('serious');
   });
 });

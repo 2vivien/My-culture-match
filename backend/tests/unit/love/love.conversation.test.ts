@@ -3,13 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   parseLoveQuery: vi.fn(),
   searchLove: vi.fn(),
+  validateCriteria: vi.fn((c: unknown) => c),
   consumeLoveQuota: vi.fn(),
   getLoveProfileAnswers: vi.fn(),
   assertLoveAdultUser: vi.fn(),
 }));
-vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery }));
+vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery, validateCriteria: h.validateCriteria }));
 vi.mock('../../../src/modules/love/love.service', () => ({
-  searchLove: h.searchLove,
+  searchLoveWithCriteria: h.searchLove,
   assertLoveAdultUser: h.assertLoveAdultUser,
 }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
@@ -71,7 +72,9 @@ describe('handleLoveConversation', () => {
     h.parseLoveQuery.mockResolvedValue(criteria);
     h.searchLove.mockResolvedValue({ query: 'q', criteria, results: [{ id: 'c1' }], remainingSearches: 2 });
     const out = await handleLoveConversation('u1', ['un homme', 'sérieux', '30 ans']);
-    expect(h.searchLove).toHaveBeenCalledWith('u1', 'un homme\nsérieux\n30 ans', { skipQuota: true });
+    expect(h.searchLove).toHaveBeenCalledWith('u1', criteria, { skipQuota: true });
+    expect(h.validateCriteria).toHaveBeenCalledWith(criteria);
+    expect(out.criteria).toMatchObject(criteria);
     expect(out).toMatchObject({ phase: 'results', missing: [], remainingSearches: 3, results: [{ id: 'c1' }], ignored: [] });
     expect(out.reply).toContain('sélection');
     expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);
