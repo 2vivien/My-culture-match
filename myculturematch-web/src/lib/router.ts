@@ -37,6 +37,24 @@ const SEGMENT_TO_TAB: Record<string, string> = Object.fromEntries(
   Object.entries(TAB_SEGMENTS).map(([tab, seg]) => [seg, tab]),
 );
 
+/**
+ * #342 — `/partage/:token` est une page publique standalone : elle ne correspond à aucun
+ * onglet et ne doit donc jamais écrire dans les stores ni être réécrite par `syncFromStores`.
+ */
+const PUBLIC_SHARE_SEGMENT = 'partage';
+
+export function isPublicSharePath(pathname: string = window.location.pathname): boolean {
+  const first = pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
+  return first === PUBLIC_SHARE_SEGMENT;
+}
+
+/** Extrait le token brut de l'URL (le seul endroit, avec le GET public, où il apparaît). */
+export function getPublicShareToken(pathname: string = window.location.pathname): string | null {
+  if (!isPublicSharePath(pathname)) return null;
+  const token = pathname.replace(/^\/+|\/+$/g, '').split('/')[1];
+  return token ? decodeURIComponent(token) : null;
+}
+
 /** Construit le chemin pour un onglet (+ id optionnel : profil/tribu/post). */
 export function buildPath(tab: string, id?: string | null): string {
   const seg = TAB_SEGMENTS[tab] ?? tab.toLowerCase();
@@ -51,6 +69,7 @@ export const buildHash = buildPath;
 
 /** Applique l'état courant des stores à l'URL (sans boucle ni nouvel entrée). */
 function syncFromStores() {
+  if (isPublicSharePath()) return; // ne pas écraser l'URL du lien public
   const { activeTab } = useUIStore.getState();
   const { selectedProfileUserId, selectedTribeId, selectedPostId } = useAppStore.getState();
   let id: string | null | undefined;
@@ -74,6 +93,7 @@ export function navigate(tab: string, id?: string | null): void {
 
 /** Lit l'URL courante et pousse l'état correspondant dans les stores. */
 export function applyRoute() {
+  if (isPublicSharePath()) return; // route publique gérée par un composant standalone
   const raw = window.location.pathname.replace(/^\/+|\/+$/g, '');
   const [seg, id] = raw.split('/');
   // Les routes à deux segments (communities/manage, community/manage, …) sont
