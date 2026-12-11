@@ -11,9 +11,13 @@ import { computeVisibleMatchScore } from '../users/match-score';
 import { viewableFieldsFor } from '../consent/consent.service';
 import { jitterSecret, obfuscatePosition } from './location.privacy';
 import { env } from '../../config/env';
+import { invalidateLocationCaches } from './location.sharing';
+import { normalizeAudienceIds } from './location.audience';
 
 const cacheKey = (id: string) => `location:settings:${id}`;
 const LOCATION_EVENT = 'location:nearby:update';
+/** Exécuteur Drizzle : connexion ou transaction (les écritures atomiques passent par cette dernière). */
+type DbExecutor = Pick<typeof db, 'select' | 'insert'>;
 
 export interface LocationSettingsDto {
   sharingEnabled: boolean;
@@ -32,10 +36,10 @@ const validVisibility = (v: unknown): v is LocationVisibility => typeof v === 's
 const validAudience = (v: unknown): v is AudienceMode => typeof v === 'string' && (audienceModes as readonly string[]).includes(v);
 const validPrecision = (v: unknown): v is LocationPrecision => typeof v === 'string' && (locationPrecision as readonly string[]).includes(v);
 
-async function rowFor(userId: string) {
-  const [row] = await db.select().from(userLocationSettings).where(eq(userLocationSettings.userId, userId)).limit(1);
+async function rowFor(userId: string, executor: DbExecutor = db) {
+  const [row] = await executor.select().from(userLocationSettings).where(eq(userLocationSettings.userId, userId)).limit(1);
   if (row) return row;
-  const [created] = await db.insert(userLocationSettings).values({ userId }).returning();
+  const [created] = await executor.insert(userLocationSettings).values({ userId }).returning();
   if (!created) throw AppError.badRequest('Réglages de localisation non initialisés', 'LOCATION_SETTINGS_INIT_FAILED');
   return created;
 }
@@ -306,8 +310,7 @@ export async function getAudience(userId: string): Promise<{ members: Array<{ id
 
 /** Liste d'audience : remplacement. Seules des personnes suivies mutuellement peuvent y figurer. */
 export async function setAudience(userId: string, memberIds: string[]): Promise<{ members: number }> {
-  const unique = [...new Set(memberIds)].filter((id) => id !== userId);
-  if (unique.length > 200) throw AppError.badRequest('Audience limitée à 200 personnes', 'AUDIENCE_TOO_LARGE');
+  const unique = normalizeAudienceIds('selected', memberIds, userId);
   const friends = await mutualFollowIds(userId);
   const stranger = unique.find((id) => !friends.has(id));
   if (stranger) throw AppError.badRequest('Seules les personnes que tu suis mutuellement peuvent figurer dans ton audience', 'AUDIENCE_NOT_FOLLOWED');
@@ -317,6 +320,30 @@ export async function setAudience(userId: string, memberIds: string[]): Promise<
   });
   await redis.del(cacheKey(userId));
   return { members: unique.length };
+}
+
+/**
+ * PUT /api/location/audience — contrat atomique : mode et liste écrits dans UNE transaction.
+ * Le mode `default` vide la liste dans la même transaction. Le contrat historique `{memberIds}`
+ * reste accepté par la route pour les anciens consommateurs ; le front utilise désormais celui-ci.
+ */
+export async function saveAudience(userId: string, mode: AudienceMode, userIds: string[] = []): Promise<{ settings: LocationSettingsDto; audience: { members: Array<{ id: string; name: string; username: string; avatar: string | null }> } }> {
+  const unique = normalizeAudienceIds(mode, userIds, userId);
+  const friends = await mutualFollowIds(userId);
+  const stranger = unique.find((id) => !friends.has(id));
+  if (stranger) throw AppError.badRequest('Seules les personnes que tu suis mutuellement peuvent figurer dans ton audience', 'AUDIENCE_NOT_FOLLOWED');
+
+  await db.transaction(async (tx) => {
+    await rowFor(userId, tx);
+    await tx.insert(userLocationSettings).values({ userId, audienceMode: mode, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: userLocationSettings.userId, set: { audienceMode: mode, updatedAt: new Date() } });
+    await tx.delete(locationAudience).where(eq(locationAudience.ownerId, userId));
+    if (unique.length > 0) await tx.insert(locationAudience).values(unique.map((memberId) => ({ ownerId: userId, memberId })));
+  });
+  // Invalidation APRÈS commit : un rollback ne doit pas laisser un cache vide mais cohérent avec l'ancien état.
+  await invalidateLocationCaches(userId);
+  // État relu depuis la base après commit (jamais depuis une valeur calculée à l'écriture).
+  return { settings: await getLocationSettings(userId), audience: await getAudience(userId) };
 }
 
 /** GET /location/reach — « Ta position est partagée avec N personnes ». */

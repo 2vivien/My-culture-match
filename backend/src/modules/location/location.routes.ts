@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { requireAuth } from '../auth/require-auth';
-import { getLocationSettings, updateLocationSettings, getPeopleNearby, getAudience, setAudience, getReach, getNearbyNotify, setNearbyNotify } from './location.service';
+import { getLocationSettings, updateLocationSettings, getPeopleNearby, getAudience, setAudience, saveAudience, getReach, getNearbyNotify, setNearbyNotify } from './location.service';
 import { z } from 'zod';
 import { zValidator } from '@hono/zod-validator';
 import { updateLocationHeartbeat } from './location.heartbeat';
@@ -11,6 +11,7 @@ import { createMapNote, deleteMapNote, listMapNotes } from './map-notes.service'
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { AppError } from '../../shared/utils/AppError';
 import { locationVisibility, locationPrecision, audienceModes } from './location.schema';
+import { AUDIENCE_MAX } from './location.audience';
 
 const locationRoutes = new Hono();
 locationRoutes.use('*', requireAuth);
@@ -65,9 +66,20 @@ locationRoutes.get('/location/audience', async (c) => {
   return c.json(await getAudience(userId));
 });
 
-locationRoutes.put('/location/audience', zValidator('json', z.object({ memberIds: z.array(z.string().min(1)).max(200) }).strict()), async (c) => {
+/**
+ * Une seule route PUT : `{mode, userIds?}` (contrat atomique utilisé par le front) et l'ancien
+ * `{memberIds}` (retained pour les consommateurs historiques). Les deux gardent la même validation
+ * des suivis mutuels ; le nouveau contrat écrit mode + liste dans une transaction et relit l'état.
+ */
+const audiencePutSchema = z.union([
+  z.object({ mode: z.enum(audienceModes), userIds: z.array(z.string().min(1)).max(AUDIENCE_MAX).optional() }).strict(),
+  z.object({ memberIds: z.array(z.string().min(1)).max(AUDIENCE_MAX) }).strict(),
+]);
+locationRoutes.put('/location/audience', zValidator('json', audiencePutSchema), async (c) => {
   const { userId } = c.get('auth');
-  return c.json(await setAudience(userId, c.req.valid('json').memberIds));
+  const body = c.req.valid('json');
+  if ('mode' in body) return c.json({ success: true, ...(await saveAudience(userId, body.mode, body.userIds)) });
+  return c.json(await setAudience(userId, body.memberIds));
 });
 
 /** Stories posées sur la carte et visibles par le lecteur (mêmes règles que People Nearby). */
