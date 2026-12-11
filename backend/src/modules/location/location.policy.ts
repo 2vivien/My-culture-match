@@ -1,5 +1,31 @@
 export type LocationVisibility = 'nobody' | 'friends' | 'friends_of_friends' | 'nearby' | 'everyone';
 
+/**
+ * Fenêtre de fraîcheur unique d'une position partagée : 5 minutes.
+ * Le front émet un heartbeat toutes les 60 s ; 5 min laisse tolérer quelques ratés (réseau, onglet
+ * suspendu) sans publier indéfiniment une coordonnée obsolète. À ne PAS confondre avec le badge
+ * « actif » (120 s) calculé dans `getPeopleNearby` : l'exposition d'une position et le badge
+ * d'activité sont deux notions distinctes, avec deux fenêtres distinctes.
+ */
+export const POSITION_FRESHNESS_MS = 5 * 60 * 1000;
+
+/** Au-delà d'une minute dans le futur, l'horloge est aberrante : on refuse (fail-closed). */
+const CLOCK_SKEW_TOLERANCE_MS = 60 * 1000;
+
+/**
+ * Vrai uniquement si `locationUpdatedAt` est un timestamp exploitable, pas trop futur et dans la
+ * fenêtre de fraîcheur. `null`/`undefined`/date invalide → false : une position inconnue n'est jamais
+ * diffusée. Helper pur, sans effet de bord : toutes les décisions de diffusion l'utilisent.
+ */
+export function isPositionFresh(locationUpdatedAt: Date | string | null | undefined, now: Date): boolean {
+  if (locationUpdatedAt == null) return false;
+  const updatedMs = locationUpdatedAt instanceof Date ? locationUpdatedAt.getTime() : Date.parse(locationUpdatedAt);
+  const nowMs = now.getTime();
+  if (!Number.isFinite(updatedMs) || !Number.isFinite(nowMs)) return false;
+  if (updatedMs > nowMs + CLOCK_SKEW_TOLERANCE_MS) return false;
+  return nowMs - updatedMs <= POSITION_FRESHNESS_MS;
+}
+
 export function canDiscoverUser(visibility: LocationVisibility, isFriend: boolean, isFriendOfFriend: boolean): boolean {
   if (visibility === 'nobody') return false;
   if (visibility === 'friends') return isFriend;
