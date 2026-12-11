@@ -52,7 +52,12 @@ export function isPublicSharePath(pathname: string = window.location.pathname): 
 export function getPublicShareToken(pathname: string = window.location.pathname): string | null {
   if (!isPublicSharePath(pathname)) return null;
   const token = pathname.replace(/^\/+|\/+$/g, '').split('/')[1];
-  return token ? decodeURIComponent(token) : null;
+  if (!token) return ''; // lien sans token : la page publique affichera l'erreur uniforme
+  try {
+    return decodeURIComponent(token);
+  } catch {
+    return ''; // encodage invalide : jamais d'exception, jamais de donnée affichée
+  }
 }
 
 /** Construit le chemin pour un onglet (+ id optionnel : profil/tribu/post). */

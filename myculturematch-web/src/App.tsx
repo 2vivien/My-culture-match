@@ -53,7 +53,7 @@ export default function App() {
   // Un visiteur non connecté qui ouvre une page réservée aux membres est
   // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
   useEffect(() => {
-    if (shareToken) return; // la page publique ne déclenche aucune redirection
+    if (shareToken !== null) return; // la page publique ne déclenche aucune redirection
     if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu'].includes(activeTab)) {
       navigate('Home');
     }
@@ -68,7 +68,7 @@ export default function App() {
   }, [theme]);
 
   // Page publique standalone : aucun chrome applicatif (sidebar/nav) et aucune garde auth.
-  if (shareToken) {
+  if (shareToken !== null) {
     return (
       <QueryClientProvider client={queryClient}>
         <ShareLinkPage token={shareToken} />
