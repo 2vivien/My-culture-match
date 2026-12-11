@@ -11,6 +11,7 @@ import { warmFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import { revealDueTemporalMessages } from '../temporal-messages/temporal-messages.service';
 import { cleanupExpiredMapNotes } from '../location/map-notes.purge';
 import { cleanupExpiredMapCheckins } from '../location/map-checkins.purge';
+import { cleanupExpiredMapShareLinks } from '../location/map-share-links.purge';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
 export const PRESENCE_CLEANUP_QUEUE_NAME = 'presence.cleanup';
@@ -121,6 +122,13 @@ const mapCheckinsCleanupQueue = new Queue(MAP_CHECKINS_CLEANUP_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
+// ── map_share_links.cleanup (horaire, liens expirés de partage privé) ─
+export const MAP_SHARE_LINKS_CLEANUP_QUEUE_NAME = 'map-share-links.cleanup';
+const mapShareLinksCleanupQueue = new Queue(MAP_SHARE_LINKS_CLEANUP_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
 // ── Scheduler global ───────────────────────────────────────
 const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unknown>; name: string }> = [
   { queue: presenceCleanupQueue, cron: '*/5 * * * *', process: cleanupPresenceKeys, name: PRESENCE_CLEANUP_QUEUE_NAME },
@@ -131,6 +139,7 @@ const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unk
   { queue: productEventsPurgeQueue, cron: '0 6 * * *', process: () => purgeProductEvents(90), name: PRODUCT_EVENTS_PURGE_QUEUE_NAME },
   { queue: mapNotesCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapNotes(), name: MAP_NOTES_CLEANUP_QUEUE_NAME },
   { queue: mapCheckinsCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapCheckins(), name: MAP_CHECKINS_CLEANUP_QUEUE_NAME },
+  { queue: mapShareLinksCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapShareLinks(), name: MAP_SHARE_LINKS_CLEANUP_QUEUE_NAME },
 ];
 
 const workers: Worker[] = [];
