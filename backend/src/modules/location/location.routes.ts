@@ -8,6 +8,9 @@ import { getMapStories } from '../stories/stories.map.service';
 import { mapStoriesQuerySchema } from '../stories/stories.schemas';
 import { geocode } from './geocode.service';
 import { createMapNote, deleteMapNote, listMapNotes } from './map-notes.service';
+import { checkinPublishSchema, checkinQuerySchema } from './map-checkins.schemas';
+import { deleteMyCheckin, publishCheckin } from './map-checkins.service';
+import { getMyCheckin, listCheckins } from './map-checkins.list.service';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { AppError } from '../../shared/utils/AppError';
 import { locationVisibility, locationPrecision, audienceModes } from './location.schema';
@@ -120,6 +123,28 @@ locationRoutes.post('/location/notes', zValidator('json', mapNoteSchema), async 
 locationRoutes.delete('/location/notes/:id', async (c) => {
   const { userId } = c.get('auth');
   return c.json(await deleteMapNote(userId, c.req.param('id')));
+});
+
+/** Présence Maps éphémère : une ligne par personne, 24 h calculées côté serveur. */
+locationRoutes.get('/location/checkins', zValidator('query', checkinQuerySchema), async (c) => {
+  const { userId } = c.get('auth');
+  const { lat, lon, radiusKm } = c.req.valid('query');
+  return c.json(await listCheckins(userId, { lat, lon, radiusKm }));
+});
+
+locationRoutes.get('/location/checkins/me', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await getMyCheckin(userId));
+});
+
+locationRoutes.post('/location/checkins', zValidator('json', checkinPublishSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await publishCheckin(userId, c.req.valid('json')), 201);
+});
+
+locationRoutes.delete('/location/checkins/me', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await deleteMyCheckin(userId));
 });
 
 locationRoutes.post('/location/heartbeat', zValidator('json', heartbeatSchema), async (c) => {
