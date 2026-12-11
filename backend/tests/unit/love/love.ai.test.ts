@@ -58,6 +58,21 @@ describe('parseLoveQuery — analyse déterministe (IA désactivée)', () => {
     expect(c.keywords).not.toContain('sport');
   });
 
+  it('comprend une préférence de communication déclarée (signal souple)', async () => {
+    expect((await parseLoveQuery('quelqu’un avec qui communiquer tous les jours')).communication).toBe('daily');
+    expect((await parseLoveQuery('quelques fois par semaine me suffit')).communication).toBe('weekly');
+    expect((await parseLoveQuery('plutôt spontané')).communication).toBe('spontaneous');
+    expect((await parseLoveQuery('en continu')).communication).toBe('frequent');
+    expect((await parseLoveQuery('une femme sympa')).communication).toBeUndefined();
+  });
+
+  it('comprend un style de désaccord déclaré, sans en faire un filtre', async () => {
+    expect((await parseLoveQuery('qui en discute immédiatement')).conflictStyle).toBe('immediate');
+    expect((await parseLoveQuery('avec du recul quand on se dispute')).conflictStyle).toBe('distance');
+    expect((await parseLoveQuery('par écrit d’abord')).conflictStyle).toBe('written');
+    expect((await parseLoveQuery('qui aime réfléchir avant de répondre')).conflictStyle).toBe('reflect');
+  });
+
   it('retire les mots-clés sensibles même s’ils viennent du modèle', async () => {
     enableAi();
     fetchMock.mockResolvedValue(aiReply('{"keywords":["musique","musulman","voyage"]}'));
@@ -140,5 +155,12 @@ describe('validateCriteria — entrée structurée sans re-parse', () => {
   it('lève sur des critères invalides (âges incohérents, hors bornes)', () => {
     expect(() => validateCriteria({ ageMin: 50, ageMax: 20 })).toThrow();
     expect(() => validateCriteria({ ageMin: 10 })).toThrow();
+  });
+
+  it('conserve communication/conflictStyle valides, rejette les valeurs hors vocabulaire', () => {
+    const out = validateCriteria({ communication: 'daily', conflictStyle: 'written' });
+    expect(out.communication).toBe('daily');
+    expect(out.conflictStyle).toBe('written');
+    expect(() => validateCriteria({ communication: 'parfois' as never })).toThrow();
   });
 });

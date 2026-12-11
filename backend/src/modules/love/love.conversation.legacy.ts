@@ -5,7 +5,7 @@ import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
-import { missingCriteria, replyFor, type LoveConversationResult } from './love.conversation.shared';
+import { missingCriteria, preferencesFollowUp, replyFor, type LoveConversationResult } from './love.conversation.shared';
 
 export async function handleLoveConversationLegacy(userId: string, messages: string[]): Promise<LoveConversationResult> {
   await assertLoveAdultUser(userId);
@@ -34,6 +34,8 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     ...applied, ...result.criteria,
     ...(applied.distanceKm !== undefined ? { distanceKm: applied.distanceKm } : {}),
     ...(applied.relationshipGoal !== undefined ? { relationshipGoal: applied.relationshipGoal } : {}),
+    ...(applied.communication !== undefined ? { communication: applied.communication } : {}),
+    ...(applied.conflictStyle !== undefined ? { conflictStyle: applied.conflictStyle } : {}),
   };
-  return { reply: replyFor([], true) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored };
+  return { reply: replyFor([], true) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored, followUp: preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) };
 }

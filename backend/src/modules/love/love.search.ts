@@ -5,7 +5,7 @@ import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './lov
 import { admissibleCandidates } from './love.admissibility';
 import { LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, TOP_K } from './love.config';
 import { recordLoveEvent } from './love.events';
-import { withSearchGoal, withSearchRadius } from './love.features';
+import { withSearchGoal, withSearchPreferences, withSearchRadius } from './love.features';
 import { mapKeywordsToLifestyle } from './love.keywords';
 import { loadPairContexts } from './love.interactions';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
@@ -44,7 +44,10 @@ export async function searchLoveV2WithCriteria(
   if (!viewer.enabled) throw AppError.forbidden('Active Love dans tes préférences de consentement pour lancer une recherche', 'LOVE_DISABLED');
   const quota = options.skipQuota ? await getLoveQuota('search', userId) : await consumeLoveQuota('search', userId);
   loveAiSearchesTotal.inc();
-  const effectiveViewer = withSearchGoal(withSearchRadius(viewer.features, criteria.distanceKm), criteria.relationshipGoal);
+  const effectiveViewer = withSearchPreferences(
+    withSearchGoal(withSearchRadius(viewer.features, criteria.distanceKm), criteria.relationshipGoal),
+    criteria,
+  );
   const pool = await retrieveLovePool(userId);
   const { rows, profiles } = await admissibleCandidates(userId, pool, effectiveViewer, criteria);
   const contexts = await loadPairContexts(userId, rows.map((r) => r.id));

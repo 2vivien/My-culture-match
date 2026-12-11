@@ -16,7 +16,21 @@ export type LoveConversationResult = {
   remainingSearches: number;
   ignored: SensitiveCategory[];
   results?: LoveSearchResult[];
+  /** Question optionnelle (préférence de communication) : l'utilisateur peut la passer/cacher. */
+  followUp?: string;
 };
+
+/**
+ * Question de suivi sur la préférence de communication, seulement quand ni le profil
+ * questionnaire ni la demande ne la déclarent. Passable : la réponse éventuelle est
+ * parsée au tour suivant et transmise au moteur comme critère souple.
+ */
+export const COMMUNICATION_FOLLOW_UP =
+  'Petite question pour mieux classer la suite : tu préfères communiquer chaque jour, quelques fois par semaine, spontanément, ou sans préférence ? Tu peux passer si tu veux.';
+
+export function preferencesFollowUp(hasCommunication: boolean): string | undefined {
+  return hasCommunication ? undefined : COMMUNICATION_FOLLOW_UP;
+}
 
 export function missingCriteria(criteria: LoveSearchCriteria): string[] {
   const missing: string[] = [];

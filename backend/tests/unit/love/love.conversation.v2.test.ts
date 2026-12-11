@@ -46,6 +46,20 @@ describe('séquence A5 de la conversation V2', () => {
     expect(out.remainingSearches).toBe(2);
   });
 
+  it('résultats sans communication déclarée : propose la question de suivi passable', async () => {
+    h.parse.mockResolvedValue(full);
+    const out = await handleLoveConversationV2('u1', ['une femme sérieuse']);
+    expect(out.followUp).toBeDefined();
+    expect(out.followUp).toContain('Tu peux passer');
+  });
+
+  it('résultats avec communication déclarée : aucun suivi, critère reporté tel quel', async () => {
+    h.parse.mockResolvedValue({ ...full, communication: 'daily' });
+    const out = await handleLoveConversationV2('u1', ['chaque jour']);
+    expect(out.followUp).toBeUndefined();
+    expect(out.criteria.communication).toBe('daily');
+  });
+
   it('429 conversation_llm : le modèle n’est jamais appelé', async () => {
     h.consume.mockRejectedValue(Object.assign(new Error('quota'), { status: 429, code: 'LOVE_CONVERSATION_LLM_QUOTA' }));
     await expect(handleLoveConversationV2('u1', ['x'])).rejects.toMatchObject({ status: 429 });
