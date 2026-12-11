@@ -44,6 +44,8 @@ export default function App() {
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
 
   useEffect(() => {
+    // Page publique : ni session, ni routeur applicatif — aucun appel hors le GET du lien.
+    if (shareToken !== null) return;
     authService.restoreSession();
     // Routeur History API : deep-links (/profil/:id, /tribu/:id, ...) + back/forward navigateur.
     // Les stores sont abonnés au routeur : l'URL se met à jour à chaque navigation.
