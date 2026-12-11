@@ -9,6 +9,7 @@ import { verifyIdToken, type OAuthProvider } from './oauth.service';
 import { sendOtpEmail } from '../email/otp.templates';
 import { verifyTotpCode } from '../../shared/utils/totp';
 import { detectLocationForUser } from '../../shared/utils/geo';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 const LOCK_THRESHOLD = 5;
 const LOCK_DURATION_MS = 30 * 60 * 1000; // 30 minutes
@@ -88,6 +89,8 @@ async function ensureUser(email: string, name?: string) {
     })
     .returning();
 
+  // Best-effort : recordProductEvent ne fait jamais échouer la création de compte.
+  await recordProductEvent(user!.id, 'signup_completed', {});
   return { user: user!, isNewUser: true };
 }
 

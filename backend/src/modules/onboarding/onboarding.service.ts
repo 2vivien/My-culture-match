@@ -5,6 +5,7 @@ import { isAdult, calculateAge } from '../../shared/utils/age';
 import { generateUsernameSuggestions } from '../../shared/utils/usernames';
 import type { OnboardingInput } from './onboarding.schemas';
 import type { SituationDetails } from '../../shared/utils/situation';
+import { recordProductEvent } from '../analytics/product-events.service';
 
 function dicebearAvatar(seed: string): string {
   return `https://api.dicebear.com/9.x/avataaars/svg?seed=${encodeURIComponent(seed)}`;
@@ -177,5 +178,7 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
     .values({ userId: existing.id, vector: {}, updatedAt: new Date() })
     .onConflictDoNothing();
 
+  // Best-effort : une panne analytics ne doit pas faire échouer un onboarding réussi.
+  await recordProductEvent(existing.id, 'onboarding_completed', {});
   return toSafeUser(updated!);
 }
