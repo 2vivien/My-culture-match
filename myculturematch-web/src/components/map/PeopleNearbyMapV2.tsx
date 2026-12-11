@@ -7,6 +7,8 @@ import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
 import{savedPlacesService}from'@/src/services/savedPlacesService';
+import{userService}from'@/src/services/userService';
+import{searchPlaces}from'@/src/lib/placeSearch';
 import type{MapPlace}from'@/src/types/place';
 import{apiErrorMessage}from'@/src/lib/apiErrors';
 import{useActionState}from'@/src/hooks/useActionState';
@@ -23,7 +25,7 @@ import{classifyGeoError,computeMapStatus}from'@/src/lib/mapState';
 import{getMapStyle}from'@/src/lib/mapStyle';
 import{buildCheckinMarker,buildPlaceMarker,buildStoryMarker,clearMarkers,initials,syncMarkers}from'./mapMarkers';
 import{coarsePositionQuery}from'@/src/lib/geoPrivacy';
-import{DEFAULT_MAP_VIEWPORT,readMapViewport,saveMapViewport}from'@/src/lib/mapViewport';
+import{DEFAULT_MAP_VIEWPORT,isValidViewport,readMapViewport,residenceFocus,saveMapViewport,type MapViewport}from'@/src/lib/mapViewport';
 import{createLatestGuard}from'@/src/lib/latestGuard';
 import maplibreWorkerUrl from'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import'maplibre-gl/dist/maplibre-gl.css';
@@ -49,7 +51,7 @@ const locate=()=>new Promise<GeolocationPosition>((resolve,reject)=>navigator.ge
 
 export const PeopleNearbyMapV2:React.FC=()=>{
   const{busy,errors,run,setError}=useActionState();
-  const el=useRef<HTMLDivElement>(null),checkinMarkers=useRef(new Map<string,Marker>()),previewMarkers=useRef(new Map<string,Marker>()),searchInputRef=useRef<HTMLInputElement>(null),map=useRef<MapLibreMap|null>(null),storyMarkers=useRef(new Map<string,Marker>()),placeMarkers=useRef(new Map<string,Marker>());
+  const el=useRef<HTMLDivElement>(null),checkinMarkers=useRef(new Map<string,Marker>()),previewMarkers=useRef(new Map<string,Marker>()),searchInputRef=useRef<HTMLInputElement>(null),map=useRef<MapLibreMap|null>(null),storyMarkers=useRef(new Map<string,Marker>()),placeMarkers=useRef(new Map<string,Marker>()),initialCentered=useRef(false);
   const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
@@ -69,6 +71,29 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   useEffect(()=>{if(!el.current)return;const v=readMapViewport();const m=new maplibregl.Map({container:el.current,style:getMapStyle(),center:v?[v.lng,v.lat]:[DEFAULT_MAP_VIEWPORT.lng,DEFAULT_MAP_VIEWPORT.lat],zoom:v?v.zoom:DEFAULT_MAP_VIEWPORT.zoom,attributionControl:false,cooperativeGestures:false});m.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');m.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');map.current=m;return()=>m.remove()},[]);
   // Persistance du centre d'exploration uniquement : aucun write de position ni de check-in sur moveend.
   useEffect(()=>{const m=map.current;if(!m)return;let timer:ReturnType<typeof setTimeout>|undefined;const persist=()=>{clearTimeout(timer);timer=setTimeout(()=>{const c=m.getCenter();saveMapViewport({lng:c.lng,lat:c.lat,zoom:m.getZoom()})},400)};m.on('moveend',persist);return()=>{clearTimeout(timer);m.off('moveend',persist)}},[]);
+  // #338 : au premier affichage sans viewport, la résidence (ville > région > pays) ne cadre que la caméra.
+  // Aucun GPS, aucun marqueur, aucune écriture de check-in ; les visites suivantes restaurent le viewport.
+  useEffect(()=>{
+    if(readMapViewport()||initialCentered.current)return;
+    let cancelled=false;
+    (async()=>{
+      try{
+        const me=await userService.fetchCurrentUser();
+        const focus=residenceFocus(me);
+        if(!focus||cancelled||initialCentered.current||readMapViewport())return;
+        const results=await searchPlaces(focus.query,1);
+        const first=results[0];
+        if(!first||cancelled||initialCentered.current||readMapViewport())return;
+        const vp:MapViewport={lng:first.longitude,lat:first.latitude,zoom:focus.zoom};
+        if(!isValidViewport(vp))return;
+        initialCentered.current=true;
+        map.current?.jumpTo({center:[vp.lng,vp.lat],zoom:vp.zoom});
+        saveMapViewport(vp);
+        void refreshRef.current({lat:vp.lat,lon:vp.lng});
+      }catch{/* résidence absente ou géocodage indisponible : fallback global silencieux */}
+    })();
+    return()=>{cancelled=true};
+  },[]);
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,checkinMarkers.current,checkins.map(c=>({key:`c:${c.userId}:${c.updatedAt}`,lngLat:[c.longitude,c.latitude] as [number,number],build:()=>buildCheckinMarker({name:c.name,avatar:c.avatar,note:c.note,isSelf:c.userId===currentUser.id}),onClick:()=>setSelected(c)})))},[checkins,currentUser.id]);
   // Aperçu : marqueur temporaire au point choisi, avant toute confirmation.
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,previewMarkers.current,composer==='preview'&&draftPoint?[{key:`preview:${draftPoint.lat}:${draftPoint.lon}`,lngLat:[draftPoint.lon,draftPoint.lat] as [number,number],build:()=>buildCheckinMarker({name:currentUser.name,avatar:currentUser.avatar,note:normalizeCheckinNote(draftNote),isSelf:true})}]:[])},[composer,draftPoint,draftNote,currentUser.name,currentUser.avatar]);
