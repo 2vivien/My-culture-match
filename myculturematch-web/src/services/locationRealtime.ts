@@ -4,6 +4,9 @@ import { api } from './api';
 
 let socket: Socket | null = null;
 
+/** Doit rester cohérent avec POSITION_FRESHNESS_MS backend : au-delà, le serveur masque la position. */
+const POSITION_FRESHNESS_MS = 5 * 60 * 1000;
+
 function socketUrl(): string {
   const explicit = import.meta.env.VITE_API_URL as string | undefined;
   if (explicit) return explicit.replace(/\/api\/?$/, '');
@@ -11,18 +14,34 @@ function socketUrl(): string {
 }
 
 /** Heartbeat 60 s + realtime, uniquement si la personne a activé le partage. */
-export function startLocationHeartbeat(onRefresh: () => void): () => void {
+export function startLocationHeartbeat(onRefresh: () => void, onFreshnessChange?: (stale: boolean) => void): () => void {
   if (!getAuthToken() || typeof navigator === 'undefined' || !navigator.geolocation) return () => undefined;
   let alive = true;
-  const tick = () => navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      if (!alive) return;
-      void api.post('/api/location/heartbeat', { latitude: pos.coords.latitude, longitude: pos.coords.longitude })
-        .then(onRefresh).catch(() => undefined);
-    },
-    () => undefined,
-    { maximumAge: 60_000, timeout: 10_000 },
-  );
+  let lastSuccessAt = Date.now();
+  let stale = false;
+  // On ne notifie que sur bascule : un simple échec ponctuel ne change rien tant que le seuil n'est pas franchi.
+  const evaluateFreshness = () => {
+    if (!alive) return;
+    const next = Date.now() - lastSuccessAt >= POSITION_FRESHNESS_MS;
+    if (next !== stale) {
+      stale = next;
+      onFreshnessChange?.(next);
+    }
+  };
+  const tick = () => {
+    // Évalué avant la géoloc : un POST bloqué ne doit pas masquer l'état périmé indéfiniment.
+    evaluateFreshness();
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        if (!alive) return;
+        void api.post('/api/location/heartbeat', { latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+          .then(() => { lastSuccessAt = Date.now(); evaluateFreshness(); onRefresh(); })
+          .catch(() => evaluateFreshness());
+      },
+      () => evaluateFreshness(),
+      { maximumAge: 60_000, timeout: 10_000 },
+    );
+  };
   tick();
   const timer = setInterval(tick, 60_000);
   const stopRealtime = connectLocationRealtime(onRefresh);
