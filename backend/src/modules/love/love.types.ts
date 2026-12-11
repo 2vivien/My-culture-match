@@ -83,6 +83,8 @@ export interface Components {
   culture: number | null;
   interests: number | null;
   distance: number | null;
+  /** Contexte culturel déclaré agrégé (interne) ; optionnel pour les fixtures anciennes. */
+  context?: number | null;
 }
 
 /** DTO front existant : five nombres, indisponible = 50 (A4). */
