@@ -68,7 +68,7 @@ export const EVENT_RETENTION_DAYS = 90;
 /** Seuils d'affichage des raisons whitelistées (08§9) et nombre maximum. */
 export const MAX_REASONS = 3;
 export const EXPLAIN_THRESHOLDS = {
-  values: 0.5, goal: 0.5, interests: 0.3, language: 1, distance: 0.7,
+  values: 0.5, goal: 0.5, interests: 0.3, language: 1, distance: 0.7, context: CONTEXT_EXPLAIN_THRESHOLD,
 } as const;
 
 export const CULTURAL_TAGS: ReadonlySet<string> = new Set([

@@ -16,7 +16,7 @@ describe('explications whitelistées', () => {
 
   it('aucun mot sensible ni inférence privée', () => {
     const joined = buildReasons(all).join(' ').toLowerCase();
-    for (const forbidden of ['religion', 'ethnie', 'santé', 'orientation', 'politique', 'ia pense']) {
+    for (const forbidden of ['religion', 'ethnie', 'santé', 'orientation', 'politique', 'ia pense', 'wolof', 'dakar', 'célibataire', 'marié']) {
       expect(joined).not.toContain(forbidden);
     }
   });
@@ -24,5 +24,15 @@ describe('explications whitelistées', () => {
   it('seuil respecté : une composante faible ne produit pas de raison', () => {
     expect(buildReasons({ ...all, values: 0.2 })).not.toContain('Valeurs compatibles');
     expect(buildReasons({ ...none, distance: 0.8 })).toEqual(['Distance compatible']);
+  });
+
+  it('contexte culturel déclaré : raison générique seule, jamais le détail', () => {
+    expect(buildReasons({ ...none, context: 0.75 })).toEqual(['Contexte culturel proche']);
+    expect(buildReasons({ ...none, context: 0.74 })).toEqual([]);
+    expect(buildReasons({ ...none, context: null })).toEqual([]);
+    const joined = buildReasons({ ...all, context: 1 }).join(' ').toLowerCase();
+    for (const forbidden of ['ethnie', 'village', 'pays', 'situation', 'célibataire', 'marié']) {
+      expect(joined).not.toContain(forbidden);
+    }
   });
 });
