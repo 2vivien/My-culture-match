@@ -17,7 +17,7 @@ Choix multiples :
 - relation ouverte à définir
 - rencontre interculturelle avant tout
 
-Cette réponse définit le contexte de ranking. Elle ne doit pas être utilisée pour déduire une préférence que la personne n'a pas explicitement déclarée.
+Cette réponse définit le contexte de ranking. Elle ne doit pas être utilisée pour déduire une préférence que la personne n'a pas explicitement déclarée. `progressive` = relation évolutive ; `intercultural` = contexte interculturel, distinct du rythme relationnel de Q2.
 
 ### Q2 — Quel type de relation souhaites-tu construire ?
 

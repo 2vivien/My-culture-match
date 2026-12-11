@@ -4,7 +4,7 @@
  */
 import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES } from './love.profile';
 import { computeAge } from './love.rules';
-import type { Goal, LoveFeatures } from './love.types';
+import type { Goal, LoveFeatures, LoveGoal } from './love.types';
 
 export interface LoveFeatureSource {
   id: string;
@@ -49,6 +49,9 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
     lifestyle: clean(signals?.lifestyle),
     languages: clean(source.languages),
     goal: (defaults?.relationshipGoal as Goal | undefined) ?? null,
+    // Q1 projeté tel quel (vocabulaire fermé du schéma) ; aucun classement : la composante
+    // goals du score lit ce champ, `relationship` (Q2) reste la seule source de `goal`.
+    goals: (signals?.goals ?? []).filter((g): g is LoveGoal => (['serious', 'progressive', 'open', 'intercultural'] as string[]).includes(g)),
     intercultural: profile?.goals.includes('intercultural') ?? false,
     radiusKm: defaults?.distanceKm ?? null,
     position: hasPosition ? { latitude: source.latitude!, longitude: source.longitude! } : null,

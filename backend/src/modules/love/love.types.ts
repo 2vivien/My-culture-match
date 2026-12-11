@@ -2,6 +2,13 @@
 
 export type Goal = 'serious' | 'casual' | 'open';
 
+/**
+ * Objectifs déclarés au questionnaire (Q1), distincts du rythme relationnel (Q2 → `goal`) :
+ * contexte de ranking, jamais fusionnés avec `relationship`. `progressive` = relation
+ * évolutive ; `intercultural` = contexte interculturel, distinct du rythme.
+ */
+export type LoveGoal = 'serious' | 'progressive' | 'open' | 'intercultural';
+
 export interface LoveFeatures {
   id: string;
   values: string[];
@@ -11,6 +18,8 @@ export interface LoveFeatures {
   lifestyle: string[];
   languages: string[];
   goal: Goal | null;
+  /** Objectifs Q1 déclarés ; absent/undefined = profil sans questionnaire (rétrocompat). */
+  goals?: LoveGoal[];
   intercultural: boolean;
   radiusKm: number | null; // null = ∞ (country/international)
   position: { latitude: number; longitude: number } | null;

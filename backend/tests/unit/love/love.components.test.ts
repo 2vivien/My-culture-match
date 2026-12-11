@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  buildComponents, culturalScore, distanceScore, goalMatrix,
+  buildComponents, culturalScore, distanceScore, goalMatrix, goalsScore,
   languageScore, valuesScore,
 } from '../../../src/modules/love/love.components';
 import { toBreakdown } from '../../../src/modules/love/love.breakdown';
@@ -28,6 +28,27 @@ describe('math et composantes pures', () => {
     expect(goalMatrix('serious', 'casual', false, false)).toBe(0.25);
     expect(goalMatrix('serious', 'casual', true, true)).toBe(0.35);
     expect(goalMatrix(null, 'serious', false, false)).toBeNull();
+  });
+
+  it('objectifs Q1 (#334) : max(rythme Q2, Jaccard goals), chaque lecture seule suffit', () => {
+    // Rythme seul (pas de goals déclarés) : matrice historique inchangée.
+    expect(goalsScore(features({ goal: 'serious' }), features({ goal: 'casual' }))).toBe(0.25);
+    // Contexte Q1 seul (pas de rythme) : Jaccard des listes déclarées.
+    expect(goalsScore(features({ goals: ['serious'] }), features({ goals: ['serious'] }))).toBe(1);
+    expect(goalsScore(features({ goals: ['serious', 'open'] }), features({ goals: ['serious'] }))).toBe(0.5);
+    // Les deux lectures : la plus favorable l'emporte, dans les deux sens.
+    expect(goalsScore(features({ goal: 'serious', goals: ['open'] }), features({ goal: 'casual', goals: ['open'] }))).toBe(1);
+    expect(goalsScore(features({ goal: 'serious', goals: ['serious'] }), features({ goal: 'serious', goals: ['progressive'] }))).toBe(1);
+    // progressive est un objectif distinct de open : aucun rapprochement arbitraire.
+    expect(goalsScore(features({ goals: ['progressive'] }), features({ goals: ['open'] }))).toBe(0);
+    // Bonus interculturel du rythme conservé, même si les contextes Q1 ne se recoupent pas.
+    expect(goalsScore(
+      features({ goal: 'serious', intercultural: true, goals: ['intercultural'] }),
+      features({ goal: 'casual', intercultural: true, goals: ['serious'] }),
+    )).toBeCloseTo(0.35, 12);
+    // Les deux lectures absentes : composante indisponible.
+    expect(goalsScore(features(), features())).toBeNull();
+    expect(buildComponents(features({ goals: ['progressive'] }), features({ goals: ['progressive'] })).goal).toBe(1);
   });
 
   it('langues sans partage = 0,5 ; culture se renormalise sur la langue', () => {

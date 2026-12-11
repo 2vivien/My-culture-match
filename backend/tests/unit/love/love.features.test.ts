@@ -65,6 +65,12 @@ describe('projection sûre des features', () => {
     expect(withSearchRadius(out, 0).radiusKm).toBe(25);
   });
 
+  it('goals Q1 projetés tels quels, sans questionnaire = liste vide (rétrocompat)', () => {
+    expect(toLoveFeatures(source(), answers).goals).toEqual(['serious']);
+    expect(toLoveFeatures(source(), { ...answers, goals: ['progressive', 'intercultural'] }).goals).toEqual(['progressive', 'intercultural']);
+    expect(toLoveFeatures(source(), null).goals).toEqual([]);
+  });
+
   it('l’objectif explicite de la demande prime sur celui du profil, côté demandeur', () => {
     const out = toLoveFeatures(source(), answers); // profil serious
     expect(withSearchGoal(out, 'casual').goal).toBe('casual');

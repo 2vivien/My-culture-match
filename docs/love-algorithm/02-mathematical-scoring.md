@@ -73,6 +73,8 @@ Exemple initial :
 
 Ces poids sont des **paramètres de départ**. Le système doit ensuite les apprendre et les recalibrer à partir des résultats.
 
+**Implémentation des objectifs déclarés (Q1).** Le rythme relationnel (Q2, projeté sur `goal`) et le contexte déclaré (Q1, liste fermée `goals` : serious/progressive/open/intercultural) restent deux lectures indépendantes, jamais fusionnées en une inférence arbitraire. La composante objectif vaut `S_goal = max(pace, J(goals_A, goals_B))` où `pace` est la matrice de rythme historique (même objectif, `open` conciliant, croisés, bonus si les deux déclarent `intercultural`) et `J` le Jaccard des listes Q1 (`null` si l'une des deux lectures est absente ; composante `null` seulement si les deux le sont). Aucun poids du §4 ni constante du §10 n'est modifié : `intercultural` reste un contexte distinct du rythme, et la raison « Objectif relationnel proche » continue de se lire sur cette composante.
+
 > **Implémentation (§4).** La composante `communication` est calculée depuis les échanges réels des conversations 1:1 préexistantes (bornée [0,1], `null` sans historique commun) ; `lifestyle` est une couverture asymétrique distincte d'`interests` (Jaccard symétrique en §10). Les dimensions sans données ne sont pas pondérées : le score directionnel renormalise sur la somme des poids disponibles (`backend/src/modules/love/love.directional.ts`, `love.pair-signals.ts`).
 
 ## 5. Valeurs : intersection + importance

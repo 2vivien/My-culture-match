@@ -12,6 +12,21 @@ export function goalMatrix(a: Goal | null, b: Goal | null, interculturalA: boole
   return safe01(base + (interculturalA && interculturalB ? GOAL_INTERCULTURAL : 0));
 }
 
+/**
+ * Composante objectifs (#334) : le rythme (Q2, matrice historique inchangée) et le contexte
+ * déclaré (Q1, Jaccard des `goals`) sont deux lectures indépendantes de l'objectif ; la
+ * composante retient la plus favorable des deux, sans nouveau poids. `null` seulement si
+ * les deux lectures sont absentes — aucun nouveau paramètre (§4/§10 inchangés).
+ */
+export function goalsScore(a: LoveFeatures, b: LoveFeatures): number | null {
+  const pace = goalMatrix(a.goal, b.goal, a.intercultural, b.intercultural);
+  const ctx = jaccard(a.goals ?? [], b.goals ?? []);
+  if (pace === null && ctx === null) return null;
+  if (pace === null) return ctx;
+  if (ctx === null) return pace;
+  return safe01(Math.max(pace, ctx));
+}
+
 export function languageScore(a: readonly string[], b: readonly string[]): number | null {
   if (a.length === 0 || b.length === 0) return null; // liste vide ⇒ composante indisponible (§3.3)
   const j = jaccard(a, b);
@@ -54,7 +69,7 @@ export function buildComponents(a: LoveFeatures, b: LoveFeatures): Components {
   const language = languageScore(a.languages, b.languages);
   return {
     values: valuesScore(a, b),
-    goal: goalMatrix(a.goal, b.goal, a.intercultural, b.intercultural),
+    goal: goalsScore(a, b),
     language,
     culture: culturalScore(a.lifestyle, b.lifestyle, language),
     interests: jaccard(a.lifestyle, b.lifestyle),
