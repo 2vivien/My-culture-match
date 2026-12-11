@@ -7,7 +7,7 @@ import { assertLoveAdultUser } from './love.admissibility';
 import { loveTokens } from './love.breakdown';
 import { toLoveFeatures } from './love.features';
 import { EMPTY_PAIR_CONTEXT } from './love.pair-signals';
-import { canonicalizeGeneralValues } from './love.profile-bridge';
+import { canonicalizeGeneralProfileValues } from './love.profile-bridge';
 import { getLoveProfileAnswers } from './love.profile.service';
 import { computeAge } from './love.rules';
 import { rerank, type Rankable } from './love.rerank';
@@ -25,7 +25,8 @@ export async function loadViewer(userId: string): Promise<LoveViewer> {
     bio: schema.users.bio, location: schema.users.location, country: schema.users.country,
     internalCountry: schema.users.country, gender: schema.users.gender,
     birthdate: schema.users.birthdate, latitude: schema.users.latitude, longitude: schema.users.longitude,
-    locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values, languages: schema.users.languages,
+    locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values,
+    criteria: schema.users.criteria, languages: schema.users.languages,
   }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!row) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   const answers = await getLoveProfileAnswers(userId);
@@ -55,7 +56,7 @@ export function rankPool(
 }
 
 export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures, candidateFeatures?: LoveFeatures): LoveCandidateDto {
-  const candidateValues = candidateFeatures?.values ?? canonicalizeGeneralValues(row.values);
+  const candidateValues = candidateFeatures?.values ?? canonicalizeGeneralProfileValues(row.values, row.criteria);
   return {
     id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
     location: row.location, country: row.country, gender: row.gender,

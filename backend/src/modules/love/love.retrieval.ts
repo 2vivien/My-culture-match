@@ -34,6 +34,7 @@ export async function retrieveLovePool(userId: string, now: Date = new Date()): 
     longitude: schema.users.longitude,
     locationSharingEnabled: schema.users.locationSharingEnabled,
     values: schema.users.values,
+    criteria: schema.users.criteria,
     languages: schema.users.languages,
   })
     .from(schema.users)

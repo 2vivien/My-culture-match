@@ -29,6 +29,11 @@ describe('candidateDto', () => {
     expect(candidateDto(row, score, viewer).sharedValues).toEqual(['family', 'freedom']);
   });
 
+  it('sans features explicites, le repli DTO inclut aussi les critères canonisés', () => {
+    const withCriteria: LoveCandidateRow = { ...row, values: [], criteria: ['Respect mutuel', 'Projet familial'] };
+    expect(candidateDto(withCriteria, score, viewer).sharedValues).toEqual(['respect', 'family']);
+  });
+
   it('avec features candidat explicites, les valeurs du questionnaire priment sur la ligne', () => {
     const candidate = toLoveFeatures({ ...row }, {
       goals: ['serious'], relationship: 'serious', values: ['respect', 'honesty', 'family'],

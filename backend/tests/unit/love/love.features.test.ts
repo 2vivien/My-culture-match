@@ -24,6 +24,15 @@ describe('projection sûre des features', () => {
     expect(out.softValues).toBeUndefined();
   });
 
+  it('sans questionnaire : les critères essentiels généraux entrent en repli souple, jamais en dur', () => {
+    const out = toLoveFeatures(source({ values: [], criteria: ['Humour', 'Projet familial', 'Stabilité financière'] }), null);
+    expect(out.values).toEqual(['humor', 'family']);
+    expect(out.hardValues).toEqual([]);
+    // Avec questionnaire, les critères généraux sont ignorés (les réponses Love priment).
+    const withProfile = toLoveFeatures(source({ values: ['Liberté'], criteria: ['Humour'] }), answers);
+    expect(withProfile.values).toEqual(['respect', 'honesty', 'family']);
+  });
+
   it('aucun champ sensible ne sort de la projection', () => {
     const out = toLoveFeatures(source(), answers);
     for (const key of ['ethnicity', 'region', 'residenceCountry', 'residenceRegion', 'residenceCity', 'situation', 'relationshipStatus']) {

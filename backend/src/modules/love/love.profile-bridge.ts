@@ -72,6 +72,18 @@ export function suggestLoveValuesFromCriteria(raw: readonly string[] | null | un
 }
 
 /**
+ * Repli souple sans questionnaire Love : valeurs générales canonisées + critères
+ * essentiels canonisés, dédupliqués dans l'ordre d'apparition. Toujours des valeurs
+ * souples — aucun appelant ne doit en déduire des `hardValues`.
+ */
+export function canonicalizeGeneralProfileValues(
+  values: readonly string[] | null | undefined,
+  criteria: readonly string[] | null | undefined,
+): LoveValueCode[] {
+  return [...new Set([...canonicalizeGeneralValues(values), ...suggestLoveValuesFromCriteria(criteria)])];
+}
+
+/**
  * Suggestions de pré-remplissage issues du seul profil de la personne connectée.
  * `intention='marriage'` est la seule correspondance non ambiguë vers serious ;
  * `diaspora='yes'` suggère seulement une distance internationale. Tout le reste
