@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { requireAuth } from '../auth/require-auth';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
-import { isServerOnlyEvent, PRODUCT_EVENTS } from './product-events.policy';
+import { isServerOnlyEvent, PRODUCT_EVENTS, validateEventProperties } from './product-events.policy';
 import { recordProductEvent } from './product-events.service';
 
 const productEventsRoutes = new Hono();
@@ -21,6 +21,8 @@ productEventsRoutes.post('/analytics/event', zValidator('json', z.object({
   const { event, properties } = c.req.valid('json');
   // Un client ne peut pas s'auto-attribuer un événement produit par le backend après action validée.
   if (isServerOnlyEvent(event)) throw AppError.badRequest('Événement réservé au serveur', 'PRODUCT_EVENT_SERVER_ONLY');
+  const checked = validateEventProperties(event, properties);
+  if (!checked.ok) throw AppError.badRequest('Propriétés analytics invalides', checked.code ?? 'PRODUCT_EVENT_INVALID_PROPERTIES');
   await recordProductEvent(userId, event, properties);
   return c.json({ ok: true }, 202);
 });

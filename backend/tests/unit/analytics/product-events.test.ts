@@ -1,9 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CLIENT_ALLOWED_EVENTS, isClientAllowedEvent, isProductEvent, isServerOnlyEvent, sanitizeProperties,
+  CLIENT_ALLOWED_EVENTS, FOLLOW_SENT_STATUSES, hasSensitiveValue,
+  isClientAllowedEvent, isProductEvent, isServerOnlyEvent, sanitizeProperties, validateEventProperties,
 } from '../../../src/modules/analytics/product-events.policy';
 
-describe('product_events — taxonomie et sanitisation', () => {
+describe('product_events — taxonomie et frontière client/serveur', () => {
   it('n accepte que les événements instrumentables', () => {
     expect(isProductEvent('feed_impression')).toBe(true);
     expect(isProductEvent('user_blocked')).toBe(true);
@@ -24,23 +25,44 @@ describe('product_events — taxonomie et sanitisation', () => {
     expect(isServerOnlyEvent('impression')).toBe(true);
     expect(isServerOnlyEvent('connection_sent')).toBe(false);
   });
+});
 
-  it('supprime les clés sensibles et les valeurs non scalaires', () => {
-    const out = sanitizeProperties({ email: 'a@b.c', ethnicity: 'x', latitude: 1, country: 'SN', ok: 'yes', nested: { a: 1 }, n: 3, bad: Number.NaN });
-    expect(out).toEqual({ ok: 'yes', n: 3 });
+describe('product_events — allowlist stricte par événement', () => {
+  it('ne garde que les propriétés nommées par le schéma de l’événement', () => {
+    expect(sanitizeProperties('follow_sent', {
+      status: FOLLOW_SENT_STATUSES[1], email: 'alice@example.com', nested: { a: 1 }, extra: 'x',
+    })).toEqual({ status: FOLLOW_SENT_STATUSES[1] });
+    expect(sanitizeProperties('impression', { count: 7, source: 'feed' })).toEqual({ count: 7 });
+    expect(sanitizeProperties('love_like', { anything: 'x' })).toEqual({});
+    expect(sanitizeProperties('follow_sent', null)).toEqual({});
   });
 
-  it('rejette une valeur contenant un email ou des coordonnées, sans toucher aux autres propriétés', () => {
-    const out = sanitizeProperties({ source: 'checkbox', contact: 'jean@example.com', geo: '48.8566,2.3522', ok: 'yes' });
-    expect(out).toEqual({ source: 'checkbox', ok: 'yes' });
+  it('rejette les valeurs hors bornes, non entières, non finies ou hors enum', () => {
+    expect(sanitizeProperties('impression', { count: 101 })).toEqual({});
+    expect(sanitizeProperties('impression', { count: -1 })).toEqual({});
+    expect(sanitizeProperties('impression', { count: 1.5 })).toEqual({});
+    expect(sanitizeProperties('impression', { count: Number.NaN })).toEqual({});
+    expect(sanitizeProperties('impression', { count: Number.POSITIVE_INFINITY })).toEqual({});
+    expect(sanitizeProperties('follow_sent', { status: 'APPROVED' })).toEqual({});
   });
 
-  it('borne longueur et nombre de champs', () => {
-    const input: Record<string, string> = {};
-    for (let i = 0; i < 20; i++) input[`k${i}`] = 'x'.repeat(200);
-    const out = sanitizeProperties(input);
-    expect(Object.keys(out)).toHaveLength(12);
-    expect(out['k0']).toHaveLength(120);
-    expect(sanitizeProperties(null)).toEqual({});
+  it('détecte email, téléphone, URL et coordonnées dans les chaînes restantes', () => {
+    for (const value of ['alice@example.com', 'Mon numéro est 22912345678', '229 12 34 56',
+      'voir https://exemple.com/x', 'www.exemple.com', '48.8566,2.3522', 'lat 48.8566']) {
+      expect(hasSensitiveValue(value)).toBe(true);
+    }
+    expect(hasSensitiveValue('checkbox')).toBe(false);
+    expect(sanitizeProperties('follow_sent', { status: 'Mon numéro est 22912345678' })).toEqual({});
+  });
+
+  it('valide strictement côté route : clé inconnue, valeur invalide ou event inconnu', () => {
+    expect(validateEventProperties('follow_sent', { status: FOLLOW_SENT_STATUSES[0] })).toEqual({ ok: true });
+    expect(validateEventProperties('follow_sent', undefined)).toEqual({ ok: true });
+    expect(validateEventProperties('follow_sent', { status: FOLLOW_SENT_STATUSES[0], extra: 1 }))
+      .toEqual({ ok: false, code: 'PRODUCT_EVENT_INVALID_PROPERTIES' });
+    expect(validateEventProperties('impression', { count: 1e12 }))
+      .toEqual({ ok: false, code: 'PRODUCT_EVENT_INVALID_PROPERTIES' });
+    expect(validateEventProperties('unknown', {}))
+      .toEqual({ ok: false, code: 'PRODUCT_EVENT_UNKNOWN' });
   });
 });

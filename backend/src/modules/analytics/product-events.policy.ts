@@ -26,20 +26,65 @@ export const isServerOnlyEvent = (event: string): boolean => (SERVER_ONLY_EVENTS
 export const isClientAllowedEvent = (event: string): boolean => (CLIENT_ALLOWED_EVENTS as readonly string[]).includes(event);
 
 const FORBIDDEN = /email|phone|password|token|secret|ethnic|birthdate|address|latitude|longitude|country|region|ip/i;
-/** Motifs simples déjà utilisés dans le repo (auth.schemas) + paire lat,lon : une valeur sensible est rejetée, pas tout le payload. */
-const SENSITIVE_VALUE = /[^\s@]+@[^\s@]+\.[^\s@]{2,}|-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}/;
+/** Email, téléphone (≥8 chiffres consécutifs), URL, paire lat,lon ou décimale type coordonnée. */
+const SENSITIVE_VALUE = new RegExp([
+  String.raw`[^\s@]+@[^\s@]+\.[^\s@]{2,}`,
+  String.raw`\+?\d[\d\s().-]{6,}\d|\b\d{8,}\b`,
+  String.raw`https?:\/\/\S+|www\.\S+`,
+  String.raw`-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}|\b-?\d{1,3}\.\d{4,}\b`,
+].join('|'), 'i');
 
-/** Filtre les propriétés : scalaires, clés sûres, valeurs non identifiantes, 12 champs max, 120 caractères max. */
-export function sanitizeProperties(input: unknown): Record<string, string | number | boolean> {
+/** Statuts réellement émis par `followUser` : public immédiat ou demande privée en attente. */
+export const FOLLOW_SENT_STATUSES = ['ACCEPTED', 'PENDING'] as const;
+
+type PropertyRule =
+  | { type: 'string'; values?: readonly string[]; maxLength?: number }
+  | { type: 'integer'; min: number; max: number }
+  | { type: 'number'; min: number; max: number }
+  | { type: 'boolean' };
+
+/**
+ * Allowlist stricte par événement : une clé absente du schéma est refusée, pas tronquée.
+ * Seuls deux producteurs émettent des propriétés : `follow_sent.status` et `impression.count`.
+ */
+const EVENT_PROPERTIES: Partial<Record<ProductEvent, Record<string, PropertyRule>>> = {
+  follow_sent: { status: { type: 'string', values: FOLLOW_SENT_STATUSES } },
+  impression: { count: { type: 'integer', min: 0, max: 100 } },
+};
+
+export const hasSensitiveValue = (value: string): boolean => SENSITIVE_VALUE.test(value);
+
+function isValidProperty(value: unknown, rule: PropertyRule): boolean {
+  if (rule.type === 'string') return typeof value === 'string'
+    && value.length <= (rule.maxLength ?? 120)
+    && (!rule.values || (rule.values as readonly string[]).includes(value))
+    && !hasSensitiveValue(value);
+  if (rule.type === 'integer') return typeof value === 'number' && Number.isInteger(value) && value >= rule.min && value <= rule.max;
+  if (rule.type === 'number') return typeof value === 'number' && Number.isFinite(value) && value >= rule.min && value <= rule.max;
+  return typeof value === 'boolean';
+}
+
+/** Filtre best-effort des producteurs internes : ne garde que les propriétés autorisées et valides. */
+export function sanitizeProperties(event: string, input: unknown): Record<string, string | number | boolean> {
   const out: Record<string, string | number | boolean> = {};
   if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
+  const schema = isProductEvent(event) ? EVENT_PROPERTIES[event] ?? {} : {};
   for (const [key, value] of Object.entries(input)) {
-    if (Object.keys(out).length >= 12 || FORBIDDEN.test(key)) continue;
-    if (typeof value === 'string') { if (!SENSITIVE_VALUE.test(value)) out[key] = value.slice(0, 120); }
-    else if (typeof value === 'number' && Number.isFinite(value)) out[key] = value;
-    else if (typeof value === 'boolean') out[key] = value;
+    const rule = schema[key];
+    if (!rule || FORBIDDEN.test(key)) continue;
+    if (isValidProperty(value, rule)) out[key] = value as string | number | boolean;
   }
   return out;
+}
+
+/** Validation stricte pour la route HTTP : clé inconnue ou valeur invalide → rejet explicite. */
+export function validateEventProperties(event: string, input: unknown): { ok: boolean; code?: string } {
+  if (!isProductEvent(event)) return { ok: false, code: 'PRODUCT_EVENT_UNKNOWN' };
+  if (input === undefined) return { ok: true };
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return { ok: false, code: 'PRODUCT_EVENT_INVALID_PROPERTIES' };
+  const kept = sanitizeProperties(event, input);
+  if (Object.keys(kept).length !== Object.keys(input as object).length) return { ok: false, code: 'PRODUCT_EVENT_INVALID_PROPERTIES' };
+  return { ok: true };
 }
 
 export const isProductEvent = (v: string): v is ProductEvent => (PRODUCT_EVENTS as readonly string[]).includes(v);

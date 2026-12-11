@@ -7,7 +7,7 @@ import { isProductEvent, sanitizeProperties, type ProductEvent } from './product
 export async function recordProductEvent(userId: string | null, event: string, properties: unknown): Promise<void> {
   if (!isProductEvent(event)) return;
   try {
-    await db.insert(schema.productEvents).values({ userId, event, properties: sanitizeProperties(properties) });
+    await db.insert(schema.productEvents).values({ userId, event, properties: sanitizeProperties(event, properties) });
   } catch (err) {
     logger.warn({ event, err: { message: String(err) } }, 'product_events : écriture ignorée');
   }
