@@ -1,0 +1,61 @@
+import { api } from './api';
+
+/** Contrat #147 : audience d'un check-in, portée par le serveur et jamais devinée côté client. */
+export type CheckinVisibility = 'none' | 'close_friends' | 'mutual_friends';
+
+export const CHECKIN_NOTE_MAX = 60;
+
+/** Libellés exacts de l'UI Maps : jamais « Tout le monde ». */
+export const CHECKIN_VISIBILITY_LABELS: Record<CheckinVisibility, string> = {
+  none: 'Personne',
+  close_friends: 'Amis proches',
+  mutual_friends: 'Tous mes amis',
+};
+
+export interface LocationCheckin {
+  userId: string;
+  name: string;
+  username: string;
+  avatar: string | null;
+  note: string | null;
+  latitude: number;
+  longitude: number;
+  /** Présent seulement pour son propre check-in ; null/absent pour autrui. */
+  visibility: CheckinVisibility | null;
+  expiresAt: string;
+  updatedAt: string;
+}
+
+export interface CheckinPublishInput {
+  latitude: number;
+  longitude: number;
+  note: string | null;
+  visibility: CheckinVisibility;
+}
+
+/**
+ * Check-ins volontaires : aucune écriture ici hormis la publication confirmée et le retrait explicite.
+ * Le serveur arrondit les coordonnées et fixe l'expiration à 24 h.
+ */
+export const locationCheckinsService = {
+  async list(latitude: number, longitude: number, radiusKm = 25): Promise<LocationCheckin[]> {
+    const { checkins } = await api.get<{ checkins: LocationCheckin[] }>(
+      `/api/location/checkins?lat=${latitude}&lon=${longitude}&radiusKm=${radiusKm}`,
+    );
+    return checkins ?? [];
+  },
+
+  async me(): Promise<LocationCheckin | null> {
+    const { checkin } = await api.get<{ checkin: LocationCheckin | null }>('/api/location/checkins/me');
+    return checkin ?? null;
+  },
+
+  async publish(input: CheckinPublishInput): Promise<LocationCheckin> {
+    return api.post<LocationCheckin>('/api/location/checkins', input);
+  },
+
+  async remove(): Promise<boolean> {
+    const { deleted } = await api.delete<{ deleted: boolean }>('/api/location/checkins/me');
+    return Boolean(deleted);
+  },
+};
