@@ -89,13 +89,15 @@ describe('planification', () => {
     startCronWorkers();
     startCronWorkers(); // idempotent
     expect(fakeWorkers.map((w) => w.name).sort()).toEqual([
-      'love.events.cleanup', 'map-notes.cleanup', 'presence.cleanup', 'product-events.purge', 'session.cleanup',
-      'temporal-message.reveal', 'user.suggestions',
+      'love.events.cleanup', 'map-checkins.cleanup', 'map-notes.cleanup', 'map-share-links.cleanup',
+      'presence.cleanup', 'product-events.purge', 'session.cleanup', 'temporal-message.reveal', 'user.suggestions',
     ]);
     const loveCleanup = fakeQueues.find((q) => q.name === 'love.events.cleanup')!;
     expect(loveCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 5 * * *' } }));
     const notesCleanup = fakeQueues.find((q) => q.name === 'map-notes.cleanup')!;
     expect(notesCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 * * * *' } }));
+    const shareCleanup = fakeQueues.find((q) => q.name === 'map-share-links.cleanup')!;
+    expect(shareCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 * * * *' } }));
 
     const reveal = fakeQueues.find((q) => q.name === 'temporal-message.reveal')!;
     expect(reveal.add).toHaveBeenCalledWith('cron', {}, { repeat: { pattern: '* * * * *' }, jobId: 'cron-temporal-message.reveal' });
