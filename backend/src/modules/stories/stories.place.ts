@@ -81,6 +81,8 @@ export interface StoryMarkerInput {
   story: { authorId: string; placeLat: number | null; placeLon: number | null; expiresAt: Date };
   author: {
     sharingEnabled: boolean;
+    /** Même horodatage que la carte : un auteur périmé ne projette plus de marqueur. */
+    locationUpdatedAt: Date | string | null | undefined;
     visibility: string | null;
     audienceMode: string | null;
     ghost: boolean | null;
@@ -107,6 +109,7 @@ export function evaluateStoryMarker(input: StoryMarkerInput, now = Date.now()): 
       id: story.authorId,
       latitude: story.placeLat,
       longitude: story.placeLon,
+      locationUpdatedAt: author.locationUpdatedAt,
       visibility: author.visibility,
       audienceMode: author.audienceMode,
       ghost: author.ghost,

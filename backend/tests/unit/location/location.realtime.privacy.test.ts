@@ -36,6 +36,7 @@ const emitter = (over: Partial<NearbyCandidate> = {}): NearbyCandidate => ({
   audienceMode: 'default',
   ghost: false,
   expiresAt: null,
+  locationUpdatedAt: new Date(),
   ...over,
 });
 
@@ -74,6 +75,12 @@ describe('emitNearbyUpdateToVisibleNeighbors', () => {
   it('n\'émet pas vers une personne ayant bloqué l\'émetteur', async () => {
     queue([], [{ blockerId: VIEWER, blockedId: EMITTER }]);
     await emitNearbyUpdateToVisibleNeighbors(EMITTER, emitter());
+    expect(h.emitToUser).not.toHaveBeenCalled();
+  });
+
+  it('n\'émet pas si la position de l\'émetteur est périmée', async () => {
+    queue([{ fromUserId: EMITTER, toUserId: VIEWER }]);
+    await emitNearbyUpdateToVisibleNeighbors(EMITTER, emitter({ locationUpdatedAt: new Date(Date.now() - 5 * 60 * 1000 - 1) }));
     expect(h.emitToUser).not.toHaveBeenCalled();
   });
 

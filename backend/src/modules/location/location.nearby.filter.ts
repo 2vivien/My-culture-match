@@ -1,4 +1,4 @@
-import { canSeeLocation, shouldHideLocation, type AudienceMode, type LocationVisibility } from './location.policy';
+import { canSeeLocation, isPositionFresh, shouldHideLocation, type AudienceMode, type LocationVisibility } from './location.policy';
 
 /**
  * Visibilité appliquée quand la ligne de réglages manque ou est invalide. Identique au défaut de la base
@@ -15,7 +15,7 @@ const AUDIENCES: readonly string[] = ['default', 'selected', 'except'];
 export const isLocationVisibility = (v: unknown): v is LocationVisibility => typeof v === 'string' && VISIBILITIES.includes(v);
 export const isAudienceMode = (v: unknown): v is AudienceMode => typeof v === 'string' && AUDIENCES.includes(v);
 
-export type NearbyRejection = 'self' | 'blocked' | 'no_coordinates' | 'hidden' | 'not_allowed' | 'out_of_range';
+export type NearbyRejection = 'self' | 'blocked' | 'no_coordinates' | 'hidden' | 'stale_position' | 'not_allowed' | 'out_of_range';
 
 export type NearbyDecision = { visible: true } | { visible: false; reason: NearbyRejection };
 
@@ -28,6 +28,8 @@ export interface NearbyCandidate {
   audienceMode: string | null;
   ghost: boolean | null;
   expiresAt: Date | null;
+  /** Horodatage du dernier heartbeat : une position sans date exploitable n'est jamais diffusée. */
+  locationUpdatedAt: Date | string | null | undefined;
 }
 
 export interface NearbyRelations {
@@ -55,6 +57,11 @@ export function evaluateNearbyCandidate(
   if (candidate.latitude === null || candidate.longitude === null) return { visible: false, reason: 'no_coordinates' };
   if (shouldHideLocation({ sharingEnabled: true, ghostMode: candidate.ghost ?? false, expiresAt: candidate.expiresAt }, now)) {
     return { visible: false, reason: 'hidden' };
+  }
+  // Masquage seulement : on ne modifie ni le réglage de partage, ni les coordonnées en base.
+  // Un heartbeat valide rafraîchit `locationUpdatedAt` et restaure la visibilité (seul chemin de reprise).
+  if (!isPositionFresh(candidate.locationUpdatedAt, new Date(now))) {
+    return { visible: false, reason: 'stale_position' };
   }
   const visibility: LocationVisibility = isLocationVisibility(candidate.visibility) ? candidate.visibility : DEFAULT_LOCATION_VISIBILITY;
   const mode: AudienceMode = isAudienceMode(candidate.audienceMode) ? candidate.audienceMode : 'default';

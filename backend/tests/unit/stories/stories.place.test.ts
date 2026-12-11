@@ -99,7 +99,7 @@ const future = new Date(Date.now() + 3600_000);
 const base = (over: Partial<StoryMarkerInput> = {}, authorOver: Partial<StoryMarkerInput['author']> = {}, storyOver: Partial<StoryMarkerInput['story']> = {}): StoryMarkerInput => ({
   viewerId: 'viewer',
   story: { authorId: 'author', placeLat: 6.37, placeLon: 2.39, expiresAt: future, ...storyOver },
-  author: { sharingEnabled: true, visibility: 'friends', audienceMode: 'default', ghost: false, locationExpiresAt: null, ...authorOver },
+  author: { sharingEnabled: true, locationUpdatedAt: new Date(), visibility: 'friends', audienceMode: 'default', ghost: false, locationExpiresAt: null, ...authorOver },
   relations: { friendIds: new Set(['author']), friendOfFriendIds: new Set(), blockedIds: new Set(), listedByIds: new Set() },
   distanceKm: 3,
   ...over,
@@ -108,6 +108,11 @@ const base = (over: Partial<StoryMarkerInput> = {}, authorOver: Partial<StoryMar
 describe('evaluateStoryMarker', () => {
   it('visible pour un suivi mutuel, avec la visibilité « amis »', () => {
     expect(evaluateStoryMarker(base())).toEqual({ visible: true });
+  });
+
+  it('une position GPS périmée chez l’auteur masque aussi son marqueur', () => {
+    expect(evaluateStoryMarker(base({}, { locationUpdatedAt: new Date(Date.now() - 5 * 60 * 1000 - 1) })))
+      .toEqual({ visible: false, reason: 'stale_position' });
   });
 
   it('une story expirée n’apparaît plus', () => {

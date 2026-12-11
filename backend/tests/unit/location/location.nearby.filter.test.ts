@@ -17,6 +17,7 @@ const candidate = (over: Partial<NearbyCandidate> = {}): NearbyCandidate => ({
   audienceMode: 'default',
   ghost: false,
   expiresAt: null,
+  locationUpdatedAt: new Date(NOW),
   ...over,
 });
 
@@ -96,6 +97,22 @@ describe('évaluation d’un candidat « People Nearby »', () => {
     it('coordonnées absentes : refusé', () => {
       expect(run(candidate({ latitude: null }), relations(), null)).toEqual({ visible: false, reason: 'no_coordinates' });
       expect(run(candidate({ longitude: null }), relations(), null)).toEqual({ visible: false, reason: 'no_coordinates' });
+    });
+  });
+
+  describe('fraîcheur de la position', () => {
+    it('position périmée : refus explicite `stale_position`', () => {
+      expect(run(candidate({ locationUpdatedAt: new Date(NOW - 5 * 60 * 1000 - 1) }), relOf('stranger')))
+        .toEqual({ visible: false, reason: 'stale_position' });
+    });
+    it('pile au seuil : visible ; sans horodatage ou horloge aberrante : refusé', () => {
+      expect(run(candidate({ locationUpdatedAt: new Date(NOW - 5 * 60 * 1000) }), relOf('stranger')).visible).toBe(true);
+      expect(run(candidate({ locationUpdatedAt: null }), relOf('stranger'))).toEqual({ visible: false, reason: 'stale_position' });
+      expect(run(candidate({ locationUpdatedAt: 'invalid' }), relOf('stranger'))).toEqual({ visible: false, reason: 'stale_position' });
+      expect(run(candidate({ locationUpdatedAt: new Date(NOW + 120_000) }), relOf('stranger'))).toEqual({ visible: false, reason: 'stale_position' });
+    });
+    it('un réglage de partage intact ne rend pas une position périmée visible', () => {
+      expect(run(candidate({ locationUpdatedAt: new Date(NOW - 3_600_000) }), relOf('friend'))).toEqual({ visible: false, reason: 'stale_position' });
     });
   });
 

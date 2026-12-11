@@ -21,6 +21,7 @@ export async function nearbySources(
   const box = boundingBox(latitude, longitude, NEARBY_RADIUS_KM);
   const rows = await db.select({
     id: schema.users.id, latitude: schema.users.latitude, longitude: schema.users.longitude,
+    locationUpdatedAt: schema.users.locationUpdatedAt,
     visibility: userLocationSettings.visibility, audienceMode: userLocationSettings.audienceMode,
     ghost: userLocationSettings.ghostMode, expiresAt: userLocationSettings.expiresAt,
   }).from(schema.users).leftJoin(userLocationSettings, eq(userLocationSettings.userId, schema.users.id))

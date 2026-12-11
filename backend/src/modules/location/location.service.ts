@@ -198,7 +198,7 @@ export async function getPeopleNearby(userId: string, exploration?: { latitude: 
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
     bio: schema.users.bio, country: schema.users.country, location: schema.users.location, languages: schema.users.languages,
     values: schema.users.values, intention: schema.users.intention, latitude: schema.users.latitude, longitude: schema.users.longitude,
-    updated: schema.users.locationUpdatedAt, visibility: userLocationSettings.visibility, precision: userLocationSettings.precision,
+    locationUpdatedAt: schema.users.locationUpdatedAt, visibility: userLocationSettings.visibility, precision: userLocationSettings.precision,
     ghost: userLocationSettings.ghostMode, showDistance: userLocationSettings.showDistance, showActive: userLocationSettings.showActiveStatus,
     expiresAt: userLocationSettings.expiresAt, audienceMode: userLocationSettings.audienceMode,
   }).from(schema.users).leftJoin(userLocationSettings, eq(userLocationSettings.userId, schema.users.id)).where(and(
@@ -230,7 +230,7 @@ export async function getPeopleNearby(userId: string, exploration?: { latitude: 
       languages: c.languages, values: c.values, intention: c.intention, matchScore: computeVisibleMatchScore(viewer, c, access.get(c.id)?.country ?? false), ...position, distanceKm,
       distanceLabel: distanceKm === null ? null : distanceKm < 1 ? 'Nearby' : `~${distanceKm} km away`,
       isMutualFollow: friends.has(c.id), isFriendOfFriend: fof.has(c.id),
-      isActive: c.showActive ? !!c.updated && Date.now() - c.updated.getTime() < 120000 : false,
+      isActive: c.showActive ? !!c.locationUpdatedAt && Date.now() - c.locationUpdatedAt.getTime() < 120000 : false,
     });
   }
   people.sort((a, b) => Number(a.distanceKm ?? 999) - Number(b.distanceKm ?? 999));
@@ -288,12 +288,15 @@ export async function emitNearbyUpdateToVisibleNeighbors(
 
 async function notifyLocationChange(userId: string, settings: LocationSettingsDto) {
   if (!settings.sharingEnabled || settings.ghostMode) return;
-  const [user] = await db.select({ latitude: schema.users.latitude, longitude: schema.users.longitude }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  const [user] = await db.select({ latitude: schema.users.latitude, longitude: schema.users.longitude, locationUpdatedAt: schema.users.locationUpdatedAt }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (user?.latitude === null || user?.latitude === undefined || user.longitude === null || user.longitude === undefined) return;
+  // Chemin d'émission sans heartbeat : on relit l'horodatage stocké. S'il est périmé,
+  // evaluateNearbyCandidate refusera l'émetteur pour tous les destinataires.
   await emitNearbyUpdateToVisibleNeighbors(userId, {
     id: userId,
     latitude: user.latitude,
     longitude: user.longitude,
+    locationUpdatedAt: user.locationUpdatedAt,
     visibility: settings.visibility,
     audienceMode: settings.audienceMode,
     ghost: settings.ghostMode,

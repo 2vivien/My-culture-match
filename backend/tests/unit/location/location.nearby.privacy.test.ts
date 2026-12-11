@@ -56,7 +56,7 @@ function candidate(over: CandidateOverrides = {}) {
     intention: null,
     latitude: 6.41,
     longitude: 2.43,
-    updated: new Date(),
+    locationUpdatedAt: new Date(),
     visibility: 'everyone',
     precision: 'approximate',
     ghost: false,

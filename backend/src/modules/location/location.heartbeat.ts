@@ -22,13 +22,16 @@ export async function updateLocationHeartbeat(userId: string, latitude: number, 
   if (!current) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   if (!current.sharingEnabled || current.ghostMode) throw AppError.forbidden('Le partage de localisation est désactivé', 'LOCATION_NOT_SHARED');
 
-  await db.update(schema.users).set({ latitude, longitude, locationUpdatedAt: new Date(), updatedAt: new Date() }).where(eq(schema.users.id, userId));
+  // Un seul horodatage pour l'écriture et l'émission : le heartbeat accepté est frais par construction.
+  const now = new Date();
+  await db.update(schema.users).set({ latitude, longitude, locationUpdatedAt: now, updatedAt: now }).where(eq(schema.users.id, userId));
 
-  // Ne prévient que les voisins qui peuvent réellement voir l'émetteur (blocages, audience, visibilité, rayon).
+  // Ne prévient que les voisins qui peuvent réellement voir l'émetteur (blocages, audience, visibilité, rayon, fraîcheur).
   await emitNearbyUpdateToVisibleNeighbors(userId, {
     id: userId,
     latitude,
     longitude,
+    locationUpdatedAt: now,
     visibility: current.visibility,
     audienceMode: current.audienceMode,
     ghost: current.ghostMode,

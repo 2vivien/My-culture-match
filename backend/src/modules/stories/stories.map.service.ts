@@ -47,6 +47,7 @@ export async function getMapStories(viewerId: string, origin?: { latitude: numbe
       name: schema.users.name,
       avatar: schema.users.avatar,
       sharing: schema.users.locationSharingEnabled,
+      locationUpdatedAt: schema.users.locationUpdatedAt,
       visibility: userLocationSettings.visibility,
       audienceMode: userLocationSettings.audienceMode,
       ghost: userLocationSettings.ghostMode,
@@ -79,7 +80,7 @@ export async function getMapStories(viewerId: string, origin?: { latitude: numbe
     return evaluateStoryMarker({
       viewerId,
       story: { authorId: story.userId, placeLat: story.placeLat, placeLon: story.placeLon, expiresAt: story.expiresAt },
-      author: { sharingEnabled: r.sharing, visibility: r.visibility, audienceMode: r.audienceMode, ghost: r.ghost, locationExpiresAt: r.locationExpiresAt },
+      author: { sharingEnabled: r.sharing, locationUpdatedAt: r.locationUpdatedAt, visibility: r.visibility, audienceMode: r.audienceMode, ghost: r.ghost, locationExpiresAt: r.locationExpiresAt },
       relations,
       distanceKm,
     }).visible;
