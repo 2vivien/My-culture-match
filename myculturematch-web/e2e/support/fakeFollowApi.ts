@@ -289,7 +289,13 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         Object.assign(world.settingsOf(me), body as Partial<FakeSettings>);
         return json({ success: true, settings: world.settingsOf(me) });
       }
-      if (is('PATCH', /^\/api\/users\/me\/location$/)) return json({ success: true });
+      // Le backend unifie l'activation dans cette seule écriture : le front ne fait plus de second PATCH settings.
+      if (is('PATCH', /^\/api\/users\/me\/location$/)) {
+        if ((body as { enabled?: boolean } | undefined)?.enabled) {
+          Object.assign(world.settingsOf(me), { sharingEnabled: true, ghostMode: false });
+        }
+        return json({ success: true });
+      }
       if (is('GET', /^\/api\/location\/reach$/)) return json(world.reachOf(me));
       if (is('GET', /^\/api\/location\/stories/)) return json({ stories: [] });
       if (is('GET', /^\/api\/location\/notes/)) return json({ notes: [] });
