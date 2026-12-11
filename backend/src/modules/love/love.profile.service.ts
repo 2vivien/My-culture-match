@@ -4,6 +4,8 @@ import { loveProfileSchema, LOVE_QUESTIONS, sensitiveCategoriesInProfile, type L
 import { loveQuestionnairesCompletedTotal } from '../../infrastructure/monitoring/metrics';
 import { sensitiveNotice, type SensitiveCategory } from './love.guardrails';
 import { loveQuestionnaireSuggestions, type LoveQuestionnaireSuggestions } from './love.profile-bridge';
+import { redis } from '../../infrastructure/redis';
+import { loveCandidatesKey } from './love.blocks';
 
 export interface LoveProfileDto { completed: boolean; answers: LoveProfileAnswers | null; questions: typeof LOVE_QUESTIONS; suggestions?: LoveQuestionnaireSuggestions; ignoredCategories?: SensitiveCategory[]; notice?: string }
 
@@ -43,6 +45,7 @@ export async function saveLoveProfile(userId: string, answers: LoveProfileAnswer
   await db.insert(schema.loveProfiles)
     .values({ userId, answers })
     .onConflictDoUpdate({ target: schema.loveProfiles.userId, set: { answers, updatedAt: new Date() } });
+  await redis.del(loveCandidatesKey(userId));
   if (firstCompletion) loveQuestionnairesCompletedTotal.inc();
   const dto = await getLoveProfile(userId);
   // Transparence : ces éléments sont conservés sur le profil mais n'influencent jamais les recherches.

@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { chain } from '../helpers/drizzle-fake';
 
-const h = vi.hoisted(() => ({ select: vi.fn() }));
+const h = vi.hoisted(() => ({ select: vi.fn(), insert: vi.fn(), del: vi.fn() }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
-  return { db: { select: h.select }, schema };
+  return { db: { select: h.select, insert: h.insert }, schema };
 });
 vi.mock('../../../src/infrastructure/monitoring/metrics', () => ({ loveQuestionnairesCompletedTotal: { inc: vi.fn() } }));
+vi.mock('../../../src/infrastructure/redis', () => ({ redis: { del: h.del } }));
 
-import { getLoveProfile } from '../../../src/modules/love/love.profile.service';
+import { getLoveProfile, saveLoveProfile } from '../../../src/modules/love/love.profile.service';
 
 const general = {
   values: ['Liberté', 'Santé'], criteria: ['Humour', 'Communication'],
@@ -49,5 +50,17 @@ describe('GET profil Love — suggestions additives', () => {
     h.select.mockReturnValueOnce(chain([])).mockReturnValueOnce(chain([{ values: [], criteria: [], intention: 'dating', diaspora: 'no' }]));
     const dto = await getLoveProfile('u1');
     expect(dto).not.toHaveProperty('suggestions');
+  });
+
+  it('saveLoveProfile invalide le cache candidats du viewer après upsert', async () => {
+    h.insert.mockReturnValue({ values: () => ({ onConflictDoUpdate: vi.fn().mockResolvedValue(undefined) }) });
+    h.del.mockResolvedValue(1);
+    h.select
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ answers: validAnswers }]))
+      .mockReturnValueOnce(chain([general]));
+    const dto = await saveLoveProfile('u1', validAnswers);
+    expect(dto.completed).toBe(true);
+    expect(h.del).toHaveBeenCalledWith('love:candidates:u1');
   });
 });
