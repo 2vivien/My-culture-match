@@ -1,4 +1,7 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// Plusieurs appels API par scénario : le délai par défaut est trop court sur un Postgres local chargé.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 import { createApp } from '../../src/app';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';

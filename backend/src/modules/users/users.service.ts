@@ -6,7 +6,7 @@ import { requiresConsent } from '../location/location.policy';
 import { viewableFieldsFor } from '../consent/consent.service';
 import { computeAge } from '../love/love.rules';
 import { isAdult, MIN_AGE } from '../../shared/utils/age';
-import { disableLocationSharing, enableLocationSharing } from '../location/location.sharing';
+import { setLocationSharing } from '../location/location.sharing';
 import type { ProfilePatchInput } from './users.schemas';
 import type { SituationDetails } from '../../shared/utils/situation';
 import { addFollower, removeFollower, followingKey } from '../feed/fanout';
@@ -196,11 +196,11 @@ export async function updateLocation(
   }
 
   if (!enabled) {
-    await disableLocationSharing(userId);
+    await setLocationSharing(userId, false);
     return { success: true, latitude: null, longitude: null, locationSharingEnabled: false };
   }
 
-  await enableLocationSharing(userId, { latitude: input.latitude, longitude: input.longitude });
+  await setLocationSharing(userId, true, { latitude: input.latitude, longitude: input.longitude });
   const hasCoords = Number.isFinite(input.latitude) && Number.isFinite(input.longitude);
   return { success: true, latitude: hasCoords ? (input.latitude as number) : null, longitude: hasCoords ? (input.longitude as number) : null, locationSharingEnabled: true };
 }

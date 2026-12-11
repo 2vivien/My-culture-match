@@ -11,7 +11,7 @@ import { computeVisibleMatchScore } from '../users/match-score';
 import { viewableFieldsFor } from '../consent/consent.service';
 import { jitterSecret, obfuscatePosition } from './location.privacy';
 import { env } from '../../config/env';
-import { invalidateLocationCaches } from './location.sharing';
+import { invalidateLocationCaches, enableLocationSharing, disableLocationSharing } from './location.sharing';
 import { normalizeAudienceIds } from './location.audience';
 
 const cacheKey = (id: string) => `location:settings:${id}`;
@@ -82,37 +82,30 @@ export async function updateLocationSettings(userId: string, input: Partial<Omit
   const expiresAt = input.expiresAt === null ? null : input.expiresAt ? new Date(input.expiresAt) : current.expiresAt;
   if (expiresAt && Number.isNaN(expiresAt.getTime())) throw AppError.badRequest('Expiration invalide', 'INVALID_LOCATION_EXPIRY');
 
-  await db.insert(userLocationSettings).values({
-    userId, visibility, precision, audienceMode,
-    ghostMode: input.ghostMode ?? current.ghostMode,
-    showDistance: input.showDistance ?? current.showDistance,
-    showActiveStatus: input.showActiveStatus ?? current.showActiveStatus,
-    expiresAt, updatedAt: new Date(),
-  }).onConflictDoUpdate({
-    target: userLocationSettings.userId,
-    set: {
-      visibility, precision, audienceMode,
+  await db.transaction(async (tx) => {
+    await rowFor(userId, tx);
+    await tx.insert(userLocationSettings).values({
+      userId, visibility, precision, audienceMode,
       ghostMode: input.ghostMode ?? current.ghostMode,
       showDistance: input.showDistance ?? current.showDistance,
       showActiveStatus: input.showActiveStatus ?? current.showActiveStatus,
       expiresAt, updatedAt: new Date(),
-    },
+    }).onConflictDoUpdate({
+      target: userLocationSettings.userId,
+      set: {
+        visibility, precision, audienceMode,
+        ghostMode: input.ghostMode ?? current.ghostMode,
+        showDistance: input.showDistance ?? current.showDistance,
+        showActiveStatus: input.showActiveStatus ?? current.showActiveStatus,
+        expiresAt, updatedAt: new Date(),
+      },
+    });
+    // Même chemin métier que PATCH /users/me/location, dans CETTE transaction.
+    // Sans nouvelles coordonnées, sharingOnPatch ne rafraîchit PAS locationUpdatedAt.
+    if (input.sharingEnabled === false) await disableLocationSharing(userId, tx);
+    if (input.sharingEnabled === true) await enableLocationSharing(userId, undefined, tx);
   });
-
-  if (input.sharingEnabled === false) {
-    // Retrait total : couper le partage efface le lieu des stories de la personne (pas seulement leur affichage).
-    await db.update(schema.stories).set({ placeLat: null, placeLon: null, placeLabel: null }).where(eq(schema.stories.userId, userId));
-  }
-  if (input.sharingEnabled !== undefined) {
-    await db.update(schema.users).set({
-      locationSharingEnabled: input.sharingEnabled,
-      latitude: input.sharingEnabled ? undefined : null,
-      longitude: input.sharingEnabled ? undefined : null,
-      locationUpdatedAt: input.sharingEnabled ? new Date() : null,
-      updatedAt: new Date(),
-    }).where(eq(schema.users.id, userId));
-  }
-  await redis.del(cacheKey(userId));
+  await invalidateLocationCaches(userId);
   const settings = await getLocationSettings(userId);
   await notifyLocationChange(userId, settings);
   return settings;
