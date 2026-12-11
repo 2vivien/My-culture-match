@@ -100,6 +100,8 @@ export const queueDepth = new Gauge({
 const UUID_PATH = /\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const NUMERIC_PATH = /\/[0-9]+/g;
 export function normalizePath(path: string): string {
+  // #342 : le token de partage est un secret, jamais une étiquette Prometheus.
+  if (/^\/api\/map\/share\/[^/]+$/.test(path)) return '/api/map/share/:token';
   return path.replace(UUID_PATH, '/:id').replace(NUMERIC_PATH, '/:id');
 }
 

@@ -51,12 +51,14 @@ export async function httpLogger(c: import('hono').Context, next: import('hono')
   await next();
   const durationMs = Math.round(performance.now() - start);
   const auth = c.get('auth') as { userId: string } | undefined;
+  // #342 : le secret de partage est dans le chemin ; le journaliser le rendrait public.
+  const path = /^\/api\/map\/share\/[^/]+$/.test(c.req.path) ? '/api/map/share/:token' : c.req.path;
   const fields = {
     requestId: c.get('requestId') as string | undefined,
     correlationId: c.get('correlationId') as string | undefined,
     userId: auth?.userId,
     method: c.req.method,
-    path: c.req.path,
+    path,
     status: c.res.status,
     durationMs,
   };
