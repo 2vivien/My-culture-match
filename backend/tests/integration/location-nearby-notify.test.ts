@@ -1,59 +1,32 @@
-// Test d'intégration F9 — nécessite Postgres + Redis (Docker) : écrit mais NON exécuté dans l'environnement de rédaction.
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+// Test d'intégration F9 — nécessite Postgres + Redis. Harness aligné sur people-nearby-matrix :
+// insertion DB + session signée (l'OTP est limité et trop lent pour créer plusieurs comptes ici).
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
+import { createSession } from '../../src/modules/auth/session.service';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
 import { closeEmbeddingQueue } from '../../src/modules/culture-engine/embedding.queue';
 import { closeCountersFlushQueue } from '../../src/modules/feed/counters.queue';
+import { notifyNearbyPeople } from '../../src/modules/location/location.nearby-notify.service';
 
 const app = createApp();
 
-const unique = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
+const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 
-async function getOtpCode(email: string): Promise<string> {
-  const raw = await redis.get(`otp:${email}`);
-  if (!raw) throw new Error(`OTP introuvable pour ${email}`);
-  return (JSON.parse(raw) as { code: string }).code;
-}
-
-async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
-  const email = `${prefix}-${unique()}@example.com`;
-  const ip = `10.62.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
-    body: JSON.stringify({ email }),
-  });
-  const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
-    body: JSON.stringify({ email, code }),
-  });
-  const { token } = (await verify.json()) as { token: string };
-
-  await app.request('/api/onboarding', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      email,
-      name: 'Awa',
-      username: `awa${unique()}`,
-      avatarSeed: 'seed',
-      gender: 'female',
-      seeking: 'friendship',
-      birthdate: '1995-06-15',
-      roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' },
-      languages: ['fr', 'fon'],
-      intention: 'dating',
-      acceptedTermsAt: new Date().toISOString(),
-    }),
-  });
-
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
-  const body = (await me.json()) as { id: string };
-  return { token, userId: body.id };
+async function onboardUser(prefix = 'nn'): Promise<{ token: string; userId: string }> {
+  const tag = `${prefix}${unique()}`;
+  const [u] = await db.insert(schema.users).values({
+    email: `${tag}@example.com`, name: 'Awa', username: tag, avatarSeed: 'seed',
+    gender: 'female', seeking: 'friendship', birthdate: new Date('1995-06-15'),
+    roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' },
+    languages: ['fr', 'fon'], country: 'Bénin', intention: 'dating',
+    profileCompleted: true, acceptedTermsAt: new Date(),
+  }).returning({ id: schema.users.id });
+  return { token: await createSession(u!.id), userId: u!.id };
 }
 
 const authed = (token: string, method = 'GET') => ({
@@ -105,8 +78,12 @@ async function heartbeat(u: User) {
   return res;
 }
 
-const nearbyNotifs = async (u: User) =>
-  ((await (await app.request('/api/notifications', authed(u.token))).json()) as Notif[]).filter((n) => n.action === 'nearby_person');
+const nearbyNotifs = async (u: User) => {
+  const res = await app.request('/api/notifications?limit=50', authed(u.token));
+  const body = (await res.json()) as { notifications?: Notif[] };
+  if (!body.notifications) throw new Error(`notifications ${res.status}: ${JSON.stringify(body)}`);
+  return body.notifications.filter((n) => n.action === 'nearby_person');
+};
 
 describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
   it('réglage désactivé par défaut ; exige un booléen explicite', async () => {
@@ -193,5 +170,19 @@ describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
     }
     for (const e of emitters) await heartbeat(e);
     expect(await nearbyNotifs(b)).toHaveLength(3);
+  });
+
+  it('émetteur périmé : aucune notification créée (partage et coordonnées conservés)', async () => {
+    const a = await onboardUser();
+    const b = await onboardUser();
+    await becomeCompanions(a, b);
+    await share(b, true);
+    await share(a, false);
+    await redis.del(`nearby:notif:scan:${a.userId}`);
+    await db.update(schema.users).set({ locationUpdatedAt: new Date(Date.now() - 5 * 60 * 1000 - 1000) }).where(eq(schema.users.id, a.userId));
+    expect(await notifyNearbyPeople(a.userId, coords.latitude, coords.longitude)).toBe(0);
+    expect(await nearbyNotifs(b)).toHaveLength(0);
+    const [row] = await db.select({ sharing: schema.users.locationSharingEnabled, lat: schema.users.latitude }).from(schema.users).where(eq(schema.users.id, a.userId));
+    expect(row).toMatchObject({ sharing: true, lat: coords.latitude });
   });
 });

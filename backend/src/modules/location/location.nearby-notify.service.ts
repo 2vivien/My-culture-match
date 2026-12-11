@@ -7,6 +7,7 @@ import { createNotification } from '../notifications/notifications.service';
 import { userLocationSettings, locationAudience } from './location.schema';
 import { blockedBetween, mutualFollowIds, friendsOfFriendsIds, getLocationSettings } from './location.service';
 import { jitterSecret, obfuscatePosition } from './location.privacy';
+import { isPositionFresh } from './location.policy';
 import { env } from '../../config/env';
 import {
   decideNearbyNotification,
@@ -41,6 +42,12 @@ export async function notifyNearbyPeople(emitterId: string, latitude: number, lo
   // Sortie rapide avant toute requête de voisinage : fantôme, partage coupé, expiré ou « personne ».
   if (!emitter.sharingEnabled || emitter.ghostMode || emitter.visibility === 'nobody') return 0;
   if (emitter.expiresAt && new Date(emitter.expiresAt).getTime() <= Date.now()) return 0;
+  // Émetteur = sujet de la notification : sa position STOCKÉE doit être fraîche, même si le
+  // heartbeat vient d'arriver avec de nouvelles coordonnées (celles-ci ne sont pas diffusées ici).
+  const [emitterRow] = await db.select({ locationUpdatedAt: schema.users.locationUpdatedAt })
+    .from(schema.users).where(eq(schema.users.id, emitterId)).limit(1);
+  const emitterUpdatedAt = emitterRow?.locationUpdatedAt ?? null;
+  if (!isPositionFresh(emitterUpdatedAt, new Date())) return 0;
 
   const { minLat, maxLat, minLon, maxLon } = box(latitude, longitude, NEARBY_NOTIFY_RADIUS_KM);
   const candidates = await db.select({
@@ -73,7 +80,7 @@ export async function notifyNearbyPeople(emitterId: string, latitude: number, lo
     const decision = decideNearbyNotification({
       emitterId,
       recipientId: r.id,
-      emitter: { sharingEnabled: emitter.sharingEnabled, ghostMode: emitter.ghostMode, expiresAt: emitter.expiresAt ? new Date(emitter.expiresAt) : null, visibility: emitter.visibility, mode: emitter.audienceMode },
+      emitter: { sharingEnabled: emitter.sharingEnabled, ghostMode: emitter.ghostMode, locationUpdatedAt: emitterUpdatedAt, expiresAt: emitter.expiresAt ? new Date(emitter.expiresAt) : null, visibility: emitter.visibility, mode: emitter.audienceMode },
       relation: { blocked: blocked.has(r.id), isFriend: friends.has(r.id), isFriendOfFriend: fof.has(r.id), listed: listed.has(r.id) },
       recipient: { optIn: true, sharingEnabled: r.sharingEnabled, locationUpdatedAt: r.locationUpdatedAt },
       distanceKm: haversineKm(r.latitude as number, r.longitude as number, emitterPublic.latitude, emitterPublic.longitude),

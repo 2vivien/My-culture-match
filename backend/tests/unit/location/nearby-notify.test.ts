@@ -7,10 +7,10 @@ import {
   NEARBY_DAILY_CAP,
   NEARBY_NOTIFY_RADIUS_KM,
   NEARBY_PAIR_TTL_SECONDS,
-  NEARBY_RECIPIENT_FRESH_MS,
   type NearbyNotifyInput,
   type NearbyQuotaStore,
 } from '../../../src/modules/location/location.nearby-notify';
+import { POSITION_FRESHNESS_MS } from '../../../src/modules/location/location.policy';
 
 const NOW = Date.parse('2026-06-01T12:00:00Z');
 
@@ -18,7 +18,7 @@ const NOW = Date.parse('2026-06-01T12:00:00Z');
 const ok = (over: Partial<{ [K in keyof NearbyNotifyInput]: Partial<NearbyNotifyInput[K]> | NearbyNotifyInput[K] }> = {}): NearbyNotifyInput => ({
   emitterId: 'emitter',
   recipientId: 'recipient',
-  emitter: { sharingEnabled: true, ghostMode: false, expiresAt: null, visibility: 'friends', mode: 'default', ...(over.emitter as object) },
+  emitter: { sharingEnabled: true, ghostMode: false, locationUpdatedAt: new Date(NOW), expiresAt: null, visibility: 'friends', mode: 'default', ...(over.emitter as object) },
   relation: { blocked: false, isFriend: true, isFriendOfFriend: false, listed: false, ...(over.relation as object) },
   recipient: { optIn: true, sharingEnabled: true, locationUpdatedAt: new Date(NOW - 60_000), ...(over.recipient as object) },
   distanceKm: 2,
@@ -42,14 +42,20 @@ describe('opt-in du destinataire', () => {
   it('refuse si le destinataire ne partage pas sa position', () => {
     expect(decide(ok({ recipient: { sharingEnabled: false } }))).toEqual({ notify: false, reason: 'recipient_location_unavailable' });
   });
-  it('refuse si la position du destinataire est inconnue ou périmée', () => {
+  it('refuse si la position du destinataire est inconnue ou périmée (même seuil que la carte)', () => {
     expect(decide(ok({ recipient: { locationUpdatedAt: null } }))).toMatchObject({ notify: false, reason: 'recipient_location_unavailable' });
-    expect(decide(ok({ recipient: { locationUpdatedAt: new Date(NOW - NEARBY_RECIPIENT_FRESH_MS - 1) } }))).toMatchObject({ reason: 'recipient_location_unavailable' });
-    expect(decide(ok({ recipient: { locationUpdatedAt: new Date(NOW - NEARBY_RECIPIENT_FRESH_MS) } }))).toEqual({ notify: true });
+    expect(decide(ok({ recipient: { locationUpdatedAt: new Date(NOW - POSITION_FRESHNESS_MS - 1) } }))).toMatchObject({ reason: 'recipient_location_unavailable' });
+    expect(decide(ok({ recipient: { locationUpdatedAt: new Date(NOW - POSITION_FRESHNESS_MS) } }))).toEqual({ notify: true });
   });
 });
 
 describe('l’émetteur n’émet rien s’il est caché', () => {
+  it('position stockée périmée : aucune notification', () => {
+    expect(decide(ok({ emitter: { locationUpdatedAt: new Date(NOW - POSITION_FRESHNESS_MS - 1) } })))
+      .toEqual({ notify: false, reason: 'emitter_stale_position' });
+    expect(decide(ok({ emitter: { locationUpdatedAt: null } })))
+      .toEqual({ notify: false, reason: 'emitter_stale_position' });
+  });
   it('mode fantôme', () => {
     expect(decide(ok({ emitter: { ghostMode: true } }))).toEqual({ notify: false, reason: 'emitter_hidden' });
   });

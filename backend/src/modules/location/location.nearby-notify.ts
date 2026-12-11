@@ -1,4 +1,4 @@
-import { canSeeLocation, shouldHideLocation, type AudienceMode, type LocationVisibility } from './location.policy';
+import { canSeeLocation, isPositionFresh, shouldHideLocation, type AudienceMode, type LocationVisibility } from './location.policy';
 
 /**
  * Notification discrète « X est près de toi » — logique PURE (aucune dépendance base/redis).
@@ -13,8 +13,8 @@ import { canSeeLocation, shouldHideLocation, type AudienceMode, type LocationVis
 
 /** Rayon de « près de toi » (km). Sert uniquement à décider, jamais exposé. */
 export const NEARBY_NOTIFY_RADIUS_KM = 5;
-/** La position du destinataire doit être récente pour que « près de toi » ait un sens. */
-export const NEARBY_RECIPIENT_FRESH_MS = 30 * 60 * 1000;
+// La fraîcheur utilise UNIQUEMENT `POSITION_FRESHNESS_MS` (location.policy) : la position de
+// l'émetteur comme celle du destinataire sont soumises au même seuil que la carte People Nearby.
 export const NEARBY_PAIR_TTL_SECONDS = 24 * 60 * 60;
 export const NEARBY_DAILY_CAP = 3;
 export const NEARBY_DAILY_TTL_SECONDS = 24 * 60 * 60;
@@ -25,6 +25,7 @@ export type NearbyNotifyDenial =
   | 'self'
   | 'blocked'
   | 'emitter_hidden'
+  | 'emitter_stale_position'
   | 'recipient_not_opted_in'
   | 'recipient_location_unavailable'
   | 'not_visible'
@@ -38,12 +39,15 @@ export interface NearbyNotifyInput {
   emitter: {
     sharingEnabled: boolean;
     ghostMode: boolean;
+    /** Position STOCKÉE de l'émetteur (le sujet) : doit être fraîche pour émettre. */
+    locationUpdatedAt: Date | string | null | undefined;
     expiresAt: Date | null;
     visibility: LocationVisibility;
     mode: AudienceMode;
   };
   /** Relation vue depuis la position de l'émetteur : le destinataire est-il ami / ami d'ami / listé / bloqué ? */
   relation: { blocked: boolean; isFriend: boolean; isFriendOfFriend: boolean; listed: boolean };
+  /** Position STOCKÉE du destinataire (pas celle de l'émetteur) : doit être fraîche pour être notifié. */
   recipient: { optIn: boolean; sharingEnabled: boolean; locationUpdatedAt: Date | null };
   /** Distance serveur entre les deux positions ; null si inconnue. Jamais transmise. */
   distanceKm: number | null;
@@ -64,9 +68,13 @@ export function decideNearbyNotification(input: NearbyNotifyInput, now = Date.no
   if (shouldHideLocation({ sharingEnabled: input.emitter.sharingEnabled, ghostMode: input.emitter.ghostMode, expiresAt: input.emitter.expiresAt }, now)) {
     return deny('emitter_hidden');
   }
+  // Émetteur : on teste sa position stockée, pas les coordonnées reçues dans le heartbeat.
+  if (!isPositionFresh(input.emitter.locationUpdatedAt, new Date(now))) {
+    return deny('emitter_stale_position');
+  }
   if (!input.recipient.optIn) return deny('recipient_not_opted_in');
-  const updated = input.recipient.locationUpdatedAt;
-  if (!input.recipient.sharingEnabled || !updated || now - updated.getTime() > NEARBY_RECIPIENT_FRESH_MS) {
+  // Destinataire : on teste SA position stockée, avec exactement le même seuil.
+  if (!input.recipient.sharingEnabled || !isPositionFresh(input.recipient.locationUpdatedAt, new Date(now))) {
     return deny('recipient_location_unavailable');
   }
   // Mêmes règles que la carte : si l'émetteur n'apparaîtrait pas sur la carte du destinataire, aucune notification.
