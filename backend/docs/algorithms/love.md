@@ -4,7 +4,7 @@
 
 ## État réel (V2 implémenté, désactivé par défaut)
 
-- Le moteur V2 est implémenté derrière le flag `LOVE_RANKER_V2` (`on`/`off`), défaut **`off`** (`backend/src/config/env.ts`, `backend/.env.example`) : tant que l'environnement n'est pas basculé, la production et la CI exécutent le chemin legacy. Le V2 est disponible dès que la variable passe à `on`.
+- Le moteur V2 est implémenté derrière le flag `LOVE_RANKER_V2` (`on`/`off`), défaut **`on`** (`backend/src/config/env.ts`, `backend/.env.example`) : la production et la CI exécutent le moteur réciproque V2. Le rollback reste possible en passant la variable à `off` (chemin legacy `compatLove`).
 - Dispatch : `backend/src/modules/love/love.service.ts` (`getLoveCandidates`, `searchLove`) et `love.conversation.ts` pour la conversation. En cas d'erreur du V2 pendant une recherche, fallback legacy **sans reconsommer** le quota search (`love.service.ts`).
 - Le legacy conserve `compatLove` (`backend/src/modules/culture-engine/scoring.ts`, marqué `@deprecated`) : il ne sert qu'au fallback (`love/legacy/*`) et au score persisté au swipe (`love.swipe.ts`). Ne pas l'utiliser pour le moteur V2.
 

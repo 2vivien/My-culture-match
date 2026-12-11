@@ -78,12 +78,12 @@ const envSchema = z.object({
 
   // Love (spec A1/A2/A5) : le nom LOVE_DAILY_SEARCH_LIMIT est conservé mais porte
   // désormais une fenêtre glissante de LOVE_SEARCH_WINDOW_DAYS jours (défaut 7), pas un jour UTC.
-  // 0 = illimité. LOVE_RANKER_V2='off' = chemin legacy, 'on' = moteur réciproque V2.
+  // 0 = illimité. LOVE_RANKER_V2='on' (défaut) = moteur réciproque V2, 'off' = chemin legacy compatLove.
   LOVE_DAILY_SEARCH_LIMIT: z.coerce.number().int().min(0).default(3),
   LOVE_DAILY_REQUEST_LIMIT: z.coerce.number().int().min(0).default(30),
   LOVE_SEARCH_WINDOW_DAYS: z.coerce.number().int().min(1).default(7),
   LOVE_CONVERSATION_LLM_LIMIT: z.coerce.number().int().min(0).default(12),
-  LOVE_RANKER_V2: z.enum(['on', 'off']).default('off'),
+  LOVE_RANKER_V2: z.enum(['on', 'off']).default('on'),
 
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
   FEATURE_EXPLORE_V2: booleanFlag.default(false),

@@ -9,6 +9,8 @@ const h = vi.hoisted(() => ({
   assertLoveAdultUser: vi.fn(),
 }));
 vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery, validateCriteria: h.validateCriteria }));
+// Ce fichier couvre le chemin legacy : le défaut global est désormais V2 ('on').
+vi.mock('../../../src/config/env', () => ({ env: { LOVE_RANKER_V2: 'off' } }));
 vi.mock('../../../src/modules/love/love.service', () => ({
   searchLoveWithCriteria: h.searchLove,
   assertLoveAdultUser: h.assertLoveAdultUser,
