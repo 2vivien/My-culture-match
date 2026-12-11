@@ -23,6 +23,25 @@ describe('réciprocité et confiance', () => {
     expect(score.breakdown).toEqual({ values: 100, goals: 50, language: 100, culture: 100, interests: 50 });
   });
 
+  it('langue parlée commune : signal fort même si l’autre est multilingue (pas de dilution)', () => {
+    const a = { ...cold('a'), languages: ['fr'] };
+    const b = { ...cold('b'), languages: ['fr', 'en', 'wolof', 'es', 'ar'] };
+    const score = scorePair(a, b);
+    expect(score.components.language).toBe(1);
+    expect(score.breakdown.language).toBe(100);
+    expect(score.components.culture).toBe(1);
+    expect(score.reasons).toContain('Langues compatibles');
+  });
+
+  it('aucune langue parlée commune : composante neutre 0,5, jamais éliminatoire ni raison', () => {
+    const a = { ...cold('a'), languages: ['fr'] };
+    const b = { ...cold('b'), languages: ['en'] };
+    const score = scorePair(a, b);
+    expect(score.components.language).toBe(0.5);
+    expect(score.breakdown.language).toBe(50);
+    expect(score.reasons).not.toContain('Langues compatibles');
+  });
+
   it('variante objectif dérivé de la requête : C=0,37', () => {
     const a = { ...cold('a'), goal: 'serious' as const };
     const b = { ...cold('b'), goal: 'serious' as const };
