@@ -24,7 +24,14 @@ export async function purgeProductEvents(days = 90, batchSize = 1000): Promise<n
       SELECT id FROM product_events WHERE created_at < ${cutoff} LIMIT ${batchSize}
     )
   `);
-  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+  const deleted = Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+  if (deleted >= batchSize) {
+    // Lot plein : il reste probablement des lignes à purger le lendemain (retard de rétention).
+    logger.warn({ deleted, batchSize, days, signal: 'product_events_purge_backlog' }, 'product_events : purge retardée, lot complet');
+  } else {
+    logger.info({ deleted, batchSize, days, signal: 'product_events_purge' }, 'product_events : purge effectuée');
+  }
+  return deleted;
 }
 
 export type { ProductEvent };
