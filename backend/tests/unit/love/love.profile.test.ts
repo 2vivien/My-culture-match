@@ -30,6 +30,7 @@ describe('loveProfileSchema', () => {
     expect(loveProfileSchema.safeParse({ ...valid, values: ['respect', 'respect', 'honesty'] }).success).toBe(false);
     expect(loveProfileSchema.safeParse({ ...valid, values: ['respect', 'honesty', 'astrologie'] }).success).toBe(false);
     expect(loveProfileSchema.safeParse({ ...valid, religion: 'x' }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, suggestions: { goals: ['serious'] } }).success).toBe(false);
   });
 
   it('limite la réponse libre à 500 caractères', () => {

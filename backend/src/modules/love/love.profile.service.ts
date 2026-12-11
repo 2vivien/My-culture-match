@@ -3,8 +3,9 @@ import { db, schema } from '../../infrastructure/database';
 import { loveProfileSchema, LOVE_QUESTIONS, sensitiveCategoriesInProfile, type LoveProfileAnswers } from './love.profile';
 import { loveQuestionnairesCompletedTotal } from '../../infrastructure/monitoring/metrics';
 import { sensitiveNotice, type SensitiveCategory } from './love.guardrails';
+import { loveQuestionnaireSuggestions, type LoveQuestionnaireSuggestions } from './love.profile-bridge';
 
-export interface LoveProfileDto { completed: boolean; answers: LoveProfileAnswers | null; questions: typeof LOVE_QUESTIONS; ignoredCategories?: SensitiveCategory[]; notice?: string }
+export interface LoveProfileDto { completed: boolean; answers: LoveProfileAnswers | null; questions: typeof LOVE_QUESTIONS; suggestions?: LoveQuestionnaireSuggestions; ignoredCategories?: SensitiveCategory[]; notice?: string }
 
 /** Réponses enregistrées, ou null si la personne n'a pas encore fait le questionnaire (ou si elles sont illisibles). */
 export async function getLoveProfileAnswers(userId: string): Promise<LoveProfileAnswers | null> {
@@ -14,9 +15,26 @@ export async function getLoveProfileAnswers(userId: string): Promise<LoveProfile
   return parsed.success ? parsed.data : null;
 }
 
+/**
+ * Suggestions de questionnaire issues du seul profil général de la personne.
+ * Lecture seule : rien n'est enregistré ni scoré tant qu'elle ne valide pas
+ * elle-même chaque étape dans le questionnaire Love.
+ */
+export async function getLoveSuggestions(userId: string): Promise<LoveQuestionnaireSuggestions> {
+  const [row] = await db.select({
+    values: schema.users.values, criteria: schema.users.criteria,
+    intention: schema.users.intention, diaspora: schema.users.diaspora,
+  }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
+  return loveQuestionnaireSuggestions(row ?? {});
+}
+
 export async function getLoveProfile(userId: string): Promise<LoveProfileDto> {
   const answers = await getLoveProfileAnswers(userId);
-  return { completed: answers !== null, answers, questions: LOVE_QUESTIONS };
+  const suggestions = await getLoveSuggestions(userId);
+  return {
+    completed: answers !== null, answers, questions: LOVE_QUESTIONS,
+    ...(Object.keys(suggestions).length > 0 ? { suggestions } : {}),
+  };
 }
 
 /** PUT /api/love/profile — première réponse ou modification ultérieure. */
