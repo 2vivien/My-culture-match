@@ -4,7 +4,7 @@ import { obfuscatePosition } from '../../../src/modules/location/location.privac
 
 /**
  * P0 : GET /location/nearby ne doit jamais exposer la position exacte d'un tiers.
- * - l'origine vient uniquement de la position stockée du compte authentifié ;
+ * - l'origine vient de la position stockée du compte ou d'un centre d'exploration explicite ;
  * - la distance renvoyée est calculée depuis la position PUBLIQUE (obfusquée) et arrondie en paliers grossiers.
  */
 
@@ -118,24 +118,26 @@ describe('coarseDistanceKm', () => {
 });
 
 describe('GET /location/nearby — origine et distance publiques', () => {
-  it('sans partage activé : renvoie une liste vide, même avec une origine de requête fournie', async () => {
+  it('sans partage ni origine : liste vide et aucune requête de voisinage', async () => {
     h.select.mockReturnValueOnce(chain([viewerRow({ sharingEnabled: false, latitude: null, longitude: null })]));
-    const result = await callGet('viewer', { latitude: 48.85, longitude: 2.35 });
+    const result = await callGet('viewer');
     expect(result).toEqual({ people: [], total: 0 });
-    // Seule la lecture de la position stockée a eu lieu : aucune requête de voisinage.
     expect(h.select).toHaveBeenCalledTimes(1);
   });
 
-  it('ignore totalement lat/lon de la requête : l’origine est la position stockée du compte', async () => {
-    // Le candidat est proche de la position stockée (Cotonou) mais très loin d'une origine de requête à Paris.
+  it('une origine d’exploration remplace la position stockée pour le rayon et la distance', async () => {
+    // Le candidat est proche de Cotonou mais très loin d'un centre à Paris.
     queueNearby([candidate()]);
-    const withFarQuery = await callGet('viewer', { latitude: 48.8566, longitude: 2.3522 });
-    expect(withFarQuery.people.map((p) => p.id)).toEqual(['cand']);
+    expect((await callGet('viewer', { latitude: 48.8566, longitude: 2.3522 })).people).toEqual([]);
 
     queueNearby([candidate()]);
-    const withoutQuery = await callGet('viewer');
-    expect(withoutQuery.people.map((p) => p.id)).toEqual(['cand']);
-    expect(withFarQuery.people[0]?.distanceKm).toBe(withoutQuery.people[0]?.distanceKm);
+    const explored = await callGet('viewer', { latitude: ORIGIN.latitude, longitude: ORIGIN.longitude });
+    expect(explored.people.map((p) => p.id)).toEqual(['cand']);
+
+    queueNearby([candidate()]);
+    const stored = await callGet('viewer');
+    expect(stored.people.map((p) => p.id)).toEqual(['cand']);
+    expect(explored.people[0]?.distanceKm).toBe(stored.people[0]?.distanceKm);
   });
 
   it('calcule la distance depuis la position obfusquée, jamais depuis les coordonnées exactes', async () => {

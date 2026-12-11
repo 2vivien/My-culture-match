@@ -130,12 +130,27 @@ locationRoutes.post('/location/heartbeat', zValidator('json', heartbeatSchema), 
   return c.json(await updateLocationHeartbeat(userId, latitude, longitude));
 });
 
-locationRoutes.get('/location/nearby', async (c) => {
+/** lat/lon facultatifs mais indissociables : centre d'exploration de la carte, jamais une position enregistrée. */
+const optionalCoord = (min: number, max: number) => z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? Number.NaN : v),
+  z.coerce.number().finite().min(min).max(max),
+);
+const nearbyQuerySchema = z.object({
+  lat: optionalCoord(-90, 90).optional(),
+  lon: optionalCoord(-180, 180).optional(),
+}).strict().refine((v) => (v.lat === undefined) === (v.lon === undefined), {
+  message: 'lat et lon doivent être fournis ensemble',
+  path: ['lat'],
+});
+
+locationRoutes.get('/location/nearby', zValidator('query', nearbyQuerySchema), async (c) => {
   const { userId } = c.get('auth');
   const rate = await rateLimitHit(`location:nearby:${userId}`, 60, 60);
   if (!rate.allowed) throw AppError.tooMany('Trop de consultations de la carte, réessaie dans un instant', 'RATE_LIMITED');
-  // Aucun `lat`/`lon` de requête n'est lu : l'origine est la position stockée du compte authentifié.
-  return c.json({ success: true, ...(await getPeopleNearby(userId)) });
+  const { lat, lon } = c.req.valid('query');
+  // Sans lat/lon : comportement historique exact. Avec : centre d'exploration, aucune écriture en base.
+  const exploration = lat !== undefined && lon !== undefined ? { latitude: lat, longitude: lon } : undefined;
+  return c.json({ success: true, ...(await getPeopleNearby(userId, exploration)) });
 });
 
 export { locationRoutes };

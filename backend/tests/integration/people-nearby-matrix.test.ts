@@ -1,6 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
+
+// Chaque scénario enchaîne plusieurs appels API : le délai global de 20 s est trop court en local.
+vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
+import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
+import { createSession } from '../../src/modules/auth/session.service';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
 import { closeEmbeddingQueue } from '../../src/modules/culture-engine/embedding.queue';
@@ -16,52 +22,22 @@ const app = createApp();
 
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 
-async function getOtpCode(email: string): Promise<string> {
-  const raw = await redis.get(`otp:${email}`);
-  if (!raw) throw new Error(`OTP introuvable pour ${email}`);
-  return (JSON.parse(raw) as { code: string }).code;
-}
-
 interface TestUser { token: string; userId: string }
 
-/** Connexion OTP puis onboarding (profileCompleted est exigé pour apparaître sur la carte). */
+/**
+ * Comptes créés directement en base + session signée : l'OTP est limité à 10 envois/heure/IP et cette
+ * matrice crée des dizaines de profils. Les appels testés restent ceux de l'API ; seul le montage change.
+ */
 async function onboardUser(prefix = 'nbm'): Promise<TestUser> {
-  const email = `${prefix}-${unique()}@example.com`;
-  const ip = `10.70.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
-    body: JSON.stringify({ email }),
-  });
-  const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
-    body: JSON.stringify({ email, code }),
-  });
-  const { token } = (await verify.json()) as { token: string };
-
-  const res = await app.request('/api/onboarding', {
-    method: 'POST',
-    headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
-    body: JSON.stringify({
-      email,
-      name: 'Awa',
-      username: `awa${unique()}`,
-      avatarSeed: 'seed',
-      gender: 'female',
-      seeking: 'friendship',
-      birthdate: '1995-06-15',
-      roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' },
-      languages: ['fr', 'fon'],
-      intention: 'dating',
-      acceptedTermsAt: new Date().toISOString(),
-    }),
-  });
-  expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
-  const body = (await me.json()) as { id: string };
-  return { token, userId: body.id };
+  const tag = `${prefix}${unique()}`;
+  const [u] = await db.insert(schema.users).values({
+    email: `${tag}@example.com`, name: 'Awa', username: tag, avatarSeed: 'seed',
+    gender: 'female', seeking: 'friendship', birthdate: new Date('1990-01-01'),
+    roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' },
+    languages: ['fr', 'fon'], country: 'Bénin', intention: 'dating',
+    profileCompleted: true, acceptedTermsAt: new Date(),
+  }).returning({ id: schema.users.id });
+  return { token: await createSession(u!.id), userId: u!.id };
 }
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
@@ -207,13 +183,20 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
     expect(await nearbyIds(me)).not.toContain(me.userId);
   });
 
-  it('ignore lat/lon de la requête : seule la position stockée du demandeur compte', async () => {
-    const viewer = await sharer({ visibility: 'everyone' });
-    const owner = await sharer({ visibility: 'everyone' });
-    // Une origine de requête à Paris ne doit pas vider la carte : owner est à Cotonou, proche de la position stockée.
-    const ids = await nearbyIds(viewer, '?lat=48.8566&lon=2.3522');
-    expect(ids).toContain(owner.userId);
-  });
+  it('lat/lon = centre d’exploration : recherche ailleurs sans écrire de position ni activer le partage', async () => {
+    const viewer = await onboardUser('v'); // pas de partage, pas de coordonnées
+    const owner = await sharer({ visibility: 'everyone' }); // Cotonou
+    const [before] = await db.select().from(schema.users).where(eq(schema.users.id, viewer.userId));
+    const res = await call(viewer.token, 'GET', `/api/location/nearby?lat=${ORIGIN.latitude}&lon=${ORIGIN.longitude}`);
+    expect(res.status).toBe(200);
+    expect(((await res.json()) as { people: Array<{ id: string }> }).people.map((p) => p.id)).toContain(owner.userId);
+    const [after] = await db.select().from(schema.users).where(eq(schema.users.id, viewer.userId));
+    expect({ lat: after!.latitude, lon: after!.longitude, sharing: after!.locationSharingEnabled })
+      .toEqual({ lat: before!.latitude, lon: before!.longitude, sharing: before!.locationSharingEnabled });
+    // Sans centre d'exploration, le lecteur sans partage ne voit toujours rien.
+    const empty = await call(viewer.token, 'GET', '/api/location/nearby');
+    expect(((await empty.json()) as { people: unknown[] }).people).toEqual([]);
+  }, 120_000);
 
   it('sans authentification : 401', async () => {
     const res = await app.request(`/api/location/nearby?lat=${ORIGIN.latitude}&lon=${ORIGIN.longitude}`);

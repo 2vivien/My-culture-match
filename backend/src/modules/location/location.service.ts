@@ -175,13 +175,21 @@ export async function blockedBetween(userId: string): Promise<Set<string>> {
   return new Set(rows.map(r => r.blockerId === userId ? r.blockedId : r.blockerId));
 }
 
-export async function getPeopleNearby(userId: string) {
+/**
+ * Carte People Nearby. `exploration` (centre de recherche temporaire fourni en query) remplace la
+ * position stockée du lecteur pour le boundingBox ET le calcul de distance — sans jamais écrire en base
+ * ni activer le partage. Sans exploration, le comportement historique est inchangé : partage activé et
+ * coordonnées stockées requis. Les règles de visibilité (evaluateNearbyCandidate) sont identiques.
+ */
+export async function getPeopleNearby(userId: string, exploration?: { latitude: number; longitude: number }) {
   const [viewer] = await db.select({ latitude: schema.users.latitude, longitude: schema.users.longitude, sharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values, languages: schema.users.languages, country: schema.users.country })
     .from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!viewer) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
-  // Origine = uniquement la position stockée de l'utilisateur authentifié, jamais un paramètre de requête.
-  if (!viewer.sharingEnabled || viewer.latitude === null || viewer.longitude === null) return { people: [], total: 0 };
-  const origin = { latitude: viewer.latitude, longitude: viewer.longitude };
+  const stored = viewer.sharingEnabled && viewer.latitude !== null && viewer.longitude !== null
+    ? { latitude: viewer.latitude, longitude: viewer.longitude }
+    : null;
+  const origin = exploration ?? stored;
+  if (!origin) return { people: [], total: 0 };
 
   const [friends, blocked] = await Promise.all([mutualFollowIds(userId), blockedBetween(userId)]);
   const fof = await friendsOfFriendsIds(friends, userId);
