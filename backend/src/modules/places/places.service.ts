@@ -105,6 +105,33 @@ export async function listMyPlaces(userId: string): Promise<{ places: MyPlaceDto
   return { places: rows.map((r) => ({ ...toPublic(r), status: r.status as PlaceStatus, rejectionReason: r.rejectionReason, createdAt: r.createdAt.toISOString() })) };
 }
 
+// ── Lieux enregistrés (favoris) ───────────────────────────────────────────────
+
+/** GET /api/places/saved — lieux enregistrés, relus en base (pas dépendants de la zone chargée). */
+export async function listSavedPlaces(userId: string): Promise<{ places: PublicPlaceDto[] }> {
+  const rows = await db.select({ place: schema.culturalPlaces })
+    .from(schema.savedPlaces)
+    .innerJoin(schema.culturalPlaces, eq(schema.culturalPlaces.id, schema.savedPlaces.placeId))
+    .where(eq(schema.savedPlaces.userId, userId))
+    .orderBy(desc(schema.savedPlaces.createdAt))
+    .limit(200);
+  return { places: rows.map((r) => toPublic(r.place)) };
+}
+
+/** POST /api/places/saved — idempotent ; relu depuis la table pour garantir la persistance. */
+export async function savePlace(userId: string, placeId: string): Promise<PublicPlaceDto> {
+  const [place] = await db.select().from(schema.culturalPlaces).where(eq(schema.culturalPlaces.id, placeId)).limit(1);
+  if (!place) throw AppError.notFound('Lieu introuvable', 'PLACE_NOT_FOUND');
+  await db.insert(schema.savedPlaces).values({ userId, placeId }).onConflictDoNothing({ target: [schema.savedPlaces.userId, schema.savedPlaces.placeId] });
+  return toPublic(place);
+}
+
+/** DELETE /api/places/saved/:placeId — idempotent : succès même si le lieu n'était pas enregistré. */
+export async function unsavePlace(userId: string, placeId: string): Promise<{ success: true }> {
+  await db.delete(schema.savedPlaces).where(and(eq(schema.savedPlaces.userId, userId), eq(schema.savedPlaces.placeId, placeId)));
+  return { success: true };
+}
+
 /** DELETE /api/places/:id — l'auteur retire sa proposition (en attente, refusée ou publiée). */
 export async function deleteMyPlace(userId: string, placeId: string): Promise<{ deleted: boolean }> {
   const removed = await db.delete(schema.culturalPlaces)
