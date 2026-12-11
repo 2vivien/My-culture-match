@@ -12,6 +12,19 @@ export const PRODUCT_EVENTS = [
 ] as const;
 export type ProductEvent = (typeof PRODUCT_EVENTS)[number];
 
+/**
+ * Aucun émetteur client réel dans le web aujourd'hui (grep `analytics/event` / `/api/analytics`
+ * dans `myculturematch-web/src` : aucun appel). L'ingestion HTTP n'autorise donc aucun
+ * événement : tout événement de la taxonomie est réservé au backend, qui l'émet après
+ * une action validée. Ce jeu reste volontairement vide jusqu'à l'ajout d'un observation
+ * client légitime (ex. `feed_post_visible`), qui sera alors déplacé ici.
+ */
+export const CLIENT_ALLOWED_EVENTS = [] as const satisfies readonly ProductEvent[];
+/** Événements que seul le backend peut écrire (producteurs internes + événements de cycle de vie). */
+export const SERVER_ONLY_EVENTS: readonly ProductEvent[] = PRODUCT_EVENTS;
+export const isServerOnlyEvent = (event: string): boolean => (SERVER_ONLY_EVENTS as readonly string[]).includes(event);
+export const isClientAllowedEvent = (event: string): boolean => (CLIENT_ALLOWED_EVENTS as readonly string[]).includes(event);
+
 const FORBIDDEN = /email|phone|password|token|secret|ethnic|birthdate|address|latitude|longitude|country|region|ip/i;
 /** Motifs simples déjà utilisés dans le repo (auth.schemas) + paire lat,lon : une valeur sensible est rejetée, pas tout le payload. */
 const SENSITIVE_VALUE = /[^\s@]+@[^\s@]+\.[^\s@]{2,}|-?\d{1,3}\.\d{4,}\s*,\s*-?\d{1,3}\.\d{4,}/;

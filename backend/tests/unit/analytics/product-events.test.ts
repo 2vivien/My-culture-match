@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { isProductEvent, sanitizeProperties } from '../../../src/modules/analytics/product-events.policy';
+import {
+  CLIENT_ALLOWED_EVENTS, isClientAllowedEvent, isProductEvent, isServerOnlyEvent, sanitizeProperties,
+} from '../../../src/modules/analytics/product-events.policy';
 
 describe('product_events — taxonomie et sanitisation', () => {
   it('n accepte que les événements instrumentables', () => {
@@ -13,6 +15,14 @@ describe('product_events — taxonomie et sanitisation', () => {
       expect(isProductEvent(event)).toBe(true);
     }
     expect(isProductEvent('anything_else')).toBe(false);
+  });
+
+  it('réserve toute la taxonomie au backend : aucun émetteur client réel', () => {
+    expect(CLIENT_ALLOWED_EVENTS).toEqual([]);
+    expect(isClientAllowedEvent('love_like')).toBe(false);
+    expect(isServerOnlyEvent('love_like')).toBe(true);
+    expect(isServerOnlyEvent('impression')).toBe(true);
+    expect(isServerOnlyEvent('connection_sent')).toBe(false);
   });
 
   it('supprime les clés sensibles et les valeurs non scalaires', () => {
