@@ -7,6 +7,8 @@ import{Bookmark,ChevronLeft,Crosshair,EyeOff,Globe2,Heart,LocateFixed,MoreHorizo
 import{api}from'@/src/services/api';
 import{startLocationHeartbeat}from'@/src/services/locationRealtime';
 import{mapNotesService,type MapNote}from'@/src/services/mapNotesService';
+import{savedPlacesService}from'@/src/services/savedPlacesService';
+import type{MapPlace}from'@/src/types/place';
 import{apiErrorMessage}from'@/src/lib/apiErrors';
 import{useActionState}from'@/src/hooks/useActionState';
 import{useUIStore}from'@/src/stores/useUIStore';
@@ -32,7 +34,6 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 type Person={id:string;name:string;username:string;avatar:string|null;bio:string|null;country:string|null;latitude:number;longitude:number;distanceLabel:string|null;matchScore?:number;isMutualFollow:boolean;isFriendOfFriend?:boolean;isActive:boolean};
 type StoryMarker={id:string;userId:string;name:string;avatar:string|null;img:string;type:'image'|'video';caption:string|null;latitude:number;longitude:number;placeLabel:string|null;viewed:boolean};
-type MapPlace={id:string;name:string;category:string;description:string|null;country:string|null;latitude:number;longitude:number};
 type Sheet=null|{kind:'person';person:Person}|{kind:'place';place:MapPlace}|{kind:'story';story:StoryMarker}|{kind:'settings'}|{kind:'note';note:MapNote};
 type Reach={count:number;scope:string;openToStrangers:boolean};
 type Settings={sharingEnabled:boolean;visibility:'nobody'|'friends'|'friends_of_friends'|'nearby'|'everyone';precision:'approximate'|'area';ghostMode:boolean;audienceMode?:'default'|'selected'|'except';showDistance:boolean;showActiveStatus:boolean;nearbyNotify?:boolean;expiresAt:string|null};
@@ -53,13 +54,15 @@ export const PeopleNearbyMapV2:React.FC=()=>{
  const selected=sheet?.kind==='person'?sheet.person:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,noteSel=sheet?.kind==='note'?sheet.note:null,open=sheet?.kind==='settings';
  const closeSheet=()=>setSheet(null),setSelected=(p:Person|null)=>setSheet(p?{kind:'person',person:p}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
  const visible=useMemo(()=>people.filter(p=>filter==='all'||(filter==='friends'&&p.isMutualFollow)||(filter==='fof'&&p.isFriendOfFriend)),[people,filter]);
- const[reach,setReach]=useState<Reach|null>(null),[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),storyMarkers=useRef(new Map<string,Marker>()),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placeMarkers=useRef(new Map<string,Marker>()),[geoProblem,setGeoProblem]=useState<GeoProblem|null>(null),[enableError,setEnableError]=useState<string|null>(null),indexFor=useRef<Person[]|null>(null),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<Set<string>>(new Set()),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true),[notes,setNotes]=useState<MapNote[]>([]),[noteOpen,setNoteOpen]=useState(false),[noteText,setNoteText]=useState(''),[noteBusy,setNoteBusy]=useState(false);
+ const[reach,setReach]=useState<Reach|null>(null),[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),storyMarkers=useRef(new Map<string,Marker>()),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placeMarkers=useRef(new Map<string,Marker>()),[geoProblem,setGeoProblem]=useState<GeoProblem|null>(null),[enableError,setEnableError]=useState<string|null>(null),indexFor=useRef<Person[]|null>(null),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true),[notes,setNotes]=useState<MapNote[]>([]),[noteOpen,setNoteOpen]=useState(false),[noteText,setNoteText]=useState(''),[noteBusy,setNoteBusy]=useState(false);
  const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
  const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
  // Le centre de nearby est celui de la zone explorée (carte ou centre explicite), jamais la position personnelle.
  // Les coordonnées sont arrondies comme pour les stories : le serveur applique les mêmes règles de visibilité.
  const refresh=async(pos?:GeolocationPosition,center?:{lat:number;lon:number})=>{setLoading(true);try{const q=coarsePositionQuery(pos?.coords);const c=center??map.current?.getCenter();const saved=readMapViewport()??DEFAULT_MAP_VIEWPORT;const area=c?{latitude:c.lat,longitude:c.lng}:{latitude:saved.lat,longitude:saved.lng};const areaQ=coarsePositionQuery(area);const[r,s,rc,st]=await Promise.all([api.get<{people:Person[]}>('/api/location/nearby'+areaQ),api.get<{settings:Settings}>('/api/location/settings'),api.get<Reach>('/api/location/reach').catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+q).catch(()=>({stories:[] as StoryMarker[]}))]);setPeople(r.people??[]);setStories(st.stories??[]);setSettings(s.settings);setReach(rc);setFailed(false)}catch{setFailed(true)}finally{setLoading(false)}};
  useEffect(()=>{refresh()},[]);
+ useEffect(()=>{let cancelled=false;savedPlacesService.list().then((list)=>{if(!cancelled)setSavedPlaces(list)}).catch((e)=>{if(!cancelled)setError('saved',apiErrorMessage(e,'Impossible de charger les lieux enregistrés.'))});return()=>{cancelled=true}},[setError]);
+ const toggleSaved=async(place:MapPlace)=>{const isSaved=savedPlaces.some(p=>p.id===place.id);await run('saved',async()=>{if(isSaved)await savedPlacesService.remove(place.id);else await savedPlacesService.add(place.id);setSavedPlaces(await savedPlacesService.list())},'La sauvegarde du lieu a échoué. Réessaie.')};
  const refreshRef=useRef(refresh);refreshRef.current=refresh;
  useEffect(()=>{if(!settings?.sharingEnabled||settings.ghostMode)return;return startLocationHeartbeat(()=>refreshRef.current())},[settings?.sharingEnabled,settings?.ghostMode]);
  useEffect(()=>{const load=()=>{const c=map.current?.getCenter();mapNotesService.list(c?.lat,c?.lng).then((r)=>setNotes(r.notes??[])).catch(()=>setNotes([]))};load();const m=map.current;if(!m)return;m.on('moveend',load);return()=>{m.off('moveend',load)}},[]);
@@ -132,7 +135,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     </div>
    </div>
 
-   {errors.places && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{errors.places}</div>}
+   {(errors.places || errors.saved) && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{[errors.places, errors.saved].filter(Boolean).join(' ')}</div>}
    {settings?.ghostMode && <div className="absolute left-1/2 top-[80px] z-30 -translate-x-1/2 rounded-full bg-zinc-950 px-4 py-2 text-xs font-black text-white"><EyeOff className="mr-2 inline h-4 w-4" />Mode fantôme · invisible</div>}
    {settings?.sharingEnabled && !settings?.ghostMode && reach && reach.scope !== 'none' && <div className="pointer-events-none absolute inset-x-4 bottom-[300px] z-20 mx-auto max-w-lg rounded-full bg-white/95 px-4 py-2 text-center text-xs font-bold text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white">Ta position est partagée avec {reach.count} personne{reach.count > 1 ? 's' : ''}{reach.openToStrangers ? ' et toute personne à proximité' : ''}</div>}
    {(geoProblem || status === 'error') && <MapStateNotice status="error" geoProblem={geoProblem} onRetry={retry} />}
@@ -211,9 +214,10 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {placeSel.description && <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{placeSel.description}</p>}
     <div className="mt-4 flex gap-2">
      <a href={`https://www.openstreetmap.org/directions?to=${placeSel.latitude},${placeSel.longitude}`} target="_blank" rel="noreferrer" aria-label="Itinéraire" className="grid h-11 w-11 place-items-center rounded-full border border-zinc-200 dark:border-zinc-800"><Navigation className="h-5 w-5" /></a>
-     <button type="button" aria-label="Enregistrer ce lieu" onClick={() => setSavedPlaces((prev) => { const next = new Set(prev); if (next.has(placeSel.id)) next.delete(placeSel.id); else next.add(placeSel.id); return next; })} className="grid h-11 w-11 place-items-center rounded-full border border-zinc-200 dark:border-zinc-800"><Bookmark className={`h-5 w-5 ${savedPlaces.has(placeSel.id) ? 'fill-amber-400 text-amber-500' : ''}`} /></button>
+     <button type="button" aria-label="Enregistrer ce lieu" disabled={busy.saved} onClick={() => void toggleSaved(placeSel)} className="grid h-11 w-11 place-items-center rounded-full border border-zinc-200 disabled:opacity-50 dark:border-zinc-800"><Bookmark className={`h-5 w-5 ${savedPlaces.some(p => p.id === placeSel.id) ? 'fill-amber-400 text-amber-500' : ''}`} /></button>
      <span className="ml-auto pt-3 text-xs font-bold text-zinc-500">Voir des informations</span>
     </div>
+    {errors.saved && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.saved}</p>}
     <div className="mt-5 flex gap-6 border-b border-zinc-200 dark:border-zinc-800"><button type="button" className="border-b-2 border-zinc-950 pb-2 text-sm font-black dark:border-white">Top</button><button type="button" className="pb-2 text-sm font-bold text-zinc-400">Recent</button></div>
     <div className="mt-3 grid grid-cols-3 gap-1">
      {(stories.length ? stories.slice(0, 6) : [0, 1, 2, 3, 4, 5]).map((item, i) => <div key={typeof item === 'object' ? item.id : i} className="aspect-square overflow-hidden rounded-md bg-gradient-to-br from-amber-100 via-rose-100 to-violet-100 dark:from-zinc-800 dark:via-zinc-900 dark:to-zinc-800">{typeof item === 'object' && item.img ? <img src={item.img} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-2xl">{placeCategory(placeSel.category).icon}</span>}</div>)}
@@ -252,9 +256,9 @@ export const PeopleNearbyMapV2:React.FC=()=>{
    <AnimatePresence>{showSaved && <Dialog onClose={() => setShowSaved(false)} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] max-h-[60%] overflow-y-auto rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Lieux enregistrés">
     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
     <div className="flex items-center justify-between"><h2 className="text-base font-black">Enregistrés</h2><button onClick={() => setShowSaved(false)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
-    {places.filter((p) => savedPlaces.has(p.id)).length === 0 ? (
+    {savedPlaces.length === 0 ? (
      <p className="py-10 text-center text-sm text-zinc-500">Aucun lieu enregistré. Ouvre un lieu sur la carte et touche 🔖 pour l’ajouter ici.</p>
-    ) : places.filter((p) => savedPlaces.has(p.id)).map((p) => (
+    ) : savedPlaces.map((p) => (
      <button key={p.id} type="button" onClick={() => { setPlaceSel(p); setShowSaved(false); }} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-zinc-200 p-3 text-left dark:border-zinc-800"><span className="text-2xl">{placeCategory(p.category).icon}</span><span className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</span><Bookmark className="h-4 w-4 fill-amber-400 text-amber-500" /></button>
     ))}
    </Dialog>}</AnimatePresence>

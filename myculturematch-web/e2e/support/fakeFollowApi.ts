@@ -75,6 +75,8 @@ export class FakeWorld {
   readonly links: Link[] = [];
   readonly settings = new Map<string, FakeSettings>();
   readonly audience = new Map<string, string[]>();
+  /** Lieux enregistrés, persistés dans le monde simulé entre rechargements. */
+  readonly savedPlaces = new Map<string, string[]>();
   /** Journal de tous les appels interceptés (ordre d'arrivée). */
   readonly calls: RecordedCall[] = [];
   /** Appels `/api/*` non simulés : un test peut vérifier qu'il n'y en a aucun. */
@@ -296,6 +298,22 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ id: 'note-e2e', userId: me, author: { id: me, name: self.name, username: self.username, avatar: null }, text: note.text, latitude: note.latitude, longitude: note.longitude, createdAt: '2026-01-01T10:00:00.000Z', expiresAt: '2026-01-02T10:00:00.000Z' }, 201);
       }
       if (is('DELETE', /^\/api\/location\/notes\/([^/]+)$/)) return json({ success: true });
+      if (is('GET', /^\/api\/places\/saved$/)) {
+        const places = (world.savedPlaces.get(me) ?? []).map((id) => ({ id, name: `Lieu ${id}`, category: 'other', description: null, country: null, latitude: 0, longitude: 0 }));
+        return json({ places });
+      }
+      if (is('POST', /^\/api\/places\/saved$/)) {
+        const ids = world.savedPlaces.get(me) ?? [];
+        const { placeId } = (body ?? {}) as { placeId?: string };
+        if (placeId && !ids.includes(placeId)) ids.push(placeId);
+        world.savedPlaces.set(me, ids);
+        return json({ success: true });
+      }
+      if (is('DELETE', /^\/api\/places\/saved\/([^/]+)$/)) {
+        const id = idIn(/^\/api\/places\/saved\/([^/]+)$/);
+        world.savedPlaces.set(me, (world.savedPlaces.get(me) ?? []).filter((x) => x !== id));
+        return json({ success: true });
+      }
       if (is('GET', /^\/api\/places/)) return json({ places: [] });
       if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
