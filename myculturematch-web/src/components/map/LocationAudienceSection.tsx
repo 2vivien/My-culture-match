@@ -23,7 +23,7 @@ interface Props {
 const MODES: Array<{ value: AudienceMode; label: string; hint: string }> = [
   { value: 'default', label: 'Selon la visibilité choisie', hint: 'Aucune liste : la règle ci-dessus s’applique à tous.' },
   { value: 'selected', label: 'Ces personnes seulement', hint: 'Seules les personnes cochées voient ta position.' },
-  { value: 'except', label: 'Tout le monde sauf…', hint: 'La visibilité ci-dessus s’applique, sauf aux personnes cochées.' },
+  { value: 'except', label: 'Tous mes amis sauf…', hint: 'Les amis autorisés voient ta présence, sauf les personnes cochées.' },
 ];
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();

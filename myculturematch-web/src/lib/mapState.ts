@@ -1,27 +1,23 @@
 /** États affichés par la carte People Nearby (logique pure, sans React ni DOM). */
 
-export type MapStatus = 'loading' | 'error' | 'ghost' | 'not-sharing' | 'stale' | 'empty' | 'ready';
+export type MapStatus = 'loading' | 'error' | 'empty' | 'ready';
 
 export interface MapStatusInput {
   loading: boolean;
-  /** Le dernier chargement a échoué (réseau, serveur). */
+  /** Le chargement des check-ins a échoué (réseau, serveur). */
   failed: boolean;
-  sharingEnabled: boolean;
-  ghostMode: boolean;
-  /** Nombre de personnes visibles après filtre. */
-  visibleCount: number;
-  /** Aucun heartbeat réussi depuis le seuil de fraîcheur : miroir client du masquage serveur. */
-  positionStale?: boolean;
+  /** Nombre de check-ins visibles dans la zone. */
+  checkinCount: number;
 }
 
-/** Statut principal de la carte. Le chargement initial prime ; une erreur prime sur un état vide trompeur. */
+/**
+ * Statut du cycle check-in : ni permission GPS, ni partage continu, ni fraîcheur heartbeat.
+ * Un état vide signifie « personne n'a publié ici », jamais une erreur.
+ */
 export function computeMapStatus(i: MapStatusInput): MapStatus {
   if (i.loading) return 'loading';
   if (i.failed) return 'error';
-  if (i.ghostMode) return 'ghost';
-  if (!i.sharingEnabled) return 'not-sharing';
-  if (i.positionStale) return 'stale';
-  if (i.visibleCount === 0) return 'empty';
+  if (i.checkinCount === 0) return 'empty';
   return 'ready';
 }
 

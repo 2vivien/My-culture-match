@@ -66,3 +66,24 @@ export function connectLocationRealtime(onRefresh: () => void): () => void {
     socket = null;
   };
 }
+
+/**
+ * Vérifié sur `backend/src/modules/location/map-checkins.realtime.ts` (CHECKIN_EVENT) : même nom.
+ * Connexion dédiée (socket local) pour ne pas perturber le realtime Nearby existant.
+ */
+export const CHECKINS_REALTIME_EVENT = 'location:checkins:update';
+
+export function connectCheckinsRealtime(onRefresh: () => void): () => void {
+  const token = getAuthToken();
+  if (!token) return () => undefined;
+  const checkinsSocket = io(socketUrl(), {
+    auth: { token },
+    transports: ['websocket', 'polling'],
+    withCredentials: true,
+  });
+  checkinsSocket.on(CHECKINS_REALTIME_EVENT, onRefresh);
+  return () => {
+    checkinsSocket.off(CHECKINS_REALTIME_EVENT, onRefresh);
+    checkinsSocket.disconnect();
+  };
+}
