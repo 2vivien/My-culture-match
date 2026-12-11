@@ -49,6 +49,25 @@ describe('loveProfileSchema', () => {
     expect(loveProfileSchema.safeParse({ ...valid, valuesHard: ['respect'], valuesSoft: ['respect'] }).success).toBe(false);
     expect(loveProfileSchema.safeParse({ ...valid, valuesHard: ['respect', 'respect'] }).success).toBe(false);
   });
+
+  it('accepte partage des centres d’intérêt, communication et désaccord déclarés', () => {
+    const ext = {
+      ...valid, lifestyleShared: ['travel'], lifestylePersonal: ['reading'],
+      communication: 'daily', conflictStyle: 'reflect',
+      astrology: { enabled: true, birthTime: '08:30', birthLatitude: 48.85, birthLongitude: 2.35, birthPlaceLabel: 'Paris' },
+    };
+    expect(loveProfileSchema.safeParse(ext).success).toBe(true);
+  });
+
+  it('rejette partage hors intérêts déclarés, chevauchement et incohérences astro', () => {
+    expect(loveProfileSchema.safeParse({ ...valid, lifestyleShared: ['art'] }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, lifestyleShared: ['travel'], lifestylePersonal: ['travel'] }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, communication: 'parfois' }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, conflictStyle: 'toujours' }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, astrology: { enabled: true, birthTime: '25:00' } }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, astrology: { enabled: true, birthLatitude: 48.85 } }).success).toBe(false);
+    expect(loveProfileSchema.safeParse({ ...valid, astrology: { enabled: true, birthLatitude: 120, birthLongitude: 0 } }).success).toBe(false);
+  });
 });
 
 describe('profileSearchDefaults', () => {
@@ -78,6 +97,16 @@ describe('garde-fous du profil (matchingSignals)', () => {
   it('retire la valeur « spirituality » des signaux de matching', () => {
     const s = matchingSignals({ ...base, values: ['respect', 'spirituality', 'family'] });
     expect(s.values).toEqual(['respect', 'family']);
+  });
+
+  it('expose partage, communication et désaccord déclarés (jamais l’astrologie)', () => {
+    const s = matchingSignals({ ...base, lifestyleShared: ['travel'], lifestylePersonal: ['reading'], communication: 'weekly', conflictStyle: 'written', astrology: { enabled: true } });
+    expect(s.lifestyleShared).toEqual(['travel']);
+    expect(s.lifestylePersonal).toEqual(['reading']);
+    expect(s.communication).toBe('weekly');
+    expect(s.conflictStyle).toBe('written');
+    expect(s).not.toHaveProperty('astrology');
+    expect(matchingSignals(base)).not.toHaveProperty('communication');
   });
 
   it('expose valuesHard/valuesSoft sans les confondre avec values', () => {

@@ -2,9 +2,10 @@
  * Projection sûre DB → LoveFeatures (spec §3.1 / G2).
  * Aucun champ ethnie, région, résidence, situation amoureuse ne sort de ce module.
  */
-import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES } from './love.profile';
+import { natalChart, type AstrologyChart } from './love.astro';
+import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES, type LoveProfileAnswers } from './love.profile';
 import { computeAge } from './love.rules';
-import type { Goal, LoveFeatures, LoveGoal } from './love.types';
+import type { Goal, LoveCommunication, LoveConflictStyle, LoveFeatures, LoveGoal } from './love.types';
 
 export interface LoveFeatureSource {
   id: string;
@@ -20,6 +21,22 @@ export interface LoveFeatureSource {
 
 export function normalized(value: string | null | undefined): string {
   return (value ?? '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/**
+ * Thème natal si opt-in explicite (07) et date de naissance connue : l'heure de naissance
+ * déclarée (HH:MM, interprétée en UTC) complète l'instant ; latitude/longitude du lieu de
+ * naissance débloquent ascendant et maisons. Sinon null — jamais de thème inventé.
+ */
+function astroChart(profile: LoveProfileAnswers | null, birthdate: Date | null): AstrologyChart | null {
+  const astro = profile?.astrology;
+  if (!astro?.enabled || !birthdate || !Number.isFinite(birthdate.getTime())) return null;
+  const instant = new Date(birthdate.getTime());
+  if (astro.birthTime) {
+    const [hh, mm] = astro.birthTime.split(':').map(Number);
+    instant.setUTCHours(hh ?? 0, mm ?? 0, 0, 0);
+  }
+  return natalChart(instant, astro.birthLatitude ?? null, astro.birthLongitude ?? null);
 }
 
 function clean(values: string[] | null | undefined): string[] {
@@ -47,6 +64,11 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
     hardValues,
     ...(softValues !== undefined ? { softValues } : {}),
     lifestyle: clean(signals?.lifestyle),
+    ...(signals?.lifestyleShared !== undefined ? { lifestyleShared: clean(signals.lifestyleShared) } : {}),
+    ...(signals?.lifestylePersonal !== undefined ? { lifestylePersonal: clean(signals.lifestylePersonal) } : {}),
+    ...(signals?.communication !== undefined ? { communication: signals.communication } : {}),
+    ...(signals?.conflictStyle !== undefined ? { conflictStyle: signals.conflictStyle } : {}),
+    astro: astroChart(profile, source.birthdate),
     languages: clean(source.languages),
     goal: (defaults?.relationshipGoal as Goal | undefined) ?? null,
     // Q1 projeté tel quel (vocabulaire fermé du schéma) ; aucun classement : la composante
@@ -78,4 +100,22 @@ export function withSearchGoal(
   goal?: 'serious' | 'casual' | 'open' | 'friendship',
 ): LoveFeatures {
   return goal === 'serious' || goal === 'casual' || goal === 'open' ? { ...features, goal } : features;
+}
+
+const COMMUNICATIONS: readonly LoveCommunication[] = ['frequent', 'daily', 'weekly', 'spontaneous', 'none'];
+const CONFLICT_STYLES: readonly LoveConflictStyle[] = ['immediate', 'distance', 'reflect', 'written', 'depends'];
+
+/**
+ * Préférences déclarées explicites de la demande (communication, désaccord) : elles priment
+ * sur celles du profil, côté demandeur uniquement, comme `withSearchGoal`. Signal souple
+ * du classement (composante communication), jamais un filtre dur.
+ */
+export function withSearchPreferences(
+  features: LoveFeatures,
+  prefs?: { communication?: LoveCommunication; conflictStyle?: LoveConflictStyle },
+): LoveFeatures {
+  let out = features;
+  if (prefs?.communication && COMMUNICATIONS.includes(prefs.communication)) out = { ...out, communication: prefs.communication };
+  if (prefs?.conflictStyle && CONFLICT_STYLES.includes(prefs.conflictStyle)) out = { ...out, conflictStyle: prefs.conflictStyle };
+  return out;
 }

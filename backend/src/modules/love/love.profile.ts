@@ -7,12 +7,36 @@ export const LOVE_RELATIONSHIPS = ['serious', 'casual', 'slow', 'unsure'] as con
 export const LOVE_VALUES = ['respect', 'honesty', 'fidelity', 'freedom', 'family', 'ambition', 'curiosity', 'spirituality', 'humor', 'stability', 'adventure', 'empathy', 'communication', 'independence', 'creativity'] as const;
 export const LOVE_LIFESTYLE = ['travel', 'music', 'sport', 'cooking', 'reading', 'art', 'entrepreneurship', 'technology', 'nature', 'going-out', 'games', 'cinema', 'learning', 'family', 'culture', 'languages'] as const;
 export const LOVE_DISTANCES = ['city', 'km25', 'km50', 'km100', 'country', 'international'] as const;
+/** Communication préférée (Q7) : `none` = sans préférence déclarée → signal indisponible. */
+export const LOVE_COMMUNICATIONS = ['frequent', 'daily', 'weekly', 'spontaneous', 'none'] as const;
+/** Gestion d'un désaccord (Q8) : `depends` = neutre → signal indisponible, jamais pénalisant. */
+export const LOVE_CONFLICT_STYLES = ['immediate', 'distance', 'reflect', 'written', 'depends'] as const;
 
 const unique = <T extends z.ZodTypeAny>(item: T, min: number, max: number) =>
   z.array(item).min(min).max(max).refine((a) => new Set(a).size === a.length, 'Valeurs en double');
 
 /** Sous-ensemble optionnel des valeurs déclarées : non négociable / négociable. */
 const valueSubset = () => unique(z.enum(LOVE_VALUES), 0, LOVE_VALUES.length).optional();
+
+/** Sous-ensemble optionnel des centres d'intérêt : à partager absolument / à garder pour soi. */
+const lifestyleSubset = () => unique(z.enum(LOVE_LIFESTYLE), 0, LOVE_LIFESTYLE.length).optional();
+
+/**
+ * Astrologie strictement opt-in (07) : lieu de naissance jamais la localisation actuelle.
+ * Heure et coordonnées facultatives (thème solaire/lunaire seul) ; latitude sans longitude
+ * (ou l'inverse) est refusée : l'ascendant exigerait les deux.
+ */
+const astrologySchema = z.object({
+  enabled: z.boolean(),
+  birthTime: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Heure au format HH:MM').optional(),
+  birthLatitude: z.number().min(-90).max(90).optional(),
+  birthLongitude: z.number().min(-180).max(180).optional(),
+  birthPlaceLabel: z.string().trim().max(120).optional(),
+}).strict().superRefine((v, ctx) => {
+  if ((v.birthLatitude === undefined) !== (v.birthLongitude === undefined)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['birthLatitude'], message: 'Latitude et longitude du lieu de naissance ensemble' });
+  }
+});
 
 /** Les 6 questions de première utilisation de Love ; chaque réponse reste modifiable. */
 export const loveProfileSchema = z
@@ -23,7 +47,12 @@ export const loveProfileSchema = z
     valuesHard: valueSubset(),
     valuesSoft: valueSubset(),
     lifestyle: unique(z.enum(LOVE_LIFESTYLE), 5, 8),
+    lifestyleShared: lifestyleSubset(),
+    lifestylePersonal: lifestyleSubset(),
     distance: z.enum(LOVE_DISTANCES),
+    communication: z.enum(LOVE_COMMUNICATIONS).optional(),
+    conflictStyle: z.enum(LOVE_CONFLICT_STYLES).optional(),
+    astrology: astrologySchema.optional(),
     understood: z.string().trim().max(500).optional(),
   })
   .strict()
@@ -38,6 +67,17 @@ export const loveProfileSchema = z
     const overlap = answers.valuesHard?.filter((v) => answers.valuesSoft?.includes(v)) ?? [];
     if (overlap.length > 0) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['valuesHard'], message: 'Valeur dure et douce en même temps' });
+    }
+    const declaredLifestyle = new Set<string>(answers.lifestyle);
+    for (const key of ['lifestyleShared', 'lifestylePersonal'] as const) {
+      const list = answers[key];
+      if (list?.some((v) => !declaredLifestyle.has(v))) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: 'Sous-ensemble des centres d’intérêt déclarés uniquement' });
+      }
+    }
+    const lsOverlap = answers.lifestyleShared?.filter((v) => answers.lifestylePersonal?.includes(v)) ?? [];
+    if (lsOverlap.length > 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['lifestyleShared'], message: 'Centre d’intérêt à partager et personnel en même temps' });
     }
   });
 
@@ -73,8 +113,14 @@ export const LOVE_QUESTIONS = [
   { key: 'goals', kind: 'multi', min: 1, max: 4, options: LOVE_GOALS },
   { key: 'relationship', kind: 'single', options: LOVE_RELATIONSHIPS },
   { key: 'values', kind: 'multi', min: 3, max: 5, options: LOVE_VALUES },
+  { key: 'valuesHard', kind: 'multi', min: 0, max: 5, optional: true, options: LOVE_VALUES },
   { key: 'lifestyle', kind: 'multi', min: 5, max: 8, options: LOVE_LIFESTYLE },
+  { key: 'lifestyleShared', kind: 'multi', min: 0, max: 8, optional: true, options: LOVE_LIFESTYLE },
+  { key: 'lifestylePersonal', kind: 'multi', min: 0, max: 8, optional: true, options: LOVE_LIFESTYLE },
   { key: 'distance', kind: 'single', options: LOVE_DISTANCES },
+  { key: 'communication', kind: 'single', optional: true, options: LOVE_COMMUNICATIONS },
+  { key: 'conflictStyle', kind: 'single', optional: true, options: LOVE_CONFLICT_STYLES },
+  { key: 'astrology', kind: 'module', optional: true },
   { key: 'understood', kind: 'text', max: 500, optional: true },
 ] as const;
 
@@ -92,7 +138,13 @@ export interface LoveMatchingSignals {
   hardValues?: string[];
   softValues?: string[];
   lifestyle: string[];
+  /** Partage déclaré des centres d'intérêt (Q6) ; absents = traitement égal par défaut. */
+  lifestyleShared?: string[];
+  lifestylePersonal?: string[];
   distance: LoveProfileAnswers['distance'];
+  /** Communication préférée (Q7) et gestion d'un désaccord (Q8) déclarées, si renseignées. */
+  communication?: LoveProfileAnswers['communication'];
+  conflictStyle?: LoveProfileAnswers['conflictStyle'];
 }
 
 /**
@@ -109,7 +161,11 @@ export function matchingSignals(answers: LoveProfileAnswers): LoveMatchingSignal
     ...(answers.valuesHard !== undefined ? { hardValues: visible(answers.valuesHard) } : {}),
     ...(answers.valuesSoft !== undefined ? { softValues: visible(answers.valuesSoft) } : {}),
     lifestyle: [...answers.lifestyle],
+    ...(answers.lifestyleShared !== undefined ? { lifestyleShared: [...answers.lifestyleShared] } : {}),
+    ...(answers.lifestylePersonal !== undefined ? { lifestylePersonal: [...answers.lifestylePersonal] } : {}),
     distance: answers.distance,
+    ...(answers.communication !== undefined ? { communication: answers.communication } : {}),
+    ...(answers.conflictStyle !== undefined ? { conflictStyle: answers.conflictStyle } : {}),
   };
 }
 

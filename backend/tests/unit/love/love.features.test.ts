@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalized, toLoveFeatures, withSearchGoal, withSearchRadius, type LoveFeatureSource } from '../../../src/modules/love/love.features';
+import { normalized, toLoveFeatures, withSearchGoal, withSearchPreferences, withSearchRadius, type LoveFeatureSource } from '../../../src/modules/love/love.features';
 
 const source = (over: Partial<LoveFeatureSource> = {}): LoveFeatureSource => ({
   id: 'u1', values: ['respect', 'spirituality'], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'),
@@ -69,6 +69,41 @@ describe('projection sûre des features', () => {
     expect(toLoveFeatures(source(), answers).goals).toEqual(['serious']);
     expect(toLoveFeatures(source(), { ...answers, goals: ['progressive', 'intercultural'] }).goals).toEqual(['progressive', 'intercultural']);
     expect(toLoveFeatures(source(), null).goals).toEqual([]);
+  });
+
+  it('projette partage, communication et désaccord déclarés', () => {
+    const out = toLoveFeatures(source(), {
+      ...answers, lifestyleShared: ['travel'], lifestylePersonal: ['reading'],
+      communication: 'daily', conflictStyle: 'immediate',
+    });
+    expect(out.lifestyleShared).toEqual(['travel']);
+    expect(out.lifestylePersonal).toEqual(['reading']);
+    expect(out.communication).toBe('daily');
+    expect(out.conflictStyle).toBe('immediate');
+    const bare = toLoveFeatures(source(), answers);
+    expect(bare.communication).toBeUndefined();
+  });
+
+  it('astrologie : thème calculé seulement en opt-in explicite avec date de naissance', () => {
+    const on = toLoveFeatures(source(), {
+      ...answers, astrology: { enabled: true, birthTime: '08:30', birthLatitude: 48.85, birthLongitude: 2.35 },
+    });
+    expect(on.astro?.hasTimePlace).toBe(true);
+    expect(on.astro?.ascendant).not.toBeNull();
+    const off = toLoveFeatures(source(), { ...answers, astrology: { enabled: false } });
+    expect(off.astro).toBeNull();
+    const noDate = toLoveFeatures(source({ birthdate: null }), { ...answers, astrology: { enabled: true } });
+    expect(noDate.astro).toBeNull();
+    const noPlace = toLoveFeatures(source(), { ...answers, astrology: { enabled: true } });
+    expect(noPlace.astro?.ascendant).toBeNull();
+    expect(noPlace.astro?.planets.sun.sign).toBeDefined();
+  });
+
+  it('les préférences déclarées de la demande priment côté demandeur', () => {
+    const out = toLoveFeatures(source(), { ...answers, communication: 'weekly', conflictStyle: 'distance' });
+    expect(withSearchPreferences(out, { communication: 'daily' }).communication).toBe('daily');
+    expect(withSearchPreferences(out, {}).communication).toBe('weekly');
+    expect(withSearchPreferences(out, { conflictStyle: 'written' }).conflictStyle).toBe('written');
   });
 
   it('l’objectif explicite de la demande prime sur celui du profil, côté demandeur', () => {

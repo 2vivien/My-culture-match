@@ -1,4 +1,10 @@
 /** Types purs du moteur Love V2 — aucun accès DB/Redis, aucune donnée sensible. */
+import type { AstrologyChart } from './love.astro';
+
+/** Communication préférée déclarée (Q7). `none` = sans préférence → signal indisponible. */
+export type LoveCommunication = 'frequent' | 'daily' | 'weekly' | 'spontaneous' | 'none';
+/** Gestion d'un désaccord déclarée (Q8). `depends` = neutre → signal indisponible. */
+export type LoveConflictStyle = 'immediate' | 'distance' | 'reflect' | 'written' | 'depends';
 
 export type Goal = 'serious' | 'casual' | 'open';
 
@@ -16,6 +22,16 @@ export interface LoveFeatures {
   /** Optionnel : sous-ensemble explicitement négociable ; absent = rétrocompatibilité. */
   softValues?: string[];
   lifestyle: string[];
+  /** Centres d'intérêt « à partager absolument » / « personnels » (Q6) ; absents = égal. */
+  lifestyleShared?: string[];
+  lifestylePersonal?: string[];
+  communication?: LoveCommunication;
+  conflictStyle?: LoveConflictStyle;
+  /**
+   * Thème natal calculé, uniquement si l'astrologie est activée dans le profil (opt-in, 07).
+   * Jamais un filtre : au plus ASTRO_WEIGHT du score, et seulement si les deux l'ont.
+   */
+  astro?: AstrologyChart | null;
   languages: string[];
   goal: Goal | null;
   /** Objectifs Q1 déclarés ; absent/undefined = profil sans questionnaire (rétrocompat). */
@@ -71,6 +87,8 @@ export interface LoveCandidateDto {
   age: number | null;
   matchScore: number;
   sharedValues: string[];
+  /** Affinité astrologique séparée (07) : présente seulement si les deux ont opt-in. */
+  astro?: { score: number; label: string };
 }
 
 export interface LoveSearchResult extends LoveCandidateDto {
@@ -94,4 +112,6 @@ export interface PairScore {
   breakdown: LoveBreakdown;
   unavailable: UnavailableDimension[];
   reasons: string[];
+  /** Idem DTO : jamais dans breakdown/reasons, jamais un critère d'exclusion. */
+  astro?: { score: number; label: string };
 }
