@@ -28,5 +28,8 @@ export const adminListPlacesQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 
+/** POST /api/places/saved — enregistrer un lieu (idempotent). */
+export const savePlaceSchema = z.object({ placeId: z.string().min(1) }).strict();
+
 /** POST /api/admin/places/:id/approve | reject */
 export const moderatePlaceSchema = z.object({ reason: z.string().trim().max(300).optional() }).strict();

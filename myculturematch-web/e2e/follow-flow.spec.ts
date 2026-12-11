@@ -123,8 +123,9 @@ test.describe('Follow — carte People Nearby (API simulée)', () => {
     await expect(lea.getByRole('button', { name: 'Activer ma localisation' })).toHaveCount(0);
     await expect(sharedBanner(lea, /Ta position est partagée avec 1 personne$/)).toBeVisible();
 
-    const [settingsWrite] = world.callsTo('PATCH', /\/api\/location\/settings$/, LEA.id);
-    expect(settingsWrite.body).toMatchObject({ sharingEnabled: true, ghostMode: false, consent: true });
+    // Une seule écriture d'activation ; l'état affiché est relu via GET settings.
+    expect(world.callsTo('PATCH', /\/api\/location\/settings$/, LEA.id)).toHaveLength(0);
+    expect(world.callsTo('PATCH', /\/api\/users\/me\/location$/, LEA.id)).toHaveLength(1);
     expect(world.callsTo('PATCH', /\/api\/users\/me\/location$/, LEA.id)[0].body).toMatchObject({ latitude: 6.37, longitude: 2.35, enabled: true, consent: true });
   });
 
@@ -190,9 +191,10 @@ test.describe('Follow — carte People Nearby (API simulée)', () => {
 
     await audience.getByRole('button', { name: 'Enregistrer l’audience' }).click();
 
-    // Le serveur reçoit la liste puis le mode, et la portée recalculée apparaît sur la carte.
+    // Mode et liste partent dans un seul appel atomique ; aucun second PATCH settings.
     await expect.poll(() => world.settingsOf(LEA.id).audienceMode).toBe('selected');
-    expect(world.callsTo('PUT', /\/api\/location\/audience$/, LEA.id)[0].body).toEqual({ memberIds: [KOFI.id] });
+    expect(world.callsTo('PUT', /\/api\/location\/audience$/, LEA.id)[0].body).toEqual({ mode: 'selected', userIds: [KOFI.id] });
+    expect(world.callsTo('PATCH', /\/api\/location\/settings$/, LEA.id)).toHaveLength(0);
     expect(world.audience.get(LEA.id)).toEqual([KOFI.id]);
 
     await lea.getByRole('button', { name: 'Fermer' }).click();

@@ -75,6 +75,8 @@ export class FakeWorld {
   readonly links: Link[] = [];
   readonly settings = new Map<string, FakeSettings>();
   readonly audience = new Map<string, string[]>();
+  /** Lieux enregistrés, persistés dans le monde simulé entre rechargements. */
+  readonly savedPlaces = new Map<string, string[]>();
   /** Journal de tous les appels interceptés (ordre d'arrivée). */
   readonly calls: RecordedCall[] = [];
   /** Appels `/api/*` non simulés : un test peut vérifier qu'il n'y en a aucun. */
@@ -287,7 +289,13 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         Object.assign(world.settingsOf(me), body as Partial<FakeSettings>);
         return json({ success: true, settings: world.settingsOf(me) });
       }
-      if (is('PATCH', /^\/api\/users\/me\/location$/)) return json({ success: true });
+      // Le backend unifie l'activation dans cette seule écriture : le front ne fait plus de second PATCH settings.
+      if (is('PATCH', /^\/api\/users\/me\/location$/)) {
+        if ((body as { enabled?: boolean } | undefined)?.enabled) {
+          Object.assign(world.settingsOf(me), { sharingEnabled: true, ghostMode: false });
+        }
+        return json({ success: true });
+      }
       if (is('GET', /^\/api\/location\/reach$/)) return json(world.reachOf(me));
       if (is('GET', /^\/api\/location\/stories/)) return json({ stories: [] });
       if (is('GET', /^\/api\/location\/notes/)) return json({ notes: [] });
@@ -296,8 +304,23 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         return json({ id: 'note-e2e', userId: me, author: { id: me, name: self.name, username: self.username, avatar: null }, text: note.text, latitude: note.latitude, longitude: note.longitude, createdAt: '2026-01-01T10:00:00.000Z', expiresAt: '2026-01-02T10:00:00.000Z' }, 201);
       }
       if (is('DELETE', /^\/api\/location\/notes\/([^/]+)$/)) return json({ success: true });
+      if (is('GET', /^\/api\/places\/saved$/)) {
+        const places = (world.savedPlaces.get(me) ?? []).map((id) => ({ id, name: `Lieu ${id}`, category: 'other', description: null, country: null, latitude: 0, longitude: 0 }));
+        return json({ places });
+      }
+      if (is('POST', /^\/api\/places\/saved$/)) {
+        const ids = world.savedPlaces.get(me) ?? [];
+        const { placeId } = (body ?? {}) as { placeId?: string };
+        if (placeId && !ids.includes(placeId)) ids.push(placeId);
+        world.savedPlaces.set(me, ids);
+        return json({ success: true });
+      }
+      if (is('DELETE', /^\/api\/places\/saved\/([^/]+)$/)) {
+        const id = idIn(/^\/api\/places\/saved\/([^/]+)$/);
+        world.savedPlaces.set(me, (world.savedPlaces.get(me) ?? []).filter((x) => x !== id));
+        return json({ success: true });
+      }
       if (is('GET', /^\/api\/places/)) return json({ places: [] });
-      if (is('GET', /^\/api\/events/)) return json({ events: [] });
       if (is('POST', /^\/api\/stories\/([^/]+)\/view$/)) return json({ success: true });
       if (is('GET', /^\/api\/location\/nearby$/)) {
         if (world.nearbyFails) return json({ error: { code: 'INTERNAL', message: 'Erreur serveur simulée' } }, 500);
@@ -307,10 +330,12 @@ export async function installFakeApi(context: BrowserContext, world: FakeWorld, 
         const ids = world.audience.get(me) ?? [];
         return json({ success: true, mode: world.settingsOf(me).audienceMode, members: ids.map((id) => profileOf(world.users.get(id)!)) });
       }
+      // Écriture atomique mode + liste : un seul appel, état relu dans la réponse.
       if (is('PUT', /^\/api\/location\/audience$/)) {
-        const { memberIds } = body as { memberIds: string[] };
-        world.audience.set(me, memberIds);
-        return json({ success: true, mode: world.settingsOf(me).audienceMode, members: memberIds.map((id) => profileOf(world.users.get(id)!)) });
+        const { mode, userIds } = body as { mode: AudienceMode; userIds: string[] };
+        world.settingsOf(me).audienceMode = mode;
+        world.audience.set(me, userIds);
+        return json({ settings: world.settingsOf(me), audience: { members: userIds.map((id) => profileOf(world.users.get(id)!)) } });
       }
 
       world.unmocked.push(`${method} ${path}`);

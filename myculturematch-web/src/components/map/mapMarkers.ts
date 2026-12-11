@@ -67,7 +67,7 @@ export interface WantedMarker {
   build: () => HTMLElement;
   /**
    * Branché via l'API MapLibre `marker.on('click')`, pas via un onclick DOM (personnes, groupes).
-   * Optionnel : les marqueurs de story, lieu et événement gèrent encore le clic sur leur bouton.
+   * Optionnel : les marqueurs de story et de lieu gèrent encore le clic sur leur bouton.
    */
   onClick?: () => void;
 }
@@ -143,22 +143,6 @@ export function buildPlaceMarker(label: string, icon: string): HTMLElement {
   const text = document.createElement('span');
   text.className = 'mt-0.5 w-full truncate rounded-full bg-white/90 px-1.5 text-center text-[10px] font-bold text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100';
   text.textContent = label;
-  wrap.appendChild(text);
-  return wrap;
-}
-
-export function buildEventMarker(label: string): HTMLElement {
-  const wrap = document.createElement('div');
-  wrap.className = 'relative flex max-w-[130px] flex-col items-center';
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.setAttribute('aria-label', label);
-  b.className = 'grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 border-white bg-indigo-600 text-base leading-none text-white shadow-xl hover:brightness-95';
-  b.textContent = '📅';
-  wrap.appendChild(b);
-  const text = document.createElement('span');
-  text.className = 'mt-0.5 w-full truncate rounded-full bg-white/90 px-1.5 text-center text-[10px] font-bold text-zinc-800 dark:bg-zinc-950/90 dark:text-zinc-100';
-  text.textContent = label.replace(/^Événement : /, '').split(',')[0] ?? label;
   wrap.appendChild(text);
   return wrap;
 }

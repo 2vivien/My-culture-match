@@ -570,6 +570,21 @@ export const culturalPlaces = pgTable(
   ],
 );
 
+/** Lieux enregistrés par un utilisateur : indépendants de la zone actuellement chargée sur la carte. */
+export const savedPlaces = pgTable(
+  'saved_places',
+  {
+    id: text('id').primaryKey().$defaultFn(generateId),
+    userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    placeId: text('place_id').notNull().references(() => culturalPlaces.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex('saved_places_user_place_idx').on(t.userId, t.placeId),
+    index('saved_places_user_idx').on(t.userId, t.createdAt.desc()),
+  ],
+);
+
 export const events = pgTable(
   'events',
   {

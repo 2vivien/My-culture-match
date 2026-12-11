@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { requireAdmin } from '../auth/require-admin';
-import { adminListPlacesQuerySchema, listPlacesQuerySchema, moderatePlaceSchema, proposePlaceSchema } from './places.schemas';
-import { adminListPlaces, deleteMyPlace, listMyPlaces, listPlaces, moderatePlace, proposePlace } from './places.service';
+import { adminListPlacesQuerySchema, listPlacesQuerySchema, moderatePlaceSchema, proposePlaceSchema, savePlaceSchema } from './places.schemas';
+import { adminListPlaces, deleteMyPlace, listMyPlaces, listPlaces, listSavedPlaces, moderatePlace, proposePlace, savePlace, unsavePlace } from './places.service';
 
 /** /api/places — lecture des lieux publiés, proposition, mes propositions. */
 export const placesRoutes = new Hono();
@@ -18,6 +18,22 @@ placesRoutes.get('/', zValidator('query', listPlacesQuerySchema), async (c) => {
 placesRoutes.get('/mine', async (c) => {
   const { userId } = c.get('auth');
   return c.json({ success: true, ...(await listMyPlaces(userId)) });
+});
+
+// Déclaré avant '/:id' pour que « saved » ne soit pas pris pour un identifiant.
+placesRoutes.get('/saved', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json({ success: true, ...(await listSavedPlaces(userId)) });
+});
+
+placesRoutes.post('/saved', zValidator('json', savePlaceSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await savePlace(userId, c.req.valid('json').placeId));
+});
+
+placesRoutes.delete('/saved/:placeId', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await unsavePlace(userId, c.req.param('placeId')));
 });
 
 placesRoutes.post('/', zValidator('json', proposePlaceSchema), async (c) => {

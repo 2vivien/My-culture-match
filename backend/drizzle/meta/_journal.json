@@ -344,6 +344,13 @@
       "when": 1796918135494,
       "tag": "0048_people_nearby_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796998091173,
+      "tag": "0049_saved_places",
+      "breakpoints": true
     }
   ]
 }
