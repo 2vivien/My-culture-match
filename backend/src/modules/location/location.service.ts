@@ -230,6 +230,8 @@ export async function getPeopleNearby(userId: string, exploration?: { latitude: 
       languages: c.languages, values: c.values, intention: c.intention, matchScore: computeVisibleMatchScore(viewer, c, access.get(c.id)?.country ?? false), ...position, distanceKm,
       distanceLabel: distanceKm === null ? null : distanceKm < 1 ? 'Nearby' : `~${distanceKm} km away`,
       isMutualFollow: friends.has(c.id), isFriendOfFriend: fof.has(c.id),
+      // Badge « actif » = 120 s, notion DISTINCTE de la fraîcheur d'exposition (POSITION_FRESHNESS_MS = 5 min) :
+      // une position peut être diffusée sans que le badge « actif » soit allumé. Ne pas confondre les deux seuils.
       isActive: c.showActive ? !!c.locationUpdatedAt && Date.now() - c.locationUpdatedAt.getTime() < 120000 : false,
     });
   }
