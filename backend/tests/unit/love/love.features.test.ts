@@ -31,6 +31,14 @@ describe('projection sûre des features', () => {
     }
   });
 
+  it('pays interne : le pays brut masqué à l’affichage reste disponible au moteur', () => {
+    expect(toLoveFeatures(source({ country: null, internalCountry: 'FR' }), null).country).toBe('fr');
+    // `internalCountry` explicitement null = aucun pays interne (pas de repli sur le pays affiché).
+    expect(toLoveFeatures(source({ country: 'FR', internalCountry: null }), null).country).toBeNull();
+    // Fixtures anciennes sans internalCountry : repli sur country.
+    expect(toLoveFeatures(source({ country: 'FR' }), null).country).toBe('fr');
+  });
+
   it('sans questionnaire : pas de hard/lifestyle/goal/rayon, position désactivée', () => {
     const out = toLoveFeatures(source(), null);
     expect(out.hardValues).toEqual([]);

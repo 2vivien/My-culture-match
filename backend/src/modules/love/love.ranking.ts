@@ -22,7 +22,8 @@ export async function loadViewer(userId: string): Promise<LoveViewer> {
   await assertLoveAdultUser(userId);
   const [row] = await db.select({
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
-    bio: schema.users.bio, location: schema.users.location, country: schema.users.country, gender: schema.users.gender,
+    bio: schema.users.bio, location: schema.users.location, country: schema.users.country,
+    internalCountry: schema.users.country, gender: schema.users.gender,
     birthdate: schema.users.birthdate, latitude: schema.users.latitude, longitude: schema.users.longitude,
     locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values, languages: schema.users.languages,
   }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);

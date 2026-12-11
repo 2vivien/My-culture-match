@@ -1,6 +1,9 @@
 /**
  * Projection sûre DB → LoveFeatures (spec §3.1 / G2).
- * Aucun champ ethnie, région, résidence, situation amoureuse ne sort de ce module.
+ * Aucun champ ethnie, région, village, résidence, situation amoureuse ne sort de ce module.
+ * Exception interne unique : le pays brut (`internalCountry`) peut alimenter le moteur
+ * (critère pays explicite, quota MMR) même quand il est masqué à l'affichage ; il n'est
+ * jamais exposé par le DTO, ni utilisé comme preuve de compatibilité, ni dans une raison.
  */
 import { natalChart, type AstrologyChart } from './love.astro';
 import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES, type LoveProfileAnswers } from './love.profile';
@@ -17,7 +20,9 @@ export interface LoveFeatureSource {
   longitude: number | null;
   locationSharingEnabled: boolean;
   gender: string | null;
-  country: string | null; // déjà masqué
+  country: string | null; // déjà masqué (affichage/DTO)
+  /** Pays brut réservé au moteur ; `undefined` (fixtures anciennes) = repli sur `country`. */
+  internalCountry?: string | null;
 }
 
 export function normalized(value: string | null | undefined): string {
@@ -89,7 +94,7 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
     completed: profile !== null,
     age: computeAge(source.birthdate),
     gender: source.gender,
-    country: normalized(source.country) || null,
+    country: normalized(source.internalCountry !== undefined ? source.internalCountry : source.country) || null,
   };
 }
 

@@ -27,6 +27,7 @@ export async function retrieveLovePool(userId: string, now: Date = new Date()): 
     bio: schema.users.bio,
     location: schema.users.location,
     country: schema.users.country,
+    internalCountry: schema.users.country,
     gender: schema.users.gender,
     birthdate: schema.users.birthdate,
     latitude: schema.users.latitude,

@@ -3,9 +3,12 @@ import { S_PRIOR } from './love.config';
 import { jaccard } from './love.math';
 import type { LoveBreakdown, LoveFeatures } from './love.types';
 
-/** Jetons sûrs pour la redondance MMR : valeurs, lifestyle, langues, pays visible. */
+/**
+ * Jetons sûrs pour la redondance MMR : valeurs, lifestyle, langues.
+ * Le pays n'entre jamais dans les jetons (même interne) : il n'intervient que via le quota pays du rerank.
+ */
 export function loveTokens(f: LoveFeatures): Set<string> {
-  return new Set([...f.values, ...f.lifestyle, ...f.languages, ...(f.country ? [f.country] : [])]);
+  return new Set([...f.values, ...f.lifestyle, ...f.languages]);
 }
 
 export function simTokens(a: LoveFeatures, b: LoveFeatures): number {

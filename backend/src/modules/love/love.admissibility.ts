@@ -11,6 +11,7 @@ import { SCORING_POOL_LIMIT } from './love.config';
 import { computeAge, isAdultForLove, maskForViewer } from './love.rules';
 import { matchingSignals, loveProfileSchema, profileSearchDefaults } from './love.profile';
 import { respectsHardPreferences, type HardPrefRow } from './love.hard-prefs';
+import { normalized } from './love.features';
 import type { LoveCandidateRow } from './love.retrieval';
 import type { LoveFeatures } from './love.types';
 
@@ -63,7 +64,9 @@ export async function admissibleCandidates(
     const radius = parsed.success ? profileSearchDefaults(parsed.data).distanceKm ?? null : null;
     const position = candidate.locationSharingEnabled && candidate.latitude !== null && candidate.longitude !== null
       ? { latitude: candidate.latitude, longitude: candidate.longitude } : null;
-    const hard: HardPrefRow = { age: computeAge(candidate.birthdate), gender: masked.gender, country: masked.country, position };
+    // Pays interne brut (normalisé) pour le critère explicite uniquement ; le pays masqué reste celui du DTO.
+    const hardCountry = normalized(candidate.internalCountry !== undefined ? candidate.internalCountry : masked.country) || null;
+    const hard: HardPrefRow = { age: computeAge(candidate.birthdate), gender: masked.gender, country: hardCountry, position };
     // Valeurs dures du candidat si qualifiées, sinon toutes ses valeurs (rétrocompat).
     const candidateHardValues = signals?.hardValues ?? signals?.values ?? [];
     if (!respectsHardPreferences(viewer, hard, candidateHardValues, radius, criteria)) continue;

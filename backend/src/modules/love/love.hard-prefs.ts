@@ -8,7 +8,7 @@ import type { LoveFeatures } from './love.types';
 export interface HardPrefRow {
   age: number | null;
   gender: string | null;
-  country: string | null; // déjà masqué
+  country: string | null; // pays interne normalisé (moteur uniquement, jamais affiché)
   position: { latitude: number; longitude: number } | null;
 }
 

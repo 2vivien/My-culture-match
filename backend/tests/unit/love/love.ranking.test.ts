@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { loveTokens } from '../../../src/modules/love/love.breakdown';
 import { toLoveFeatures } from '../../../src/modules/love/love.features';
 import { candidateDto } from '../../../src/modules/love/love.ranking';
 import type { LoveCandidateRow } from '../../../src/modules/love/love.retrieval';
@@ -34,6 +35,19 @@ describe('candidateDto', () => {
       lifestyle: ['travel', 'music', 'sport', 'cooking', 'reading'], distance: 'km25',
     });
     expect(candidateDto(row, score, viewer, candidate).sharedValues).toEqual(['respect', 'family']);
+  });
+
+  it('pays masqué : le DTO garde null alors que les features internes portent le pays brut', () => {
+    const hiddenRow: LoveCandidateRow = { ...row, country: null, internalCountry: 'FR' };
+    expect(candidateDto(hiddenRow, score, viewer).country).toBeNull();
+    expect(toLoveFeatures(hiddenRow, null).country).toBe('fr');
+  });
+
+  it('le pays n’entre jamais dans les jetons de redondance MMR', () => {
+    const tokens = loveTokens(toLoveFeatures({ ...row, internalCountry: 'SN' }, null));
+    expect(tokens.has('sn')).toBe(false);
+    expect(tokens.has('fr')).toBe(true); // la langue parlée, elle, reste un jeton
+    expect(tokens.has('family')).toBe(true);
   });
 
   it('aucun champ sensible dans le DTO sérialisé', () => {
