@@ -51,9 +51,14 @@ describe('math et composantes pures', () => {
     expect(buildComponents(features({ goals: ['progressive'] }), features({ goals: ['progressive'] })).goal).toBe(1);
   });
 
-  it('langues sans partage = 0,5 ; culture se renormalise sur la langue', () => {
+  it('langue commune = signal fort même si l’autre est multilingue ; sans partage = 0,5 neutre', () => {
+    // Doc 06 §4 : une langue commune suffit — pas de pénalité Jaccard pour le multilingue.
+    expect(languageScore(['fr'], ['fr', 'en', 'wolof', 'es', 'ar'])).toBe(1);
+    expect(languageScore(['fr', 'en'], ['en', 'es'])).toBe(1);
+    expect(languageScore(['fr'], ['fr'])).toBe(1);
     expect(languageScore(['fr'], ['en'])).toBe(0.5);
     expect(languageScore([], ['fr'])).toBeNull();
+    expect(languageScore(['fr'], [])).toBeNull();
     expect(culturalScore([], [], 1)).toBe(1);
     expect(culturalScore([], [], null)).toBeNull();
   });

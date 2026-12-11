@@ -27,10 +27,16 @@ export function goalsScore(a: LoveFeatures, b: LoveFeatures): number | null {
   return safe01(Math.max(pace, ctx));
 }
 
+/**
+ * Langue parlée commune (doc 06 §4 : L(A,B) = max sur les paires de langues).
+ * Une seule langue en commun suffit pour communiquer : signal fort (1), sans
+ * pénaliser la personne multilingue. Sans langue commune : neutre (0,5), jamais
+ * éliminatoire ; liste vide d'un côté : composante indisponible (§3.3).
+ */
 export function languageScore(a: readonly string[], b: readonly string[]): number | null {
-  if (a.length === 0 || b.length === 0) return null; // liste vide ⇒ composante indisponible (§3.3)
-  const j = jaccard(a, b);
-  return j === null ? null : (j === 0 ? LANG_NO_SHARE : j);
+  if (a.length === 0 || b.length === 0) return null;
+  const setB = new Set(b);
+  return a.some((lang) => setB.has(lang)) ? 1 : LANG_NO_SHARE;
 }
 
 export function distanceScore(d: number | null, radiusA: number | null, radiusB: number | null): number | null {
