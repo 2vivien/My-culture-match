@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { boolean, doublePrecision, pgTable, text, timestamp, index, primaryKey } from 'drizzle-orm/pg-core';
+import { boolean, doublePrecision, pgTable, text, varchar, timestamp, index, primaryKey } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { users } from '../../infrastructure/database/schema';
 
 export const locationVisibility = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
@@ -54,4 +55,29 @@ export const mapNotes = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   },
   (t) => [index('map_notes_author_idx').on(t.userId), index('map_notes_expires_idx').on(t.expiresAt)],
+);
+
+export const checkinVisibility = ['none', 'close_friends', 'mutual_friends'] as const;
+export type CheckinVisibility = (typeof checkinVisibility)[number];
+
+/**
+ * Présence éphémère volontaire : PK sur user_id = une seule ligne par personne (republication = UPSERT).
+ * Les coordonnées sont arrondies à l'écriture (voir map-checkins.schemas.ts) : aucun jitter à la lecture.
+ */
+export const mapCheckins = pgTable(
+  'map_checkins',
+  {
+    userId: text('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
+    latitude: doublePrecision('latitude').notNull(),
+    longitude: doublePrecision('longitude').notNull(),
+    note: varchar('note', { length: 60 }),
+    visibility: text('visibility').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('map_checkins_expires_idx').on(t.expiresAt),
+    index('map_checkins_location_idx').on(t.latitude, t.longitude).where(sql`visibility <> 'none'`),
+  ],
 );

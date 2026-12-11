@@ -351,6 +351,13 @@
       "when": 1796998091173,
       "tag": "0049_saved_places",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797017337712,
+      "tag": "0050_map_checkins",
+      "breakpoints": true
     }
   ]
 }
