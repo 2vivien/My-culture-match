@@ -19,6 +19,7 @@ import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection'
 import{MapStateNotice}from'./MapStateNotice';
 import{PlaceProposalDialog}from'./PlaceProposalDialog';
 import{PlaceReportButton}from'./PlaceReportButton';
+import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
 import{placeCategory}from'@/src/lib/placeCategories';
 import{checkinRemainingLabel,CHECKIN_GEO_MESSAGES,inspectGpsPosition,normalizeCheckinNote,validateCheckinDraft,type CheckinGeoProblem,type CheckinPoint}from'@/src/lib/checkinDraft';
 import{classifyGeoError,computeMapStatus}from'@/src/lib/mapState';
@@ -225,6 +226,9 @@ export const PeopleNearbyMapV2:React.FC=()=>{
         <button type="button" disabled={busy.checkinRemove} onClick={() => void removeMine(selected)} className="flex-1 flex items-center justify-center gap-2 rounded-2xl border border-red-200 px-4 py-3.5 text-sm font-black text-red-600 disabled:opacity-50"><Trash2 className="h-4 w-4" />Retirer ma présence</button>
        </div>
        {errors.checkinRemove && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.checkinRemove}</p>}
+       <div className="mt-5 border-t border-zinc-200 pt-4 dark:border-zinc-800">
+        <ShareLinkCreatePanel point={{lat:selected.latitude,lon:selected.longitude}} />
+       </div>
       </>
      ) : (
       <>
@@ -275,6 +279,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       <div className="mt-4 flex items-center gap-3"><span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-100 text-xs font-black dark:bg-zinc-900">{currentUser.avatar ? <img src={currentUser.avatar} alt="" className="h-full w-full object-cover" /> : initials(currentUser.name)}</span><span className="min-w-0"><span className="block truncate text-sm font-black">{currentUser.name}</span><span className="block truncate text-xs text-zinc-500">@{currentUser.username} · point fixe</span></span></div>
       {manualPick && !draftPoint && <p className="mt-3 rounded-2xl bg-zinc-100 p-3 text-xs font-bold dark:bg-zinc-900">Touche la carte pour poser ton point, puis reviens ici.</p>}
       {draftPoint && <p className="mt-3 text-xs text-zinc-500">Point fixé : {draftPoint.lat.toFixed(4)}, {draftPoint.lon.toFixed(4)} · aucun déplacement ultérieur.</p>}
+      {draftPoint && <ShareLinkCreatePanel point={{lat:draftPoint.lat,lon:draftPoint.lon}} />}
       {geoProblem && <div role="alert" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900 dark:bg-amber-950/30"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b><p className="mt-1">{CHECKIN_GEO_MESSAGES[geoProblem].hint}</p><button type="button" onClick={() => void startGps()} className="mt-2 font-black underline">Réessayer</button></div>}
       <label htmlFor="checkin-note" className="mt-4 block text-xs font-black">Ton mot (facultatif)</label>
       <textarea id="checkin-note" maxLength={60} rows={2} value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder="Un mot pour ta présence…" className="mt-2 w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none dark:border-zinc-800 dark:bg-zinc-900" />
