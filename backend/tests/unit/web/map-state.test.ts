@@ -1,29 +1,33 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 // Logique pure du front (aucun DOM) : testée ici car le web n'a pas encore de runner unitaire.
-import { classifyGeoError, computeMapStatus, GEO_MESSAGES } from '../../../../myculturematch-web/src/lib/mapState';
+import { classifyGeoError, computeMapStatus, GEO_MESSAGES, type MapStatusInput } from '../../../../myculturematch-web/src/lib/mapState';
 
-const base = { loading: false, failed: false, sharingEnabled: true, ghostMode: false, visibleCount: 3 };
+// Cycle check-in : ni permission GPS, ni partage continu, ni fraîcheur heartbeat.
+const base: MapStatusInput = { loading: false, failed: false, checkinCount: 3 };
 
 describe('computeMapStatus', () => {
-  it('prêt quand il y a des personnes visibles', () => {
+  it('prêt quand il y a des check-ins visibles', () => {
     expect(computeMapStatus(base)).toBe('ready');
   });
 
-  it('vide quand le partage est actif mais personne n’est visible', () => {
-    expect(computeMapStatus({ ...base, visibleCount: 0 })).toBe('empty');
+  it('vide quand personne n’a publié dans la zone', () => {
+    expect(computeMapStatus({ ...base, checkinCount: 0 })).toBe('empty');
   });
 
   it('le chargement prime sur tout le reste', () => {
-    expect(computeMapStatus({ ...base, loading: true, failed: true, visibleCount: 0 })).toBe('loading');
+    expect(computeMapStatus({ ...base, loading: true, failed: true, checkinCount: 0 })).toBe('loading');
+    expect(computeMapStatus({ ...base, loading: true, checkinCount: 3 })).toBe('loading');
   });
 
   it('une erreur n’est jamais présentée comme un état vide', () => {
-    expect(computeMapStatus({ ...base, failed: true, visibleCount: 0 })).toBe('error');
+    expect(computeMapStatus({ ...base, failed: true, checkinCount: 0 })).toBe('error');
+    expect(computeMapStatus({ ...base, failed: true, checkinCount: 3 })).toBe('error');
   });
 
-  it('mode fantôme et partage désactivé ont leur propre état', () => {
-    expect(computeMapStatus({ ...base, ghostMode: true })).toBe('ghost');
-    expect(computeMapStatus({ ...base, sharingEnabled: false, visibleCount: 0 })).toBe('not-sharing');
+  it('les anciens états de partage continu ne sont plus des statuts carte', () => {
+    const legacySharingFlags = { ghostMode: true, sharingEnabled: false, positionStale: true };
+    expect(computeMapStatus({ ...base, ...legacySharingFlags } as MapStatusInput)).toBe('ready');
+    expect(computeMapStatus({ ...base, ...legacySharingFlags, checkinCount: 0 } as MapStatusInput)).toBe('empty');
   });
 });
 
