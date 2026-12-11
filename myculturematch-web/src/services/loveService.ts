@@ -31,21 +31,29 @@ type LoveRawResult = Partial<{
   avatar: string | null; matchScore: number; online: boolean; connected: boolean;
   sharedValues: string[]; bio: string; languages: string[]; rank: number;
   reasons: string[]; breakdown: LoveSearchResult['breakdown'];
+  astro?: { score: number; label: string };
 }>;
 
 function mapResult(c: LoveRawResult): LoveSearchResult {
   const country = c.country ?? '';
-  return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 } };
+  return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 }, astroLabel: c.astro?.label };
 }
 
-export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'results'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; results?: LoveSearchResult[] };
+export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'results'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; results?: LoveSearchResult[]; followUp?: string };
 
 /** Réponses au questionnaire de première utilisation (vocabulaires définis côté serveur). */
 export interface LoveProfileAnswers {
   goals: string[];
   relationship: string;
   values: string[];
+  valuesHard?: string[];
+  valuesSoft?: string[];
   lifestyle: string[];
+  lifestyleShared?: string[];
+  lifestylePersonal?: string[];
+  communication?: string;
+  conflictStyle?: string;
+  astrology?: { enabled: boolean; birthTime?: string; birthLatitude?: number; birthLongitude?: number; birthPlaceLabel?: string };
   distance: string;
   understood?: string;
 }
