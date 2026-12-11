@@ -70,3 +70,20 @@ export const CULTURAL_TAGS: ReadonlySet<string> = new Set([
 
 /** Version de politique tracée dans love_events (instrumentation contrefactuelle). */
 export const POLICY_VERSION = 'love-v2-1';
+
+/**
+ * Astrologie optionnelle (07) : seul usage autorisé = affinité séparée + au plus ce poids
+ * dans le score scientifique, et seulement si les deux personnes ont activé l'opt-in.
+ */
+export const ASTRO_WEIGHT = 0.03;
+export const ASTRO_ASPECTS = [
+  { angle: 0, orb: 8, harmony: 0.85 },
+  { angle: 60, orb: 4, harmony: 0.8 },
+  { angle: 90, orb: 6, harmony: 0.4 },
+  { angle: 120, orb: 6, harmony: 0.95 },
+  { angle: 180, orb: 8, harmony: 0.35 },
+] as const;
+export const ASTRO_SYN_W = {
+  sunMoon: 0.18, venusMars: 0.16, sunSun: 0.12, moonMoon: 0.1, mercury: 0.1,
+  venusVenus: 0.06, marsMars: 0.06, jupiterSaturn: 0.08, houses: 0.07, aspects: 0.07,
+} as const;
