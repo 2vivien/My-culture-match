@@ -10,6 +10,7 @@ import { logger } from '../../middleware/logger';
 import { warmFollowSuggestionsCache } from '../follows/follow-suggestion.cache';
 import { revealDueTemporalMessages } from '../temporal-messages/temporal-messages.service';
 import { cleanupExpiredMapNotes } from '../location/map-notes.purge';
+import { cleanupExpiredMapCheckins } from '../location/map-checkins.purge';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
 export const PRESENCE_CLEANUP_QUEUE_NAME = 'presence.cleanup';
@@ -113,6 +114,13 @@ const mapNotesCleanupQueue = new Queue(MAP_NOTES_CLEANUP_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
+// ── map_checkins.cleanup (horaire, présences éphémères de 24 h) ─
+export const MAP_CHECKINS_CLEANUP_QUEUE_NAME = 'map-checkins.cleanup';
+const mapCheckinsCleanupQueue = new Queue(MAP_CHECKINS_CLEANUP_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
 // ── Scheduler global ───────────────────────────────────────
 const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unknown>; name: string }> = [
   { queue: presenceCleanupQueue, cron: '*/5 * * * *', process: cleanupPresenceKeys, name: PRESENCE_CLEANUP_QUEUE_NAME },
@@ -122,6 +130,7 @@ const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unk
   { queue: loveEventsCleanupQueue, cron: '0 5 * * *', process: cleanupLoveEvents, name: LOVE_EVENTS_CLEANUP_QUEUE_NAME },
   { queue: productEventsPurgeQueue, cron: '0 6 * * *', process: () => purgeProductEvents(90), name: PRODUCT_EVENTS_PURGE_QUEUE_NAME },
   { queue: mapNotesCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapNotes(), name: MAP_NOTES_CLEANUP_QUEUE_NAME },
+  { queue: mapCheckinsCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapCheckins(), name: MAP_CHECKINS_CLEANUP_QUEUE_NAME },
 ];
 
 const workers: Worker[] = [];
