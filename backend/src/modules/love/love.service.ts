@@ -13,7 +13,7 @@ import type { LoveCandidateDto } from './love.types';
 export { assertLoveAdultUser } from './love.admissibility';
 export { LOVE_REQUEST_TTL_DAYS } from './love.config';
 export { swipe } from './love.swipe';
-export { getIncomingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.requests';
+export { getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.requests';
 export { getActiveLoveMatches } from './love.active';
 export { getLoveSearchQuota } from './love.search';
 export type { LoveCandidateDto, LoveSearchResult } from './love.types';

@@ -5,6 +5,7 @@ const h = vi.hoisted(() => ({
   select: vi.fn(), swipe: vi.fn(), inc: vi.fn(), record: vi.fn(),
   transaction: vi.fn(), txSelect: vi.fn(), txDelete: vi.fn(), txExecute: vi.fn(() => Promise.resolve()),
   srem: vi.fn(), del: vi.fn(), emit: vi.fn(), assertAdult: vi.fn(), isBlocked: vi.fn(),
+  viewable: vi.fn(), computeAge: vi.fn(), mask: vi.fn(), blockedList: vi.fn(),
 }));
 vi.mock('../../../src/infrastructure/database', () => {
   const schema = new Proxy({}, { get: (_t, table: string) => new Proxy({}, { get: (_c, col: string) => `${table}.${col}` }) });
@@ -21,12 +22,12 @@ vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emit }))
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertAdult }));
 vi.mock('../../../src/modules/analytics/product-events.service', () => ({ recordProductEvent: h.record }));
 vi.mock('../../../src/modules/consent/consent.service', () => ({
-  canLikeForLoveBatch: vi.fn(), viewableFieldsFor: vi.fn(),
+  canLikeForLoveBatch: vi.fn(), viewableFieldsFor: h.viewable,
 }));
-vi.mock('../../../src/modules/love/legacy/love-legacy.shared', () => ({ blockedIds: vi.fn() }));
-vi.mock('../../../src/modules/love/love.rules', () => ({ computeAge: vi.fn(), maskForViewer: vi.fn() }));
+vi.mock('../../../src/modules/love/legacy/love-legacy.shared', () => ({ blockedIds: h.blockedList }));
+vi.mock('../../../src/modules/love/love.rules', () => ({ computeAge: h.computeAge, maskForViewer: h.mask }));
 
-import { cancelOutgoingLoveRequest, declineLoveRequest } from '../../../src/modules/love/love.requests';
+import { cancelOutgoingLoveRequest, declineLoveRequest, getOutgoingLoveRequests } from '../../../src/modules/love/love.requests';
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -39,6 +40,10 @@ beforeEach(() => {
   h.txDelete.mockReturnValue(chain([]));
   h.transaction.mockImplementation(async (cb: (tx: unknown) => Promise<void>) =>
     cb({ execute: h.txExecute, select: h.txSelect, delete: h.txDelete }));
+  h.viewable.mockResolvedValue(new Map());
+  h.computeAge.mockReturnValue(30);
+  h.mask.mockImplementation((u: unknown) => u);
+  h.blockedList.mockResolvedValue([]);
 });
 
 describe('declineLoveRequest — signal analytics best-effort', () => {
@@ -55,6 +60,29 @@ describe('declineLoveRequest — signal analytics best-effort', () => {
     await expect(declineLoveRequest('me', 'ghost')).rejects.toMatchObject({ code: 'LOVE_REQUEST_NOT_FOUND' });
     expect(h.swipe).not.toHaveBeenCalled();
     expect(h.record).not.toHaveBeenCalled();
+  });
+});
+
+describe('getOutgoingLoveRequests — demandes envoyées en attente (#335)', () => {
+  it('liste les demandes envoyées non répondues avec sentAt', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ toId: 'to', matchScore: 88, createdAt: new Date('2026-12-01T00:00:00.000Z') }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ id: 'to', name: 'T', username: 't', avatar: null, avatarSeed: null, glow: null, bio: null, country: 'FR', location: null, birthdate: new Date() }]));
+    const out = await getOutgoingLoveRequests('me');
+    expect(out.requests).toHaveLength(1);
+    expect(out.requests[0]).toMatchObject({ userId: 'to', matchScore: 88, sentAt: '2026-12-01T00:00:00.000Z' });
+  });
+
+  it('exclut les demandes déjà répondues par le destinataire', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ toId: 'to', matchScore: 88, createdAt: new Date() }]))
+      .mockReturnValueOnce(chain([{ fromId: 'to' }]));
+    await expect(getOutgoingLoveRequests('me')).resolves.toEqual({ requests: [] });
+  });
+
+  it('vide quand aucune demande envoyée', async () => {
+    await expect(getOutgoingLoveRequests('me')).resolves.toEqual({ requests: [] });
   });
 });
 

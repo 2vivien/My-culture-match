@@ -3,7 +3,7 @@ import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { swipeSchema, loveSearchSchema } from './love.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
-import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
+import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
 import { handleLoveConversation, loveConversationSchema } from './love.conversation';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
@@ -54,6 +54,12 @@ loveRoutes.put('/love/profile', zValidator('json', loveProfileSchema), async (c)
 loveRoutes.get('/love/requests', async (c) => {
   const { userId } = c.get('auth');
   return c.json(await getIncomingLoveRequests(userId), 200);
+});
+
+/** Requêtes envoyées encore en attente (annulables par l'expéditeur, #335). */
+loveRoutes.get('/love/requests/outgoing', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await getOutgoingLoveRequests(userId), 200);
 });
 
 loveRoutes.post('/love/requests/:userId/accept', async (c) => {

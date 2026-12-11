@@ -16,7 +16,7 @@ import { recordProductEvent } from '../analytics/product-events.service';
 export interface LoveRequestDto {
   userId: string; name: string; username: string; avatar: string | null; avatarSeed: string | null;
   glow: string | null; bio: string | null; country: string | null; location: string | null;
-  age: number | null; matchScore: number; receivedAt: string;
+  age: number | null; matchScore: number; receivedAt: string; sentAt?: string;
 }
 
 export async function getIncomingLoveRequests(userId: string): Promise<{ requests: LoveRequestDto[] }> {
@@ -46,6 +46,34 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
     if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
     return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString() }];
   }).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
+  return { requests };
+}
+
+/** Requêtes Love ENVOYÉES encore en attente : celles que l'expéditeur peut annuler (#335). */
+export async function getOutgoingLoveRequests(userId: string): Promise<{ requests: LoveRequestDto[] }> {
+  const since = new Date(Date.now() - LOVE_REQUEST_TTL_DAYS * 86400_000);
+  const sent = await db.select({ toId: schema.loveMatches.candidateId, matchScore: schema.loveMatches.matchScore, createdAt: schema.loveMatches.createdAt })
+    .from(schema.loveMatches)
+    .where(and(eq(schema.loveMatches.userId, userId), eq(schema.loveMatches.action, 'like'), eq(schema.loveMatches.isMutual, false), gt(schema.loveMatches.createdAt, since)));
+  if (sent.length === 0) return { requests: [] };
+  const answered = await db.select({ fromId: schema.loveMatches.userId }).from(schema.loveMatches).where(eq(schema.loveMatches.candidateId, userId));
+  const answeredIds = new Set(answered.map((r) => r.fromId));
+  const blocked = new Set(await blockedIds(userId));
+  const open = sent.filter((r) => !answeredIds.has(r.toId) && !blocked.has(r.toId));
+  if (open.length === 0) return { requests: [] };
+  const rows = await db.select({
+    id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
+    avatarSeed: schema.users.avatarSeed, glow: schema.users.glow, bio: schema.users.bio,
+    country: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate,
+  }).from(schema.users).where(and(inArray(schema.users.id, open.map((r) => r.toId)), isNull(schema.users.bannedAt)));
+  const access = await viewableFieldsFor(userId, rows.map((u) => u.id));
+  const byId = new Map(rows.map((u) => [u.id, maskForViewer(u, access.get(u.id) ?? { profile: false, photos: false, country: false })]));
+  const requests = open.flatMap((r): LoveRequestDto[] => {
+    const u = byId.get(r.toId);
+    if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
+    const at = r.createdAt.toISOString();
+    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: at, sentAt: at }];
+  }).sort((a, b) => b.sentAt!.localeCompare(a.sentAt!));
   return { requests };
 }
 
