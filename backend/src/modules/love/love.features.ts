@@ -1,15 +1,16 @@
 /**
- * Projection sûre DB → LoveFeatures (spec §3.1 / G2).
- * Aucun champ ethnie, région, village, résidence, situation amoureuse ne sort de ce module.
- * Exception interne unique : le pays brut (`internalCountry`) peut alimenter le moteur
- * (critère pays explicite, quota MMR) même quand il est masqué à l'affichage ; il n'est
- * jamais exposé par le DTO, ni utilisé comme preuve de compatibilité, ni dans une raison.
+ * Projection DB → LoveFeatures (spec §3.1 / G2).
+ * Exceptions internes, jamais exposées par le DTO ni les raisons :
+ * le pays brut (`internalCountry`, critère explicite/quota) et le contexte déclaré
+ * normalisé (`declaredContext` : origine, résidence, situation) pour le score culturel.
+ * `situationDetails` (données de tiers), `roots`, la résidence détectée par IP comme
+ * preuve, la profession et les préférences brutes ne sont jamais lus ici.
  */
 import { natalChart, type AstrologyChart } from './love.astro';
 import { loveProfileSchema, matchingSignals, profileSearchDefaults, NON_MATCHING_VALUES, type LoveProfileAnswers } from './love.profile';
 import { canonicalizeGeneralProfileValues } from './love.profile-bridge';
 import { computeAge } from './love.rules';
-import type { Goal, LoveCommunication, LoveConflictStyle, LoveFeatures, LoveGoal } from './love.types';
+import type { Goal, LoveCommunication, LoveConflictStyle, LoveDeclaredContext, LoveFeatures, LoveGoal } from './love.types';
 
 export interface LoveFeatureSource {
   id: string;
@@ -24,10 +25,39 @@ export interface LoveFeatureSource {
   country: string | null; // déjà masqué (affichage/DTO)
   /** Pays brut réservé au moteur ; `undefined` (fixtures anciennes) = repli sur `country`. */
   internalCountry?: string | null;
+  /** Contexte déclaré interne (optionnel pour rétrocompat des fixtures). */
+  ethnicity?: string | null;
+  region?: string | null;
+  village?: string | null;
+  residenceCountry?: string | null;
+  residenceRegion?: string | null;
+  residenceCity?: string | null;
+  residenceSource?: string | null;
+  situation?: string | null;
 }
 
 export function normalized(value: string | null | undefined): string {
   return (value ?? '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+/** Clé d'égalité stricte du contexte déclaré : trim, espaces collapsés, vide/`spirituality` → null. */
+function exactKey(value: string | null | undefined): string | null {
+  const v = normalized(value).replace(/[’‘]/g, "'").trim().replace(/\s+/g, ' ');
+  return v.length > 0 && !NON_MATCHING_VALUES.includes(v) ? v : null;
+}
+
+function declaredContextOf(source: LoveFeatureSource): LoveDeclaredContext | null {
+  const ctx: LoveDeclaredContext = {
+    ethnicity: exactKey(source.ethnicity),
+    region: exactKey(source.region),
+    village: exactKey(source.village),
+    residenceCountry: exactKey(source.residenceCountry),
+    residenceRegion: exactKey(source.residenceRegion),
+    residenceCity: exactKey(source.residenceCity),
+    residenceSource: source.residenceSource === 'user' || source.residenceSource === 'ip' ? source.residenceSource : null,
+    situation: exactKey(source.situation),
+  };
+  return Object.values(ctx).some((v) => v !== null) ? ctx : null;
 }
 
 /**
@@ -74,6 +104,7 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
   const hasPosition = source.locationSharingEnabled
     && source.latitude !== null && source.longitude !== null
     && Number.isFinite(source.latitude) && Number.isFinite(source.longitude);
+  const declaredContext = declaredContextOf(source);
   return {
     id: source.id,
     values,
@@ -97,6 +128,7 @@ export function toLoveFeatures(source: LoveFeatureSource, answers: unknown): Lov
     age: computeAge(source.birthdate),
     gender: source.gender,
     country: normalized(source.internalCountry !== undefined ? source.internalCountry : source.country) || null,
+    ...(declaredContext ? { declaredContext } : {}),
   };
 }
 

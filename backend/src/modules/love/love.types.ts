@@ -15,6 +15,22 @@ export type Goal = 'serious' | 'casual' | 'open';
  */
 export type LoveGoal = 'serious' | 'progressive' | 'open' | 'intercultural';
 
+/**
+ * Contexte culturel déclaré, interne au moteur uniquement : jamais dans le DTO,
+ * les raisons ou le breakdown. Valeurs normalisées (égalité stricte) ou null.
+ * `situationDetails` (données de tiers) n'est jamais projeté ici.
+ */
+export interface LoveDeclaredContext {
+  ethnicity?: string | null;
+  region?: string | null;
+  village?: string | null;
+  residenceCountry?: string | null;
+  residenceRegion?: string | null;
+  residenceCity?: string | null;
+  residenceSource?: 'user' | 'ip' | null;
+  situation?: string | null;
+}
+
 export interface LoveFeatures {
   id: string;
   values: string[];
@@ -42,7 +58,10 @@ export interface LoveFeatures {
   completed: boolean;
   age: number | null;
   gender: string | null;
-  country: string | null; // déjà masqué par maskForViewer
+  /** Pays interne brut (critère pays explicite + quota) ; jamais exposé par le DTO. */
+  country: string | null;
+  /** Origine/résidence déclarée/situation normalisées ; absent = aucun champ déclaré. */
+  declaredContext?: LoveDeclaredContext | null;
 }
 
 /** Signaux de paire préchargés en une requête bornée ; null = indisponible (renormalisation). */
