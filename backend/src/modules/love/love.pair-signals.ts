@@ -37,6 +37,9 @@ export function exchangesByCandidate(
 /** Nouveauté : 3 expositions suffisent à considérer le candidat comme déjà proposé. */
 export const NOVELTY_SATURATION = 3;
 
+/** Une exposition = un événement `impression` (autorité 02 §10) ; pas un like/pass. */
+export const EXPOSURE_EVENT_TYPE = 'impression' as const;
+
 /**
  * S_novelty = 1 − min(expositions, 3) / 3, bornée [0,1].
  * 0 exposition = jamais proposé ⇒ 1 ; 3+ expositions ⇒ 0. Entrée invalide ⇒ null.

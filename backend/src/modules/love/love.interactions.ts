@@ -4,7 +4,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { db, schema } from '../../infrastructure/database';
 import { logger } from '../../middleware/logger';
 import { EVENT_RETENTION_DAYS } from './love.config';
-import { commScore, exchangesByCandidate, noveltyScore, type ExchangeCounts } from './love.pair-signals';
+import { commScore, exchangesByCandidate, EXPOSURE_EVENT_TYPE, noveltyScore, type ExchangeCounts } from './love.pair-signals';
 import type { PairContext } from './love.types';
 
 /**
@@ -21,6 +21,7 @@ async function loadExposures(viewerId: string, ids: string[], cutoff: Date): Pro
   }).from(schema.loveEvents).where(and(
     eq(schema.loveEvents.userId, viewerId),
     inArray(schema.loveEvents.candidateId, ids),
+    eq(schema.loveEvents.eventType, EXPOSURE_EVENT_TYPE),
     gte(schema.loveEvents.createdAt, cutoff),
   )).groupBy(schema.loveEvents.candidateId).limit(ids.length);
   return new Map(rows.map((r) => [r.candidateId, r.count]));
