@@ -61,6 +61,52 @@ export function buildPersonMarker(person: MarkerPerson): HTMLElement {
   return wrap;
 }
 
+export interface MarkerCheckin {
+  name: string;
+  avatar: string | null;
+  note: string | null;
+  isSelf?: boolean;
+  expiresAt?: string;
+}
+
+/** Marqueur de check-in : avatar + mot tronqué, clic → fiche. Aucun innerHTML. */
+export function buildCheckinMarker(checkin: MarkerCheckin): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'relative flex max-w-[150px] flex-col items-center';
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  const note = checkin.note?.trim();
+  const word = note ? (note.length > 40 ? `${note.slice(0, 39)}…` : note) : checkin.name.split(' ')[0] || 'Présence';
+  button.setAttribute('aria-label', `Présence de ${checkin.name}${note ? ` : ${note}` : ''}`);
+  button.className = 'relative h-12 w-12 shrink-0 rounded-full p-[2.5px] shadow-xl hover:brightness-95';
+  button.style.background = checkin.isSelf ? '#18181b' : STORY_RING;
+
+  const inner = document.createElement('span');
+  inner.className = 'block h-full w-full rounded-full bg-white p-[2px] dark:bg-zinc-950';
+  const avatar = safeImageUrl(checkin.avatar);
+  if (avatar) {
+    const img = document.createElement('img');
+    img.src = avatar;
+    img.alt = '';
+    img.className = 'h-full w-full rounded-full object-cover';
+    inner.appendChild(img);
+  } else {
+    const span = document.createElement('span');
+    span.className = 'grid h-full w-full place-items-center rounded-full bg-zinc-900 text-[11px] font-black text-white';
+    span.textContent = initials(checkin.name);
+    inner.appendChild(span);
+  }
+  button.appendChild(inner);
+  wrap.appendChild(button);
+
+  const label = document.createElement('span');
+  label.className = 'mt-1 max-w-[150px] rounded-full bg-white/95 px-2 py-0.5 text-center text-[10px] font-bold leading-tight text-zinc-900 shadow dark:bg-zinc-950/95 dark:text-white';
+  label.textContent = word;
+  wrap.appendChild(label);
+  return wrap;
+}
+
 export interface WantedMarker {
   key: string;
   lngLat: [number, number];

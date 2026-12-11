@@ -43,3 +43,28 @@ export function saveMapViewport(viewport: MapViewport): void {
     // Stockage indisponible ou plein : la carte reste utilisable sans persistance.
   }
 }
+
+export interface ResidenceHint {
+  residenceCity?: string | null;
+  residenceRegion?: string | null;
+  residenceCountry?: string | null;
+}
+
+/**
+ * Centre approximatif déduit de la résidence déclarée/estimée : ville > région > pays.
+ * Sert uniquement au cadrage initial de la caméra, jamais de position personnelle ni de check-in.
+ */
+export function residenceFocus(residence: ResidenceHint): { query: string; zoom: number } | null {
+  const city = residence.residenceCity?.trim();
+  if (city) return { query: city, zoom: 11 };
+  const region = residence.residenceRegion?.trim();
+  if (region) return { query: region, zoom: 8 };
+  const country = residence.residenceCountry?.trim();
+  if (country) return { query: country, zoom: 5 };
+  return null;
+}
+
+/** Priorité du premier affichage : viewport sauvegardé, puis résidence géocodée, puis défaut global. */
+export function resolveInitialViewport(saved: MapViewport | null, geo: MapViewport | null): MapViewport {
+  return saved ?? (geo && isValidViewport(geo) ? geo : null) ?? DEFAULT_MAP_VIEWPORT;
+}
