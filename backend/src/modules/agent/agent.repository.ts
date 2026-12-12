@@ -1,0 +1,96 @@
+/**
+ * #346 — Accès aux conversations agent. Chaque lecture et écriture est filtrée par l'utilisateur
+ * authentifié : une ressource d'un autre utilisateur est indiscernable d'une ressource absente
+ * (les appelants répondent 404, jamais 403).
+ */
+import { and, desc, eq, lt } from 'drizzle-orm';
+import { db, schema } from '../../infrastructure/database';
+import { AppError } from '../../shared/utils/AppError';
+import type { AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage } from './agent.schema';
+
+type Surface = (typeof AGENT_SURFACES)[number];
+
+export const conversationNotFound = () => AppError.notFound('Conversation introuvable', 'AGENT_CONVERSATION_NOT_FOUND');
+
+export async function createAgentConversation(userId: string, surface: Surface, title?: string): Promise<AgentConversation> {
+  const [row] = await db.insert(schema.agentConversations).values({ userId, surface, title: title ?? null }).returning();
+  return row!;
+}
+
+export async function getOwnedConversation(userId: string, conversationId: string): Promise<AgentConversation | null> {
+  const [row] = await db.select().from(schema.agentConversations)
+    .where(and(eq(schema.agentConversations.id, conversationId), eq(schema.agentConversations.userId, userId))).limit(1);
+  return row ?? null;
+}
+
+export async function listAgentConversations(userId: string, surface: Surface, limit = 30): Promise<AgentConversation[]> {
+  return db.select().from(schema.agentConversations)
+    .where(and(eq(schema.agentConversations.userId, userId), eq(schema.agentConversations.surface, surface)))
+    .orderBy(desc(schema.agentConversations.updatedAt)).limit(Math.min(Math.max(limit, 1), 100));
+}
+
+export type AppendMessageInput = {
+  role: (typeof AGENT_MESSAGE_ROLES)[number];
+  content: string;
+  channel?: (typeof AGENT_MESSAGE_CHANNELS)[number];
+  clientMessageId?: string;
+  audio?: AgentAudioMeta;
+};
+
+/**
+ * Ajoute un message à une conversation de l'utilisateur. Idempotent par `clientMessageId` :
+ * un rejeu (réseau, double envoi, retransmission audio) renvoie le message déjà enregistré.
+ */
+export async function appendAgentMessage(
+  userId: string, conversationId: string, input: AppendMessageInput,
+): Promise<{ message: AgentMessage; replayed: boolean }> {
+  if (!(await getOwnedConversation(userId, conversationId))) throw conversationNotFound();
+  const values = {
+    conversationId, userId, role: input.role, content: input.content,
+    channel: input.channel ?? 'text', clientMessageId: input.clientMessageId ?? null, audio: input.audio ?? null,
+  };
+  const inserted = await db.insert(schema.agentMessages).values(values).onConflictDoNothing().returning();
+  if (inserted[0]) {
+    await db.update(schema.agentConversations).set({ updatedAt: new Date() }).where(eq(schema.agentConversations.id, conversationId));
+    return { message: inserted[0], replayed: false };
+  }
+  const [existing] = await db.select().from(schema.agentMessages).where(and(
+    eq(schema.agentMessages.conversationId, conversationId),
+    eq(schema.agentMessages.userId, userId),
+    eq(schema.agentMessages.clientMessageId, input.clientMessageId ?? ''),
+  )).limit(1);
+  if (!existing) throw AppError.conflict('Message en conflit', 'AGENT_MESSAGE_CONFLICT');
+  return { message: existing, replayed: true };
+}
+
+/** Messages d'une conversation de l'utilisateur, du plus ancien au plus récent ; `before` pagine vers le passé. */
+export async function listAgentMessages(
+  userId: string, conversationId: string, options: { before?: Date; limit?: number } = {},
+): Promise<AgentMessage[]> {
+  if (!(await getOwnedConversation(userId, conversationId))) throw conversationNotFound();
+  const limit = Math.min(Math.max(options.limit ?? 50, 1), 200);
+  const rows = await db.select().from(schema.agentMessages).where(and(
+    eq(schema.agentMessages.conversationId, conversationId),
+    eq(schema.agentMessages.userId, userId),
+    ...(options.before ? [lt(schema.agentMessages.createdAt, options.before)] : []),
+  )).orderBy(desc(schema.agentMessages.createdAt)).limit(limit);
+  return rows.reverse();
+}
+
+/** Derniers tours de l'utilisateur (texte ou transcription), dans l'ordre : seule entrée envoyée au parseur. */
+export async function recentUserTurns(userId: string, conversationId: string, limit = 12): Promise<string[]> {
+  const rows = await db.select({ content: schema.agentMessages.content }).from(schema.agentMessages).where(and(
+    eq(schema.agentMessages.conversationId, conversationId),
+    eq(schema.agentMessages.userId, userId),
+    eq(schema.agentMessages.role, 'user'),
+  )).orderBy(desc(schema.agentMessages.createdAt), desc(schema.agentMessages.id)).limit(limit);
+  return rows.map((r) => r.content).reverse();
+}
+
+export async function deleteAgentConversation(userId: string, conversationId: string): Promise<{ deleted: true }> {
+  const rows = await db.delete(schema.agentConversations)
+    .where(and(eq(schema.agentConversations.id, conversationId), eq(schema.agentConversations.userId, userId)))
+    .returning({ id: schema.agentConversations.id });
+  if (!rows[0]) throw conversationNotFound();
+  return { deleted: true };
+}
