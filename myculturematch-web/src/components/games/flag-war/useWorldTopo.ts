@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { feature } from 'topojson-client';
 
-const WORLD_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2/countries-110m.json';
+// TopoJSON bundlé en local (public/maps/, world-atlas countries-110m) : aucun CDN,
+// la carte se charge sur la même origine que l'app, réseau externe ou non.
+const WORLD_URL = `${import.meta.env.BASE_URL}maps/countries-110m.json`;
 export type TopoJson = Parameters<typeof feature>[0];
 
-/** Taille du conteneur + chargement du TopoJSON mondial (échec réseau = état hors-ligne propre). */
+/** Taille du conteneur + chargement du TopoJSON mondial local (échec de chargement = état hors-ligne propre). */
 export function useWorldTopo() {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [size, setSize] = useState({ w: 800, h: 500 });

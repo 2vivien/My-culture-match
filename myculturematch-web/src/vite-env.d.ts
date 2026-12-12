@@ -25,6 +25,7 @@ declare module '*?url' {
 
 interface ImportMetaEnv {
   readonly DEV: boolean;
+  readonly BASE_URL: string;
   readonly VITE_API_URL?: string;
   readonly VITE_MEDIA_URL?: string;
   readonly VITE_GOOGLE_CLIENT_ID?: string;
