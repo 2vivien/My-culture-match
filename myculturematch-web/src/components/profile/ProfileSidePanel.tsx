@@ -67,7 +67,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
   const [residenceCity, setResidenceCity] = useState(user.residenceCity ?? '');
   const [languages, setLanguages] = useState<string[]>(Array.isArray(user.languages) ? user.languages : []);
   const [avatar, setAvatar] = useState<string>(user.avatar ?? '');
-  const [focalPoint, setFocalPoint] = useState({ x: 0.5, y: 0.5 });
+  const focalPoint = { x: 0.5, y: 0.5 };
   const [socials, setSocials] = useState<Record<string, string>>(user.socialLinks ?? {});
   const [socialSaving, setSocialSaving] = useState(false);
   const [socialError, setSocialError] = useState<string | null>(null);
@@ -291,19 +291,6 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                       <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Région de résidence</label><input className={inputClass} value={residenceRegion} onChange={(e) => setResidenceRegion(e.target.value)} placeholder="Région" /></div>
                       <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ville de résidence</label><input className={inputClass} value={residenceCity} onChange={(e) => setResidenceCity(e.target.value)} placeholder="Ville" /></div>
                     </div>
-                  </div>
-                  <div className="space-y-2 rounded-xl border border-zinc-200 dark:border-zinc-700 p-3">
-                    <p className="text-[11px] font-black uppercase tracking-wider text-zinc-500">Cadrage de l’avatar</p>
-                    <label className="flex items-center gap-2 text-[11px]">
-                      Horizontal
-                      <input type="range" min={0} max={1} step={0.05} value={focalPoint.x}
-                        onChange={(e) => setFocalPoint((p) => ({ ...p, x: Number(e.target.value) }))} className="flex-1" />
-                    </label>
-                    <label className="flex items-center gap-2 text-[11px]">
-                      Vertical
-                      <input type="range" min={0} max={1} step={0.05} value={focalPoint.y}
-                        onChange={(e) => setFocalPoint((p) => ({ ...p, y: Number(e.target.value) }))} className="flex-1" />
-                    </label>
                   </div>
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
