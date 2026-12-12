@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{Bookmark,ChevronLeft,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,X}from'lucide-react';
+import{Bookmark,ChevronLeft,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,Users,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
@@ -16,6 +16,10 @@ import{useUIStore}from'@/src/stores/useUIStore';
 import{useAppStore}from'@/src/stores/useAppStore';
 import{Dialog}from'@/src/components/ui/Dialog';
 import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection';
+import{MapFollowButton}from'./friends/MapFollowButton';
+import{MapPersonRow}from'./friends/MapPersonRow';
+import{MapPresenceFilter}from'./friends/MapPresenceFilter';
+import{useMapFriends,type MapPresenceFilterMode}from'./friends/useMapFriends';
 import{MapStateNotice}from'./MapStateNotice';
 import{PlaceProposalDialog}from'./PlaceProposalDialog';
 import{PlaceReportButton}from'./PlaceReportButton';
@@ -57,10 +61,14 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
-  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(true),[showShareLinks,setShowShareLinks]=useState(false);
+  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all'),[showShareLinks,setShowShareLinks]=useState(false);
   const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
+  const{friendIds,isLoading:friendsLoading}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
+  const friendCheckinsCount=checkins.filter(c=>friendIds.has(c.userId)).length;
+  const visibleCheckins=presenceFilter==='friends'?checkins.filter(c=>friendIds.has(c.userId)):checkins;
+  const markerCheckins=presenceFilter==='friends'?checkins.filter(c=>c.userId===currentUser.id||friendIds.has(c.userId)):checkins;
   const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
   // Le centre de la zone est celui de la carte explorée, jamais la position personnelle ni la résidence IP.
   const refresh=async(center?:CheckinPoint)=>{setLoading(true);try{const c=center??map.current?.getCenter()??readMapViewport()??DEFAULT_MAP_VIEWPORT;const point={lat:c.lat,lon:c.lng};const[list,mine,st,sc]=await Promise.all([locationCheckinsService.list(point.lat,point.lon).catch(()=>null),locationCheckinsService.me().catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+coarsePositionQuery({latitude:point.lat,longitude:point.lon})).catch(()=>({stories:[] as StoryMarker[]})),api.get<{settings:Settings}>('/api/location/settings').catch(()=>({settings:null}))]);setFailed(list===null);const rows=list??[];setMyCheckin(mine);setCheckins(mine&&!rows.some(x=>x.userId===mine.userId)?[mine,...rows]:rows);setStories(st.stories??[]);setSettings(sc.settings)}finally{setLoading(false)}};
@@ -96,7 +104,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     })();
     return()=>{cancelled=true};
   },[]);
-  useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,checkinMarkers.current,checkins.map(c=>({key:`c:${c.userId}:${c.updatedAt}`,lngLat:[c.longitude,c.latitude] as [number,number],build:()=>buildCheckinMarker({name:c.name,avatar:c.avatar,note:c.note,isSelf:c.userId===currentUser.id}),onClick:()=>setSelected(c)})))},[checkins,currentUser.id]);
+  useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,checkinMarkers.current,markerCheckins.map(c=>({key:`c:${c.userId}:${c.updatedAt}:${friendIds.has(c.userId)?'ami':'prs'}`,lngLat:[c.longitude,c.latitude] as [number,number],build:()=>buildCheckinMarker({name:c.name,avatar:c.avatar,note:c.note,isSelf:c.userId===currentUser.id,isFriend:friendIds.has(c.userId)}),onClick:()=>setSelected(c)})))},[markerCheckins,friendIds,currentUser.id]);
   // Aperçu : marqueur temporaire au point choisi, avant toute confirmation.
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,previewMarkers.current,composer==='preview'&&draftPoint?[{key:`preview:${draftPoint.lat}:${draftPoint.lon}`,lngLat:[draftPoint.lon,draftPoint.lat] as [number,number],build:()=>buildCheckinMarker({name:currentUser.name,avatar:currentUser.avatar,note:normalizeCheckinNote(draftNote),isSelf:true})}]:[])},[composer,draftPoint,draftNote,currentUser.name,currentUser.avatar]);
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,storyMarkers.current,stories.map((st)=>({key:`s:${st.id}:${st.viewed}`,lngLat:[st.longitude,st.latitude] as [number,number],build:()=>buildStoryMarker(st),onClick:()=>{setViewing(st);api.post(`/api/stories/${st.id}/view`).catch(()=>undefined);setStories((cur)=>cur.map((x)=>x.id===st.id?{...x,viewed:true}:x))}})))},[stories]);
@@ -141,6 +149,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {status === 'empty' && <MapStateNotice status="empty" onRetry={retry} onPublish={openComposer} />}
     {loading && <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"><div className="rounded-full bg-white px-5 py-3 text-xs font-black shadow-xl dark:bg-zinc-950">Recherche des présences partagées…</div></div>}
 
+    {!sheetOpen && !loading && <button type="button" onClick={() => setSheetOpen(true)} className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-2.5 text-xs font-black text-white shadow-xl dark:bg-white dark:text-black"><Users className="h-4 w-4" />{presenceFilter==='friends' ? `Amis ici · ${friendCheckinsCount}` : `Présences ici · ${visibleCheckins.length}`}</button>}
+
     {/* Feuille inférieure façon Instagram */}
     {sheetOpen && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
      <div className="pointer-events-auto mx-auto max-w-3xl max-h-[46%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white px-4 pb-5 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] dark:bg-zinc-950">
@@ -154,24 +164,18 @@ export const PeopleNearbyMapV2:React.FC=()=>{
        <button type="button" onClick={() => setOpen(true)} aria-label="Position et confidentialité" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-app-black shadow-sm dark:bg-zinc-800 dark:text-white"><SlidersHorizontal className="h-4 w-4" /></button>
       </div>
 
+      <MapPresenceFilter value={presenceFilter} onChange={setPresenceFilter} allCount={checkins.length} friendsCount={friendCheckinsCount} />
+
       <div className="mt-3 flex items-center justify-between">
-       <p className="text-sm font-black text-app-black dark:text-white">Présences ici <span className="ml-1 text-zinc-400">{checkins.length}</span></p>
+       <p className="text-sm font-black text-app-black dark:text-white">Présences ici <span className="ml-1 text-zinc-400">{visibleCheckins.length}</span></p>
        <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer">Position & confidentialité</button>
       </div>
 
       <div className="hide-scrollbar mt-1 max-h-36 overflow-y-auto">
-       {checkins.length === 0 ? (
-        <p className="py-6 text-center text-xs text-zinc-500">Personne n’a publié de présence dans cette zone. Partage la tienne pour apparaître ici.</p>
-       ) : checkins.map((c) => (
-        <button key={`${c.userId}:${c.updatedAt}`} type="button" onClick={() => setSelected(c)} className="flex w-full items-center gap-3 rounded-xl px-1 py-2 text-left hover:bg-zinc-50 dark:hover:bg-zinc-900 cursor-pointer">
-         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-100 text-[11px] font-black text-zinc-900 dark:bg-zinc-800 dark:text-white">
-          {c.avatar ? <img src={c.avatar} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] font-black">{initials(c.name)}</span>}
-         </span>
-         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-bold text-app-black dark:text-white">{c.name}{c.userId===currentUser.id?' · toi':''}</span>
-          <span className="block truncate text-xs text-zinc-500">{c.note?.trim()?c.note:'Présence publiée'} · {checkinRemainingLabel(c.expiresAt)}</span>
-         </span>
-        </button>
+       {visibleCheckins.length === 0 ? (
+        <p className="py-6 text-center text-xs text-zinc-500">{presenceFilter==='friends' ? (friendsLoading ? 'Chargement de tes amis…' : 'Aucun ami n’a publié de présence ici pour le moment.') : 'Personne n’a publié de présence dans cette zone. Partage la tienne pour apparaître ici.'}</p>
+       ) : visibleCheckins.map((c) => (
+        <MapPersonRow key={`${c.userId}:${c.updatedAt}`} checkin={c} isSelf={c.userId===currentUser.id} isFriend={friendIds.has(c.userId)} onSelect={setSelected} />
        ))}
       </div>
 
@@ -216,7 +220,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
      <div className="flex items-start gap-4">
       <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-100 text-xl font-black text-zinc-900 dark:bg-zinc-800 dark:text-white">{selected.avatar ? <img src={selected.avatar} alt="" className="h-full w-full object-cover" /> : <span className="text-xl font-black">{initials(selected.name)}</span>}</span>
-      <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h2 className="truncate text-xl font-black">{selected.name}</h2><p className="text-sm text-zinc-500">@{selected.username}</p></div><button onClick={() => setSelected(null)} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div></div>
+      <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h2 className="truncate text-xl font-black">{selected.name}</h2><p className="text-sm text-zinc-500">@{selected.username}{friendIds.has(selected.userId)&&selected.userId!==currentUser.id&&<span className="ml-2 rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 align-middle text-[10px] font-black text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">Ami</span>}</p></div><button onClick={() => setSelected(null)} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div></div>
      </div>
      {selected.note && <p className="mt-4 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{selected.note}</p>}
      {selected.userId===currentUser.id ? (
@@ -234,7 +238,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       </>
      ) : (
       <>
-       <div className="mt-5 flex gap-2"><button onClick={() => openProfile(selected.userId)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">Voir le profil</button><button aria-label="Position protégée" className="grid h-14 w-14 place-items-center rounded-2xl border border-zinc-200 dark:border-zinc-800"><ShieldCheck className="h-5 w-5" /></button></div>
+       <div className="mt-5 flex gap-2"><button onClick={() => openProfile(selected.userId)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">Voir le profil</button><MapFollowButton targetId={selected.userId} name={selected.name} className="flex-1" /><button aria-label="Position protégée" className="grid h-14 w-14 place-items-center rounded-2xl border border-zinc-200 dark:border-zinc-800"><ShieldCheck className="h-5 w-5" /></button></div>
        <p className="mt-4 text-[11px] text-zinc-400">Check-in volontaire : les coordonnées précises ne sont jamais exposées aux membres non autorisés.</p>
       </>
      )}
