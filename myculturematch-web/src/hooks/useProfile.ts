@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { userService } from '@/src/services/userService';
@@ -98,12 +99,12 @@ function hydrateCurrentUser(id: string, apiUser: Partial<CurrentUser> | undefine
 }
 
 export function useProfile() {
-  const {
-    selectedProfileUserId,
-    profileActiveTab: activeTab,
-    setProfileActiveTab: setActiveTab,
-    currentUser,
-  } = useAppStore();
+  // Sélecteurs plutôt que le store entier : un setState du panneau de
+  // complétion (profileDetails) ne doit pas re-rendre tout le profil.
+  const selectedProfileUserId = useAppStore((s) => s.selectedProfileUserId);
+  const activeTab = useAppStore((s) => s.profileActiveTab);
+  const setActiveTab = useAppStore((s) => s.setProfileActiveTab);
+  const currentUser = useAppStore((s) => s.currentUser);
 
   // 'user-current' est le placeholder du store persisté : on le remplace par le
   // vrai id courant pour que l'API renvoie les VRAIES stats (jamais des mocks).
@@ -129,34 +130,41 @@ export function useProfile() {
         return undefined;
       }
     },
-    enabled: !!targetId,
+    // 'user-current' est un placeholder local, jamais un id serveur : ne pas
+    // émettre de requête (403) tant que le vrai utilisateur n'est pas connu.
+    enabled: !!targetId && targetId !== 'user-current',
     staleTime: 1000 * 30,
   });
 
   const isOwnProfile = targetId === currentUser.id;
+  // Mémoïsé : un nouvel objet à chaque rendu relançait l'effet de réhydratation
+  // du panneau de complétion (setProfileDetails → re-render → nouvel objet →
+  // boucle « Maximum update depth exceeded »).
   // Un profil public ne doit JAMAIS hériter des données du profil connecté :
   // si l'API échoue ou renvoie un profil partiel, on reste neutre.
-  const publicFallback = {
-    id: targetId,
-    name: 'Utilisateur',
-    username: 'user',
-    avatar: '',
-    locale: 'fr',
-    level: 1,
-    glow: 'orange',
-    tribes: [],
-    postsCount: 0,
-    culturesCount: 0,
-    tribesCount: 0,
-    location: '',
-    country: '',
-    bio: null,
-    age: null,
-    followersCount: 0,
-    followingCount: 0,
-    role: 'user',
-  } as CurrentUser;
-  const user = hydrateCurrentUser(targetId, apiUser, isOwnProfile ? currentUser : publicFallback);
+  const user = useMemo(() => {
+    const publicFallback = {
+      id: targetId,
+      name: 'Utilisateur',
+      username: 'user',
+      avatar: '',
+      locale: 'fr',
+      level: 1,
+      glow: 'orange',
+      tribes: [],
+      postsCount: 0,
+      culturesCount: 0,
+      tribesCount: 0,
+      location: '',
+      country: '',
+      bio: null,
+      age: null,
+      followersCount: 0,
+      followingCount: 0,
+      role: 'user',
+    } as CurrentUser;
+    return hydrateCurrentUser(targetId, apiUser, isOwnProfile ? currentUser : publicFallback);
+  }, [targetId, apiUser, isOwnProfile, currentUser]);
 
   const followState = useFollowState(isOwnProfile ? null : targetId);
   const followStatus: FollowStatus = followState.data?.status ?? 'NONE';

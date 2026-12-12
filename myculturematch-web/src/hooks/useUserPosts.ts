@@ -16,7 +16,8 @@ export function useUserPosts(userId: string | undefined) {
       typeof pageParam === 'string' ? pageParam : undefined,
     ),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled: Boolean(userId),
+    // 'user-current' = placeholder local du store, pas un id serveur (403 évité).
+    enabled: Boolean(userId) && userId !== 'user-current',
     staleTime: 1000 * 30,
   });
 

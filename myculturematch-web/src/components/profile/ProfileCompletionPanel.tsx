@@ -40,7 +40,11 @@ const FAMILY_OPTIONS = [
 type SectionId = keyof ProfileDetails;
 
 export const ProfileCompletionPanel: React.FC<{ user?: CurrentUser; onSaved?: () => void }> = ({ user, onSaved }) => {
-  const { profileDetails, updateProfileDetail, setProfileDetails } = useAppStore();
+  // Sélecteurs : s'abonner au store entier re-rendait le panneau à chaque
+  // setProfileDetails, bouclant avec l'effet de réhydratation ci-dessous.
+  const profileDetails = useAppStore((s) => s.profileDetails);
+  const updateProfileDetail = useAppStore((s) => s.updateProfileDetail);
+  const setProfileDetails = useAppStore((s) => s.setProfileDetails);
   const [openSection, setOpenSection] = useState<SectionId | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
