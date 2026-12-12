@@ -36,6 +36,14 @@ export async function retrieveLovePool(userId: string, now: Date = new Date()): 
     values: schema.users.values,
     criteria: schema.users.criteria,
     languages: schema.users.languages,
+    ethnicity: schema.users.ethnicity,
+    region: schema.users.region,
+    village: schema.users.village,
+    residenceCountry: schema.users.residenceCountry,
+    residenceRegion: schema.users.residenceRegion,
+    residenceCity: schema.users.residenceCity,
+    residenceSource: schema.users.residenceSource,
+    situation: schema.users.situation,
   })
     .from(schema.users)
     .where(and(eq(schema.users.profileCompleted, true), isNull(schema.users.bannedAt)))

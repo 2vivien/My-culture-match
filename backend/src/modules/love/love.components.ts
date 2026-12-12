@@ -3,6 +3,7 @@ import {
   CULTURAL_TAGS, GOAL_CROSS, GOAL_INTERCULTURAL, GOAL_OPEN, GOAL_SAME,
   LANG_NO_SHARE, W_HARD,
 } from './love.config';
+import { declaredContextScore } from './love.declared-context';
 import { haversineKm, jaccard, safe01 } from './love.math';
 import type { Components, Goal, LoveFeatures } from './love.types';
 
@@ -45,9 +46,11 @@ export function distanceScore(d: number | null, radiusA: number | null, radiusB:
   return tau > 0 ? safe01(Math.exp(-d / tau)) : null;
 }
 
-export function culturalScore(a: readonly string[], b: readonly string[], language: number | null): number | null {
+export function culturalScore(
+  a: readonly string[], b: readonly string[], language: number | null, context: number | null = null,
+): number | null {
   const ci = jaccard(a.filter((v) => CULTURAL_TAGS.has(v)), b.filter((v) => CULTURAL_TAGS.has(v)));
-  const parts = [language, ci].filter((v): v is number => v !== null);
+  const parts = [language, ci, context].filter((v): v is number => v !== null);
   return parts.length ? safe01(parts.reduce((sum, v) => sum + v, 0) / parts.length) : null;
 }
 
@@ -74,12 +77,14 @@ export function buildComponents(a: LoveFeatures, b: LoveFeatures): Components {
     ? haversineKm(a.position.latitude, a.position.longitude, b.position.latitude, b.position.longitude)
     : null;
   const language = languageScore(a.languages, b.languages);
+  const context = declaredContextScore(a.declaredContext, b.declaredContext);
   return {
     values: valuesScore(a, b),
     goal: goalsScore(a, b),
     language,
-    culture: culturalScore(a.lifestyle, b.lifestyle, language),
+    culture: culturalScore(a.lifestyle, b.lifestyle, language, context),
     interests: jaccard(a.lifestyle, b.lifestyle),
     distance: distanceScore(d, a.radiusKm, b.radiusKm),
+    context,
   };
 }

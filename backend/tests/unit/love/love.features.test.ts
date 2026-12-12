@@ -48,6 +48,24 @@ describe('projection sûre des features', () => {
     expect(toLoveFeatures(source({ country: 'FR' }), null).country).toBe('fr');
   });
 
+  it('contexte déclaré interne : normalisé en égalité stricte, absent si aucun champ', () => {
+    const out = toLoveFeatures(source({
+      ethnicity: '  Wolof ', region: 'Thiès', village: '',
+      residenceCountry: 'SN', residenceRegion: null, residenceCity: 'Dakar',
+      residenceSource: 'user', situation: 'celibataire',
+    }), null);
+    expect(out.declaredContext).toEqual({
+      ethnicity: 'wolof', region: 'thies', village: null,
+      residenceCountry: 'sn', residenceRegion: null, residenceCity: 'dakar',
+      residenceSource: 'user', situation: 'celibataire',
+    });
+    // Aucun champ déclaré → pas de clé (rétrocompat fixtures).
+    expect(toLoveFeatures(source(), null).declaredContext).toBeUndefined();
+    // situationDetails (données de tiers) n'est jamais lu, même présent sur la source.
+    const dirty = { ...source({ ethnicity: 'Wolof' }), situationDetails: { partnerName: 'X' } };
+    expect(JSON.stringify(toLoveFeatures(dirty, null))).not.toContain('"partnerName"');
+  });
+
   it('sans questionnaire : pas de hard/lifestyle/goal/rayon, position désactivée', () => {
     const out = toLoveFeatures(source(), null);
     expect(out.hardValues).toEqual([]);

@@ -27,6 +27,10 @@ export async function loadViewer(userId: string): Promise<LoveViewer> {
     birthdate: schema.users.birthdate, latitude: schema.users.latitude, longitude: schema.users.longitude,
     locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values,
     criteria: schema.users.criteria, languages: schema.users.languages,
+    ethnicity: schema.users.ethnicity, region: schema.users.region, village: schema.users.village,
+    residenceCountry: schema.users.residenceCountry, residenceRegion: schema.users.residenceRegion,
+    residenceCity: schema.users.residenceCity, residenceSource: schema.users.residenceSource,
+    situation: schema.users.situation,
   }).from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!row) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   const answers = await getLoveProfileAnswers(userId);

@@ -70,6 +70,8 @@ Exemple : une langue commune parlée à haut niveau peut produire un score plus 
 
 > **Implémentation livrée.** Les niveaux de langue ne sont pas collectés : `compatibility` vaut donc 1 dès qu'au moins une langue est commune aux deux listes, et `LANG_NO_SHARE` (0,5, neutre) sinon ; la composante est indisponible (`null`) si une liste est vide. Une personne multilingue n'est jamais pénalisée par le nombre de langues supplémentaires qu'elle parle — seule la possibilité de se parler compte. Aucun filtre éliminatoire : sans langue commune, la composante reste neutre.
 
+**Contexte culturel déclaré.** Au même titre que la langue parlée, les champs activement déclarés par la personne comptent comme lecture souple de la culture (moyenne avec la langue et les tags culturels, aucun poids supplémentaire) : ethnie/région/village d'origine (égalité stricte normalisée, valeurs différentes neutres à 0,5), résidence déclarée pays/région/ville lorsque sa source est `user` (la résidence détectée par IP n'est jamais une preuve), et situation amoureuse par groupes de codes (même groupe 1, groupes différents 0,35, jamais éliminatoire). Aucun détail de ce contexte n'est affiché : ni dans le DTO, ni dans le breakdown, ni dans les raisons (seul le motif générique « Contexte culturel proche » existe).
+
 ## 5. Valeurs
 
 Les valeurs sont une dimension plus importante que les goûts superficiels.

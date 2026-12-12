@@ -28,6 +28,13 @@ export const GOAL_CROSS = 0.25;
 export const GOAL_INTERCULTURAL = 0.1;
 export const LANG_NO_SHARE = 0.5;
 
+/** Contexte déclaré souple : situation croisée jamais éliminatoire, proximité de résidence déclarée. */
+export const SITUATION_CROSS = 0.35;
+export const RESIDENCE_PROXIMITY = {
+  city: 1, cityNoCountry: 0.75, region: 0.75, country: 0.5, differentCountry: 0.25,
+} as const;
+export const CONTEXT_EXPLAIN_THRESHOLD = 0.75;
+
 /** Paires de tension : seul rejet dur sur valeurs (arbitrage C7, désactivable). */
 export const VALUE_CONFLICTS: ReadonlyArray<readonly [string, string]> = [
   ['fidelity', 'freedom'], ['stability', 'adventure'], ['family', 'independence'],
@@ -61,7 +68,7 @@ export const EVENT_RETENTION_DAYS = 90;
 /** Seuils d'affichage des raisons whitelistées (08§9) et nombre maximum. */
 export const MAX_REASONS = 3;
 export const EXPLAIN_THRESHOLDS = {
-  values: 0.5, goal: 0.5, interests: 0.3, language: 1, distance: 0.7,
+  values: 0.5, goal: 0.5, interests: 0.3, language: 1, distance: 0.7, context: CONTEXT_EXPLAIN_THRESHOLD,
 } as const;
 
 export const CULTURAL_TAGS: ReadonlySet<string> = new Set([

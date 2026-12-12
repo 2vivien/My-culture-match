@@ -42,6 +42,17 @@ describe('réciprocité et confiance', () => {
     expect(score.reasons).not.toContain('Langues compatibles');
   });
 
+  it('contexte culturel déclaré commun : lecture interne + raison générique, sans détail sensible', () => {
+    const declared = { declaredContext: { ethnicity: 'wolof', situation: 'celibataire' } };
+    const score = scorePair({ ...cold('a'), ...declared }, { ...cold('b'), ...declared });
+    expect(score.components.context).toBe(1);
+    expect(score.reasons).toContain('Contexte culturel proche');
+    const joined = score.reasons.join(' ').toLowerCase();
+    for (const forbidden of ['wolof', 'celibataire', 'célibataire']) expect(joined).not.toContain(forbidden);
+    // Breakdown inchangé : toujours les 5 nombres historiques, aucun champ contexte.
+    expect(Object.keys(score.breakdown).sort()).toEqual(['culture', 'goals', 'interests', 'language', 'values']);
+  });
+
   it('variante objectif dérivé de la requête : C=0,37', () => {
     const a = { ...cold('a'), goal: 'serious' as const };
     const b = { ...cold('b'), goal: 'serious' as const };

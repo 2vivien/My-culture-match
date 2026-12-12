@@ -6,10 +6,11 @@ import { scorePair } from '../../../src/modules/love/love.reciprocity';
 import type { PairScore } from '../../../src/modules/love/love.types';
 
 /**
- * Projection interne V2 : le moteur peut utiliser EN INTERNE le pays brut
- * (jamais affiché s'il est masqué), mais les champs sensibles ci-dessous ne
- * doivent jamais être projetés dans les features, les scores ni le DTO —
- * même si une ligne source les contenait par erreur.
+ * Projection interne V2 : le pays brut et le contexte déclaré normalisé
+ * (origine/résidence/situation) peuvent vivre EN INTERNE dans les features,
+ * mais rien de sensible ne doit fuir dans le DTO ni le PairScore. Les autres
+ * champs sentinelles (situationDetails, roots, preference, familyQuiz,
+ * seeking, occupation, détection IP) ne doivent même pas être projetés.
  */
 const sensitive: Record<string, unknown> = {
   ethnicity: 'SENTINEL_ETH', region: 'SENTINEL_REG', village: 'SENTINEL_VIL',
@@ -35,13 +36,23 @@ const score: PairScore = {
 };
 
 describe('projection interne Love V2 (assertions négatives)', () => {
-  it('aucun champ sensible ne sort de toLoveFeatures, ni en clé ni en valeur', () => {
+  it('contexte déclaré interne seul sort de toLoveFeatures ; le reste jamais projeté', () => {
     const dirty: LoveFeatureSource & Record<string, unknown> = { ...baseSource, ...sensitive };
     const features = toLoveFeatures(dirty, null);
     for (const key of sensitiveKeys) expect(Object.keys(features)).not.toContain(key);
     const json = JSON.stringify(features);
-    expect(json).not.toContain('SENTINEL');
-    // Seule exception interne assumée : le pays brut (pour quota/critère explicite).
+    // Internes assumés (normalisés) : origine + résidence + situation déclarées.
+    for (const v of ['sentinel_eth', 'sentinel_reg', 'sentinel_vil', 'sentinel_rc', 'sentinel_rr', 'sentinel_rci', 'sentinel_sit']) {
+      expect(json).toContain(v);
+    }
+    expect(features.declaredContext?.residenceSource).toBe('ip');
+    // Jamais projetés : tiers, roots, préférences brutes, profession, détection.
+    for (const v of ['SENTINEL_ROOTS', 'SENTINEL_PARTNER', 'SENTINEL_PREF', 'SENTINEL_FQ', 'SENTINEL_SEEK', 'SENTINEL_OCC', 'sentinel_rd']) {
+      expect(json).not.toContain(v);
+    }
+    expect(json).not.toContain('"situationDetails"');
+    expect(json).not.toContain('"partnerName"');
+    // Exception interne assumée : le pays brut (pour quota/critère explicite).
     expect(features.country).toBe('fr');
   });
 
@@ -61,6 +72,7 @@ describe('projection interne Love V2 (assertions négatives)', () => {
     // Le pays masqué reste masqué dans le DTO, alors que les features portent le brut.
     expect(dto.country).toBeNull();
     expect(toLoveFeatures(dirtyRow, null).country).toBe('sn');
+    expect(toLoveFeatures(dirtyRow, null).declaredContext?.ethnicity).toBe('sentinel_eth');
   });
 
   it('aucun champ sensible n’apparait dans un PairScore (breakdown/reasons inclus)', () => {
