@@ -18,14 +18,16 @@ export type LoveConversationResult = {
   missing: string[];
   remainingSearches: number;
   ignored: SensitiveCategory[];
-  /** Présente uniquement en phase `proposal`. */
-  confirmation?: { token: string; criteriaHash: string; expiresAt: string };
+  /**
+   * Présente uniquement en phase `proposal` : ajoutée par la route (snapshot `proposed`, #346),
+   * jamais par la conversation elle-même.
+   */
+  confirmation?: { snapshotId: string; criteriaHash: string; expiresAt: string };
 };
 
-/** POST /love/searches : critères proposés renvoyés tels quels + jeton de confirmation. */
+/** POST /love/searches : le client ne désigne que la proposition ; les critères viennent du snapshot. */
 export const loveSearchConfirmSchema = z.object({
-  criteria: z.record(z.unknown()),
-  confirmationToken: z.string().min(20).max(2048),
+  snapshotId: z.string().trim().min(1).max(64),
 }).strict();
 
 export const PROPOSAL_REPLY = 'J’ai ce qu’il me faut. Vérifie les critères ci-dessous, puis lance la recherche quand tu veux : je ne la lance pas sans ton accord.';

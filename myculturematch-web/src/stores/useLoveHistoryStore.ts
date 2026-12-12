@@ -9,7 +9,7 @@ export interface LoveChatMessage {
   criteria?: string[];
   results?: LoveSearchResult[];
   /** Proposition de recherche en attente du clic de l'utilisateur (#345). */
-  proposal?: { criteria: Record<string, unknown>; token: string; used?: boolean };
+  proposal?: { snapshotId: string; used?: boolean };
 }
 
 export interface LoveConversation {

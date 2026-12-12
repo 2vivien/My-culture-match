@@ -1,7 +1,6 @@
 /** Conversation legacy (flag off) : quota search consommé avant tout appel LLM ; moteur lancé seulement par POST /love/searches (#345). */
 import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
 import { assertLoveAdultUser } from './love.admissibility';
-import { issueSearchConfirmation } from './love.search-confirmation';
 import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
@@ -31,5 +30,5 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
   // #345 : même contrat que la V2, proposition signée ; le moteur n'est lancé que par POST /love/searches.
-  return { reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [], remainingSearches: quota.remaining ?? -1, ignored, confirmation: issueSearchConfirmation(userId, applied) };
+  return { reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [], remainingSearches: quota.remaining ?? -1, ignored };
 }

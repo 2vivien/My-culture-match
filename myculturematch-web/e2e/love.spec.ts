@@ -56,13 +56,13 @@ test('Love : l’historique survit à la navigation et peut être effacé', asyn
 test('Love #345 : la recherche ne part qu’au clic, et un résultat vide efface les cartes', async ({ page }) => {
   await loginByOtp(page, 'test.flow@example.com', true);
   await page.route('**/api/love/profile', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"completed":true}' }));
-  const proposal = { reply: 'J’ai ce qu’il me faut.', phase: 'proposal', criteria: { genders: ['female'], ageMin: 25, relationshipGoal: 'serious' }, missing: [], remainingSearches: 3, ignored: [], confirmation: { token: 'signed-token-for-e2e-tests', criteriaHash: 'h', expiresAt: '2099-01-01T00:00:00.000Z' } };
+  const proposal = { reply: 'J’ai ce qu’il me faut.', phase: 'proposal', criteria: { genders: ['female'], ageMin: 25, relationshipGoal: 'serious' }, missing: [], remainingSearches: 3, ignored: [], confirmation: { snapshotId: 'snap-e2e-1', criteriaHash: 'h', expiresAt: '2099-01-01T00:00:00.000Z' } };
   await page.route('**/api/love/conversation', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(proposal) }));
   let searches = 0;
   await page.route('**/api/love/searches', (route) => {
     searches += 1;
     const results = searches === 1 ? [{ id: 'u-lina', name: 'Lina Kone', age: 27, country: 'Mali', rank: 1, reasons: [], matchScore: 81 }] : [];
-    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kind: results.length ? 'results' : 'empty', reply: results.length ? 'Voilà le seul profil.' : 'Je n’ai trouvé aucun profil.', criteria: proposal.criteria, results, remainingSearches: 2, engine: { algorithmVersion: 'love-v2', policyVersion: 'love-v2-1' } }) });
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kind: results.length ? 'results' : 'empty', snapshotId: 'snap-e2e-1', reply: results.length ? 'Voilà le seul profil.' : 'Je n’ai trouvé aucun profil.', criteria: proposal.criteria, results, remainingSearches: 2, engine: { algorithmVersion: 'love-v2', policyVersion: 'love-v2-1' } }) });
   });
   await page.goto('/love');
 

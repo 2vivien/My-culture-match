@@ -18,7 +18,7 @@ import { isQuotaExhausted } from '@/src/lib/loveQuota';
 const WELCOME = 'Salut. Je vais t’aider à trouver des personnes qui correspondent vraiment à ce que tu recherches. Dis-moi simplement le type de personne que tu aimerais rencontrer.';
 
 type Role = 'user' | 'assistant';
-type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; proposal?: { criteria: Record<string, unknown>; token: string; used?: boolean } };
+type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; proposal?: { snapshotId: string; used?: boolean } };
 
 const QUICK_PROMPTS = [
   'Une personne proche de ma région qui aime voyager',
@@ -107,7 +107,7 @@ export const LoveColumn: React.FC = () => {
       setCriteriaChips(chips);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
       // #345 : un tour ne lance jamais le moteur ; une proposition attend le clic de l'utilisateur.
-      const proposal = data.phase === 'proposal' && data.confirmation ? { criteria: data.criteria, token: data.confirmation.token } : undefined;
+      const proposal = data.phase === 'proposal' && data.confirmation ? { snapshotId: data.confirmation.snapshotId } : undefined;
       setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.reply, criteria: chips, proposal }]);
     } catch (e) {
       // Échec : aucune ancienne carte ne reste affichée comme si elle répondait à cette demande.
@@ -122,7 +122,7 @@ export const LoveColumn: React.FC = () => {
     setLoading(true); setTyping(true);
     setMessages((m) => m.map((x) => (x.id === messageId && x.proposal ? { ...x, proposal: { ...x.proposal, used: true } } : x)));
     try {
-      const out = await loveService.confirmSearch(proposal.criteria, proposal.token);
+      const out = await loveService.confirmSearch(proposal.snapshotId);
       // Chaque réponse du moteur remplace la sélection, y compris par une liste vide.
       setResults(out.results);
       setPassed({});

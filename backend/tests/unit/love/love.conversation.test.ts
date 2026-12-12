@@ -15,9 +15,6 @@ vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteri
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertLoveAdultUser }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.getLoveProfileAnswers }));
-vi.mock('../../../src/modules/love/love.search-confirmation', () => ({
-  issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
-}));
 
 import { handleLoveConversation, loveConversationSchema } from '../../../src/modules/love/love.conversation';
 
@@ -76,7 +73,7 @@ describe('handleLoveConversation', () => {
     const out = await handleLoveConversation('u1', ['un homme', 'sérieux', '30 ans']);
     expect(h.searchLove).not.toHaveBeenCalled();
     expect(h.validateCriteria).toHaveBeenCalledWith(criteria);
-    expect(out).toMatchObject({ phase: 'proposal', missing: [], remainingSearches: 3, ignored: [], confirmation: { token: 'signed-token' } });
+    expect(out).toMatchObject({ phase: 'proposal', missing: [], remainingSearches: 3, ignored: [], });
     expect(out.criteria).toMatchObject(criteria);
     expect(out).not.toHaveProperty('results');
     expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);

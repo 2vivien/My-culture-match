@@ -6,7 +6,8 @@ import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempote
 import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
 import { handleLoveConversation, loveConversationSchema } from './love.conversation';
 import { loveSearchConfirmSchema } from './love.conversation.shared';
-import { runConfirmedLoveSearch } from './love.search-confirm';
+import { proposeLoveSearch, runConfirmedLoveSearch } from './love.search-confirm';
+import { getOwnedSnapshotWithItems, snapshotNotFound } from './love.snapshots';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
 
@@ -26,7 +27,10 @@ loveRoutes.post('/love/search', zValidator('json', loveSearchSchema), async (c) 
 loveRoutes.post('/love/conversation', zValidator('json', loveConversationSchema), async (c) => {
   const { userId } = c.get('auth');
   const { messages } = c.req.valid('json');
-  return c.json(await handleLoveConversation(userId, messages), 200);
+  const turn = await handleLoveConversation(userId, messages);
+  // #346 : la proposition devient un snapshot `proposed`, créé ici (hors zone LLM).
+  if (turn.phase === 'proposal') turn.confirmation = await proposeLoveSearch(userId, turn.criteria);
+  return c.json(turn, 200);
 });
 
 /**
@@ -36,6 +40,20 @@ loveRoutes.post('/love/conversation', zValidator('json', loveConversationSchema)
 loveRoutes.post('/love/searches', zValidator('json', loveSearchConfirmSchema), async (c) => {
   const { userId } = c.get('auth');
   return c.json(await runConfirmedLoveSearch(userId, c.req.valid('json')), 200);
+});
+
+/** Relecture exacte d'une sélection : ordre, scores et raisons du moteur, tels qu'enregistrés. */
+loveRoutes.get('/love/snapshots/:id', async (c) => {
+  const { userId } = c.get('auth');
+  const found = await getOwnedSnapshotWithItems(userId, c.req.param('id'));
+  if (!found) throw snapshotNotFound();
+  const { snapshot, items } = found;
+  return c.json({
+    id: snapshot.id, status: snapshot.status, criteria: snapshot.criteria, algorithmVersion: snapshot.algorithmVersion,
+    policyVersion: snapshot.policyVersion, resultCount: snapshot.resultCount, createdAt: snapshot.createdAt, executedAt: snapshot.executedAt,
+    expiresAt: snapshot.expiresAt,
+    items: items.map((i) => ({ rank: i.rank, candidateId: i.candidateId, scoreDisplay: i.scoreDisplay, reasons: i.reasons, breakdown: i.breakdown })),
+  }, 200);
 });
 
 loveRoutes.get('/love/search/quota', async (c) => {

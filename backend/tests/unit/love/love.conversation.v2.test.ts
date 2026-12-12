@@ -9,9 +9,6 @@ vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteri
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertAdult }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consume, getLoveQuota: h.getQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.profile }));
-vi.mock('../../../src/modules/love/love.search-confirmation', () => ({
-  issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
-}));
 import { handleLoveConversationV2 } from '../../../src/modules/love/love.conversation.v2';
 
 const full = { genders: ['female'], ageMin: 25, relationshipGoal: 'serious' };
@@ -46,7 +43,8 @@ describe('séquence A5 de la conversation V2', () => {
     expect(h.validateCriteria).toHaveBeenCalledWith(full);
     expect(out.phase).toBe('proposal');
     expect(out.criteria).toMatchObject(full);
-    expect(out.confirmation?.token).toBe('signed-token');
+    // La proposition (snapshot) est créée par la route, hors zone LLM (#346).
+    expect(out.confirmation).toBeUndefined();
     expect(out).not.toHaveProperty('results');
     expect(out.remainingSearches).toBe(3);
   });
