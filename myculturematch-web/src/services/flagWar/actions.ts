@@ -32,10 +32,12 @@ export function placeFlag(kind: FlagKind, requestId: string): PlaceResult {
   if (kind === 'grand') state.inventory = { ...state.inventory, grandFlags: state.inventory.grandFlags - 1 };
 
   const flashPts = country.flashPts + (kind === 'flash' ? points : 0);
+  // Toute pose sur un pays Flash actif (ou une pose Flash) repousse l'expiration à 15 min depuis cette pose.
+  const extendsFlash = country.flashPts > 0 || kind === 'flash';
   state.countries = state.countries.map((c) => (c.iso === country.iso ? {
     ...c,
     weekly: c.weekly + points + combo.bonus, lifetime: c.lifetime + points + combo.bonus,
-    flashPts, flashExpiresAt: flashPts > 0 ? now + FLASH_DURATION_MS : c.flashExpiresAt,
+    flashPts, flashExpiresAt: extendsFlash ? now + FLASH_DURATION_MS : c.flashExpiresAt,
     heat: Math.min(1, c.heat + 0.08),
   } : c));
   state.sessionContribution += points + combo.bonus;

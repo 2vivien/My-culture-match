@@ -15,22 +15,18 @@ export function changeCountry(newIso: string): { ok: boolean; message: string } 
   return { ok: true, message: 'Pays mis à jour et verrouillé pour le reste de la saison. Tes anciens points restent sur ton ancien pays.' };
 }
 
-/** Rythme quotidien : valide l'heure distincte courante, puis coffre +5/+1 une fois par jour (§8). */
+/** Rythme quotidien : vérifie les heures de jeu distinctes, puis coffre +5/+1 une fois par jour (§8).
+ *  Le clic coffre n'enregistre jamais d'heure : seules les poses (actions.ts) valident une heure distincte. */
 export function claimDailyChest(): ChestResult {
   tickEngine();
   const fail = (message: string): ChestResult => ({
     ok: false, message, daily: getDaily(), stock: getStock(), flashPacks: state.inventory.flashPacks,
   });
   if (state.daily.chestClaimed) return fail('Coffre du jour déjà récupéré — reviens demain.');
-  const hour = new Date().getHours();
-  if (state.daily.distinctHours.length < 4) {
-    if (!state.daily.distinctHours.includes(hour)) {
-      state.daily = { ...state.daily, distinctHours: [...state.daily.distinctHours, hour].sort((a, b) => a - b) };
-    }
-    const ready = state.daily.distinctHours.length >= 4;
-    return fail(ready
-      ? '4e heure distincte validée — clique à nouveau pour ouvrir le coffre.'
-      : `Heure distincte validée (${state.daily.distinctHours.length}/4 h aujourd’hui).`);
+  const distinct = state.daily.distinctHours.length;
+  if (distinct < 4) {
+    const remaining = 4 - distinct;
+    return fail(`Coffre pas encore prêt : ${distinct}/4 heures distinctes (${remaining} restante${remaining > 1 ? 's' : ''}) — pose des drapeaux dans de nouvelles heures pour le débloquer.`);
   }
   state.daily = { ...state.daily, chestClaimed: true };
   state.stock = { ...state.stock, available: Math.min(state.stock.max, state.stock.available + 5) };
