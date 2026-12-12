@@ -5,7 +5,7 @@ import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
 import { profileSearchDefaults } from './love.profile';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
-import { issueSearchConfirmation } from './love.search-confirm';
+import { issueSearchConfirmation } from './love.search-confirmation';
 import { missingCriteria, PROPOSAL_REPLY, replyForClarify, type LoveConversationResult } from './love.conversation.shared';
 
 export async function handleLoveConversationV2(userId: string, messages: string[]): Promise<LoveConversationResult> {

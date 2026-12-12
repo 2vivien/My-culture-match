@@ -11,13 +11,11 @@ const h = vi.hoisted(() => ({
 vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery, validateCriteria: h.validateCriteria }));
 // Ce fichier couvre le chemin legacy : le défaut global est désormais V2 ('on').
 vi.mock('../../../src/config/env', () => ({ env: { LOVE_RANKER_V2: 'off' } }));
-vi.mock('../../../src/modules/love/love.service', () => ({
-  searchLoveWithCriteria: h.searchLove,
-  assertLoveAdultUser: h.assertLoveAdultUser,
-}));
+vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteria: h.searchLove }));
+vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertLoveAdultUser }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.getLoveProfileAnswers }));
-vi.mock('../../../src/modules/love/love.search-confirm', () => ({
+vi.mock('../../../src/modules/love/love.search-confirmation', () => ({
   issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
 }));
 

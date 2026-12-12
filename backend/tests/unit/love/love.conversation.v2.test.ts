@@ -9,7 +9,7 @@ vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteri
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertAdult }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consume, getLoveQuota: h.getQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.profile }));
-vi.mock('../../../src/modules/love/love.search-confirm', () => ({
+vi.mock('../../../src/modules/love/love.search-confirmation', () => ({
   issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
 }));
 import { handleLoveConversationV2 } from '../../../src/modules/love/love.conversation.v2';

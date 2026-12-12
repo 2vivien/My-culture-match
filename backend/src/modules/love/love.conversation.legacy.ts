@@ -1,7 +1,7 @@
 /** Conversation legacy (flag off) : quota search consommé avant tout appel LLM ; moteur lancé seulement par POST /love/searches (#345). */
 import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
-import { assertLoveAdultUser } from './love.service';
-import { issueSearchConfirmation } from './love.search-confirm';
+import { assertLoveAdultUser } from './love.admissibility';
+import { issueSearchConfirmation } from './love.search-confirmation';
 import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
