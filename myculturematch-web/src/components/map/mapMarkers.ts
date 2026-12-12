@@ -124,6 +124,9 @@ export interface WantedMarker {
    * Optionnel : les marqueurs de story et de lieu gèrent encore le clic sur leur bouton.
    */
   onClick?: () => void;
+  /** Survol desktop uniquement (bulle de discussion) : branchés sur l'élément du marqueur. */
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }
 
 /** Aligne les marqueurs affichés sur la liste voulue : retire les disparus, crée les nouveaux, garde les autres. */
@@ -138,6 +141,8 @@ export function syncMarkers(map: MapLibreMap, store: Map<string, Marker>, wanted
     if (!toAdd.has(w.key)) continue;
     const marker = new maplibregl.Marker({ element: w.build() }).setLngLat(w.lngLat).addTo(map);
     if (w.onClick) marker.on('click', w.onClick);
+    if (w.onMouseEnter) marker.getElement().addEventListener('mouseenter', w.onMouseEnter);
+    if (w.onMouseLeave) marker.getElement().addEventListener('mouseleave', w.onMouseLeave);
     store.set(w.key, marker);
   }
 }

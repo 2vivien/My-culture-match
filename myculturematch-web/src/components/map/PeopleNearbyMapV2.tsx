@@ -17,6 +17,7 @@ import{useAppStore}from'@/src/stores/useAppStore';
 import{Dialog}from'@/src/components/ui/Dialog';
 import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection';
 import{MapAvatar}from'./friends/MapAvatar';
+import{MapPersonBubble}from'./friends/MapPersonBubble';
 import{MapPersonCard}from'./friends/MapPersonCard';
 import{MapPersonRow}from'./friends/MapPersonRow';
 import{MapPresenceAvatarStack}from'./friends/MapPresenceAvatarStack';
@@ -43,6 +44,7 @@ maplibregl.setWorkerUrl(maplibreWorkerUrl);
 
 type StoryMarker={id:string;userId:string;name:string;avatar:string|null;img:string;type:'image'|'video';caption:string|null;latitude:number;longitude:number;placeLabel:string|null;viewed:boolean};
 type Sheet=null|{kind:'checkin';checkin:LocationCheckin}|{kind:'place';place:MapPlace}|{kind:'story';story:StoryMarker}|{kind:'settings'};
+type BubbleState={checkin:LocationCheckin;x:number;y:number;placement:'top'|'bottom'};
 type Settings={audienceMode?:AudienceMode};
 type ComposerStep='intro'|'source'|'preview';
 /** État local de l'autorisation appareil, distinct de l'audience du check-in (donnée serveur). */
@@ -64,6 +66,17 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
   const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all'),[showShareLinks,setShowShareLinks]=useState(false);
+  const[bubble,setBubble]=useState<BubbleState|null>(null);
+  const bubbleRef=useRef<BubbleState|null>(null);bubbleRef.current=bubble;
+  const bubbleTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+  // Desktop uniquement (survol souris) : sur mobile tactile, tap → fiche du bas, inchangé.
+  const hoverCapable=useMemo(()=>typeof window!=='undefined'&&window.matchMedia('(hover: hover) and (pointer: fine)').matches,[]);
+  const cancelBubbleClose=()=>{if(bubbleTimer.current){clearTimeout(bubbleTimer.current);bubbleTimer.current=null}};
+  const closeBubble=()=>{cancelBubbleClose();setBubble(null)};
+  const scheduleBubbleClose=()=>{cancelBubbleClose();bubbleTimer.current=setTimeout(()=>setBubble(null),200)};
+  const bubbleAt=(c:LocationCheckin):BubbleState|null=>{const m=map.current;if(!m)return null;const p=m.project([c.longitude,c.latitude]);const w=el.current?.clientWidth??window.innerWidth;const x=Math.min(Math.max(p.x,168),Math.max(168,w-168));return{checkin:c,x,y:p.y,placement:p.y<200?'bottom':'top'}};
+  const openBubble=(c:LocationCheckin)=>{cancelBubbleClose();const b=bubbleAt(c);if(b)setBubble(b)};
+  useEffect(()=>()=>cancelBubbleClose(),[]);
   const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
@@ -83,6 +96,10 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   useEffect(()=>{if(!el.current)return;const v=readMapViewport();const m=new maplibregl.Map({container:el.current,style:getMapStyle(),center:v?[v.lng,v.lat]:[DEFAULT_MAP_VIEWPORT.lng,DEFAULT_MAP_VIEWPORT.lat],zoom:v?v.zoom:DEFAULT_MAP_VIEWPORT.zoom,attributionControl:false,cooperativeGestures:false});m.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');m.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');map.current=m;return()=>m.remove()},[]);
   // Persistance du centre d'exploration uniquement : aucun write de position ni de check-in sur moveend.
   useEffect(()=>{const m=map.current;if(!m)return;let timer:ReturnType<typeof setTimeout>|undefined;const persist=()=>{clearTimeout(timer);timer=setTimeout(()=>{const c=m.getCenter();saveMapViewport({lng:c.lng,lat:c.lat,zoom:m.getZoom()})},400)};m.on('moveend',persist);return()=>{clearTimeout(timer);m.off('moveend',persist)}},[]);
+  // Bulle desktop : reprojection à chaque déplacement/zoom de la carte pendant le survol.
+  useEffect(()=>{const m=map.current;if(!m)return;const update=()=>{const b=bubbleRef.current;if(!b)return;const next=bubbleAt(b.checkin);if(next)setBubble(next)};m.on('move',update);return()=>{m.off('move',update)}},[]);
+  // La personne survolée a disparu des marqueurs → fermeture propre de la bulle.
+  useEffect(()=>{const b=bubbleRef.current;if(b&&!markerCheckins.some(c=>c.userId===b.checkin.userId))closeBubble()},[markerCheckins]);
   // #338 : au premier affichage sans viewport, la résidence (ville > région > pays) ne cadre que la caméra.
   // Aucun GPS, aucun marqueur, aucune écriture de check-in ; les visites suivantes restaurent le viewport.
   useEffect(()=>{
@@ -106,7 +123,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     })();
     return()=>{cancelled=true};
   },[]);
-  useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,checkinMarkers.current,markerCheckins.map(c=>({key:`c:${c.userId}:${c.updatedAt}:${friendIds.has(c.userId)?'ami':'prs'}`,lngLat:[c.longitude,c.latitude] as [number,number],build:()=>buildCheckinMarker({name:c.name,avatar:c.avatar,note:c.note,isSelf:c.userId===currentUser.id,isFriend:friendIds.has(c.userId)}),onClick:()=>setSelected(c)})))},[markerCheckins,friendIds,currentUser.id]);
+  useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,checkinMarkers.current,markerCheckins.map(c=>({key:`c:${c.userId}:${c.updatedAt}:${friendIds.has(c.userId)?'ami':'prs'}`,lngLat:[c.longitude,c.latitude] as [number,number],build:()=>buildCheckinMarker({name:c.name,avatar:c.avatar,note:c.note,isSelf:c.userId===currentUser.id,isFriend:friendIds.has(c.userId)}),onClick:()=>{if(hoverCapable&&c.userId!==currentUser.id){closeBubble();openProfile(c.userId)}else setSelected(c)},onMouseEnter:hoverCapable&&c.userId!==currentUser.id?()=>openBubble(c):undefined,onMouseLeave:hoverCapable&&c.userId!==currentUser.id?scheduleBubbleClose:undefined})))},[markerCheckins,friendIds,currentUser.id,hoverCapable]);
   // Aperçu : marqueur temporaire au point choisi, avant toute confirmation.
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,previewMarkers.current,composer==='preview'&&draftPoint?[{key:`preview:${draftPoint.lat}:${draftPoint.lon}`,lngLat:[draftPoint.lon,draftPoint.lat] as [number,number],build:()=>buildCheckinMarker({name:currentUser.name,avatar:currentUser.avatar,note:normalizeCheckinNote(draftNote),isSelf:true})}]:[])},[composer,draftPoint,draftNote,currentUser.name,currentUser.avatar]);
   useEffect(()=>{const m=map.current;if(!m)return;syncMarkers(m,storyMarkers.current,stories.map((st)=>({key:`s:${st.id}:${st.viewed}`,lngLat:[st.longitude,st.latitude] as [number,number],build:()=>buildStoryMarker(st),onClick:()=>{setViewing(st);api.post(`/api/stories/${st.id}/view`).catch(()=>undefined);setStories((cur)=>cur.map((x)=>x.id===st.id?{...x,viewed:true}:x))}})))},[stories]);
@@ -300,6 +317,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       <p className="mt-2 text-[11px] text-zinc-400">Rien n’est envoyé tant que tu ne confirmes pas. Le point expire 24 h après publication.</p>
      </>}
     </Dialog>}</AnimatePresence>
+
+   {hoverCapable&&bubble&&bubble.checkin.userId!==currentUser.id&&<MapPersonBubble checkin={bubble.checkin} isFriend={friendIds.has(bubble.checkin.userId)} x={bubble.x} y={bubble.y} placement={bubble.placement} onOpen={()=>{closeBubble();openProfile(bubble.checkin.userId)}} onClose={closeBubble} onEnter={cancelBubbleClose} onLeave={scheduleBubbleClose} />}
    </div>
   );
 };
