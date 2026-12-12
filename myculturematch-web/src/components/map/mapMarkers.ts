@@ -89,9 +89,15 @@ export function buildCheckinMarker(checkin: MarkerCheckin): HTMLElement {
   const avatar = safeImageUrl(checkin.avatar);
   if (avatar) {
     const img = document.createElement('img');
-    img.src = avatar;
     img.alt = '';
     img.className = 'h-full w-full rounded-full object-cover';
+    img.addEventListener('error', () => {
+      const span = document.createElement('span');
+      span.className = 'grid h-full w-full place-items-center rounded-full bg-zinc-900 text-[11px] font-black text-white';
+      span.textContent = initials(checkin.name);
+      img.replaceWith(span);
+    }, { once: true });
+    img.src = avatar;
     inner.appendChild(img);
   } else {
     const span = document.createElement('span');
