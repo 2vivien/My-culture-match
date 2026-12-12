@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{Bookmark,ChevronLeft,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,ShieldCheck,SlidersHorizontal,Trash2,Users,X}from'lucide-react';
+import{Bookmark,ChevronLeft,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,SlidersHorizontal,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
@@ -16,8 +16,10 @@ import{useUIStore}from'@/src/stores/useUIStore';
 import{useAppStore}from'@/src/stores/useAppStore';
 import{Dialog}from'@/src/components/ui/Dialog';
 import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection';
+import{MapAvatar}from'./friends/MapAvatar';
 import{MapFollowButton}from'./friends/MapFollowButton';
 import{MapPersonRow}from'./friends/MapPersonRow';
+import{MapPresenceAvatarStack}from'./friends/MapPresenceAvatarStack';
 import{MapPresenceFilter}from'./friends/MapPresenceFilter';
 import{useMapFriends,type MapPresenceFilterMode}from'./friends/useMapFriends';
 import{MapStateNotice}from'./MapStateNotice';
@@ -148,7 +150,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {status === 'error' && <MapStateNotice onRetry={retry} />}
     {loading && <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"><div className="rounded-full bg-white px-5 py-3 text-xs font-black shadow-xl dark:bg-zinc-950">Recherche des présences partagées…</div></div>}
 
-    {!sheetOpen && !loading && (presenceFilter==='friends' ? friendCheckinsCount : visibleCheckins.length) > 0 && <button type="button" onClick={() => setSheetOpen(true)} className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-2.5 text-xs font-black text-white shadow-xl dark:bg-white dark:text-black"><Users className="h-4 w-4" />{presenceFilter==='friends' ? `Amis ici · ${friendCheckinsCount}` : `Présences ici · ${visibleCheckins.length}`}</button>}
+    {!sheetOpen && !loading && (presenceFilter==='friends' ? friendCheckinsCount : visibleCheckins.length) > 0 && <MapPresenceAvatarStack checkins={visibleCheckins} onOpen={() => setSheetOpen(true)} />}
 
     {/* Feuille inférieure façon Instagram */}
     {sheetOpen && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
@@ -165,8 +167,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
       <MapPresenceFilter value={presenceFilter} onChange={setPresenceFilter} allCount={checkins.length} friendsCount={friendCheckinsCount} />
 
-      <div className="mt-3 flex items-center justify-between">
-       <p className="text-sm font-black text-app-black dark:text-white">Présences ici{visibleCheckins.length > 0 && <span className="ml-1 text-zinc-400">{visibleCheckins.length}</span>}</p>
+      <div className="mt-3 flex items-center justify-end">
        <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer">Position & confidentialité</button>
       </div>
 
@@ -216,7 +217,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     <AnimatePresence>{selected && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={`Présence de ${selected.name}`}>
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
      <div className="flex items-start gap-4">
-      <span className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-zinc-100 text-xl font-black text-zinc-900 dark:bg-zinc-800 dark:text-white">{selected.avatar ? <img src={selected.avatar} alt="" className="h-full w-full object-cover" /> : <span className="text-xl font-black">{initials(selected.name)}</span>}</span>
+      <MapAvatar name={selected.name} avatar={selected.avatar} className="h-16 w-16 text-xl" />
       <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h2 className="truncate text-xl font-black">{selected.name}</h2><p className="text-sm text-zinc-500">@{selected.username}{friendIds.has(selected.userId)&&selected.userId!==currentUser.id&&<span className="ml-2 rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 align-middle text-[10px] font-black text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">Ami</span>}</p></div><button onClick={() => setSelected(null)} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div></div>
      </div>
      {selected.note && <p className="mt-4 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{selected.note}</p>}
@@ -235,8 +236,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       </>
      ) : (
       <>
-       <div className="mt-5 flex gap-2"><button onClick={() => openProfile(selected.userId)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">Voir le profil</button><MapFollowButton targetId={selected.userId} name={selected.name} className="flex-1" /><button aria-label="Position protégée" className="grid h-14 w-14 place-items-center rounded-2xl border border-zinc-200 dark:border-zinc-800"><ShieldCheck className="h-5 w-5" /></button></div>
-       <p className="mt-4 text-[11px] text-zinc-400">Check-in volontaire : les coordonnées précises ne sont jamais exposées aux membres non autorisés.</p>
+       <div className="mt-5 flex gap-2"><button onClick={() => openProfile(selected.userId)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">Voir le profil</button><MapFollowButton targetId={selected.userId} name={selected.name} className="flex-1" /></div>
       </>
      )}
     </Dialog>}</AnimatePresence>
