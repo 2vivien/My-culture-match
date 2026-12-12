@@ -45,6 +45,26 @@ export async function consumeLoveQuota(kind: LoveQuotaKind, userId: string, now 
 }
 
 /**
+ * #347 : quota journalier (request, conversation_llm) remboursable. Une transaction annulée
+ * ne doit pas coûter de demande : `refund` rend l'unité prise par l'incrément.
+ */
+export async function consumeLoveDailyQuotaRefundable(
+  kind: Exclude<LoveQuotaKind, 'search'>, userId: string, now = new Date(),
+): Promise<{ state: LoveQuotaState; refund: () => Promise<void> }> {
+  const limit = loveQuotaLimit(kind);
+  if (limit === 0) return { state: evaluateQuota(0, 0), refund: async () => undefined };
+  const key = loveQuotaKey(kind, userId, now);
+  const used = await redis.incr(key);
+  if (used === 1) await redis.expire(key, secondsUntilMidnightUtc(now));
+  const state = evaluateQuota(used, limit);
+  // Même règle que consumeLoveQuota : la tentative refusée reste comptée.
+  if (state.exceeded) throw AppError.tooMany(quotaExceededMessage(kind, limit), quotaErrorCode(kind));
+  let refunded = false;
+  const refund = async () => { if (refunded) return; refunded = true; await redis.decr(key); };
+  return { state, refund };
+}
+
+/**
  * #345 : consommation du quota search remboursable. Si le moteur est en panne, l'utilisateur
  * n'a reçu aucune sélection : l'unité consommée est rendue (retrait du membre exact du ZSET).
  */
