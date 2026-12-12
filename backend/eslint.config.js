@@ -32,7 +32,7 @@ export default tseslint.config(
         patterns: [{
           group: [
             './love.search', './love.ranking', './love.retrieval', './love.rerank', './love.candidates',
-            './love.service', './love.swipe', './love.requests', './love.search-confirm',
+            './love.service', './love.swipe', './love.requests', './love.search-confirm', './love.snapshots',
             './legacy/*', '../culture-engine/scoring',
           ],
           allowTypeImports: true,
