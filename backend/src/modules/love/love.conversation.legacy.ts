@@ -37,5 +37,5 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     ...(applied.communication !== undefined ? { communication: applied.communication } : {}),
     ...(applied.conflictStyle !== undefined ? { conflictStyle: applied.conflictStyle } : {}),
   };
-  return { reply: replyForOutcome(result.results.length) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored, followUp: result.results.length > 0 ? preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) : undefined };
+  return { reply: replyForOutcome(result.results.length) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, engine: result.engine, ignored, followUp: result.results.length > 0 ? preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) : undefined };
 }

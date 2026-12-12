@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
 import type { LoveSearchResult } from './love.types';
+import type { LoveEngineInfo } from './love.service';
 
 export const loveConversationSchema = z.object({
   messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(12),
@@ -16,6 +17,8 @@ export type LoveConversationResult = {
   remainingSearches: number;
   ignored: SensitiveCategory[];
   results?: LoveSearchResult[];
+  /** Moteur qui a produit `results` (phase résultats uniquement). */
+  engine?: LoveEngineInfo;
   /** Question optionnelle (préférence de communication) : l'utilisateur peut la passer/cacher. */
   followUp?: string;
 };

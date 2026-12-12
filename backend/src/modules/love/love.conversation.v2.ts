@@ -45,7 +45,7 @@ export async function handleLoveConversationV2(userId: string, messages: string[
   };
   return {
     reply: replyForOutcome(result.results.length) + notice, phase: 'results', criteria: returnedCriteria, missing: [],
-    remainingSearches: searchQuota.remaining ?? -1, results: result.results, ignored,
+    remainingSearches: searchQuota.remaining ?? -1, results: result.results, engine: result.engine, ignored,
     followUp: result.results.length > 0 ? preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) : undefined,
   };
 }

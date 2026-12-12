@@ -66,9 +66,18 @@ export const loveCardsDisplayedTotal = new Counter({
   help: 'Cartes de profil Love renvoyées dans la conversation.',
   registers: [registry],
 });
+/** @deprecated #345 : plus aucune bascule silencieuse vers le legacy ; conservé pour les tableaux existants (reste à 0). */
 export const loveV2FallbackTotal = new Counter({
   name: 'love_v2_fallback_total',
-  help: 'Bascules du moteur Love V2 vers le chemin legacy après erreur.',
+  help: 'Bascules du moteur Love V2 vers le chemin legacy après erreur (désactivées depuis #345).',
+  registers: [registry],
+});
+
+/** Pannes du moteur Love (hors erreurs métier) : la requête répond 503, sans classement de secours. */
+export const loveEngineErrorsTotal = new Counter({
+  name: 'love_engine_errors_total',
+  help: 'Erreurs techniques du moteur Love ; aucune recommandation n’est produite.',
+  labelNames: ['engine'],
   registers: [registry],
 });
 export const loveRequestsTotal = new Counter({
