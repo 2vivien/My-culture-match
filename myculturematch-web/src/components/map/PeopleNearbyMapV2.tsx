@@ -17,7 +17,7 @@ import{useAppStore}from'@/src/stores/useAppStore';
 import{Dialog}from'@/src/components/ui/Dialog';
 import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection';
 import{MapAvatar}from'./friends/MapAvatar';
-import{MapFollowButton}from'./friends/MapFollowButton';
+import{MapPersonCard}from'./friends/MapPersonCard';
 import{MapPersonRow}from'./friends/MapPersonRow';
 import{MapPresenceAvatarStack}from'./friends/MapPresenceAvatarStack';
 import{MapPresenceFilter}from'./friends/MapPresenceFilter';
@@ -216,13 +216,12 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
     <AnimatePresence>{selected && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={`Présence de ${selected.name}`}>
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+     {selected.userId===currentUser.id ? (<>
      <div className="flex items-start gap-4">
       <MapAvatar name={selected.name} avatar={selected.avatar} className="h-16 w-16 text-xl" />
       <div className="min-w-0 flex-1"><div className="flex items-start justify-between gap-2"><div><h2 className="truncate text-xl font-black">{selected.name}</h2><p className="text-sm text-zinc-500">@{selected.username}{friendIds.has(selected.userId)&&selected.userId!==currentUser.id&&<span className="ml-2 rounded-full border border-blue-100 bg-blue-50 px-2 py-0.5 align-middle text-[10px] font-black text-blue-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">Ami</span>}</p></div><button onClick={() => setSelected(null)} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div></div>
      </div>
      {selected.note && <p className="mt-4 text-sm leading-6 text-zinc-700 dark:text-zinc-200">{selected.note}</p>}
-     {selected.userId===currentUser.id ? (
-      <>
        <p className="mt-4 text-xs font-bold text-zinc-500">Audience : {CHECKIN_VISIBILITY_LABELS[selected.visibility??'none']} · {checkinRemainingLabel(selected.expiresAt)}</p>
        <div className="mt-4 flex gap-2">
         <button type="button" onClick={() => startEdit(selected)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 dark:bg-zinc-800 dark:text-white">Modifier</button>
@@ -233,11 +232,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
         <ShareLinkCreatePanel point={{lat:selected.latitude,lon:selected.longitude}} />
         <div className="mt-4"><MyShareLinks /></div>
        </div>
-      </>
-     ) : (
-      <>
-       <div className="mt-5 flex gap-2"><button onClick={() => openProfile(selected.userId)} className="flex-1 rounded-2xl bg-zinc-200/80 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">Voir le profil</button><MapFollowButton targetId={selected.userId} name={selected.name} className="flex-1" /></div>
-      </>
+     </>) : (
+      <MapPersonCard checkin={selected} isFriend={friendIds.has(selected.userId)} onOpen={() => openProfile(selected.userId)} onClose={() => setSelected(null)} />
      )}
     </Dialog>}</AnimatePresence>
 
