@@ -38,7 +38,12 @@ function mapResult(c: LoveRawResult): LoveSearchResult {
   return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 } };
 }
 
-export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'results'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; results?: LoveSearchResult[]; followUp?: string };
+/** Confirmation signée émise par le serveur ; seule une action explicite de l'utilisateur l'utilise (#345). */
+export type LoveSearchConfirmation = { token: string; criteriaHash: string; expiresAt: string };
+/** Un tour de conversation ne renvoie jamais de profils : au mieux une proposition de recherche. */
+export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'proposal'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; confirmation?: LoveSearchConfirmation };
+/** Réponse du moteur après confirmation : liste et ordre exacts, éventuellement vide. */
+export type LoveSearchOutcome = { kind: 'results' | 'empty'; reply: string; criteria: Record<string, unknown>; results: LoveSearchResult[]; remainingSearches: number; followUp?: string; engine: { algorithmVersion: string; policyVersion: string } };
 
 /** Réponses au questionnaire de première utilisation (vocabulaires définis côté serveur). */
 export interface LoveProfileAnswers {
@@ -80,7 +85,12 @@ export const loveService = {
   async declineRequest(prefixedId: string): Promise<{ matched: false }> { return api.post(`/api/love/requests/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/decline`); },
   async cancelRequest(prefixedId: string): Promise<{ cancelled: true }> { return api.post(`/api/love/requests/outgoing/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/cancel`); },
   async search(query: string): Promise<LoveSearchResponse> { const data = await api.post<LoveSearchResponse>('/api/love/search', { query }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
-  async conversation(messages: string[]): Promise<LoveConversationResponse> { const data = await api.post<LoveConversationResponse>('/api/love/conversation', { messages }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
+  async conversation(messages: string[]): Promise<LoveConversationResponse> { return api.post<LoveConversationResponse>('/api/love/conversation', { messages }); },
+  /** Lance le moteur Love sur action explicite de l'utilisateur, avec les critères proposés tels quels. */
+  async confirmSearch(criteria: Record<string, unknown>, confirmationToken: string): Promise<LoveSearchOutcome> {
+    const data = await api.post<LoveSearchOutcome & { results: LoveRawResult[] }>('/api/love/searches', { criteria, confirmationToken });
+    return { ...data, results: (data.results ?? []).map(mapResult) };
+  },
   async getSearchQuota(): Promise<LoveSearchQuota> { return api.get<LoveSearchQuota>('/api/love/search/quota'); },
   async expressInterest(candidateId: string): Promise<{ matched: boolean; conversationId?: string }> { return api.post<{ matched: boolean; conversationId?: string }>('/api/love/swipe', { userId: candidateId, action: 'like' }); },
   async passCandidate(candidateId: string): Promise<{ matched: boolean; conversationId?: string }> { return api.post<{ matched: boolean; conversationId?: string }>('/api/love/swipe', { userId: candidateId, action: 'pass' }); },

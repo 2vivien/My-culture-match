@@ -52,3 +52,32 @@ test('Love : l’historique survit à la navigation et peut être effacé', asyn
   await page.getByRole('button', { name: /Effacer/ }).first().click();
   await expect(page.getByText('Une personne qui aime voyager')).toHaveCount(0);
 });
+
+test('Love #345 : la recherche ne part qu’au clic, et un résultat vide efface les cartes', async ({ page }) => {
+  await loginByOtp(page, 'test.flow@example.com', true);
+  await page.route('**/api/love/profile', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"completed":true}' }));
+  const proposal = { reply: 'J’ai ce qu’il me faut.', phase: 'proposal', criteria: { genders: ['female'], ageMin: 25, relationshipGoal: 'serious' }, missing: [], remainingSearches: 3, ignored: [], confirmation: { token: 'signed-token-for-e2e-tests', criteriaHash: 'h', expiresAt: '2099-01-01T00:00:00.000Z' } };
+  await page.route('**/api/love/conversation', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(proposal) }));
+  let searches = 0;
+  await page.route('**/api/love/searches', (route) => {
+    searches += 1;
+    const results = searches === 1 ? [{ id: 'u-lina', name: 'Lina Kone', age: 27, country: 'Mali', rank: 1, reasons: [], matchScore: 81 }] : [];
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ kind: results.length ? 'results' : 'empty', reply: results.length ? 'Voilà le seul profil.' : 'Je n’ai trouvé aucun profil.', criteria: proposal.criteria, results, remainingSearches: 2, engine: { algorithmVersion: 'love-v2', policyVersion: 'love-v2-1' } }) });
+  });
+  await page.goto('/love');
+
+  await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Une femme de 25 ans, sérieuse');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await expect(page.getByTestId('love-run-search')).toBeVisible();
+  expect(searches).toBe(0); // un tour de conversation ne lance jamais le moteur
+
+  await page.getByTestId('love-run-search').click();
+  await expect(page.getByText(/Lina Kone/).first()).toBeVisible();
+  expect(searches).toBe(1);
+
+  await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Autres profils');
+  await page.getByRole('button', { name: 'Envoyer' }).click();
+  await page.getByTestId('love-run-search').click();
+  await expect(page.getByTestId('love-empty-results')).toBeVisible();
+  await expect(page.getByText(/Lina Kone/)).toHaveCount(0);
+});

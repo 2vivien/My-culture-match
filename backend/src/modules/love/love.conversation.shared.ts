@@ -2,26 +2,33 @@
 import { z } from 'zod';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
-import type { LoveSearchResult } from './love.types';
-import type { LoveEngineInfo } from './love.service';
 
 export const loveConversationSchema = z.object({
   messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(12),
 });
 
+/**
+ * Sortie d'un tour de conversation (#345) : jamais de profils. Au mieux une proposition de
+ * recherche signée, que seule une action explicite de l'utilisateur exécute (POST /love/searches).
+ */
 export type LoveConversationResult = {
   reply: string;
-  phase: 'clarifying' | 'results';
+  phase: 'clarifying' | 'proposal';
   criteria: LoveSearchCriteria;
   missing: string[];
   remainingSearches: number;
   ignored: SensitiveCategory[];
-  results?: LoveSearchResult[];
-  /** Moteur qui a produit `results` (phase résultats uniquement). */
-  engine?: LoveEngineInfo;
-  /** Question optionnelle (préférence de communication) : l'utilisateur peut la passer/cacher. */
-  followUp?: string;
+  /** Présente uniquement en phase `proposal`. */
+  confirmation?: { token: string; criteriaHash: string; expiresAt: string };
 };
+
+/** POST /love/searches : critères proposés renvoyés tels quels + jeton de confirmation. */
+export const loveSearchConfirmSchema = z.object({
+  criteria: z.record(z.unknown()),
+  confirmationToken: z.string().min(20).max(2048),
+}).strict();
+
+export const PROPOSAL_REPLY = 'J’ai ce qu’il me faut. Vérifie les critères ci-dessous, puis lance la recherche quand tu veux : je ne la lance pas sans ton accord.';
 
 /**
  * Question de suivi sur la préférence de communication, seulement quand ni le profil

@@ -1,12 +1,12 @@
-/** Conversation V2 (séquence A5) : LLM meteré par tour, recherche consommée au tour de résultats. */
+/** Conversation V2 (séquence A5) : LLM meteré par tour ; le moteur n’est lancé que par POST /love/searches (#345). */
 import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
 import { assertLoveAdultUser } from './love.admissibility';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
 import { profileSearchDefaults } from './love.profile';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
-import { searchLoveWithCriteria } from './love.service';
-import { missingCriteria, preferencesFollowUp, replyForClarify, replyForOutcome, type LoveConversationResult } from './love.conversation.shared';
+import { issueSearchConfirmation } from './love.search-confirm';
+import { missingCriteria, PROPOSAL_REPLY, replyForClarify, type LoveConversationResult } from './love.conversation.shared';
 
 export async function handleLoveConversationV2(userId: string, messages: string[]): Promise<LoveConversationResult> {
   await assertLoveAdultUser(userId);
@@ -34,18 +34,10 @@ export async function handleLoveConversationV2(userId: string, messages: string[
     const remaining = await getLoveQuota('search', userId);
     return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: remaining.remaining ?? -1, ignored };
   }
-  const searchQuota = await consumeLoveQuota('search', userId);
-  const result = await searchLoveWithCriteria(userId, applied, { skipQuota: true });
-  const returnedCriteria: LoveSearchCriteria = {
-    ...applied, ...result.criteria,
-    ...(applied.distanceKm !== undefined ? { distanceKm: applied.distanceKm } : {}),
-    ...(applied.relationshipGoal !== undefined ? { relationshipGoal: applied.relationshipGoal } : {}),
-    ...(applied.communication !== undefined ? { communication: applied.communication } : {}),
-    ...(applied.conflictStyle !== undefined ? { conflictStyle: applied.conflictStyle } : {}),
-  };
+  // #345 : critères complets = proposition signée. Aucun appel moteur ni quota search ici.
+  const remaining = await getLoveQuota('search', userId);
   return {
-    reply: replyForOutcome(result.results.length) + notice, phase: 'results', criteria: returnedCriteria, missing: [],
-    remainingSearches: searchQuota.remaining ?? -1, results: result.results, engine: result.engine, ignored,
-    followUp: result.results.length > 0 ? preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) : undefined,
+    reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [],
+    remainingSearches: remaining.remaining ?? -1, ignored, confirmation: issueSearchConfirmation(userId, applied),
   };
 }

@@ -17,6 +17,9 @@ vi.mock('../../../src/modules/love/love.service', () => ({
 }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.getLoveProfileAnswers }));
+vi.mock('../../../src/modules/love/love.search-confirm', () => ({
+  issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
+}));
 
 import { handleLoveConversation, loveConversationSchema } from '../../../src/modules/love/love.conversation';
 
@@ -65,20 +68,19 @@ describe('handleLoveConversation', () => {
     expect(out.missing).toEqual(missing);
     expect(out.reply).toContain(replyPart);
     expect(out.remainingSearches).toBe(3);
-    expect(out.results).toBeUndefined();
+    expect(out.confirmation).toBeUndefined();
     expect(h.searchLove).not.toHaveBeenCalled();
   });
 
-  it('lance la recherche (et consomme le quota) quand les critères sont complets', async () => {
+  it('#345 : critères complets = proposition signée, le moteur n’est jamais appelé', async () => {
     const criteria = { genders: ['male'], ageMin: 30, relationshipGoal: 'serious' };
     h.parseLoveQuery.mockResolvedValue(criteria);
-    h.searchLove.mockResolvedValue({ query: 'q', criteria, results: [{ id: 'c1' }], remainingSearches: 2 });
     const out = await handleLoveConversation('u1', ['un homme', 'sérieux', '30 ans']);
-    expect(h.searchLove).toHaveBeenCalledWith('u1', criteria, { skipQuota: true });
+    expect(h.searchLove).not.toHaveBeenCalled();
     expect(h.validateCriteria).toHaveBeenCalledWith(criteria);
+    expect(out).toMatchObject({ phase: 'proposal', missing: [], remainingSearches: 3, ignored: [], confirmation: { token: 'signed-token' } });
     expect(out.criteria).toMatchObject(criteria);
-    expect(out).toMatchObject({ phase: 'results', missing: [], remainingSearches: 3, results: [{ id: 'c1' }], ignored: [] });
-    expect(out.reply).toContain('le seul profil');
+    expect(out).not.toHaveProperty('results');
     expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);
     expect(h.consumeLoveQuota).toHaveBeenCalledWith('search', 'u1');
   });
@@ -103,16 +105,14 @@ describe('handleLoveConversation', () => {
   it('le profil Love complète le but relationnel manquant et la distance', async () => {
     h.parseLoveQuery.mockResolvedValue({ genders: ['female'], ageMin: 25 });
     h.getLoveProfileAnswers.mockResolvedValue(profile);
-    h.searchLove.mockResolvedValue({ results: [], remainingSearches: 1 });
     const out = await handleLoveConversation('u1', ['une femme de 25 ans']);
-    expect(out.phase).toBe('results');
+    expect(out.phase).toBe('proposal');
     expect(out.criteria).toMatchObject({ relationshipGoal: 'casual', distanceKm: 25, genders: ['female'] });
   });
 
   it('la demande actuelle prime sur le profil', async () => {
     h.parseLoveQuery.mockResolvedValue({ genders: ['male'], ageMin: 30, relationshipGoal: 'serious', distanceKm: 100 });
     h.getLoveProfileAnswers.mockResolvedValue(profile);
-    h.searchLove.mockResolvedValue({ results: [], remainingSearches: 4 });
     const out = await handleLoveConversation('u1', ['x']);
     expect(out.criteria).toMatchObject({ relationshipGoal: 'serious', distanceKm: 100 });
   });

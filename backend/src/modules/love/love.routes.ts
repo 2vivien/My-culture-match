@@ -5,6 +5,8 @@ import { swipeSchema, loveSearchSchema } from './love.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
 import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
 import { handleLoveConversation, loveConversationSchema } from './love.conversation';
+import { loveSearchConfirmSchema } from './love.conversation.shared';
+import { runConfirmedLoveSearch } from './love.search-confirm';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
 
@@ -25,6 +27,15 @@ loveRoutes.post('/love/conversation', zValidator('json', loveConversationSchema)
   const { userId } = c.get('auth');
   const { messages } = c.req.valid('json');
   return c.json(await handleLoveConversation(userId, messages), 200);
+});
+
+/**
+ * #345 — Seule entrée du moteur depuis la conversation : action explicite de l'utilisateur
+ * (bouton « Lancer la recherche »), avec le jeton émis au tour de proposition.
+ */
+loveRoutes.post('/love/searches', zValidator('json', loveSearchConfirmSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await runConfirmedLoveSearch(userId, c.req.valid('json')), 200);
 });
 
 loveRoutes.get('/love/search/quota', async (c) => {
