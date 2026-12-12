@@ -7,7 +7,7 @@ export function ShareCardPreview({ data }: { data: ShareCardData }) {
   return (
     <div className="w-full rounded-lg border-2 border-[#8A6414] bg-[#0B182C] p-5">
       <div className="flex items-center justify-between">
-        <span className="text-sm font-black tracking-wide text-[#F2C14E]">FLAGOT · EN DIRECT</span>
+        <span className="text-sm font-black tracking-wide text-[#F2C14E]">Flag Wars · EN DIRECT</span>
         <span className="rounded-md bg-[#16233A] px-2 py-0.5 text-[11px] font-bold text-[#9AA9BE]">{data.cupName}</span>
       </div>
       <div className="my-5 flex items-center gap-3.5">
@@ -28,7 +28,7 @@ export function ShareCardPreview({ data }: { data: ShareCardData }) {
         </div>
       </div>
       <p className="mt-4 flex justify-between border-t border-[#263750] pt-3 text-[11px] text-[#9AA9BE]">
-        <span>flagot · Bataille mondiale</span><span className="font-bold text-[#7FD6AE]">100 % humains</span>
+        <span>Flag Wars · Bataille mondiale</span><span className="font-bold text-[#7FD6AE]">100 % humains</span>
       </p>
     </div>
   );

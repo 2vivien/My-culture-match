@@ -3,7 +3,7 @@ import { useFlagWarState } from './useFlagWarState';
 
 export type { FlagWarToast } from './useFlagWarState';
 
-/** État FLAGOT complet : état/synchronisation (useFlagWarState) + actions joueur (useFlagWarActions). */
+/** État Flag Wars complet : état/synchronisation (useFlagWarState) + actions joueur (useFlagWarActions). */
 export function useFlagWar() {
   const state = useFlagWarState();
   const actions = useFlagWarActions(state);

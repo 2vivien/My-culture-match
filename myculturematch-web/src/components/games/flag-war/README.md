@@ -1,4 +1,4 @@
-# FLAGOT — Flag Wars (frontend + mocks)
+# Flag Wars (frontend + mocks)
 
 Bataille mondiale de drapeaux : carte TopoJSON du monde, poses +1 / Flash +3 /
 Grand +10, stock horaire, série de 4, coffre quotidien, coupes hebdomadaires,

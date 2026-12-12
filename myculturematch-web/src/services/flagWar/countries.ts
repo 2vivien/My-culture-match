@@ -2,7 +2,7 @@ import type { CountryScore } from './types';
 
 export interface CountrySeed extends Omit<CountryScore, 'flashExpiresAt'> { flashInMin: number; }
 
-/** 19 pays de la maquette FLAGOT (scores initiaux figés : aucun bot, §20.5). */
+/** 19 pays de la maquette Flag Wars (scores initiaux figés : aucun bot, §20.5). */
 export const COUNTRY_SEEDS: CountrySeed[] = [
   { iso: 'CA', numeric: '124', name: 'Canada', region: 'Amériques', color: '#EF4444', lat: 56.1, lon: -106.3, weekly: 48210, lifetime: 312400, trend: 'up', heat: 0.95, flashPts: 15, flashInMin: 12 },
   { iso: 'MA', numeric: '504', name: 'Maroc', region: 'Afrique', color: '#DC2626', lat: 31.8, lon: -7.1, weekly: 46905, lifetime: 298100, trend: 'flat', heat: 0.9, flashPts: 9, flashInMin: 9 },

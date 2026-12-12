@@ -16,7 +16,7 @@ import { NetworkBanner } from '@/src/components/games/flag-war/NetworkBanner';
 import { RivalBubble } from '@/src/components/games/flag-war/RivalBubble';
 import { SideRanking } from '@/src/components/games/flag-war/SideRanking';
 
-/** Page FLAGOT : assemblage uniquement — état et règles vivent dans les hooks et le service mock. */
+/** Page Flag Wars : assemblage uniquement — état et règles vivent dans les hooks et le service mock. */
 export default function FlagWarPage() {
   const game = useFlagWar();
   const [modal, setModal] = useState<FlagWarModalKind>(null);
