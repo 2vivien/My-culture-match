@@ -30,7 +30,7 @@ async function onboardLoveUser(prefix: string): Promise<{ token: string; userId:
   return { token, userId: ((await me.json()) as { id: string }).id };
 }
 
-type Turn = { phase: string; confirmation?: { snapshotId: string; criteriaHash: string } };
+type Turn = { phase: string; conversationId?: string; confirmation?: { snapshotId: string; criteriaHash: string } };
 let alice: { token: string; userId: string };
 let bob: { token: string; userId: string };
 
@@ -45,7 +45,7 @@ afterAll(async () => {
 });
 
 async function propose(token: string): Promise<string> {
-  const res = await post(token, '/api/love/conversation', { messages: ['un homme entre 25 et 40 ans pour une relation sérieuse'] });
+  const res = await post(token, '/api/love/conversation', { clientMessageId: `c-${unique()}`, message: 'un homme entre 25 et 40 ans pour une relation sérieuse' });
   const turn = (await res.json()) as Turn;
   expect(res.status, JSON.stringify(turn)).toBe(200);
   expect(turn.phase).toBe('proposal');
@@ -58,6 +58,7 @@ describe('#345/#346 : recherche Love explicite adossée aux snapshots', () => {
     const snapshotId = await propose(alice.token);
     const [row] = await db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.id, snapshotId));
     expect(row).toMatchObject({ userId: alice.userId, status: 'proposed', resultCount: null });
+    expect(row!.conversationId).toBeTruthy();
   });
 
   it('le clic exécute le moteur et la relecture du snapshot est identique à la réponse', async () => {

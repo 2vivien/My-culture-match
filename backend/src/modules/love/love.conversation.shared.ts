@@ -3,15 +3,26 @@ import { z } from 'zod';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
 
+/**
+ * #346 — Un tour = un seul message. L'historique est relu côté serveur (agent_messages) :
+ * le client ne renvoie plus la conversation, il la désigne. Sans `conversationId`, une
+ * conversation Love est créée. `clientMessageId` rend l'envoi idempotent (double clic, rejeu réseau).
+ */
 export const loveConversationSchema = z.object({
-  messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(12),
-});
+  conversationId: z.string().trim().min(1).max(64).optional(),
+  clientMessageId: z.string().trim().min(1).max(64),
+  message: z.string().trim().min(1).max(1000),
+  channel: z.enum(['text', 'audio_transcript']).default('text'),
+}).strict();
+export type LoveConversationInput = z.infer<typeof loveConversationSchema>;
 
 /**
  * Sortie d'un tour de conversation (#345) : jamais de profils. Au mieux une proposition de
  * recherche signée, que seule une action explicite de l'utilisateur exécute (POST /love/searches).
  */
 export type LoveConversationResult = {
+  /** Conversation serveur du tour (#346) : ajoutée par l'orchestrateur, jamais par la zone LLM. */
+  conversationId?: string;
   reply: string;
   phase: 'clarifying' | 'proposal';
   criteria: LoveSearchCriteria;

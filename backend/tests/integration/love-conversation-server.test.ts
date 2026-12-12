@@ -1,0 +1,98 @@
+/** #346 — Conversation Love côté serveur : historique en base, idempotence, isolement entre utilisateurs. */
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { createApp } from '../../src/app';
+import { db, schema } from '../../src/infrastructure/database';
+import { redis } from '../../src/infrastructure/redis';
+import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
+import { closeSearchQueue } from '../../src/modules/search/search.queue';
+import { closeEmbeddingQueue } from '../../src/modules/culture-engine/embedding.queue';
+import { closeCountersFlushQueue } from '../../src/modules/feed/counters.queue';
+import { closeModerationQueue } from '../../src/modules/moderation/moderation.queue';
+import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.queue';
+
+const app = createApp();
+const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
+const headers = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
+const post = (token: string, path: string, body: unknown) => app.request(path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
+
+async function onboardLoveUser(prefix: string): Promise<{ token: string; userId: string }> {
+  const email = `${prefix}-${unique()}@example.com`;
+  const ip = `10.46.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 1}`;
+  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  const code = (JSON.parse((await redis.get(`otp:${email}`)) ?? '{}') as { code: string }).code;
+  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  const { token } = (await verify.json()) as { token: string };
+  const onboarded = await post(token, '/api/onboarding', { email, name: 'Awa', username: `awa${unique()}`, avatarSeed: 'seed', gender: 'female', seeking: 'love', birthdate: '1995-06-15', roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' }, languages: ['fr', 'fon'], intention: 'dating', acceptedTermsAt: new Date().toISOString() });
+  expect(onboarded.status, await onboarded.clone().text()).toBe(201);
+  await app.request('/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
+  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  return { token, userId: ((await me.json()) as { id: string }).id };
+}
+
+type Turn = { phase: string; conversationId: string; criteria: Record<string, unknown>; confirmation?: { snapshotId: string } };
+let alice: { token: string; userId: string };
+let bob: { token: string; userId: string };
+
+beforeAll(async () => {
+  await redis.flushall();
+  alice = await onboardLoveUser('lcs-a');
+  bob = await onboardLoveUser('lcs-b');
+});
+afterAll(async () => {
+  await redis.flushall();
+  await Promise.allSettled([closeSearchQueue(), closeEmbeddingQueue(), closeCountersFlushQueue(), closeFeedFanoutQueue(), closeModerationQueue(), closeCultureEngineQueue()]);
+});
+
+const say = (token: string, body: Record<string, unknown>) => post(token, '/api/love/conversation', { clientMessageId: `c-${unique()}`, ...body });
+
+describe('#346 : conversation Love persistée côté serveur', () => {
+  it("relit l'historique en base : le second tour complète le premier sans que le client le renvoie", async () => {
+    const first = (await (await say(alice.token, { message: 'je cherche un homme' })).json()) as Turn;
+    expect(first.conversationId).toBeTruthy();
+    const res = await say(alice.token, { conversationId: first.conversationId, message: 'entre 25 et 40 ans, relation sérieuse' });
+    const second = (await res.json()) as Turn;
+    expect(res.status, JSON.stringify(second)).toBe(200);
+    expect(second.conversationId).toBe(first.conversationId);
+    expect(second.criteria).toMatchObject({ genders: ['male'], ageMin: 25, ageMax: 40 });
+    const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
+    expect(rows.filter((r) => r.role === 'user').map((r) => r.content)).toEqual(['je cherche un homme', 'entre 25 et 40 ans, relation sérieuse']);
+    expect(rows.filter((r) => r.role === 'assistant')).toHaveLength(2);
+    if (second.phase === 'proposal') {
+      const [snap] = await db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.id, second.confirmation!.snapshotId));
+      expect(snap!.conversationId).toBe(first.conversationId);
+    }
+  });
+
+  it("un rejeu du même clientMessageId après réponse est refusé sans nouveau tour", async () => {
+    const body = { clientMessageId: `dup-${unique()}`, message: 'une femme sérieuse' };
+    const first = (await (await post(alice.token, '/api/love/conversation', body)).json()) as Turn;
+    const replay = await post(alice.token, '/api/love/conversation', { ...body, conversationId: first.conversationId });
+    expect(replay.status).toBe(409);
+    expect(((await replay.json()) as { error: { code: string } }).error.code).toBe('AGENT_MESSAGE_REPLAYED');
+    const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
+    expect(rows).toHaveLength(2);
+  });
+
+  it("la conversation d'un autre utilisateur est introuvable (404), en écriture comme en lecture", async () => {
+    const first = (await (await say(alice.token, { message: 'un homme' })).json()) as Turn;
+    const write = await say(bob.token, { conversationId: first.conversationId, message: 'coucou' });
+    expect(write.status).toBe(404);
+    const read = await app.request(`/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) });
+    expect(read.status).toBe(404);
+    const del = await app.request(`/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
+    expect(del.status).toBe(404);
+  });
+
+  it('liste, relit puis supprime ses conversations', async () => {
+    const first = (await (await say(bob.token, { message: 'une femme' })).json()) as Turn;
+    const list = (await (await app.request('/api/agent/conversations?surface=love', { headers: headers(bob.token) })).json()) as { conversations: Array<{ id: string }> };
+    expect(list.conversations.map((c) => c.id)).toContain(first.conversationId);
+    const msgs = (await (await app.request(`/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) })).json()) as { messages: Array<{ role: string }> };
+    expect(msgs.messages.map((m) => m.role)).toEqual(['user', 'assistant']);
+    const del = await app.request(`/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
+    expect(del.status).toBe(200);
+    const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
+    expect(rows).toHaveLength(0);
+  });
+});

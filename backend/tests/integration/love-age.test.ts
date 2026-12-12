@@ -114,7 +114,7 @@ describe('Âge de la personne qui utilise Love', () => {
     for (const [path, init] of [
       ['/api/love/matches', authed(minor.token)],
       ['/api/love/search', authedJson(minor.token, { query: 'une femme sérieuse' })],
-      ['/api/love/conversation', authedJson(minor.token, { messages: ['une femme sérieuse'] })],
+      ['/api/love/conversation', authedJson(minor.token, { clientMessageId: 'minor-1', message: 'une femme sérieuse' })],
       ['/api/love/swipe', authedJson(minor.token, { userId: adult.userId, action: 'like' })],
     ] as const) {
       const res = await app.request(path, init);

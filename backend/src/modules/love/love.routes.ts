@@ -4,9 +4,10 @@ import { requireAuth } from '../auth/require-auth';
 import { swipeSchema, loveSearchSchema } from './love.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
 import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
-import { handleLoveConversation, loveConversationSchema } from './love.conversation';
+import { loveConversationSchema } from './love.conversation';
+import { runLoveConversationTurn } from './love.agent-turn';
 import { loveSearchConfirmSchema } from './love.conversation.shared';
-import { proposeLoveSearch, runConfirmedLoveSearch } from './love.search-confirm';
+import { runConfirmedLoveSearch } from './love.search-confirm';
 import { getOwnedSnapshotWithItems, snapshotNotFound } from './love.snapshots';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
@@ -26,11 +27,8 @@ loveRoutes.post('/love/search', zValidator('json', loveSearchSchema), async (c) 
 
 loveRoutes.post('/love/conversation', zValidator('json', loveConversationSchema), async (c) => {
   const { userId } = c.get('auth');
-  const { messages } = c.req.valid('json');
-  const turn = await handleLoveConversation(userId, messages);
-  // #346 : la proposition devient un snapshot `proposed`, créé ici (hors zone LLM).
-  if (turn.phase === 'proposal') turn.confirmation = await proposeLoveSearch(userId, turn.criteria);
-  return c.json(turn, 200);
+  // #346 : un message par tour, historique relu en base ; la proposition devient un snapshot `proposed`.
+  return c.json(await runLoveConversationTurn(userId, c.req.valid('json')), 200);
 });
 
 /**

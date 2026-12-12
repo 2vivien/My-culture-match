@@ -33,15 +33,19 @@ beforeEach(() => {
   h.assertLoveAdultUser.mockResolvedValue(undefined);
 });
 
-describe('loveConversationSchema', () => {
-  it('accepte 1 à 12 messages non vides et les nettoie', () => {
-    expect(loveConversationSchema.parse({ messages: ['  salut  '] }).messages).toEqual(['salut']);
+describe('loveConversationSchema (#346 : un message par tour)', () => {
+  it('accepte un message, le nettoie et met le canal texte par défaut', () => {
+    const out = loveConversationSchema.parse({ clientMessageId: 'c1', message: '  salut  ' });
+    expect(out).toEqual({ clientMessageId: 'c1', message: 'salut', channel: 'text' });
   });
-  it('refuse une liste vide, trop longue ou un message vide', () => {
-    expect(loveConversationSchema.safeParse({ messages: [] }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: Array(13).fill('a') }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: ['   '] }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: ['a'.repeat(1001)] }).success).toBe(false);
+  it('refuse un message vide, trop long ou sans clientMessageId', () => {
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: '   ' }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: 'a'.repeat(1001) }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ message: 'salut' }).success).toBe(false);
+  });
+  it("refuse l'ancien contrat où le client renvoyait tout l'historique", () => {
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: 'a', messages: ['a', 'b'] }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ messages: ['a'] }).success).toBe(false);
   });
 });
 
