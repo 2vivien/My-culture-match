@@ -1,5 +1,7 @@
 import { useState, type FC } from 'react';
 import { useFollowActions, useFollowState } from '@/src/hooks/useFollows';
+import { MapFollowButtonView } from './MapFollowButtonView';
+import { isDevMockUserId } from './useMapFriends';
 
 interface Props {
   targetId: string;
@@ -9,8 +11,11 @@ interface Props {
 
 /** Suivre / Demandé / Suivi façon Instagram : un clic suit, un clic annule ou cesse le suivi. */
 export const MapFollowButton: FC<Props> = ({ targetId, name, className = '' }) => {
-  const state = useFollowState(targetId);
+  const isMock = isDevMockUserId(targetId);
+  const state = useFollowState(isMock ? null : targetId);
   const actions = useFollowActions();
+  const [pending, setPending] = useState(false);
+  if (isMock) return <MapFollowButtonView label="Suivi" ariaLabel={`Suivi ${name}`} disabled className={className} />;
   const status = state.data?.status ?? 'NONE';
   const label = status === 'ACCEPTED' ? 'Suivi' : status === 'PENDING' ? 'Demandé' : 'Suivre';
   const ariaLabel =
@@ -19,11 +24,6 @@ export const MapFollowButton: FC<Props> = ({ targetId, name, className = '' }) =
       : status === 'PENDING'
         ? `Annuler la demande envoyée à ${name}`
         : `Suivre ${name}`;
-  const primary = status === 'NONE';
-  const colors = primary
-    ? 'bg-[#0095F6] text-white hover:bg-[#1877F2]'
-    : 'bg-zinc-200/80 text-zinc-900 hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700';
-  const [pending, setPending] = useState(false);
   const onClick = async () => {
     if (pending) return;
     setPending(true);
@@ -37,14 +37,13 @@ export const MapFollowButton: FC<Props> = ({ targetId, name, className = '' }) =
     }
   };
   return (
-    <button
-      type="button"
-      onClick={() => void onClick()}
+    <MapFollowButtonView
+      label={label}
+      ariaLabel={ariaLabel}
       disabled={state.isLoading || pending}
-      aria-label={ariaLabel}
-      className={`rounded-2xl px-5 py-3.5 text-sm font-black transition-colors disabled:opacity-50 ${colors} ${className}`}
-    >
-      {label}
-    </button>
+      primary={status === 'NONE'}
+      className={className}
+      onClick={() => void onClick()}
+    />
   );
 };
