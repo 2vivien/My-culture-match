@@ -30,7 +30,7 @@ export function SideRanking({ countries, playerIso, onSelectCountry, onOpenLeade
           </button>
         ))}
       </div>
-      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto flagwar-scroll pr-1">
         {rows.map((r, i) => (r === 'separator'
           ? <p key={`sep-${i}`} className="py-0.5 text-center text-[10px] tracking-widest text-[#9AA9BE]">•••</p>
           : <RankingRow key={r.country.iso} entry={r} onSelect={onSelectCountry} />))}

@@ -44,6 +44,24 @@
   .dark .custom-scrollbar-x {
     scrollbar-color: #27272a transparent;
   }
+  /* Flag Wars : barre verticale fine et discrète sur les panneaux sombres défilants. */
+  .flagwar-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: #33496B transparent;
+  }
+  .flagwar-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .flagwar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .flagwar-scroll::-webkit-scrollbar-thumb {
+    background: #263750;
+    border-radius: 999px;
+  }
+  .flagwar-scroll::-webkit-scrollbar-thumb:hover {
+    background: #33496B;
+  }
 }
 
 body {

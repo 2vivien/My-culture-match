@@ -26,7 +26,7 @@ export function ShopModal(p: ShopProps) {
         <span className="text-xs text-[#9AA9BE]">Paiements simulés : le crédit n’intervient qu’après confirmation (webhook mock).</span>
       </div>
 
-      <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 lg:grid-cols-3">
+      <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto flagwar-scroll p-4 lg:grid-cols-3">
         <ShopPackCard title="Drapeaux Flash" subtitle="Expire après 15 min sans activité sur le pays"
           products={flash} accentText="text-[#F5A35C]" accentBorder="border-[#8A4A14]"
           buyLabel="Acheter les Drapeaux Flash" onBuy={p.onBuy} />

@@ -27,7 +27,7 @@ export function LiveFeed({ items, variant }: { items: LiveFeedItem[]; variant: '
         </h3>
         <span className="text-[10px] tabular-nums text-[#9AA9BE]">Tick 1,5 s</span>
       </div>
-      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+      <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto flagwar-scroll pr-1">
         {items.slice(0, 6).map((f, i) => {
           const Icon = KIND_STYLE[f.kind].icon;
           return (

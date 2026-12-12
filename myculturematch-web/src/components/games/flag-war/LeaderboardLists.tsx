@@ -20,7 +20,7 @@ export function LeaderboardLists(p: ListsProps) {
   const player = sorted[pIdx];
 
   return (
-    <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 md:grid-cols-2">
+    <div className="grid flex-1 grid-cols-1 gap-4 overflow-y-auto flagwar-scroll p-4 md:grid-cols-2">
       <div className={`${p.pane === 'around' ? 'hidden' : 'flex'} flex-col gap-1.5 md:flex`}>
         <h3 className="text-xs font-bold uppercase tracking-wide text-[#9AA9BE]">Top mondial</h3>
         {sorted.slice(0, 8).map((c) => <RankingRow key={c.iso} entry={toEntry(c)} showTrend onSelect={p.onSelectCountry} />)}

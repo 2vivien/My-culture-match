@@ -20,7 +20,7 @@ export function CountrySearch({ countries, onSelectCountry }: {
           className="w-full bg-transparent text-xs text-[#EEF3FA] placeholder-[#9AA9BE] focus:outline-none" />
       </label>
       {q && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto rounded-lg border border-[#263750] bg-[#111C2E]">
+        <div className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-56 overflow-y-auto flagwar-scroll rounded-lg border border-[#263750] bg-[#111C2E]">
           {results.length === 0 ? (
             <p className="px-3 py-2 text-xs text-[#9AA9BE]">Aucun pays trouvé</p>
           ) : results.map((c) => (

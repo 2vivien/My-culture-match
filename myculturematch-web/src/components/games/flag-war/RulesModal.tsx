@@ -19,7 +19,7 @@ interface RulesProps {
 export function RulesModal(p: RulesProps) {
   return (
     <ModalShell title="Règles, pays & palmarès" onClose={p.onClose} wide>
-      <div className="space-y-5 overflow-y-auto p-4 text-xs sm:text-sm">
+      <div className="space-y-5 overflow-y-auto flagwar-scroll p-4 text-xs sm:text-sm">
         <CountryLockPanel me={p.me} countries={p.countries} onChangeCountry={p.onChangeCountry} />
         <section className="space-y-2">
           <h3 className="text-xs font-bold uppercase tracking-wide text-[#9AA9BE]">Règles de la bataille</h3>
