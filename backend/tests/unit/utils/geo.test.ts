@@ -20,6 +20,7 @@ vi.mock('../../../src/infrastructure/database', () => ({
       location: 'users.location',
       residenceCountry: 'users.residenceCountry',
       residenceCity: 'users.residenceCity',
+      residenceDetectedAt: 'users.residenceDetectedAt',
     },
   },
 }));
@@ -34,6 +35,7 @@ beforeEach(() => {
   h.redis.set.mockResolvedValue('OK');
   h.redis.del.mockResolvedValue(1);
   h.updWhere.mockResolvedValue(undefined);
+  h.limit.mockResolvedValue([{ residenceDetectedAt: null }]);
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -99,7 +101,7 @@ describe('detectLocationForUser', () => {
     expect(h.select).not.toHaveBeenCalled();
   });
 
-  it('écrase une résidence déjà définie (y compris déclarée user) par le lookup IP', async () => {
+  it('première détection : écrase une ancienne résidence déclarée user (jamais détectée)', async () => {
     fetchMock.mockResolvedValue(apiOk({ success: true, country: 'France', region: 'Pays de la Loire', city: 'Nantes' }));
     await detectLocationForUser('u1', '8.8.8.8');
     expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({
@@ -111,12 +113,12 @@ describe('detectLocationForUser', () => {
     }));
   });
 
-  it('redétecte à chaque appel même si l’ancien verrou 30 j (geo:detected) est présent', async () => {
-    h.redis.get.mockImplementation(async (key: string) => (key.startsWith('geo:detected:') ? '1' : null));
+  it('ne redétecte pas si la résidence a déjà été détectée une fois (figée)', async () => {
+    h.limit.mockResolvedValue([{ residenceDetectedAt: new Date() }]);
     fetchMock.mockResolvedValue(apiOk({ success: true, country: 'France', city: 'Paris' }));
     await detectLocationForUser('u1', '8.8.8.8');
-    expect(h.update).toHaveBeenCalled();
-    expect(h.updSet).toHaveBeenCalledWith(expect.objectContaining({ residenceCountry: 'France', residenceSource: 'ip' }));
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
   });
 
   it('ne touche à rien si le lookup échoue (jamais effacer sur échec)', async () => {

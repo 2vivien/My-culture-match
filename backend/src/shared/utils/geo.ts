@@ -1,5 +1,6 @@
 /**
- * Détection de résidence approximative par IP — autoritative à chaque auth.
+ * Détection de résidence approximative par IP — une seule détection réussie
+ * (à l'inscription en pratique), ensuite la valeur est figée.
  * La résidence n'est JAMAIS saisie par la personne (ni inscription, ni profil) :
  * elle vient uniquement de l'IP, sinon elle mentirait. Le fournisseur est
  * HTTPS, la clé de cache est hachée (jamais l'IP en clair) et le résultat est
@@ -74,38 +75,49 @@ export async function lookupGeoByIp(ip: string): Promise<GeoLookup | null> {
 }
 
 /**
- * Met à jour la résidence depuis l'IP à chaque appel (chaque auth réussie).
- * Si le lookup réussit, écrase toute valeur précédente — y compris une
- * ancienne résidence déclarée (`user`) — avec source `ip` ; région/ville
- * absentes du lookup deviennent null. Si le lookup échoue (null, timeout,
- * IP privée), ne touche à rien : jamais effacer sur un échec.
+ * Détecte la résidence depuis l'IP UNE seule fois : si `residenceDetectedAt`
+ * est déjà renseigné, ne fait rien (aucun lookup aux connexions suivantes).
+ * La première détection réussie écrase toute valeur précédente — y compris
+ * une ancienne résidence déclarée (`user`, jamais détectée) — avec source
+ * `ip` ; région/ville absentes du lookup deviennent null. Si le lookup échoue
+ * (null, timeout, IP privée), ne touche à rien : on réessaiera plus tard,
+ * jamais effacer sur un échec.
  * Ne touche jamais aux origines (`roots`).
  */
 export async function detectLocationForUser(userId: string, ip?: string): Promise<void> {
   if (!ip || ip === 'unknown' || !isPublicIp(ip)) return;
 
-  const { redis } = await import('../../infrastructure/redis');
-  const lock = await redis.set(lockKey(userId), '1', 'EX', LOCK_TTL, 'NX');
-  if (!lock) return;
-
   try {
-    const geo = await lookupGeoByIp(ip);
-    if (!geo?.country) return; // échec honnête : on ne touche à rien
+    const [row] = await db
+      .select({ residenceDetectedAt: schema.users.residenceDetectedAt })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId))
+      .limit(1);
+    if (!row || row.residenceDetectedAt) return; // déjà détectée une fois : figée
 
-    await db
-      .update(schema.users)
-      .set({
-        residenceCountry: geo.country,
-        residenceRegion: geo.region ?? null,
-        residenceCity: geo.city ?? null,
-        residenceSource: 'ip',
-        residenceDetectedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(schema.users.id, userId));
+    const { redis } = await import('../../infrastructure/redis');
+    const lock = await redis.set(lockKey(userId), '1', 'EX', LOCK_TTL, 'NX');
+    if (!lock) return;
+
+    try {
+      const geo = await lookupGeoByIp(ip);
+      if (!geo?.country) return; // échec honnête : on ne touche à rien
+
+      await db
+        .update(schema.users)
+        .set({
+          residenceCountry: geo.country,
+          residenceRegion: geo.region ?? null,
+          residenceCity: geo.city ?? null,
+          residenceSource: 'ip',
+          residenceDetectedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(schema.users.id, userId));
+    } finally {
+      await redis.del(lockKey(userId));
+    }
   } catch {
     // best-effort uniquement : aucun impact sur l'authentification
-  } finally {
-    await redis.del(lockKey(userId));
   }
 }
