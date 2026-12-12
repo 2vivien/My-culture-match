@@ -105,11 +105,14 @@ export const LoveColumn: React.FC = () => {
       const data = await loveService.conversation(history);
       const chips = data.criteria ? chipLabels(data.criteria) : [];
       setCriteriaChips(chips);
-      if (data.results?.length) setResults(data.results);
+      // #345 : chaque réponse remplace la sélection, y compris par une liste vide.
+      if (data.phase === 'results') setResults(data.results ?? []);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.followUp ? `${data.reply}\n${data.followUp}` : data.reply, criteria: chips, results: data.results }]);
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.followUp ? `${data.reply}\n${data.followUp}` : data.reply, criteria: chips, results: data.phase === 'results' ? (data.results ?? []) : undefined }]);
     } catch (e) {
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.' }]);
+      // Échec : aucune ancienne carte ne reste affichée comme si elle répondait à cette demande.
+      setResults([]);
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.', results: [] }]);
     } finally { setTyping(false); setLoading(false); }
   };
 
@@ -141,22 +144,27 @@ export const LoveColumn: React.FC = () => {
     setLiked({});
   };
   const visibleResults = useMemo(() => results.filter((r) => !passed[r.id]), [results, passed]);
-  const lastResultsId = useMemo(() => [...messages].reverse().find((m) => m.results?.length)?.id, [messages]);
+  /** Dernière réponse issue du moteur, vide comprise : seules ses cartes restent affichées (#345). */
+  const lastResultsId = useMemo(() => [...messages].reverse().find((m) => m.role === 'assistant' && m.results !== undefined)?.id, [messages]);
 
   /** Ouvre le profil complet de la personne proposée (pas de conversation sans acceptation). */
   const openProfile = (id: string) => { setSelectedProfileUserId(id); setActiveTab('Totem'); };
 
   /** Sélection de profils rendue comme faisant partie de la conversation avec l'IA. */
   const renderCards = (message: ChatMessage) => {
-    const cards = (message.results ?? []).filter((r) => !passed[r.id]);
+    // Une sélection remplacée par une recherche plus récente (vide ou échouée) n'est plus affichée.
+    if (message.results === undefined || message.id !== lastResultsId) return null;
+    if (message.results.length === 0) {
+      return <p className="pl-2 pt-1 text-xs text-app-gray" data-testid="love-empty-results">Aucun profil à afficher pour cette recherche.</p>;
+    }
+    const cards = message.results.filter((r) => !passed[r.id]);
     if (!cards.length) return null;
-    const isLast = message.id === lastResultsId;
     return (
       <div className="pl-2 pt-1">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(match.id)} onPass={() => pass(match.id)} onProfile={() => openProfile(match.id)} />)}
         </div>
-        {isLast && visibleResults.length > 0 && (
+        {visibleResults.length > 0 && (
           <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={loading || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>
         )}
       </div>

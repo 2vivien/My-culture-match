@@ -78,7 +78,7 @@ describe('handleLoveConversation', () => {
     expect(h.validateCriteria).toHaveBeenCalledWith(criteria);
     expect(out.criteria).toMatchObject(criteria);
     expect(out).toMatchObject({ phase: 'results', missing: [], remainingSearches: 3, results: [{ id: 'c1' }], ignored: [] });
-    expect(out.reply).toContain('sélection');
+    expect(out.reply).toContain('le seul profil');
     expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);
     expect(h.consumeLoveQuota).toHaveBeenCalledWith('search', 'u1');
   });

@@ -77,4 +77,23 @@ describe('séquence A5 de la conversation V2', () => {
     expect(h.parse).toHaveBeenCalledTimes(1);
     expect(h.searchLove).not.toHaveBeenCalled();
   });
+
+  it('#345 : résultat vide = état vide explicite, jamais un message de succès', async () => {
+    h.parse.mockResolvedValue(full);
+    h.searchLove.mockResolvedValue({ results: [], remainingSearches: 2 });
+    const out = await handleLoveConversationV2('u1', ['une femme sérieuse']);
+    expect(out.phase).toBe('results');
+    expect(out.results).toEqual([]);
+    expect(out.reply).toContain('aucun profil');
+    expect(out.reply).not.toMatch(/Voilà/);
+    expect(out.followUp).toBeUndefined();
+  });
+
+  it('#345 : le texte annonce exactement le nombre de profils renvoyés par le moteur', async () => {
+    h.parse.mockResolvedValue(full);
+    h.searchLove.mockResolvedValue({ results: [{ id: 'c1' }, { id: 'c2' }, { id: 'c3' }], remainingSearches: 2 });
+    const out = await handleLoveConversationV2('u1', ['une femme sérieuse']);
+    expect(out.reply).toContain('3 profils');
+    expect(out.results?.map((r) => r.id)).toEqual(['c1', 'c2', 'c3']);
+  });
 });

@@ -5,7 +5,7 @@ import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
-import { missingCriteria, preferencesFollowUp, replyFor, type LoveConversationResult } from './love.conversation.shared';
+import { missingCriteria, preferencesFollowUp, replyForClarify, replyForOutcome, type LoveConversationResult } from './love.conversation.shared';
 
 export async function handleLoveConversationLegacy(userId: string, messages: string[]): Promise<LoveConversationResult> {
   await assertLoveAdultUser(userId);
@@ -23,11 +23,11 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     applied = validateCriteria(criteria);
   } catch {
     const missing = missingCriteria(criteria);
-    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
   const missing = missingCriteria(applied);
   if (missing.length > 0) {
-    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
   const result = await searchLoveWithCriteria(userId, applied, { skipQuota: true });
   const returnedCriteria: LoveSearchCriteria = {
@@ -37,5 +37,5 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     ...(applied.communication !== undefined ? { communication: applied.communication } : {}),
     ...(applied.conflictStyle !== undefined ? { conflictStyle: applied.conflictStyle } : {}),
   };
-  return { reply: replyFor([], true) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored, followUp: preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) };
+  return { reply: replyForOutcome(result.results.length) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored, followUp: result.results.length > 0 ? preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) : undefined };
 }
