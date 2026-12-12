@@ -41,7 +41,7 @@ function mapResult(c: LoveRawResult): LoveSearchResult {
 /** Proposition enregistrée côté serveur (snapshot) ; seule une action explicite de l'utilisateur l'exécute (#345, #346). */
 export type LoveSearchConfirmation = { snapshotId: string; criteriaHash: string; expiresAt: string };
 /** Un tour de conversation ne renvoie jamais de profils : au mieux une proposition de recherche. */
-export type LoveConversationResponse = { reply: string; phase: 'clarifying' | 'proposal'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; confirmation?: LoveSearchConfirmation };
+export type LoveConversationResponse = { conversationId?: string; reply: string; phase: 'clarifying' | 'proposal'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; confirmation?: LoveSearchConfirmation };
 /** Réponse du moteur après confirmation : liste et ordre exacts, éventuellement vide. */
 export type LoveSearchOutcome = { kind: 'results' | 'empty'; snapshotId: string; reply: string; criteria: Record<string, unknown>; results: LoveSearchResult[]; remainingSearches: number; followUp?: string; engine: { algorithmVersion: string; policyVersion: string } };
 
@@ -85,7 +85,8 @@ export const loveService = {
   async declineRequest(prefixedId: string): Promise<{ matched: false }> { return api.post(`/api/love/requests/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/decline`); },
   async cancelRequest(prefixedId: string): Promise<{ cancelled: true }> { return api.post(`/api/love/requests/outgoing/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/cancel`); },
   async search(query: string): Promise<LoveSearchResponse> { const data = await api.post<LoveSearchResponse>('/api/love/search', { query }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
-  async conversation(messages: string[]): Promise<LoveConversationResponse> { return api.post<LoveConversationResponse>('/api/love/conversation', { messages }); },
+  /** #346 : un seul message par tour ; l'historique est relu par le serveur. */
+  async conversation(input: { conversationId?: string; clientMessageId: string; message: string }): Promise<LoveConversationResponse> { return api.post<LoveConversationResponse>('/api/love/conversation', input); },
   /** Lance le moteur Love sur action explicite de l'utilisateur ; les critères viennent du snapshot serveur. */
   async confirmSearch(snapshotId: string): Promise<LoveSearchOutcome> {
     const data = await api.post<LoveSearchOutcome & { results: LoveRawResult[] }>('/api/love/searches', { snapshotId });
