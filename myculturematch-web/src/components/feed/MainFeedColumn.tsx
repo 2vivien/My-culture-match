@@ -1,5 +1,4 @@
 import { Fragment, useMemo } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import { useFeed } from '@/src/hooks/useFeed';
 import { FeedFilterToggle } from './FeedFilterToggle';
@@ -7,18 +6,14 @@ import { PostCard } from './PostCard';
 import { fadeInUp, staggerChildren } from '@/src/lib/animations';
 import { InlineCommunityRecommendation } from '@/src/components/follows/InlineCommunityRecommendation';
 import { InlineFollowerRecommendation } from '@/src/components/follows/InlineFollowerRecommendation';
-import { postService } from '@/src/services/postService';
+import { useTribeOptions } from '@/src/hooks/useTribeOptions';
 import { useFollowSuggestions } from '@/src/hooks/useFollows';
 
 type RecommendationKind = 'people' | 'communities';
 
 export const MainFeedColumn = () => {
   const { posts, isLoading } = useFeed();
-  const { data: tribes = [] } = useQuery({
-    queryKey: ['tribe-options'],
-    queryFn: postService.getTribes,
-    staleTime: 1000 * 60,
-  });
+  const { data: tribes = [] } = useTribeOptions();
   const { data: followData } = useFollowSuggestions();
   const people = followData?.suggestions ?? [];
 

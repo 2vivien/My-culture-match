@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, TrendingUp } from 'lucide-react';
-import { useQuery } from '@tanstack/react-query';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { postService } from '@/src/services/postService';
+import { useTribeOptions } from '@/src/hooks/useTribeOptions';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 
 const TRENDING = [
@@ -18,11 +17,7 @@ export const SearchBar = () => {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  const { data: tribes = [] } = useQuery({
-    queryKey: ['tribe-options'],
-    queryFn: postService.getTribes,
-    staleTime: 1000 * 60,
-  });
+  const { data: tribes = [] } = useTribeOptions();
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {

@@ -6,6 +6,7 @@ import { tribuService } from '@/src/services/tribuService';
 import type { Flair } from '@/src/lib/tribeAccess';
 import { mediaUrl } from '@/src/lib/media';
 import type { TribeOption, PostSubmission, ComposerPostType } from '@/src/types/createPost';
+import { useTribeOptions } from '@/src/hooks/useTribeOptions';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useEffect } from 'react';
@@ -15,11 +16,7 @@ export function useCreatePost() {
   const { selectedTribeId } = useAppStore();
   const queryClient = useQueryClient();
 
-  const { data: tribes = [] } = useQuery<TribeOption[]>({
-    queryKey: ['tribe-options'],
-    queryFn: postService.getTribes,
-    staleTime: 1000 * 60 * 10,
-  });
+  const { data: tribes = [] } = useTribeOptions();
 
   const [selectedTribe, setSelectedTribe] = useState<TribeOption | null>(null);
   const lockedTribe = Boolean(selectedTribeId);

@@ -6,6 +6,7 @@ import {
   type FollowSuggestionsResponse,
   type FollowStatus,
 } from '@/src/services/followService';
+import { useAppStore } from '@/src/stores/useAppStore';
 
 export const followKeys = {
   all: ['follows'] as const,
@@ -37,18 +38,22 @@ export function useFollowState(targetId?: string | null) {
 }
 
 export function useFollowRequests() {
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   return useQuery<FollowRequestsResponse>({
     queryKey: followKeys.requests(),
     queryFn: followService.getRequests,
     staleTime: 1000 * 60,
+    enabled: isAuthenticated,
   });
 }
 
 export function useFollowSuggestions() {
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   return useQuery<FollowSuggestionsResponse>({
     queryKey: followKeys.suggestions(),
     queryFn: followService.getSuggestions,
     staleTime: 1000 * 60 * 5,
+    enabled: isAuthenticated,
   });
 }
 
