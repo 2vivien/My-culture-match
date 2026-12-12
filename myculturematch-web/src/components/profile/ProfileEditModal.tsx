@@ -10,6 +10,7 @@ import { SearchableSelect } from '@/src/components/ui/SearchableSelect';
 import { useCities, useCountries, useStates } from '@/src/services/geo.service';
 import { getEthnicities } from '@/src/lib/ethnic';
 import { getAllLanguageOptions, POPULAR_LANGUAGES } from '@/src/lib/languages';
+import { ProfileResidenceReadonly } from './ProfileResidenceReadonly';
 
 interface ProfileEditModalProps {
   user: any;
@@ -195,6 +196,8 @@ export const ProfileEditModal: React.FC<ProfileEditModalProps> = ({ user, onClos
               <div className="space-y-1.5"><label className={labelClass}>Ethnie</label><SearchableSelect options={ethnicOptions} value={ethnicity} onChange={(v) => setEthnicity(v as string)} placeholder="Choisir une ethnie…" disabled={!selectedCountry} /></div>
             </div>
           </section>
+
+          <ProfileResidenceReadonly country={user.residenceCountry} region={user.residenceRegion} city={user.residenceCity} />
 
           {/* Étape 5 */}
           <section className="space-y-3 border-t border-app-border/60 pt-4">

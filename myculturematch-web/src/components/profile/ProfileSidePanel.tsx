@@ -13,6 +13,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { SocialLinksModal, socialHref } from './SocialLinksModal';
 import { ProfileShareModal } from './ProfileShareModal';
 import { RelationshipStatusEditor, RelationshipStatusSummary } from './RelationshipStatusFields';
+import { ProfileResidenceReadonly } from './ProfileResidenceReadonly';
 
 interface ProfileSidePanelProps {
   open: boolean;
@@ -274,6 +275,7 @@ export const ProfileSidePanel: React.FC<ProfileSidePanelProps> = ({
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ville</label><SearchableSelect options={(cities ?? []).map((c) => ({ value: c.name, label: c.name }))} value={village} onChange={(v) => setVillage(v as string)} placeholder="Ville…" disabled={!selectedCountry} /></div>
                     <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Ethnie</label><SearchableSelect options={ethnicOptions} value={ethnicity} onChange={(v) => setEthnicity(v as string)} placeholder="Ethnie…" disabled={!selectedCountry} /></div>
                   </div>
+                  <ProfileResidenceReadonly country={user.residenceCountry} region={user.residenceRegion} city={user.residenceCity} />
                   <div className="space-y-1.5"><label className="text-[11px] font-bold text-zinc-500 uppercase">Langues (1–5)</label><SearchableSelect options={languageOptions} defaultOptions={POPULAR_LANGUAGES} minQueryLength={2} multiple max={5} value={languages} onChange={(v) => setLanguages(v as string[])} placeholder="Langues…" /></div>
                   {error && <p role="alert" className="text-xs font-bold text-red-500">{error}</p>}
                   <button onClick={() => void save()} disabled={saving} className="w-full rounded-full bg-zinc-200/80 dark:bg-zinc-700/80 hover:bg-zinc-300 dark:hover:bg-zinc-600 py-2.5 text-xs font-black text-zinc-800 dark:text-zinc-200 cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2">
