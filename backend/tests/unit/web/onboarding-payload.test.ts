@@ -26,10 +26,12 @@ const base = {
 };
 
 describe('toOnboardingApiPayload — contrat complet', () => {
-  it('transmet la résidence et tous les détails renseignés', () => {
+  it('transmet tous les détails renseignés, jamais la résidence (IP only)', () => {
     const payload = toOnboardingApiPayload(base);
+    expect(payload).not.toHaveProperty('residenceCountry');
+    expect(payload).not.toHaveProperty('residenceRegion');
+    expect(payload).not.toHaveProperty('residenceCity');
     expect(payload).toMatchObject({
-      residenceCountry: 'Bénin',
       occupation: base.occupation,
       values: base.values,
       preference: 'same',

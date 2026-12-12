@@ -1,7 +1,9 @@
 /**
- * Détection de résidence approximative par IP — best-effort, une seule fois.
- * Le fournisseur est HTTPS, la clé de cache est hachée (jamais l'IP en clair)
- * et le résultat est stocké dans des champs dédiés, distincts des origines.
+ * Détection de résidence approximative par IP — autoritative à chaque auth.
+ * La résidence n'est JAMAIS saisie par la personne (ni inscription, ni profil) :
+ * elle vient uniquement de l'IP, sinon elle mentirait. Le fournisseur est
+ * HTTPS, la clé de cache est hachée (jamais l'IP en clair) et le résultat est
+ * stocké dans des champs dédiés, distincts des origines.
  */
 import { createHash } from 'node:crypto';
 import { eq } from 'drizzle-orm';
@@ -14,11 +16,9 @@ export interface GeoLookup {
 }
 
 const CACHE_TTL = 60 * 60; // 1 h : l'IP n'est conservée que sous forme de hash
-const DETECTION_TTL = 30 * 24 * 60 * 60; // 30 jours : une seule détection par compte
-const LOCK_TTL = 10 * 60; // verrou anti-concurrence
+const LOCK_TTL = 10 * 60; // verrou anti-concurrence court
 
 const cacheKey = (ip: string) => `geo:ip:${createHash('sha256').update(ip).digest('hex')}`;
-const detectionKey = (userId: string) => `geo:detected:${userId}`;
 const lockKey = (userId: string) => `geo:detecting:${userId}`;
 
 const PRIVATE_IP = /^(10\.|127\.|192\.168\.|169\.254\.|100\.64\.|0\.|172\.(1[6-9]|2\d|3[01])\.|::1|fc00::|fe80::|localhost)/i;
@@ -74,8 +74,12 @@ export async function lookupGeoByIp(ip: string): Promise<GeoLookup | null> {
 }
 
 /**
- * Pré-remplit la résidence estimée une seule fois, sans écraser une résidence
- * déjà corrigée par la personne. Ne touche jamais aux origines (`roots`).
+ * Met à jour la résidence depuis l'IP à chaque appel (chaque auth réussie).
+ * Si le lookup réussit, écrase toute valeur précédente — y compris une
+ * ancienne résidence déclarée (`user`) — avec source `ip` ; région/ville
+ * absentes du lookup deviennent null. Si le lookup échoue (null, timeout,
+ * IP privée), ne touche à rien : jamais effacer sur un échec.
+ * Ne touche jamais aux origines (`roots`).
  */
 export async function detectLocationForUser(userId: string, ip?: string): Promise<void> {
   if (!ip || ip === 'unknown' || !isPublicIp(ip)) return;
@@ -85,21 +89,8 @@ export async function detectLocationForUser(userId: string, ip?: string): Promis
   if (!lock) return;
 
   try {
-    if (await redis.get(detectionKey(userId))) return;
-
-    const [user] = await db
-      .select({
-        residenceCountry: schema.users.residenceCountry,
-        residenceCity: schema.users.residenceCity,
-        location: schema.users.location,
-      })
-      .from(schema.users)
-      .where(eq(schema.users.id, userId))
-      .limit(1);
-    if (!user || user.residenceCountry || user.residenceCity || user.location) return;
-
     const geo = await lookupGeoByIp(ip);
-    if (!geo?.country) return; // échec honnête : pas de ville inventée
+    if (!geo?.country) return; // échec honnête : on ne touche à rien
 
     await db
       .update(schema.users)
@@ -112,8 +103,6 @@ export async function detectLocationForUser(userId: string, ip?: string): Promis
         updatedAt: new Date(),
       })
       .where(eq(schema.users.id, userId));
-
-    await redis.set(detectionKey(userId), '1', 'EX', DETECTION_TTL);
   } catch {
     // best-effort uniquement : aucun impact sur l'authentification
   } finally {

@@ -119,6 +119,25 @@ describe('updateProfile', () => {
     expect(h.redis.del).toHaveBeenCalledWith('user:u1');
   });
 
+  it('ignore une résidence déclarée dans le patch (jamais inscriptible, IP only)', async () => {
+    const upd = chain([userRow({ residenceCountry: 'France', residenceCity: 'Lyon', residenceSource: 'ip' })]);
+    h.update.mockReturnValue(upd);
+    h.select
+      .mockReturnValueOnce(chain([userRow({ avatar: null })]))
+      .mockReturnValueOnce(chain([{ name: 'Jazz' }]));
+    const out = await updateProfile('u1', {
+      bio: 'Nouvelle bio', residenceCountry: 'Bénin', residenceCity: 'Cotonou', residenceSource: 'user',
+    } as never);
+    const setValues = upd.args.set![0] as Record<string, unknown>;
+    for (const key of ['residenceCountry', 'residenceRegion', 'residenceCity', 'residenceSource', 'residenceDetectedAt']) {
+      expect(setValues).not.toHaveProperty(key);
+    }
+    expect(setValues.bio).toBe('Nouvelle bio');
+    // La résidence renvoyée reste celle stockée (IP), jamais celle du patch.
+    expect(out.residenceCountry).toBe('France');
+    expect(out.residenceCity).toBe('Lyon');
+  });
+
   it('refuse une date de naissance sous l’âge minimum', async () => {
     h.select.mockReturnValueOnce(chain([userRow({ avatar: null })]));
     const tooYoung = new Date(Date.now() - 10 * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10);

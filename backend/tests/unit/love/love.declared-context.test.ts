@@ -21,24 +21,25 @@ describe('contexte culturel déclaré — lectures souples', () => {
       .toBe(originScore(ctx({ village: 'saly' }), ctx({ village: 'mbour' })));
   });
 
-  it('résidence déclarée uniquement : IP ou source absente = jamais une lecture', () => {
-    const user = { residenceSource: 'user' as const, residenceCity: 'dakar', residenceCountry: 'sn' };
+  it('résidence IP uniquement : source ip exigée des deux côtés, user/absente = jamais une lecture', () => {
+    const user = { residenceSource: 'ip' as const, residenceCity: 'dakar', residenceCountry: 'sn' };
     expect(residenceScore(ctx(user), ctx({ ...user }))).toBe(1);
     // Même ville, pays absent d'un seul côté : 0,75.
-    expect(residenceScore(ctx(user), ctx({ residenceSource: 'user', residenceCity: 'dakar' }))).toBe(0.75);
-    // Même ville mais pays déclarés différents : lecture basse, jamais la ville seule.
+    expect(residenceScore(ctx(user), ctx({ residenceSource: 'ip', residenceCity: 'dakar' }))).toBe(0.75);
+    // Même ville mais pays différents : lecture basse, jamais la ville seule.
     expect(residenceScore(ctx(user), ctx({ ...user, residenceCountry: 'fr' }))).toBe(0.25);
     // Même région + pays, villes différentes : 0,75.
     expect(residenceScore(
-      ctx({ residenceSource: 'user', residenceRegion: 'dakar', residenceCountry: 'sn', residenceCity: 'pikine' }),
-      ctx({ residenceSource: 'user', residenceRegion: 'dakar', residenceCountry: 'sn', residenceCity: 'guediawaye' }),
+      ctx({ residenceSource: 'ip', residenceRegion: 'dakar', residenceCountry: 'sn', residenceCity: 'pikine' }),
+      ctx({ residenceSource: 'ip', residenceRegion: 'dakar', residenceCountry: 'sn', residenceCity: 'guediawaye' }),
     )).toBe(0.75);
     // Même pays seul : 0,5. Pays différents sans ville commune : 0,25.
-    expect(residenceScore(ctx(user), ctx({ residenceSource: 'user', residenceCountry: 'sn', residenceCity: 'thies' }))).toBe(0.5);
-    expect(residenceScore(ctx(user), ctx({ residenceSource: 'user', residenceCountry: 'fr' }))).toBe(0.25);
-    // IP détectée d'un côté ou des deux : aucune lecture (jamais une preuve de proximité).
-    expect(residenceScore(ctx(user), ctx({ ...user, residenceSource: 'ip' }))).toBeNull();
-    expect(residenceScore(ctx({ ...user, residenceSource: 'ip' }), ctx({ ...user, residenceSource: 'ip' }))).toBeNull();
+    expect(residenceScore(ctx(user), ctx({ residenceSource: 'ip', residenceCountry: 'sn', residenceCity: 'thies' }))).toBe(0.5);
+    expect(residenceScore(ctx(user), ctx({ residenceSource: 'ip', residenceCountry: 'fr' }))).toBe(0.25);
+    // Ancienne résidence déclarée (`user`, d'un côté ou des deux) : ignorée,
+    // elle sera écrasée au prochain login IP réussi. Source absente : idem.
+    expect(residenceScore(ctx(user), ctx({ ...user, residenceSource: 'user' }))).toBeNull();
+    expect(residenceScore(ctx({ ...user, residenceSource: 'user' }), ctx({ ...user, residenceSource: 'user' }))).toBeNull();
     expect(residenceScore(ctx({ residenceCity: 'dakar', residenceCountry: 'sn' }), ctx(user))).toBeNull();
   });
 
@@ -55,7 +56,9 @@ describe('contexte culturel déclaré — lectures souples', () => {
     expect(declaredContextScore(ctx({ ethnicity: 'wolof', situation: 'celibataire' }), ctx({ ethnicity: 'wolof', situation: 'veuf' }))).toBe(1);
     expect(declaredContextScore(ctx({ ethnicity: 'wolof' }), ctx({ ethnicity: 'serere' }))).toBe(0.5);
     expect(declaredContextScore(null, null)).toBeNull();
-    expect(declaredContextScore(ctx({ residenceSource: 'ip', residenceCity: 'dakar' }), ctx({ residenceSource: 'ip', residenceCity: 'dakar' }))).toBeNull();
+    // Résidence IP seule disponible (même ville, aucun pays) : lecture ville = 1.
+    expect(declaredContextScore(ctx({ residenceSource: 'ip', residenceCity: 'dakar' }), ctx({ residenceSource: 'ip', residenceCity: 'dakar' }))).toBe(1);
+    expect(declaredContextScore(ctx({ residenceSource: 'user', residenceCity: 'dakar' }), ctx({ residenceSource: 'ip', residenceCity: 'dakar' }))).toBeNull();
   });
 });
 

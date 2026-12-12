@@ -147,10 +147,8 @@ export async function completeOnboarding(input: OnboardingInput): Promise<Onboar
       ethnicity: input.roots.ethnicity ?? null,
       village: input.roots.village ?? null,
       location: input.location ?? existing.location,
-      residenceCountry: input.residenceCountry ?? existing.residenceCountry,
-      residenceRegion: input.residenceRegion ?? existing.residenceRegion,
-      residenceCity: input.residenceCity ?? existing.residenceCity,
-      residenceSource: input.residenceCountry ? 'user' : existing.residenceSource,
+      // Résidence : jamais écrite depuis l'entrée (IP uniquement, geo.ts) ;
+      // les colonnes existantes sont conservées telles quelles.
       languages: input.languages,
       intention: input.intention,
       occupation: input.occupation ?? null,

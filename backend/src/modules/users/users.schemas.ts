@@ -42,10 +42,10 @@ export const profilePatchSchema = z
     avatar: z.string().trim().url('URL avatar invalide').max(2048).nullable().optional(),
     banner: z.string().trim().url('URL bannière invalide').max(2048).nullable().optional(),
     location: z.string().trim().max(100).nullable().optional(),
-    /** Résidence déclarée/corrigée : ne jamais écrire dans les origines (`country`/`roots`). */
-    residenceCountry: z.string().trim().max(80).nullable().optional(),
-    residenceRegion: z.string().trim().max(80).nullable().optional(),
-    residenceCity: z.string().trim().max(80).nullable().optional(),
+    // La résidence n'est jamais saisissable ici : elle vient de l'IP uniquement
+    // (voir shared/utils/geo.ts), distincte des origines (`country`/`roots`).
+    // Aucun champ de résidence ici : un ancien client qui en envoie est ignoré
+    // silencieusement (strip par défaut, pas de `.strict()` sur cet objet).
     country: z.string().trim().max(80).nullable().optional(),
     region: z.string().trim().max(80).nullable().optional(),
     ethnicity: z.string().trim().max(80).nullable().optional(),
@@ -67,7 +67,6 @@ export const profilePatchSchema = z
       .nullable()
       .optional(),
   })
-  .strict()
   .refine((v) => Object.keys(v).length > 0, {
     message: 'Au moins un champ à mettre à jour est requis',
   });

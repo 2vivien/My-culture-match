@@ -28,4 +28,18 @@ describe('profilePatchSchema — convention d’effacement', () => {
   it('exige au moins un champ présent', () => {
     expect(profilePatchSchema.safeParse({}).success).toBe(false);
   });
+
+  it('ignore silencieusement une résidence envoyée par un ancien client (IP only)', () => {
+    const parsed = profilePatchSchema.safeParse({
+      name: 'Alice',
+      residenceCountry: 'Bénin',
+      residenceRegion: 'Atlantique',
+      residenceCity: 'Cotonou',
+      residenceSource: 'user',
+    });
+    expect(parsed.success).toBe(true);
+    if (!parsed.success) return;
+    expect(parsed.data).toEqual({ name: 'Alice' });
+    expect(parsed.data).not.toHaveProperty('residenceCity');
+  });
 });

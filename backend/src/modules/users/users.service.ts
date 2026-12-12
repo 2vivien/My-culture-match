@@ -260,6 +260,13 @@ export async function updateProfile(userId: string, patch: ProfilePatchInput): P
     .limit(1);
   const { birthdate, ...rest } = patch;
   const values: Record<string, unknown> = { ...rest, updatedAt: new Date() };
+  // Résidence jamais inscriptible via l'API (IP uniquement, geo.ts) : défense
+  // en profondeur sur le spread, même si un appelant contourne le schéma.
+  delete values.residenceCountry;
+  delete values.residenceRegion;
+  delete values.residenceCity;
+  delete values.residenceSource;
+  delete values.residenceDetectedAt;
   // social_links est NOT NULL avec une valeur par défaut : on efface avec {}.
   if (Object.prototype.hasOwnProperty.call(values, 'socialLinks') && values.socialLinks === null) {
     values.socialLinks = {};

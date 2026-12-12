@@ -309,10 +309,12 @@ describe('Onboarding — persistance des champs du formulaire', () => {
     expect(body.criteria).toEqual(details.criteria);
     expect(body.bio).toBe(details.bio);
     expect(body.location).toBe(details.location);
-    expect(body.residenceCountry).toBe('Bénin');
-    expect(body.residenceRegion).toBe('Atlantique');
-    expect(body.residenceCity).toBe('Cotonou');
-    // Les origines restent distinctes de la résidence déclarée.
+    // La résidence envoyée à l'onboarding est ignorée (IP uniquement) : en
+    // test l'IP est privée, donc aucune résidence n'est détectée/stockée.
+    expect(body.residenceCountry).toBeNull();
+    expect(body.residenceRegion).toBeNull();
+    expect(body.residenceCity).toBeNull();
+    // Les origines restent distinctes de la résidence (IP).
     expect(body.country).toBe('Bénin');
     expect(body.village).toBe('Abomey');
   });
@@ -393,6 +395,26 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
     const body = (await res.json()) as { bio: string; occupation: { domain: string } };
     expect(body.bio).toBe('Passionnée de culture vodun et de cuisine béninoise.');
     expect(body.occupation.domain).toBe('Culture');
+  });
+
+  it('ignore une résidence déclarée dans le PATCH (200, résidence inchangée)', async () => {
+    const { token } = await onboardNewUser();
+    const res = await app.request('/api/users/me', {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
+        bio: 'Passionnée de culture vodun et de cuisine béninoise.',
+        residenceCountry: 'Bénin',
+        residenceRegion: 'Atlantique',
+        residenceCity: 'Cotonou',
+      }),
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as Record<string, unknown>;
+    expect(body.bio).toBe('Passionnée de culture vodun et de cuisine béninoise.');
+    expect(body.residenceCountry).toBeNull();
+    expect(body.residenceRegion).toBeNull();
+    expect(body.residenceCity).toBeNull();
   });
 
   it('refuse une date de naissance sous l’âge minimum (403)', async () => {

@@ -1,8 +1,10 @@
 /**
- * Contexte culturel déclaré (origine, résidence déclarée, situation) : lectures
+ * Contexte culturel déclaré (origine, résidence, situation) : lectures
  * internes souples de la composante culture. Égalité stricte sur valeurs déjà
  * normalisées par la projection ; jamais un filtre, jamais une raison détaillée.
- * La résidence détectée par IP n'est jamais une preuve : source `user` exigée.
+ * La résidence vient de l'IP (jamais déclarée à la main) : source `ip` exigée
+ * des deux côtés. Une ancienne valeur `user` subsistant en DB est ignorée
+ * ici — elle sera écrasée au prochain login IP réussi.
  */
 import { LANG_NO_SHARE, RESIDENCE_PROXIMITY, SITUATION_CROSS } from './love.config';
 import { safe01 } from './love.math';
@@ -24,7 +26,7 @@ export function originScore(a?: LoveDeclaredContext | null, b?: LoveDeclaredCont
 }
 
 export function residenceScore(a?: LoveDeclaredContext | null, b?: LoveDeclaredContext | null): number | null {
-  if (a?.residenceSource !== 'user' || b?.residenceSource !== 'user') return null;
+  if (a?.residenceSource !== 'ip' || b?.residenceSource !== 'ip') return null;
   const same = (x?: string | null, y?: string | null): boolean => !!x && x === y;
   const bothCountries = !!a.residenceCountry && !!b.residenceCountry;
   if (a.residenceCity && b.residenceCity && a.residenceCity === b.residenceCity) {
@@ -50,7 +52,7 @@ export function situationScore(a?: LoveDeclaredContext | null, b?: LoveDeclaredC
   return ga === gb ? 1 : SITUATION_CROSS;
 }
 
-/** Lecture agrégée : moyenne des lectures disponibles (origine, résidence déclarée, situation). */
+/** Lecture agrégée : moyenne des lectures disponibles (origine, résidence IP, situation). */
 export function declaredContextScore(a?: LoveDeclaredContext | null, b?: LoveDeclaredContext | null): number | null {
   const parts = [originScore(a, b), residenceScore(a, b), situationScore(a, b)]
     .filter((v): v is number => v !== null);
