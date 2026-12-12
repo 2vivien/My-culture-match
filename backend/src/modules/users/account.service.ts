@@ -1,4 +1,4 @@
-import { and, eq, ne, or, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { meilisearch } from '../../infrastructure/meilisearch';
@@ -40,6 +40,8 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
     db.select().from(schema.tribeMembers).where(eq(schema.tribeMembers.userId, userId)).limit(ROW_LIMIT),
   ]);
 
+  const agentMemory = await exportAgentMemory(userId);
+
   return redactForExport({
     exportedAt: new Date(),
     format: 'mcm-export/1',
@@ -48,7 +50,34 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
     consent: consent[0] ?? null,
     locationSettings: locationSettings[0] ?? null,
     posts, comments, messagesSent, follows, loveMatches, loveProfile: shapeLoveProfileForExport(loveProfile[0]), blocks, notifications, stories, tribes,
+    ...agentMemory,
   });
+}
+
+/**
+ * #346 — Mémoire de l'agent et sélections Love : conversations, messages, signaux (avec leur
+ * provenance et leur statut), snapshots avec leurs éléments, feedback. L'audio n'est jamais stocké.
+ */
+async function exportAgentMemory(userId: string) {
+  const [agentConversations, agentMessages, agentSignals, matchingSnapshots, matchingFeedback] = await Promise.all([
+    db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, userId)).limit(ROW_LIMIT),
+    db.select().from(schema.agentMessages).where(eq(schema.agentMessages.userId, userId)).limit(ROW_LIMIT),
+    db.select().from(schema.agentSignals).where(eq(schema.agentSignals.userId, userId)).limit(ROW_LIMIT),
+    db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.userId, userId)).limit(ROW_LIMIT),
+    db.select().from(schema.matchingFeedbackEvents).where(eq(schema.matchingFeedbackEvents.userId, userId)).limit(ROW_LIMIT),
+  ]);
+  const snapshotIds = matchingSnapshots.map((s) => s.id);
+  const items = snapshotIds.length
+    ? await db.select({
+      snapshotId: schema.matchingSnapshotItems.snapshotId, rank: schema.matchingSnapshotItems.rank, candidateId: schema.matchingSnapshotItems.candidateId,
+      scoreDisplay: schema.matchingSnapshotItems.scoreDisplay, reasons: schema.matchingSnapshotItems.reasons,
+    }).from(schema.matchingSnapshotItems).where(inArray(schema.matchingSnapshotItems.snapshotId, snapshotIds)).limit(ROW_LIMIT)
+    : [];
+  return {
+    agentConversations, agentMessages, agentSignals,
+    matchingSnapshots: matchingSnapshots.map((s) => ({ ...s, items: items.filter((i) => i.snapshotId === s.id) })),
+    matchingFeedback,
+  };
 }
 
 /** Meilisearch / Redis : nettoyage au mieux, une indisponibilité ne doit pas bloquer l'effacement en base. */
