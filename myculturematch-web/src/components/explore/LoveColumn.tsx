@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useLoveHistoryStore } from '@/src/stores/useLoveHistoryStore';
+import { agentService } from '@/src/services/agentService';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -60,9 +61,12 @@ export const LoveColumn: React.FC = () => {
   const storedMessages = useLoveHistoryStore((s) => s.messages);
   const setMessages = useLoveHistoryStore((s) => s.setMessages);
   const conversations = useLoveHistoryStore((s) => s.conversations);
+  const activeConversationId = useLoveHistoryStore((s) => s.activeId);
+  const attachConversation = useLoveHistoryStore((s) => s.attachConversation);
+  const setConversations = useLoveHistoryStore((s) => s.setConversations);
+  const openConversation = useLoveHistoryStore((s) => s.openConversation);
   const newConversation = useLoveHistoryStore((s) => s.newConversation);
-  const selectConversation = useLoveHistoryStore((s) => s.selectConversation);
-  const removeConversation = useLoveHistoryStore((s) => s.removeConversation);
+  const dropConversation = useLoveHistoryStore((s) => s.removeConversation);
   const messages: ChatMessage[] = storedMessages.length > 0 ? storedMessages : [{ id: 'welcome', role: 'assistant', content: WELCOME }];
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LoveSearchResult[]>([]);
@@ -94,15 +98,23 @@ export const LoveColumn: React.FC = () => {
     }
   };
   useEffect(() => { Promise.all([loveService.getSearchQuota(), loveService.fetchActiveMatches()]).then(([q, matches]) => { setQuota(q); setActiveMatches(matches); }).catch(() => undefined); }, []);
+  // #346 : l'historique vient du serveur ; en cas d'échec on garde le cache de la session.
+  useEffect(() => {
+    agentService.listConversations('love')
+      .then((list) => setConversations(list.map((c) => ({ id: c.id, title: c.title ?? 'Conversation', createdAt: c.createdAt }))))
+      .catch(() => undefined);
+  }, [setConversations]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, typing]);
 
   const send = async (text = query) => {
     const clean = text.trim();
     if (!clean || loading || isQuotaExhausted(quota)) return;
-    const history = [...messages.filter((m) => m.role === 'user').map((m) => m.content), clean];
-    setQuery(''); setLoading(true); setTyping(true); setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'user', content: clean }]);
+    const clientMessageId = crypto.randomUUID();
+    setQuery(''); setLoading(true); setTyping(true); setMessages((m) => [...m, { id: clientMessageId, role: 'user', content: clean }]);
     try {
-      const data = await loveService.conversation(history);
+      // #346 : on n'envoie que le nouveau message ; le serveur relit la conversation.
+      const data = await loveService.conversation({ conversationId: activeConversationId ?? undefined, clientMessageId, message: clean });
+      if (!activeConversationId) attachConversation({ id: data.conversationId ?? `local-${clientMessageId}`, title: clean.slice(0, 48), createdAt: new Date().toISOString() });
       const chips = data.criteria ? chipLabels(data.criteria) : [];
       setCriteriaChips(chips);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
@@ -156,13 +168,41 @@ export const LoveColumn: React.FC = () => {
       setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content }]);
     }
   };
-  const history = [...conversations].filter((c) => c.messages.some((m) => m.role === 'user')).reverse();
-  const newChat = () => {
-    newConversation();
+  const history = conversations;
+  const resetView = () => {
     setResults([]);
     setCriteriaChips([]);
     setPassed({});
     setLiked({});
+  };
+  const newChat = () => {
+    newConversation();
+    resetView();
+  };
+  /** Rouvre une conversation : les messages sont relus côté serveur (texte uniquement). */
+  const selectConversation = async (id: string) => {
+    if (id === activeConversationId) return;
+    resetView();
+    if (id.startsWith('local-')) { openConversation(id, []); return; }
+    try {
+      const rows = await agentService.getMessages(id);
+      openConversation(id, rows.filter((r) => r.role !== 'notice').map((r) => ({ id: r.id, role: r.role as 'user' | 'assistant', content: r.content })));
+    } catch (e) {
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible de rouvrir cette conversation.' }]);
+    }
+  };
+  /** Supprime la conversation côté serveur (messages et signaux), puis du cache local. */
+  const removeConversation = async (id: string) => {
+    if (!id.startsWith('local-')) {
+      try { await agentService.deleteConversation(id); } catch (e) {
+        if (!(e instanceof ApiError && e.status === 404)) {
+          setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’effacer cette conversation.' }]);
+          return;
+        }
+      }
+    }
+    if (id === activeConversationId) resetView();
+    dropConversation(id);
   };
   const visibleResults = useMemo(() => results.filter((r) => !passed[r.id]), [results, passed]);
   /** Dernière réponse issue du moteur, vide comprise : seules ses cartes restent affichées (#345). */
@@ -257,7 +297,7 @@ export const LoveColumn: React.FC = () => {
                 <div key={item.id} className="flex items-center gap-1 rounded-lg border border-app-border bg-app-card px-2 py-2">
                   <button type="button" onClick={() => selectConversation(item.id)} className="min-w-0 flex-1 text-left hover:text-app-text">
                     <span className="line-clamp-2 block text-xs font-semibold text-app-text">{item.title}</span>
-                    <span className="mt-0.5 block text-[10px] text-app-gray">{new Date(item.createdAt).toLocaleDateString()} · {item.messages.filter((m) => m.role === 'user').length} message(s)</span>
+                    <span className="mt-0.5 block text-[10px] text-app-gray">{new Date(item.createdAt).toLocaleDateString()}</span>
                   </button>
                   <button type="button" onClick={() => removeConversation(item.id)} aria-label={`Effacer la conversation « ${item.title} »`} title="Effacer cette conversation" className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"><Trash2 className="h-3.5 w-3.5" /></button>
                 </div>

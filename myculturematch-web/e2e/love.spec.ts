@@ -34,14 +34,29 @@ test('Love : demandes reçues avec pastille et ouverture du profil', async ({ pa
   await page.getByRole('button', { name: 'Accepter Amina Diallo' }).last().click();
 });
 
-test('Love : l’historique survit à la navigation et peut être effacé', async ({ page }) => {
+test('Love #346 : historique côté serveur, survit à la navigation et peut être effacé', async ({ page }) => {
   await loginByOtp(page, 'test.flow@example.com', true);
   await page.route('**/api/love/profile', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"completed":true}' }));
-  await page.route('**/api/love/conversation', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"reply":"Bien noté.","remainingSearches":19}' }));
+  // #346 : l'ancien historique local n'est pas migré, il est purgé au démarrage.
+  await page.addInitScript(() => localStorage.setItem('mcm-love-history-v2', '{"state":{"conversations":[{"id":"old","title":"Ancienne conversation locale","messages":[]}]}}'));
+  const bodies: Array<Record<string, unknown>> = [];
+  await page.route('**/api/love/conversation', (route) => {
+    bodies.push(route.request().postDataJSON() as Record<string, unknown>);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: '{"conversationId":"conv-e2e-1","reply":"Bien noté.","remainingSearches":19}' });
+  });
+  await page.route('**/api/agent/conversations?surface=love', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"conversations":[]}' }));
+  await page.route('**/api/agent/conversations/conv-e2e-1', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{"deleted":true}' }));
   await page.goto('/love');
   await expect(page.getByText('Matchmaking conversationnel')).toHaveCount(0);
+  await expect(page.getByText('Ancienne conversation locale')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('mcm-love-history-v2'))).toBeNull();
   await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Une personne qui aime voyager');
   await page.getByRole('button', { name: 'Envoyer' }).click();
+  await expect.poll(() => bodies.length).toBe(1);
+  // Un seul message par tour : le client ne renvoie plus l'historique.
+  expect(bodies[0]).toMatchObject({ message: 'Une personne qui aime voyager' });
+  expect(bodies[0]).not.toHaveProperty('messages');
+  expect(typeof bodies[0]!.clientMessageId).toBe('string');
   await expect(page.getByText('Une personne qui aime voyager').first()).toBeVisible();
   const entryCount = await page.getByText('Une personne qui aime voyager').count();
   expect(entryCount).toBeGreaterThanOrEqual(2); // bulle + entrée d’historique conversation

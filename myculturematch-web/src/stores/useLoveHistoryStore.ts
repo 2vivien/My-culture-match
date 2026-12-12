@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
 import type { LoveSearchResult } from '@/src/types/love';
 
 export interface LoveChatMessage {
@@ -12,12 +11,19 @@ export interface LoveChatMessage {
   proposal?: { snapshotId: string; used?: boolean };
 }
 
-export interface LoveConversation {
+/** Entrée de l'historique : la conversation elle-même vit côté serveur (#346). */
+export interface LoveConversationSummary {
   id: string;
   title: string;
   createdAt: string;
-  messages: LoveChatMessage[];
 }
+
+/**
+ * #346 — Ancienne clé de l'historique persisté dans le navigateur. Il n'est pas migré :
+ * la source de vérité est le serveur, et ce cache local est purgé au démarrage.
+ */
+export const LEGACY_LOVE_HISTORY_KEY = 'mcm-love-history-v2';
+try { globalThis.localStorage?.removeItem(LEGACY_LOVE_HISTORY_KEY); } catch { /* stockage indisponible */ }
 
 const welcome = (): LoveChatMessage => ({
   id: 'welcome',
@@ -25,68 +31,41 @@ const welcome = (): LoveChatMessage => ({
   content: 'Salut. Je vais t’aider à trouver des personnes qui correspondent vraiment à ce que tu recherches. Dis-moi simplement le type de personne que tu aimerais rencontrer.',
 });
 
-const titleOf = (messages: LoveChatMessage[]) =>
-  messages.find((m) => m.role === 'user')?.content.slice(0, 48) ?? 'Nouvelle conversation';
-
 interface LoveHistoryState {
   /** Messages de la conversation ouverte. */
   messages: LoveChatMessage[];
-  /** Historique des conversations, conservé le plus longtemps possible. */
-  conversations: LoveConversation[];
-  activeId: string;
+  /** Historique des conversations (cache de GET /agent/conversations). */
+  conversations: LoveConversationSummary[];
+  /** Conversation serveur ouverte ; null tant que le premier message n'est pas parti. */
+  activeId: string | null;
   setMessages: (value: LoveChatMessage[] | ((prev: LoveChatMessage[]) => LoveChatMessage[])) => void;
+  /** Enregistre la conversation créée par le serveur au premier tour. */
+  attachConversation: (summary: LoveConversationSummary) => void;
+  setConversations: (list: LoveConversationSummary[]) => void;
+  openConversation: (id: string, messages: LoveChatMessage[]) => void;
   newConversation: () => void;
-  selectConversation: (id: string) => void;
   removeConversation: (id: string) => void;
 }
 
-/** Historique Love : une liste de conversations (façon ChatGPT), pas un fil plat de messages. */
-export const useLoveHistoryStore = create<LoveHistoryState>()(
-  persist(
-    (set, get) => ({
-      messages: [welcome()],
-      conversations: [],
-      activeId: 'active',
-      setMessages: (value) => set((state) => {
-        const next = typeof value === 'function' ? value(state.messages) : value;
-        const existing = state.conversations.find((c) => c.id === state.activeId);
-        const conversation: LoveConversation = {
-          id: state.activeId,
-          title: existing?.title ?? titleOf(next),
-          createdAt: existing?.createdAt ?? new Date().toISOString(),
-          messages: next,
-        };
-        return {
-          messages: next,
-          conversations: existing
-            ? state.conversations.map((c) => c.id === state.activeId ? conversation : c)
-            : [...state.conversations, conversation],
-        };
-      }),
-      newConversation: () => set((state) => {
-        const current = state.conversations.find((c) => c.id === state.activeId);
-        const saved = current ?? (state.messages.some((m) => m.role === 'user')
-          ? { id: state.activeId, title: titleOf(state.messages), createdAt: new Date().toISOString(), messages: state.messages }
-          : null);
-        const nextId = `conv-${Date.now()}`;
-        return {
-          messages: [welcome()],
-          activeId: nextId,
-          conversations: saved
-            ? [...state.conversations.filter((c) => c.id !== state.activeId), saved, { id: nextId, title: 'Nouvelle conversation', createdAt: new Date().toISOString(), messages: [welcome()] }]
-            : [...state.conversations, { id: nextId, title: 'Nouvelle conversation', createdAt: new Date().toISOString(), messages: [welcome()] }],
-        };
-      }),
-      selectConversation: (id) => {
-        const conversation = get().conversations.find((c) => c.id === id);
-        if (conversation) set({ activeId: id, messages: conversation.messages });
-      },
-      removeConversation: (id) => set((state) => {
-        const conversations = state.conversations.filter((c) => c.id !== id);
-        if (id !== state.activeId) return { conversations };
-        return { conversations, messages: [welcome()], activeId: `conv-${Date.now()}` };
-      }),
-    }),
-    { name: 'mcm-love-history-v2' },
-  ),
-);
+/** Historique Love : cache mémoire seulement, jamais persisté dans le navigateur (#346). */
+export const useLoveHistoryStore = create<LoveHistoryState>()((set) => ({
+  messages: [welcome()],
+  conversations: [],
+  activeId: null,
+  setMessages: (value) => set((state) => ({ messages: typeof value === 'function' ? value(state.messages) : value })),
+  attachConversation: (summary) => set((state) => ({
+    activeId: summary.id,
+    conversations: state.conversations.some((c) => c.id === summary.id) ? state.conversations : [summary, ...state.conversations],
+  })),
+  setConversations: (list) => set((state) => {
+    // Le serveur fait foi ; on garde seulement les conversations créées depuis et pas encore listées.
+    const known = new Set(list.map((c) => c.id));
+    return { conversations: [...state.conversations.filter((c) => !known.has(c.id) && c.id === state.activeId), ...list] };
+  }),
+  openConversation: (id, messages) => set({ activeId: id, messages: [welcome(), ...messages] }),
+  newConversation: () => set({ activeId: null, messages: [welcome()] }),
+  removeConversation: (id) => set((state) => ({
+    conversations: state.conversations.filter((c) => c.id !== id),
+    ...(id === state.activeId ? { activeId: null, messages: [welcome()] } : {}),
+  })),
+}));
