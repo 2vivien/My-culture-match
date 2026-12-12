@@ -23,7 +23,8 @@ export async function runLoveConversationTurn(userId: string, input: LoveConvers
     const owned = await getOwnedConversation(userId, conversationId);
     if (!owned || owned.surface !== 'love') throw conversationNotFound();
   } else {
-    conversationId = (await createAgentConversation(userId, 'love')).id;
+    // Titre = début du premier message, pour l'historique ; supprimé avec la conversation.
+    conversationId = (await createAgentConversation(userId, 'love', input.message.slice(0, 48))).id;
   }
 
   const { message, replayed } = await appendAgentMessage(userId, conversationId, {
