@@ -32,7 +32,7 @@ export const MapPresenceFilter: FC<Props> = ({ value, onChange, allCount, friend
             }`}
           >
             {option.label}
-            <span className="ml-1.5 opacity-70">{option.count}</span>
+            {option.count > 0 && <span className="ml-1.5 opacity-70">{option.count}</span>}
           </button>
         );
       })}

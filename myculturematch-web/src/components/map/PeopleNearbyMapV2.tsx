@@ -65,7 +65,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
-  const{friendIds,isLoading:friendsLoading}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
+  const{friendIds}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
   const friendCheckinsCount=checkins.filter(c=>friendIds.has(c.userId)).length;
   const visibleCheckins=presenceFilter==='friends'?checkins.filter(c=>friendIds.has(c.userId)):checkins;
   const markerCheckins=presenceFilter==='friends'?checkins.filter(c=>c.userId===currentUser.id||friendIds.has(c.userId)):checkins;
@@ -145,11 +145,10 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
     {(errors.places || errors.saved) && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{[errors.places, errors.saved].filter(Boolean).join(' ')}</div>}
     {geoProblem && !composer && <div role="alert" className="absolute inset-x-4 top-[80px] z-30 mx-auto max-w-lg rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-100"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b> · {CHECKIN_GEO_MESSAGES[geoProblem].hint}<button type="button" onClick={() => setGeoProblem(null)} className="ml-2 underline">Fermer</button></div>}
-    {status === 'error' && <MapStateNotice status="error" onRetry={retry} />}
-    {status === 'empty' && <MapStateNotice status="empty" onRetry={retry} onPublish={openComposer} />}
+    {status === 'error' && <MapStateNotice onRetry={retry} />}
     {loading && <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"><div className="rounded-full bg-white px-5 py-3 text-xs font-black shadow-xl dark:bg-zinc-950">Recherche des présences partagées…</div></div>}
 
-    {!sheetOpen && !loading && <button type="button" onClick={() => setSheetOpen(true)} className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-2.5 text-xs font-black text-white shadow-xl dark:bg-white dark:text-black"><Users className="h-4 w-4" />{presenceFilter==='friends' ? `Amis ici · ${friendCheckinsCount}` : `Présences ici · ${visibleCheckins.length}`}</button>}
+    {!sheetOpen && !loading && (presenceFilter==='friends' ? friendCheckinsCount : visibleCheckins.length) > 0 && <button type="button" onClick={() => setSheetOpen(true)} className="absolute bottom-5 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-zinc-950 px-4 py-2.5 text-xs font-black text-white shadow-xl dark:bg-white dark:text-black"><Users className="h-4 w-4" />{presenceFilter==='friends' ? `Amis ici · ${friendCheckinsCount}` : `Présences ici · ${visibleCheckins.length}`}</button>}
 
     {/* Feuille inférieure façon Instagram */}
     {sheetOpen && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
@@ -167,14 +166,12 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       <MapPresenceFilter value={presenceFilter} onChange={setPresenceFilter} allCount={checkins.length} friendsCount={friendCheckinsCount} />
 
       <div className="mt-3 flex items-center justify-between">
-       <p className="text-sm font-black text-app-black dark:text-white">Présences ici <span className="ml-1 text-zinc-400">{visibleCheckins.length}</span></p>
+       <p className="text-sm font-black text-app-black dark:text-white">Présences ici{visibleCheckins.length > 0 && <span className="ml-1 text-zinc-400">{visibleCheckins.length}</span>}</p>
        <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer">Position & confidentialité</button>
       </div>
 
       <div className="hide-scrollbar mt-1 max-h-36 overflow-y-auto">
-       {visibleCheckins.length === 0 ? (
-        <p className="py-6 text-center text-xs text-zinc-500">{presenceFilter==='friends' ? (friendsLoading ? 'Chargement de tes amis…' : 'Aucun ami n’a publié de présence ici pour le moment.') : 'Personne n’a publié de présence dans cette zone. Partage la tienne pour apparaître ici.'}</p>
-       ) : visibleCheckins.map((c) => (
+       {visibleCheckins.map((c) => (
         <MapPersonRow key={`${c.userId}:${c.updatedAt}`} checkin={c} isSelf={c.userId===currentUser.id} isFriend={friendIds.has(c.userId)} onSelect={setSelected} />
        ))}
       </div>
