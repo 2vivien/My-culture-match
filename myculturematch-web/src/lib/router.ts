@@ -16,6 +16,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   Search: 'search',
   Friends: 'friends',
   Love: 'love',
+  FlagWars: 'games/flag-war',
   LoveRequests: 'love/requests',
   Maps: 'maps',
   Tribu: 'community',

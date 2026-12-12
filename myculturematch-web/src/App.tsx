@@ -31,6 +31,7 @@ import { AuthModal } from './components/auth/AuthModal';
 import { OnboardingPage } from './pages/OnboardingPage';
 import { PeopleNearbyMapV2 } from './components/map/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
+import FlagWarPage from './pages/FlagWarPage';
 import { AboutPage } from './pages/AboutPage';
 import { ShareLinkPage } from './pages/ShareLinkPage';
 import { usePublicShareRoute } from './hooks/usePublicShareRoute';
@@ -56,7 +57,7 @@ export default function App() {
   // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
   useEffect(() => {
     if (shareToken !== null) return; // la page publique ne déclenche aucune redirection
-    if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu'].includes(activeTab)) {
+    if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab)) {
       navigate('Home');
     }
   }, [isAuthenticated, isFeedTab, activeTab, shareToken]);
@@ -126,6 +127,8 @@ export default function App() {
                   <MainFeedColumn />
                 ) : activeTab === 'Maps' ? (
                   <div className="min-w-0 flex-1 h-full"><PeopleNearbyMapV2 /></div>
+                ) : activeTab === 'FlagWars' ? (
+                  <div className="min-w-0 flex-1 h-full"><FlagWarPage /></div>
                 ) : activeTab === 'Love' ? (
                   <LoveColumn />
                 ) : activeTab === 'LoveRequests' ? (

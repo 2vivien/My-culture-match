@@ -135,7 +135,7 @@ export const SidebarNav = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => setActiveTab('Love')}
+                  onClick={() => setActiveTab('FlagWars')}
                   className="mx-2 flex w-[calc(100%-16px)] items-center gap-3 rounded-2xl bg-[#dceef5] px-3 py-3 text-left dark:bg-[#1d3540] cursor-pointer hover:bg-[#cfe6f0] dark:hover:bg-[#24424f] transition-colors border-none"
                 >
                   <img src="/flagwar.jpg" alt="Flag Wars" className="h-12 w-12 shrink-0 rounded-full object-cover" />

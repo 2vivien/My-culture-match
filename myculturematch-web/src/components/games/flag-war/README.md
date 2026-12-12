@@ -1,7 +1,13 @@
-# Flag Wars
+# FLAGOT — Flag Wars (frontend + mocks)
 
-Jeu « Flag Wars » de MyCultureMatch (entrée sidebar : section *Games on
-MyCultureMatch*, bouton « Flag Wars — Capturez les drapeaux ! »).
+Bataille mondiale de drapeaux : carte TopoJSON du monde, poses +1 / Flash +3 /
+Grand +10, stock horaire, série de 4, coffre quotidien, coupes hebdomadaires,
+boutique FCFA simulée, carte de partage. Aucun backend : toute la logique vit
+dans `src/services/flagWar/` (moteur mock en mémoire, aucun bot — les scores
+des autres pays sont figés sauf expiration Flash, spec §20.5).
 
-Dossier créé en attente des instructions de gameplay : le code du jeu sera
-implémenté ici, puis connecté à l'entrée de la sidebar.
+- Page : `src/pages/FlagWarPage.tsx` (assemblage uniquement)
+- État/temps réel mock : `src/hooks/useFlagWar*.ts`
+- Règles pures testables : `src/services/flagWar/engine.ts`
+- Carte : `d3-geo` + `topojson-client`, données world-atlas 110m chargées au
+  lancement ; en échec réseau, état hors-ligne propre avec accès aux pays.
