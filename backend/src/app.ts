@@ -21,6 +21,7 @@ import { locationRoutes } from './modules/location/location.routes';
 import { consentRoutes } from './modules/consent/consent.routes';
 import { safetyRoutes } from './modules/safety/safety.routes';
 import { loveRoutes } from './modules/love/love.routes';
+import { agentRoutes } from './modules/agent/agent.routes';
 import { notificationsRoutes } from './modules/notifications/notifications.routes';
 import { storiesRoutes } from './modules/stories/stories.routes';
 import { searchRoutes } from './modules/search/search.routes';
@@ -52,7 +53,7 @@ export function createApp(): Hono<AppBindings> {
   // Routes publiques AVANT les modules /api à requireAuth global.
   app.route('/api', feedRoutes); app.route('/api', geoRoutes); app.route('/api', searchRoutes); app.route('/api', publicMapShareRoutes);
   const exploreModule = env.FEATURE_EXPLORE_V2 ? exploreV2Routes : exploreRoutes;
-  app.route('/api', messagesRoutes); app.route('/api', messagesV2Routes); app.route('/api', followsRoutes); app.route('/api', locationRoutes); app.route('/api', mapShareLinksRoutes); app.route('/api', consentRoutes); app.route('/api', safetyRoutes); app.route('/api', loveRoutes); app.route('/api', notificationsRoutes); app.route('/api', storiesRoutes); app.route('/api', reportsRoutes); app.route('/api', exploreModule); app.route('/api', communityFeedbackRoutes); app.route('/api', productEventsRoutes); app.route('/api', relationshipMemoryRoutes); app.route('/api/culture-cards', cultureCardsModule); app.route('/api/translation', translationModule); app.route('/api/admin/places', placesAdminRoutes); app.route('/api/admin', adminRoutes); app.route('/api/places', placesRoutes); app.route('/api/events', eventsRoutes);
+  app.route('/api', messagesRoutes); app.route('/api', messagesV2Routes); app.route('/api', followsRoutes); app.route('/api', locationRoutes); app.route('/api', mapShareLinksRoutes); app.route('/api', consentRoutes); app.route('/api', safetyRoutes); app.route('/api', loveRoutes); app.route('/api', agentRoutes); app.route('/api', notificationsRoutes); app.route('/api', storiesRoutes); app.route('/api', reportsRoutes); app.route('/api', exploreModule); app.route('/api', communityFeedbackRoutes); app.route('/api', productEventsRoutes); app.route('/api', relationshipMemoryRoutes); app.route('/api/culture-cards', cultureCardsModule); app.route('/api/translation', translationModule); app.route('/api/admin/places', placesAdminRoutes); app.route('/api/admin', adminRoutes); app.route('/api/places', placesRoutes); app.route('/api/events', eventsRoutes);
   app.notFound((c)=>c.json({error:{code:'NOT_FOUND',message:`Route introuvable : ${c.req.method} ${c.req.path}`}},404));
   app.onError(errorHandler); return app;
 }

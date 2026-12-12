@@ -3,7 +3,7 @@
  * authentifié : une ressource d'un autre utilisateur est indiscernable d'une ressource absente
  * (les appelants répondent 404, jamais 403).
  */
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lt, ne } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import type { AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage } from './agent.schema';
@@ -85,6 +85,20 @@ export async function recentUserTurns(userId: string, conversationId: string, li
     eq(schema.agentMessages.role, 'user'),
   )).orderBy(desc(schema.agentMessages.createdAt), desc(schema.agentMessages.id)).limit(limit);
   return rows.map((r) => r.content).reverse();
+}
+
+/**
+ * Réponse déjà enregistrée après un message utilisateur : distingue un rejeu d'un tour abouti
+ * (à ne pas rejouer) d'un rejeu après échec (le tour peut être retenté).
+ */
+export async function replyAfter(userId: string, message: AgentMessage): Promise<AgentMessage | null> {
+  const [row] = await db.select().from(schema.agentMessages).where(and(
+    eq(schema.agentMessages.conversationId, message.conversationId),
+    eq(schema.agentMessages.userId, userId),
+    ne(schema.agentMessages.role, 'user'),
+    gte(schema.agentMessages.createdAt, message.createdAt),
+  )).orderBy(asc(schema.agentMessages.createdAt)).limit(1);
+  return row ?? null;
 }
 
 export async function deleteAgentConversation(userId: string, conversationId: string): Promise<{ deleted: true }> {
