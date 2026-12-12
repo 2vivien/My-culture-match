@@ -24,7 +24,6 @@ export function useFlagWarState() {
   const [sessionContribution, setSessionContribution] = useState(0);
   const [effects, setEffects] = useState<EffectEvent[]>([]);
   const [toast, setToast] = useState<FlagWarToast | null>(null);
-  const [networkDown, setNetworkDown] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const toastTimer = useRef<number | undefined>(undefined);
 
@@ -49,10 +48,10 @@ export function useFlagWarState() {
   }, [refresh]);
 
   useEffect(() => {
-    const snapshotTick = window.setInterval(() => { if (!networkDown) refresh(); }, 1500);
+    const snapshotTick = window.setInterval(refresh, 1500);
     const clockTick = window.setInterval(() => setNow(Date.now()), 1000);
     return () => { window.clearInterval(snapshotTick); window.clearInterval(clockTick); };
-  }, [networkDown, refresh]);
+  }, [refresh]);
 
   const addEffect = useCallback((effect: Omit<EffectEvent, 'id'>) => {
     const id = `${effect.iso}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -60,15 +59,10 @@ export function useFlagWarState() {
     window.setTimeout(() => setEffects((prev) => prev.filter((e) => e.id !== id)), 850);
   }, []);
 
-  const setNetwork = useCallback((down: boolean) => {
-    setNetworkDown(down);
-    if (!down) { refresh(); showToast('Reconnexion réussie — snapshot resynchronisé.', 'success'); }
-  }, [refresh, showToast]);
-
   return {
     loading, me, countries, liveFeed, stock, daily, inventory, cup, cupHistory,
     comboStep, setComboStep, sessionContribution, setSessionContribution,
-    effects, toast, networkDown, now, showToast, refresh, addEffect, setNetwork,
+    effects, toast, now, showToast, refresh, addEffect,
   };
 }
 

@@ -1,12 +1,12 @@
-import { BookOpen, Flag, Wifi, WifiOff } from 'lucide-react';
+import { BookOpen, Flag } from 'lucide-react';
 import type { CountryScore, Cup } from '@/src/services/flagWar';
 import { HeaderPlayerBadge } from './HeaderPlayerBadge';
 import { TopPodium } from './TopPodium';
 
 interface HeaderProps {
   top3: CountryScore[]; cup: Cup | null; now: number;
-  player: CountryScore | null; playerRank: number; networkDown: boolean;
-  onToggleNetwork: () => void; onOpenRules: () => void;
+  player: CountryScore | null; playerRank: number;
+  onOpenRules: () => void;
   onCenterPlayer: () => void; onSelectCountry: (iso: string) => void;
 }
 
@@ -28,12 +28,6 @@ export function FlagWarHeader(p: HeaderProps) {
 
       <div className="flex items-center gap-2">
         {p.player && <HeaderPlayerBadge player={p.player} playerRank={p.playerRank} onCenterPlayer={p.onCenterPlayer} />}
-        <button type="button" onClick={p.onToggleNetwork}
-          title={p.networkDown ? 'Rétablir la connexion (mock)' : 'Simuler une coupure réseau (mock)'}
-          aria-label={p.networkDown ? 'Rétablir la connexion' : 'Simuler une coupure réseau'}
-          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#263750] bg-[#16233A] text-[#9AA9BE]">
-          {p.networkDown ? <WifiOff className="h-4 w-4 text-[#F2A49B]" /> : <Wifi className="h-4 w-4" />}
-        </button>
         <button type="button" onClick={p.onOpenRules} aria-label="Règles, pays et palmarès"
           className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#263750] bg-[#16233A] text-[#9AA9BE]">
           <BookOpen className="h-4 w-4" aria-hidden="true" />

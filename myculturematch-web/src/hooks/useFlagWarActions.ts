@@ -8,10 +8,9 @@ import type { FlagWarState } from './useFlagWarState';
 
 export function useFlagWarActions(game: FlagWarState) {
   const [placing, setPlacing] = useState<FlagKind | null>(null);
-  const { me, networkDown, refresh, showToast, addEffect } = game;
+  const { me, refresh, showToast, addEffect } = game;
 
   const place = useCallback(async (kind: FlagKind) => {
-    if (networkDown) { showToast('Reconnexion en cours — action non envoyée.', 'error'); return; }
     setPlacing(kind);
     await new Promise((r) => setTimeout(r, 140)); // validation moteur avant tout gain annoncé
     const result = placeFlag(kind, crypto.randomUUID());
@@ -23,15 +22,14 @@ export function useFlagWarActions(game: FlagWarState) {
       addEffect({ iso: me.countryIso, kind, delta: result.points, comboBonus: result.comboBonus });
     }
     refresh();
-  }, [addEffect, game, me, networkDown, refresh, showToast]);
+  }, [addEffect, game, me, refresh, showToast]);
 
   const buy = useCallback(async (productId: string) => {
-    if (networkDown) { showToast('Connexion perdue — achat interrompu, aucun crédit.', 'error'); return; }
     showToast('Paiement en attente de confirmation…', 'info');
     const result = await createOrder(productId);
     showToast(result.message, result.ok ? 'success' : 'error');
     refresh();
-  }, [networkDown, refresh, showToast]);
+  }, [refresh, showToast]);
 
   const toggleCosmetic = useCallback((id: CosmeticId, equipped: boolean) => {
     const r = equipCosmetic(id, equipped);

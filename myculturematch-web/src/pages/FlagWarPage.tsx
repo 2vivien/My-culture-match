@@ -12,7 +12,6 @@ import type { FlagWarModalKind } from '@/src/components/games/flag-war/FlagWarMo
 import { LiveFeed } from '@/src/components/games/flag-war/LiveFeed';
 import { LoadingSkeleton } from '@/src/components/games/flag-war/LoadingSkeleton';
 import { MapToolbar } from '@/src/components/games/flag-war/MapToolbar';
-import { NetworkBanner } from '@/src/components/games/flag-war/NetworkBanner';
 import { RivalBubble } from '@/src/components/games/flag-war/RivalBubble';
 import { SideRanking } from '@/src/components/games/flag-war/SideRanking';
 
@@ -76,10 +75,8 @@ export default function FlagWarPage() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#0B1220] font-sans text-[#EEF3FA]">
       <FlagWarHeader top3={sorted.slice(0, 3)} cup={game.cup} now={game.now} player={player} playerRank={playerRank}
-        networkDown={game.networkDown} onToggleNetwork={() => game.setNetwork(!game.networkDown)}
         onOpenRules={() => setModal('rules')} onCenterPlayer={centerPlayer}
         onSelectCountry={(iso) => centerAndToast(iso, 3.5)} />
-      <NetworkBanner down={game.networkDown} onReconnect={() => game.setNetwork(false)} />
 
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">
