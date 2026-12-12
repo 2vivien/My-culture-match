@@ -117,8 +117,6 @@ export function toOnboardingApiPayload(data: OnboardingSubmitPayload) {
     seeking: INTENTION_TO_SEEKING[data.intention],
     birthdate: data.birthdate,
     roots: data.roots,
-    // Résidence déclarée : champ dédié, jamais déduit des origines (`roots`).
-    ...(data.residenceCountry?.trim() ? { residenceCountry: data.residenceCountry.trim() } : {}),
     languages: data.languages,
     intention: INTENTION_MAP[data.intention],
     // Détails du profil : absents du payload quand ils sont vides, pour ne pas

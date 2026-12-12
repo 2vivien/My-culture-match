@@ -16,7 +16,6 @@ export interface OnboardingData {
   intention: string;
   gender: string;
   seeking: string;
-  residenceCountry: string;
   name: string;
   username: string;
   birthdate: string;
@@ -74,7 +73,6 @@ export type UpdateField = <K extends keyof OnboardingData>(
 export const onboardingDataSchema = z.object({
   gender: z.string().min(1, 'Sélectionnez votre genre'),
   seeking: z.string().optional(),
-  residenceCountry: z.string().optional(),
   name: z.string().trim().min(2, 'Votre prénom doit contenir au moins 2 caractères'),
   username: z
     .string()

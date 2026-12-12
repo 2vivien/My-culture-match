@@ -8,8 +8,6 @@ interface StepRootsProps {
   region: string;
   ethnicity: string;
   village: string;
-  residenceCountry: string;
-  updateField: (field: string, value: unknown) => void;
   updateRoots: (roots: { country: string; region: string; ethnicity: string; village: string }) => void;
 }
 
@@ -21,8 +19,6 @@ export const StepRoots: React.FC<StepRootsProps> = ({
   region,
   ethnicity,
   village,
-  residenceCountry,
-  updateField,
   updateRoots,
 }) => {
   const { data: countries, isLoading: countriesLoading } = useCountries();
@@ -67,18 +63,6 @@ export const StepRoots: React.FC<StepRootsProps> = ({
       </div>
 
       <div className="space-y-4">
-        <div className="space-y-2">
-          <label className={labelClass}>Pays de résidence</label>
-          <SearchableSelect
-            options={countryOptions}
-            value={residenceCountry}
-            onChange={(value) => updateField('residenceCountry', value as string)}
-            placeholder="Sélectionnez votre pays de résidence..."
-            showFlag
-            loading={countriesLoading}
-            inputClassName="p-5"
-          />
-        </div>
         <div className="space-y-2">
           <label className={labelClass}>Pays d'origine</label>
           <SearchableSelect

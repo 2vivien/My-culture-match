@@ -22,7 +22,6 @@ export function useOnboarding() {
   const [formData, setFormData] = useState<OnboardingData>({
     intention: '', gender: '', seeking: '', name: '', username: '', birthdate: '', age: 0, avatarSeed: '',
     roots: { country: '', region: '', ethnicity: '', village: '' },
-    residenceCountry: '',
     occupation: { domain: '', title: '' },
     values: [], languages: [], preference: '', diaspora: '', familyQuiz: '', situation: '', criteria: [], bio: ''
   });
@@ -99,7 +98,7 @@ export function useOnboarding() {
         residenceCountry: onboarded?.residenceCountry ?? null,
         residenceRegion: onboarded?.residenceRegion ?? null,
         residenceCity: onboarded?.residenceCity ?? null,
-        residenceSource: onboarded?.residenceCountry ? 'user' : null,
+        residenceSource: onboarded?.residenceCountry ? 'ip' : null,
         country: onboarded?.country ?? '',
         birthdate: formData.birthdate || null,
         gender: onboarded?.gender ?? null,

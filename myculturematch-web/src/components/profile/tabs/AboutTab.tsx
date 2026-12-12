@@ -24,7 +24,7 @@ export const AboutTab: React.FC<AboutTabProps> = ({ user, getCityAndCountry }) =
   // Le pays d'origine ne doit jamais être déduit de `location` (résidence) : sinon,
   // countryVisibility=nobody reste contournable via le champ de localisation.
   const originCountry = user.country || '—';
-  // Le pays de résidence est distinct des origines et n'est pas régi par countryVisibility.
+  // La résidence est distincte des origines et n'est pas régie par countryVisibility.
   const residenceCountry = user.residenceCountry || user.country || '—';
   const originFlag = resolveCountryFlag(user.country || '');
   const joinedDate = user.createdAt
