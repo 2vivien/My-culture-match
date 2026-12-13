@@ -95,4 +95,44 @@ describe('#346 : conversation Love persistée côté serveur', () => {
     const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
     expect(rows).toHaveLength(0);
   });
+
+  it('#348-b : écrit les signaux du tour, sans les exposer, et un nouveau tour remplace les précédents', async () => {
+    const first = await say(alice.token, { message: 'une femme entre 25 et 35 ans' });
+    const turn = (await first.json()) as Turn & Record<string, unknown>;
+    expect(turn).not.toHaveProperty('extraction');
+    const signals = async () => db.select().from(schema.agentSignals).where(eq(schema.agentSignals.conversationId, turn.conversationId));
+    const rows = await signals();
+    expect(rows.map((r) => r.feature).sort()).toEqual(['ageMax', 'ageMin', 'genders']);
+    expect(rows.every((r) => r.provenance === 'explicit' && Number(r.confidence) === 0.5 && r.status === 'unconfirmed')).toBe(true);
+    expect(rows[0]!.extractor).toMatchObject({ provider: 'deterministic', promptVersion: 'love-intent.v2' });
+    // Tour dicté : l'extraction relit toute la conversation ; un seul signal vivant par champ.
+    await say(alice.token, { conversationId: turn.conversationId, message: 'pour une relation sérieuse', channel: 'audio_transcript' });
+    const after = await signals();
+    const live = after.filter((r) => r.status === 'unconfirmed');
+    expect(live.filter((r) => r.feature === 'ageMin')).toHaveLength(1);
+    expect(live.find((r) => r.feature === 'ageMin')!.value).toBe(25);
+    expect(live.find((r) => r.feature === 'relationshipGoal')).toMatchObject({ value: 'serious', provenance: 'transcript' });
+    expect(after.filter((r) => r.status === 'superseded').length).toBeGreaterThanOrEqual(3);
+  });
+
+  it("#348 : changer de provider en cours de conversation garde l'historique et les sélections", async () => {
+    const first = (await (await say(bob.token, { message: 'un homme entre 25 et 40 ans pour une relation sérieuse' })).json()) as Turn;
+    const before = process.env.AI_PROVIDER;
+    process.env.AI_PROVIDER = 'fake';
+    try {
+      const res = await say(bob.token, { conversationId: first.conversationId, message: 'toujours pareil' });
+      expect(res.status).toBe(200);
+      const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
+      expect(rows.filter((r) => r.role === 'user')).toHaveLength(2);
+      const signals = await db.select().from(schema.agentSignals).where(eq(schema.agentSignals.conversationId, first.conversationId));
+      expect(signals.some((r) => (r.extractor as { provider: string }).provider === 'deterministic')).toBe(true);
+      if (first.confirmation) {
+        const [snap] = await db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.id, first.confirmation.snapshotId));
+        expect(snap).toBeTruthy();
+      }
+    } finally {
+      if (before === undefined) delete process.env.AI_PROVIDER; else process.env.AI_PROVIDER = before;
+    }
+  });
 });
+

@@ -3,10 +3,10 @@
  * authentifié : une ressource d'un autre utilisateur est indiscernable d'une ressource absente
  * (les appelants répondent 404, jamais 403).
  */
-import { and, asc, desc, eq, gte, lt, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
-import type { AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage } from './agent.schema';
+import type { AgentExtractorMeta, AGENT_SIGNAL_PROVENANCES, AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage } from './agent.schema';
 
 type Surface = (typeof AGENT_SURFACES)[number];
 
@@ -107,4 +107,33 @@ export async function deleteAgentConversation(userId: string, conversationId: st
     .returning({ id: schema.agentConversations.id });
   if (!rows[0]) throw conversationNotFound();
   return { deleted: true };
+}
+
+export type SignalInput = {
+  feature: string;
+  value: unknown;
+  provenance: (typeof AGENT_SIGNAL_PROVENANCES)[number];
+  confidence: number;
+};
+
+/**
+ * #348-b — Enregistre les signaux extraits d'un message. Les signaux non confirmés précédents
+ * de la même conversation et des mêmes champs passent `superseded` : un seul signal vivant par
+ * champ. Un signal n'écrit jamais dans `users` ni `love_profiles`.
+ */
+export async function recordAgentSignals(
+  userId: string, conversationId: string, sourceMessageId: string, signals: SignalInput[], extractor: AgentExtractorMeta, schemaVersion: number,
+): Promise<number> {
+  if (signals.length === 0) return 0;
+  return db.transaction(async (tx) => {
+    await tx.update(schema.agentSignals).set({ status: 'superseded' }).where(and(
+      eq(schema.agentSignals.userId, userId), eq(schema.agentSignals.conversationId, conversationId),
+      eq(schema.agentSignals.status, 'unconfirmed'), inArray(schema.agentSignals.feature, signals.map((s) => s.feature)),
+    ));
+    const rows = await tx.insert(schema.agentSignals).values(signals.map((s) => ({
+      userId, conversationId, sourceMessageId, feature: s.feature, value: s.value as object,
+      provenance: s.provenance, confidence: s.confidence.toFixed(3), schemaVersion, extractor,
+    }))).returning({ id: schema.agentSignals.id });
+    return rows.length;
+  });
 }

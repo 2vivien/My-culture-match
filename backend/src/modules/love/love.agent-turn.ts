@@ -5,7 +5,7 @@
  */
 import { AppError } from '../../shared/utils/AppError';
 import {
-  appendAgentMessage, conversationNotFound, createAgentConversation, getOwnedConversation, recentUserTurns, replyAfter,
+  appendAgentMessage, conversationNotFound, createAgentConversation, getOwnedConversation, recentUserTurns, recordAgentSignals, replyAfter,
 } from '../agent/agent.repository';
 import { handleLoveConversation } from './love.conversation';
 import type { LoveConversationInput, LoveConversationResult } from './love.conversation.shared';
@@ -34,7 +34,18 @@ export async function runLoveConversationTurn(userId: string, input: LoveConvers
   if (replayed && (await replyAfter(userId, message))) throw turnAlreadyAnswered();
 
   const turns = await recentUserTurns(userId, conversationId, LOVE_TURN_WINDOW);
-  const turn = await handleLoveConversation(userId, turns);
+  const { extraction, ...turn } = await handleLoveConversation(userId, turns);
+  if (extraction) {
+    // Provenance « transcript » pour ce qui est dit à voix haute : le texte vient de la transcription.
+    const spoken = input.channel === 'audio_transcript';
+    await recordAgentSignals(userId, conversationId, message.id, extraction.fields.map((f) => ({
+      feature: f.field, value: extraction.criteria[f.field], confidence: f.confidence,
+      provenance: f.provenance === 'explicit' && spoken ? 'transcript' : f.provenance,
+    })), {
+      provider: extraction.meta.provider, model: extraction.meta.model, promptVersion: extraction.meta.promptVersion,
+      ...(extraction.meta.degraded ? { degraded: true } : {}),
+    }, extraction.meta.schemaVersion);
+  }
   if (turn.phase === 'proposal') turn.confirmation = await proposeLoveSearch(userId, turn.criteria, conversationId);
   await appendAgentMessage(userId, conversationId, { role: 'assistant', content: turn.reply });
   return { ...turn, conversationId };
