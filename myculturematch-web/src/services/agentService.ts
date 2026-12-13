@@ -8,6 +8,8 @@ export type AgentMessageDto = { id: string; role: 'user' | 'assistant' | 'notice
 export type AgentProposal = { signalId: string; field: 'gender' | 'intention' | 'languages' | 'rootsCountry'; value: unknown; provenance: string; confidence: number };
 export type OnboardingTurnResponse = { conversationId: string; reply: string; proposals: AgentProposal[]; missing: string[] };
 
+export type TranscriptionResponse = { text: string; lang: string | null; durationMs: number; sttStatus: 'ok' | 'partial' | 'failed'; provider: string };
+
 export const agentService = {
   async onboardingTurn(input: { conversationId?: string; clientMessageId: string; message: string }): Promise<OnboardingTurnResponse> {
     return api.post<OnboardingTurnResponse>('/api/agent/onboarding/turns', input);
@@ -15,6 +17,14 @@ export const agentService = {
   async pendingProposals(surface = 'onboarding'): Promise<AgentProposal[]> {
     const out = await api.get<{ proposals: AgentProposal[] }>(`/api/agent/signals?surface=${encodeURIComponent(surface)}`);
     return out?.proposals ?? [];
+  },
+  /** #349-c — Dictée : l'audio part en multipart, seul le texte revient (à relire avant envoi). */
+  async transcribe(audio: Blob, durationMs: number, lang = 'fr'): Promise<TranscriptionResponse> {
+    const form = new FormData();
+    form.append('audio', audio, audio.type.includes('ogg') ? 'dictee.ogg' : 'dictee.webm');
+    form.append('durationMs', String(Math.round(durationMs)));
+    form.append('lang', lang);
+    return api.postForm<TranscriptionResponse>('/api/agent/transcriptions', form);
   },
   async rejectProposal(signalId: string): Promise<void> {
     await api.post(`/api/agent/signals/${encodeURIComponent(signalId)}/reject`, {});

@@ -14,7 +14,10 @@ import { emptySurface, useAgentConversationStore, type AgentChatMessage, type Ag
  */
 export const AGENT_PAGE_SIZE = 50;
 
-export type AgentTurnInput = { conversationId?: string; clientMessageId: string; message: string };
+/** #349-c — Métadonnées d'une dictée (jamais l'audio) ; le texte a été relu par l'utilisateur. */
+export type AgentAudioMeta = { durationMs: number; mime: 'audio/webm' | 'audio/ogg'; lang?: string; sttStatus: 'ok' | 'partial' | 'failed'; sttProvider?: string };
+export type AgentTurnExtra = { channel?: 'text' | 'audio_transcript'; audio?: AgentAudioMeta };
+export type AgentTurnInput = { conversationId?: string; clientMessageId: string; message: string } & AgentTurnExtra;
 export type SendOutcome<R> = { ok: true; result: R } | { ok: false; error: unknown; retryable: boolean } | { ok: false; resynced: true };
 
 export interface UseAgentConversationOptions<R extends { conversationId?: string }> {
@@ -113,11 +116,11 @@ export function useAgentConversation<R extends { conversationId?: string }>(surf
   }, [setMessages]);
 
   /** Envoie (ou renvoie) un message ; `clientMessageId` fourni = réessai du même message. */
-  const deliver = useCallback(async (text: string, clientMessageId: string): Promise<SendOutcome<R>> => {
+  const deliver = useCallback(async (text: string, clientMessageId: string, extra: AgentTurnExtra = {}): Promise<SendOutcome<R>> => {
     const startedIn = get().activeId;
     setSending(true);
     try {
-      const result = await opts.current.sendTurn({ conversationId: startedIn ?? undefined, clientMessageId, message: text });
+      const result = await opts.current.sendTurn({ conversationId: startedIn ?? undefined, clientMessageId, message: text, ...extra });
       const conversationId = result.conversationId;
       if (startedIn !== get().activeId) return { ok: true, result }; // l'utilisateur a changé de conversation entre-temps
       patch(surface, (s) => ({
@@ -150,12 +153,12 @@ export function useAgentConversation<R extends { conversationId?: string }>(surf
     } finally { setSending(false); }
   }, [get, open, patch, refreshList, setMessages, surface]);
 
-  const send = useCallback(async (text: string): Promise<SendOutcome<R> | null> => {
+  const send = useCallback(async (text: string, extra: AgentTurnExtra = {}): Promise<SendOutcome<R> | null> => {
     const clean = text.trim();
     if (!clean || sending) return null;
     const clientMessageId = newId();
-    setMessages((m) => [...m, { id: clientMessageId, role: 'user', content: clean, clientMessageId, status: 'sending' }]);
-    return deliver(clean, clientMessageId);
+    setMessages((m) => [...m, { id: clientMessageId, role: 'user', content: clean, clientMessageId, status: 'sending', turnExtra: extra }]);
+    return deliver(clean, clientMessageId, extra);
   }, [deliver, sending, setMessages]);
 
   /** Renvoie un message en échec avec le même identifiant : un seul message côté serveur. */
@@ -163,7 +166,7 @@ export function useAgentConversation<R extends { conversationId?: string }>(surf
     const failed = get().messages.find((m) => m.clientMessageId === clientMessageId && m.status === 'failed');
     if (!failed || sending) return null;
     setMessages((m) => m.map((x) => (x === failed ? { ...x, status: 'sending' as const } : x)));
-    return deliver(failed.content, clientMessageId);
+    return deliver(failed.content, clientMessageId, (failed.turnExtra as AgentTurnExtra | undefined) ?? {});
   }, [deliver, get, sending, setMessages]);
 
   // Reprise après coupure : au retour du réseau, le dernier message en échec repart tout seul.

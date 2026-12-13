@@ -1,3 +1,4 @@
+import type { AgentAudioMeta } from '@/src/hooks/useAgentConversation';
 import type { LoveMatch, LoveRequestUser, LoveSearchQuota, LoveSearchResponse, LoveSearchResult } from '@/src/types/love';
 import { api } from './api';
 import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
@@ -88,7 +89,7 @@ export const loveService = {
   async cancelRequest(prefixedId: string): Promise<{ cancelled: true }> { return api.post(`/api/love/requests/outgoing/${prefixedId.slice(LOVE_REQUEST_PREFIX.length)}/cancel`); },
   async search(query: string): Promise<LoveSearchResponse> { const data = await api.post<LoveSearchResponse>('/api/love/search', { query }); return { ...data, results: (data.results ?? []).map(mapResult) }; },
   /** #346 : un seul message par tour ; l'historique est relu par le serveur. */
-  async conversation(input: { conversationId?: string; clientMessageId: string; message: string }): Promise<LoveConversationResponse> { return api.post<LoveConversationResponse>('/api/love/conversation', input); },
+  async conversation(input: { conversationId?: string; clientMessageId: string; message: string; channel?: 'text' | 'audio_transcript'; audio?: AgentAudioMeta }): Promise<LoveConversationResponse> { return api.post<LoveConversationResponse>('/api/love/conversation', input); },
   /** Lance le moteur Love sur action explicite de l'utilisateur ; les critères viennent du snapshot serveur. */
   async confirmSearch(snapshotId: string): Promise<LoveSearchOutcome> {
     const data = await api.post<LoveSearchOutcome & { results: LoveRawResult[] }>('/api/love/searches', { snapshotId });
