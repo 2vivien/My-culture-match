@@ -1,6 +1,9 @@
 import { index, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { generateId } from '../../shared/utils/ids';
 
+/** Rétention des événements d'abus (#380) : purge quotidienne bornée au-delà (workers/crons.ts). */
+export const ABUSE_EVENT_RETENTION_DAYS = 90;
+
 export const abuseEvents = pgTable('abuse_events', {
   id: text('id').primaryKey().$defaultFn(generateId),
   actorId: text('actor_id').notNull(),

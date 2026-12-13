@@ -89,9 +89,11 @@ describe('planification', () => {
     startCronWorkers();
     startCronWorkers(); // idempotent
     expect(fakeWorkers.map((w) => w.name).sort()).toEqual([
-      'agent-memory.retention', 'love-requests.expired-feedback', 'love-snapshots.retention', 'love.events.cleanup', 'map-checkins.cleanup', 'map-notes.cleanup', 'map-share-links.cleanup',
+      'abuse-events.cleanup', 'agent-memory.retention', 'love-requests.expired-feedback', 'love-snapshots.retention', 'love.events.cleanup', 'map-checkins.cleanup', 'map-notes.cleanup', 'map-share-links.cleanup',
       'presence.cleanup', 'product-events.purge', 'session.cleanup', 'temporal-message.reveal', 'user.suggestions',
     ]);
+    // #380 : rétention quotidienne des événements d'abus.
+    expect(fakeQueues.find((q) => q.name === 'abuse-events.cleanup')!.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '30 5 * * *' } }));
     const loveCleanup = fakeQueues.find((q) => q.name === 'love.events.cleanup')!;
     expect(loveCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 5 * * *' } }));
     // #346 : rétention quotidienne de la mémoire agent et des snapshots Love.

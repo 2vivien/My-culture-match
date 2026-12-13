@@ -15,6 +15,7 @@ import { cleanupExpiredMapShareLinks } from '../location/map-share-links.purge';
 import { purgeAgentMemory } from '../agent/agent.retention';
 import { purgeMatchingSnapshots } from '../love/love.snapshots.retention';
 import { recordExpiredLoveRequests } from '../love/love.feedback';
+import { ABUSE_EVENT_RETENTION_DAYS } from '../safety/abuse.schema';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
 export const PRESENCE_CLEANUP_QUEUE_NAME = 'presence.cleanup';
@@ -104,6 +105,20 @@ export async function cleanupLoveEvents(): Promise<number> {
   return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
 }
 
+// ── abuse-events.cleanup (quotidien 05h30, #380) ────────────
+export const ABUSE_EVENTS_CLEANUP_QUEUE_NAME = 'abuse-events.cleanup';
+const abuseEventsCleanupQueue = new Queue(ABUSE_EVENTS_CLEANUP_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
+/** Purge bornée (1000 lignes/pass) des événements d'abus au-delà de la rétention (#380). */
+export async function cleanupAbuseEvents(): Promise<number> {
+  const cutoff = new Date(Date.now() - ABUSE_EVENT_RETENTION_DAYS * 86400_000);
+  const result = await db.execute(sql`DELETE FROM abuse_events WHERE id IN (SELECT id FROM abuse_events WHERE created_at < ${cutoff} LIMIT 1000)`);
+  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+}
+
 // ── product_events.purge (quotidien 06h00) ─────────────────
 export const PRODUCT_EVENTS_PURGE_QUEUE_NAME = 'product-events.purge';
 const productEventsPurgeQueue = new Queue(PRODUCT_EVENTS_PURGE_QUEUE_NAME, {
@@ -158,6 +173,7 @@ const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unk
   { queue: userSuggestionsQueue, cron: '0 3 * * *', process: () => generateDailySuggestions(), name: USER_SUGGESTIONS_QUEUE_NAME },
   { queue: temporalMessageRevealQueue, cron: '* * * * *', process: revealTemporalMessages, name: TEMPORAL_MESSAGE_REVEAL_QUEUE_NAME },
   { queue: loveEventsCleanupQueue, cron: '0 5 * * *', process: cleanupLoveEvents, name: LOVE_EVENTS_CLEANUP_QUEUE_NAME },
+  { queue: abuseEventsCleanupQueue, cron: '30 5 * * *', process: cleanupAbuseEvents, name: ABUSE_EVENTS_CLEANUP_QUEUE_NAME },
   { queue: productEventsPurgeQueue, cron: '0 6 * * *', process: () => purgeProductEvents(90), name: PRODUCT_EVENTS_PURGE_QUEUE_NAME },
   { queue: mapNotesCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapNotes(), name: MAP_NOTES_CLEANUP_QUEUE_NAME },
   { queue: mapCheckinsCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapCheckins(), name: MAP_CHECKINS_CLEANUP_QUEUE_NAME },
