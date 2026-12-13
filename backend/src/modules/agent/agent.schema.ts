@@ -6,6 +6,7 @@
  * Faits observés et inférences restent séparés : un signal `inference` ne modifie jamais
  * `users` ni `love_profiles` ; seule une action de l'utilisateur le fait passer `confirmed`.
  */
+import { sql } from 'drizzle-orm';
 import { index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { generateId } from '../../shared/utils/ids';
 import { conversations, users } from '../../infrastructure/database/schema';
@@ -34,7 +35,8 @@ export const agentConversations = pgTable('agent_conversations', {
   closedAt: timestamp('closed_at', { withTimezone: true }),
 }, (t) => [
   index('agent_conversations_user_surface_updated_idx').on(t.userId, t.surface, t.updatedAt.desc()),
-  index('agent_conversations_user_linked_idx').on(t.userId, t.linkedConversationId),
+  // Partiel, comme dans 0055 : seules les conversations rattachées à une messagerie sont indexées.
+  index('agent_conversations_user_linked_idx').on(t.userId, t.linkedConversationId).where(sql`${t.linkedConversationId} IS NOT NULL`),
 ]);
 
 /** Métadonnées audio minimales : l'audio brut n'est jamais stocké par défaut. */
