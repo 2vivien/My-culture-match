@@ -70,7 +70,7 @@ describe('#350-c : pilotage du matching', () => {
     const viewer = await onboardUser('lmc-v');
     const c1 = await onboardUser('lmc-1');
     const c2 = await onboardUser('lmc-2');
-    const before = (await (await app.request('/api/admin/love/metrics?days=1', authed(admin.token))).json()) as { matching: Record<string, unknown> & { byRank: Array<Record<string, number | string | null>>; searches: Record<string, number> } };
+    const before = (await (await app.request('/api/admin/love/metrics?days=1', authed(admin.token))).json()) as { matching: Record<string, unknown> & { byRank: Array<Record<string, number | string | null>>; searches: { executed: number; empty: number } } };
 
     const now = new Date();
     const [snap] = await db.insert(schema.matchingSnapshots).values({
