@@ -18,9 +18,8 @@ export function FlagWarHeader(p: HeaderProps) {
           <Flag className="h-4 w-4" aria-hidden="true" />
         </span>
         <span className="text-base font-black tracking-tight text-[#EEF3FA]">Flag Wars</span>
-        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#7A3730] bg-[#2B1412] px-2 py-0.5">
-          <span className="h-2 w-2 rounded-full bg-[#E5534B] motion-safe:animate-pulse" aria-hidden="true" />
-          <span className="text-[10px] font-bold uppercase tracking-wide text-[#F2A49B]">En direct</span>
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-[#8A6414] bg-[#2B2110] px-2 py-0.5" title="Partie simulée dans le navigateur, sans état serveur">
+          <span className="text-[10px] font-bold uppercase tracking-wide text-[#F2C14E]">Prototype · simulation</span>
         </span>
       </div>
 

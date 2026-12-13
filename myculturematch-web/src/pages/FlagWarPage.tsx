@@ -77,6 +77,10 @@ export default function FlagWarPage() {
       <FlagWarHeader top3={sorted.slice(0, 3)} cup={game.cup} now={game.now} player={player} playerRank={playerRank}
         onOpenRules={() => setModal('rules')} onCenterPlayer={centerPlayer}
         onSelectCountry={(iso) => centerAndToast(iso, 3.5)} />
+      <p role="note" className="shrink-0 border-b border-[#263750] bg-[#16233A] px-4 py-1.5 text-xs text-[#9AA9BE]">
+        Prototype : partie entièrement simulée dans ton navigateur. Les scores, le portefeuille et les récompenses
+        ne sont pas enregistrés sur un serveur et disparaissent au rechargement de la page.
+      </p>
 
       <div className="flex min-h-0 flex-1">
         <div className="relative flex min-w-0 flex-1 flex-col">

@@ -14,7 +14,7 @@ export function downloadSharePng(data: ShareCardData, format: 'story' | 'link'):
   ctx.beginPath(); ctx.roundRect(pad, pad, w - pad * 2, h - pad * 2, 28); ctx.fill(); ctx.stroke();
   const x = pad + 56; let y = pad + 96;
   ctx.fillStyle = '#F2C14E'; ctx.font = `900 ${format === 'story' ? 44 : 38}px Arial, sans-serif`;
-  ctx.fillText('Flag Wars · EN DIRECT', x, y); y += format === 'story' ? 150 : 100;
+  ctx.fillText('Flag Wars · PROTOTYPE', x, y); y += format === 'story' ? 150 : 100;
   ctx.fillStyle = '#EEF3FA'; ctx.font = `900 ${format === 'story' ? 92 : 72}px Arial, sans-serif`;
   ctx.fillText(data.countryName.toUpperCase(), x, y); y += format === 'story' ? 96 : 76;
   ctx.fillStyle = '#F2C14E'; ctx.font = `800 ${format === 'story' ? 56 : 44}px Arial, sans-serif`;
@@ -26,7 +26,7 @@ export function downloadSharePng(data: ShareCardData, format: 'story' | 'link'):
   ctx.fillStyle = '#F5A35C'; ctx.font = `800 ${format === 'story' ? 44 : 36}px Arial, sans-serif`;
   ctx.fillText(data.aboveName ? `Objectif : à ${data.gap} drapeaux du n°${data.rank - 1} (${data.aboveName})` : 'Statut : n°1 Mondial', x, y);
   ctx.fillStyle = '#9AA9BE'; ctx.font = `600 ${format === 'story' ? 34 : 28}px Arial, sans-serif`;
-  ctx.fillText('Flag Wars · Bataille mondiale · 100 % humains, zéro bot', x, h - pad - 64);
+  ctx.fillText('Flag Wars · Prototype · simulation locale', x, h - pad - 64);
   const link = document.createElement('a');
   link.download = `flagwar-${data.iso.toLowerCase()}-${w}x${h}.png`;
   link.href = canvas.toDataURL('image/png');
@@ -35,5 +35,5 @@ export function downloadSharePng(data: ShareCardData, format: 'story' | 'link'):
 
 export function shareText(data: ShareCardData): string {
   const goal = data.aboveName ? `Plus que ${data.gap} drapeaux pour dépasser ${data.aboveName}.` : 'Je tiens la première place mondiale.';
-  return `Je défends ${data.countryName} (n°${data.rank} mondial, ${data.weeklyScore} drapeaux) sur Flag Wars, ${data.cupName}. ${goal} Rejoins la bataille !`;
+  return `Je défends ${data.countryName} (n°${data.rank} mondial, ${data.weeklyScore} drapeaux) sur Flag Wars (prototype, simulation locale), ${data.cupName}. ${goal} Rejoins la bataille !`;
 }
