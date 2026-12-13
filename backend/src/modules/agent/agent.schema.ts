@@ -8,7 +8,7 @@
  */
 import { index, integer, jsonb, numeric, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 import { generateId } from '../../shared/utils/ids';
-import { users } from '../../infrastructure/database/schema';
+import { conversations, users } from '../../infrastructure/database/schema';
 
 export const AGENT_SURFACES = ['onboarding', 'love', 'messaging'] as const;
 export const AGENT_CONVERSATION_STATUSES = ['open', 'closed'] as const;
@@ -27,11 +27,14 @@ export const agentConversations = pgTable('agent_conversations', {
   status: text('status', { enum: AGENT_CONVERSATION_STATUSES }).notNull().default('open'),
   contractVersion: integer('contract_version').notNull().default(AGENT_CONTRACT_VERSION),
   title: text('title'),
+  /** #349-d : conversation de messagerie à laquelle l'assistant privé est rattaché (surface messaging). */
+  linkedConversationId: text('linked_conversation_id').references(() => conversations.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   closedAt: timestamp('closed_at', { withTimezone: true }),
 }, (t) => [
   index('agent_conversations_user_surface_updated_idx').on(t.userId, t.surface, t.updatedAt.desc()),
+  index('agent_conversations_user_linked_idx').on(t.userId, t.linkedConversationId),
 ]);
 
 /** Métadonnées audio minimales : l'audio brut n'est jamais stocké par défaut. */
