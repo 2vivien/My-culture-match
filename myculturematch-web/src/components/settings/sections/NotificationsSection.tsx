@@ -14,7 +14,7 @@ export const NotificationsSection: React.FC = () => {
         </h2>
         <div className="divide-y divide-app-border/40 dark:divide-zinc-800/40">
           <ToggleRow
-            title="New Matches & Companions"
+            title="New Matches"
             description="When someone requests to connect with you"
             isActive={newMatches}
             onToggle={() => setNewMatches(!newMatches)}
