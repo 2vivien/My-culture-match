@@ -9,6 +9,7 @@ import { runLoveConversationTurn } from './love.agent-turn';
 import { loveSearchConfirmSchema } from './love.conversation.shared';
 import { runConfirmedLoveSearch } from './love.search-confirm';
 import { getOwnedSnapshotWithItems, snapshotNotFound } from './love.snapshots';
+import { loveActionSchema, runLoveSnapshotAction } from './love.actions';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
 
@@ -52,6 +53,15 @@ loveRoutes.get('/love/snapshots/:id', async (c) => {
     expiresAt: snapshot.expiresAt,
     items: items.map((i) => ({ rank: i.rank, candidateId: i.candidateId, scoreDisplay: i.scoreDisplay, reasons: i.reasons, breakdown: i.breakdown })),
   }, 200);
+});
+
+/**
+ * #347 — Seule voie d'action sur une personne proposée : accept, pass ou defer, rattaché au
+ * snapshot qui l'a montrée. Idempotent par `idempotencyKey` (même réponse à chaque rejeu).
+ */
+loveRoutes.post('/love/snapshots/:id/actions', zValidator('json', loveActionSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await runLoveSnapshotAction(userId, c.req.param('id'), c.req.valid('json')), 200);
 });
 
 loveRoutes.get('/love/search/quota', async (c) => {

@@ -20,7 +20,7 @@ const LLM_ZONE = [
 /** Moteur, classement et actions : seule autorité de recommandation. */
 const FORBIDDEN = [
   'love.search.ts', 'love.ranking.ts', 'love.retrieval.ts', 'love.rerank.ts', 'love.candidates.ts',
-  'love.service.ts', 'love.swipe.ts', 'love.requests.ts', 'love.search-confirm.ts', 'love.snapshots.ts',
+  'love.service.ts', 'love.swipe.ts', 'love.requests.ts', 'love.search-confirm.ts', 'love.snapshots.ts', 'love.actions.ts',
   'legacy/love-legacy.search.ts', 'legacy/love-legacy.candidates.ts',
 ].map(love).concat(resolve(SRC, 'modules/culture-engine/scoring.ts'));
 
