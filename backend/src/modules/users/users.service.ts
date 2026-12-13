@@ -518,16 +518,20 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
   const requests = profiles.map((p) => {
     const mutual = mutuals.get(p.id);
     const visible = access.get(p.id);
+    // Profil masqué ⇒ demande neutralisée entièrement (#372) : pays et relations
+    // communes ne doivent pas fuiter alors que le profil est invisible, même si
+    // countryVisibility vaut « everyone ». L'avatar relève en plus de photos.
+    const canSeeProfile = visible?.profile ?? false;
     return {
       id: p.id,
-      name: visible?.profile ? p.name : 'Utilisateur',
-      username: visible?.profile ? p.username : 'user',
-      avatar: visible?.profile ? p.avatar : null,
+      name: canSeeProfile ? p.name : 'Utilisateur',
+      username: canSeeProfile ? p.username : 'user',
+      avatar: canSeeProfile && visible?.photos ? p.avatar : null,
       isPrivate: p.isPrivate,
       myFollowStatus: (myFollows.find((f) => f.followingId === p.id)?.status ?? 'NONE') as FollowStatus,
-      mutualCount: mutual?.count ?? 0,
-      mutualUsername: mutual?.username || null,
-      country: visible?.country ? p.country : null,
+      mutualCount: canSeeProfile ? (mutual?.count ?? 0) : 0,
+      mutualUsername: canSeeProfile ? (mutual?.username || null) : null,
+      country: canSeeProfile && visible?.country ? p.country : null,
       createdAt: pending.find((r) => r.requesterId === p.id)!.createdAt.toISOString(),
     };
   });

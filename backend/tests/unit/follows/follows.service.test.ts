@@ -154,6 +154,46 @@ describe('getFollowRequests', () => {
   it('renvoie une liste vide sans requête supplementaire', async () => {
     await expect(getFollowRequests('me')).resolves.toEqual({ requests: [], count: 0, avatars: [] });
   });
+
+  // Séquence de selects : pending, profils, mes suivis directs, mes abonnements,
+  // réglages du demandeur (relationContext), ses relations entrantes/sortantes, positions.
+  const queueRequester = (profileVisibility: string) => {
+    h.select
+      .mockReturnValueOnce(chain([{ requesterId: 'r1', createdAt: new Date('2026-01-01T00:00:00Z') }]))
+      .mockReturnValueOnce(chain([{ id: 'r1', name: 'Bob', username: 'bob', avatar: 'a.png', isPrivate: true, country: 'France' }]))
+      .mockReturnValueOnce(chain([])) // mes follows vers r1
+      .mockReturnValueOnce(chain([{ followingId: 'm1' }])) // je suis m1
+      .mockReturnValueOnce(chain([{
+        userId: 'r1', profileVisibility, photosVisibility: 'everyone',
+        countryVisibility: 'everyone', relationshipStatusVisibility: 'everyone',
+      }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ followerId: 'm1', followingId: 'r1' }])) // m1 a suivi r1
+      .mockReturnValueOnce(chain([{ id: 'm1', username: 'mut' }]));
+  };
+
+  it('neutralise entièrement un profil masqué (pays et mutuals inclus) (#372)', async () => {
+    queueRequester('nobody');
+    const out = await getFollowRequests('me');
+    expect(out.requests).toHaveLength(1);
+    expect(out.requests[0]).toMatchObject({
+      id: 'r1', name: 'Utilisateur', username: 'user', avatar: null, country: null,
+      mutualCount: 0, mutualUsername: null,
+    });
+    expect(out.avatars).toEqual(['']);
+  });
+
+  it('expose les champs d’un profil visible', async () => {
+    queueRequester('everyone');
+    const out = await getFollowRequests('me');
+    expect(out.requests[0]).toMatchObject({
+      id: 'r1', name: 'Bob', username: 'bob', avatar: 'a.png', country: 'France',
+      mutualCount: 1, mutualUsername: 'mut',
+    });
+    expect(out.avatars).toEqual(['a.png']);
+  });
 });
 
 describe('followUser — unique source de vérité sociale', () => {
