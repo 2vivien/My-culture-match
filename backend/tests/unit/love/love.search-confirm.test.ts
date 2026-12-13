@@ -106,6 +106,31 @@ describe('#345/#346 : POST /love/searches', () => {
     expect(h.fail).toHaveBeenCalledWith('u1', 's1', 'LOVE_DISABLED');
   });
 
+  it('erreur métier du moteur : quota rendu', async () => {
+    h.search.mockRejectedValue(AppError.forbidden('off', 'LOVE_DISABLED'));
+    await expect(runConfirmedLoveSearch('u1', { snapshotId: 's1' })).rejects.toMatchObject({ code: 'LOVE_DISABLED' });
+    expect(h.refund).toHaveBeenCalledTimes(1);
+  });
+
+  it('écriture de la sélection en échec : quota rendu, proposition libérée (jamais bloquée en running)', async () => {
+    h.complete.mockRejectedValueOnce(new Error('connexion perdue'));
+    await expect(runConfirmedLoveSearch('u1', { snapshotId: 's1' })).rejects.toThrow('connexion perdue');
+    expect(h.refund).toHaveBeenCalledTimes(1);
+    expect(h.release).toHaveBeenCalledWith('u1', 's1');
+  });
+
+  it('exécution abandonnée (bail dépassé) : 410 comme une proposition expirée, pas 409', async () => {
+    h.claim.mockResolvedValue(null);
+    h.getOwned.mockResolvedValue({ ...claimed, status: 'running', expiresAt: new Date(Date.now() - 1000) });
+    await expect(runConfirmedLoveSearch('u1', { snapshotId: 's1' })).rejects.toMatchObject({ status: 410 });
+  });
+
+  it('exécution en cours (bail valide) : 409', async () => {
+    h.claim.mockResolvedValue(null);
+    h.getOwned.mockResolvedValue({ ...claimed, status: 'running', expiresAt: new Date(Date.now() + 60_000) });
+    await expect(runConfirmedLoveSearch('u1', { snapshotId: 's1' })).rejects.toMatchObject({ code: 'LOVE_SEARCH_ALREADY_RUN' });
+  });
+
   it('quota épuisé : 429, proposition libérée, aucun appel moteur', async () => {
     h.consume.mockRejectedValue(AppError.tooMany('quota', 'LOVE_SEARCH_QUOTA'));
     await expect(runConfirmedLoveSearch('u1', { snapshotId: 's1' })).rejects.toMatchObject({ status: 429 });

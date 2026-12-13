@@ -20,9 +20,9 @@ export async function purgeMatchingSnapshots(now: Date = new Date(), batch = SNA
   const nowIso = now.toISOString();
   const feedback = affected(await db.execute(sql`DELETE FROM matching_feedback_events WHERE id IN (
     SELECT id FROM matching_feedback_events WHERE recorded_at < ${daysAgo(FEEDBACK_RETENTION_DAYS, now)} LIMIT ${batch})`));
-  // Propositions jamais cliquées : inutiles dès leur expiration (15 min).
+  // Propositions jamais cliquées (15 min) et exécutions abandonnées (bail dépassé) : rien n'a été montré.
   const proposals = affected(await db.execute(sql`DELETE FROM matching_snapshots WHERE id IN (
-    SELECT id FROM matching_snapshots WHERE status IN ('proposed', 'expired') AND expires_at < ${nowIso} LIMIT ${batch})`));
+    SELECT id FROM matching_snapshots WHERE status IN ('proposed', 'expired', 'running') AND expires_at < ${nowIso} LIMIT ${batch})`));
   // Sélections anciennes, sauf si un feedback encore conservé y fait référence.
   const snapshots = affected(await db.execute(sql`DELETE FROM matching_snapshots WHERE id IN (
     SELECT s.id FROM matching_snapshots s WHERE s.status IN ('executed', 'failed') AND s.created_at < ${daysAgo(SNAPSHOT_RETENTION_DAYS, now)}

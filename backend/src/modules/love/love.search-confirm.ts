@@ -49,6 +49,18 @@ export async function proposeLoveSearch(
   return { snapshotId: snapshot.id, criteriaHash: hash, expiresAt: snapshot.expiresAt.toISOString() };
 }
 
+function writeSelection(userId: string, snapshotId: string, result: Awaited<ReturnType<typeof searchLoveWithCriteria>>) {
+  return completeSnapshot(userId, snapshotId, {
+    algorithmVersion: result.engine.algorithmVersion,
+    policyVersion: result.engine.policyVersion,
+    engineParams: ENGINE_PARAMS,
+    items: result.results.map((r) => ({
+      candidateId: r.id, scoreRaw: r.raw ?? null, scoreDisplay: r.matchScore ?? null, confidence: r.confidence ?? null,
+      reasons: r.reasons ?? [], breakdown: r.breakdown ?? null, unavailable: r.unavailable ?? null,
+    })),
+  });
+}
+
 /** Étape 2 : action explicite de l'utilisateur. Seule voie de la conversation vers le moteur. */
 export async function runConfirmedLoveSearch(userId: string, input: { snapshotId: string }): Promise<LoveSearchOutcome> {
   await assertLoveAdultUser(userId);
@@ -56,7 +68,8 @@ export async function runConfirmedLoveSearch(userId: string, input: { snapshotId
   if (!claimed) {
     const existing = await getOwnedSnapshot(userId, input.snapshotId);
     if (!existing) throw snapshotNotFound();
-    if (existing.status === 'proposed') {
+    // Proposition expirée, ou exécution abandonnée en route (bail dépassé) : rien n'a été produit.
+    if (existing.status === 'proposed' || (existing.status === 'running' && existing.expiresAt.getTime() <= Date.now())) {
       throw new AppError(410, 'LOVE_SEARCH_PROPOSAL_EXPIRED', 'Cette proposition de recherche a expiré. Confirme à nouveau tes critères.');
     }
     throw AppError.conflict('Cette recherche a déjà été lancée.', 'LOVE_SEARCH_ALREADY_RUN');
@@ -91,21 +104,23 @@ export async function runConfirmedLoveSearch(userId: string, input: { snapshotId
       await quota?.refund();
       await releaseSnapshotClaim(userId, claimed.id);
     } else {
+      // Refus métier : aucune sélection produite non plus, le quota est rendu.
       loveSearchOutcomesTotal.inc({ outcome: 'failed' });
+      await quota?.refund();
       await failSnapshot(userId, claimed.id, error instanceof AppError ? error.code : 'LOVE_SEARCH_FAILED');
     }
     throw error;
   }
 
-  await completeSnapshot(userId, claimed.id, {
-    algorithmVersion: result.engine.algorithmVersion,
-    policyVersion: result.engine.policyVersion,
-    engineParams: ENGINE_PARAMS,
-    items: result.results.map((r) => ({
-      candidateId: r.id, scoreRaw: r.raw ?? null, scoreDisplay: r.matchScore ?? null, confidence: r.confidence ?? null,
-      reasons: r.reasons ?? [], breakdown: r.breakdown ?? null, unavailable: r.unavailable ?? null,
-    })),
-  });
+  try {
+    await writeSelection(userId, claimed.id, result);
+  } catch (error) {
+    // Liste non enregistrée : elle n'a pas été montrée. Quota rendu, proposition de nouveau utilisable.
+    loveSearchOutcomesTotal.inc({ outcome: 'failed' });
+    await quota?.refund();
+    await releaseSnapshotClaim(userId, claimed.id);
+    throw error;
+  }
 
   // #350-c : dénominateurs des taux de rendu, de vue et d'acceptation par rang.
   loveSearchOutcomesTotal.inc({ outcome: result.results.length > 0 ? 'results' : 'empty' });

@@ -6,12 +6,17 @@
  * moteur, vide comprise) ou `failed` (panne, aucune liste). Toute lecture est filtrée par
  * l'utilisateur : le snapshot d'un autre est indiscernable d'un snapshot absent.
  */
-import { and, asc, eq, gt } from 'drizzle-orm';
+import { and, asc, eq, gt, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import type { MATCHING_SNAPSHOT_SOURCES, MatchingSnapshot, MatchingSnapshotItem } from './love.snapshots.schema';
 
 export const SNAPSHOT_PROPOSAL_TTL_MS = 15 * 60 * 1000;
+/**
+ * Bail d'exécution : un snapshot `running` dont l'échéance est passée a été abandonné (processus
+ * arrêté entre la réservation et l'écriture). Il n'est plus « déjà lancé » et la purge l'efface.
+ */
+export const SNAPSHOT_RUN_LEASE_MS = 2 * 60 * 1000;
 /** Fenêtre pendant laquelle une action (#347) peut viser un snapshot exécuté. */
 export const SNAPSHOT_ACTION_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -73,7 +78,7 @@ export async function getOwnedSnapshotWithItems(
  */
 export async function claimProposedSnapshot(userId: string, snapshotId: string, now = new Date()): Promise<MatchingSnapshot | null> {
   const [row] = await db.update(schema.matchingSnapshots)
-    .set({ status: 'running' })
+    .set({ status: 'running', expiresAt: new Date(now.getTime() + SNAPSHOT_RUN_LEASE_MS) })
     .where(and(
       eq(schema.matchingSnapshots.id, snapshotId),
       eq(schema.matchingSnapshots.userId, userId),
@@ -83,9 +88,13 @@ export async function claimProposedSnapshot(userId: string, snapshotId: string, 
   return row ?? null;
 }
 
-/** Remet en `proposed` un snapshot réservé dont l'exécution a échoué techniquement (nouvel essai possible). */
+/**
+ * Remet en `proposed` un snapshot réservé dont l'exécution a échoué techniquement (nouvel essai
+ * possible), avec l'échéance d'origine de la proposition.
+ */
 export async function releaseSnapshotClaim(userId: string, snapshotId: string): Promise<void> {
-  await db.update(schema.matchingSnapshots).set({ status: 'proposed' })
+  await db.update(schema.matchingSnapshots)
+    .set({ status: 'proposed', expiresAt: sql`${schema.matchingSnapshots.createdAt} + make_interval(secs => ${SNAPSHOT_PROPOSAL_TTL_MS / 1000})` })
     .where(and(eq(schema.matchingSnapshots.id, snapshotId), eq(schema.matchingSnapshots.userId, userId),
       eq(schema.matchingSnapshots.status, 'running')));
 }
