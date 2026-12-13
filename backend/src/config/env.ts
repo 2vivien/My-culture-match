@@ -97,6 +97,19 @@ const envSchema = z.object({
   AI_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   AI_TIMEOUT_MS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(500).max(60000).optional()),
   LOVE_SWIPE_REQUIRES_SNAPSHOT: z.enum(['log', 'enforce']).default('log'),
+  // #349-c : voix (relu à l'appel par infrastructure/ai/speech-config.ts). Absent = désactivée.
+  STT_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['openai_compatible', 'fake']).optional()),
+  STT_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  STT_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  STT_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  STT_TIMEOUT_MS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(1000).max(120000).optional()),
+  TTS_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['openai_compatible', 'fake']).optional()),
+  TTS_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  TTS_VOICE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  TTS_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  TTS_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  // Transcriptions par utilisateur et par jour (UTC).
+  AGENT_STT_DAILY_LIMIT: z.coerce.number().int().min(0).default(30),
 
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
   FEATURE_EXPLORE_V2: booleanFlag.default(false),
