@@ -5,6 +5,7 @@
  */
 import { appendAgentMessage, recentUserTurns, recordAgentSignals } from '../agent/agent.repository';
 import { beginAgentTurn, withTurnLock } from '../agent/agent.turn';
+import { assertLoveAdultUser } from './love.admissibility';
 import { handleLoveConversation } from './love.conversation';
 import type { LoveConversationInput, LoveConversationResult } from './love.conversation.shared';
 import { proposeLoveSearch } from './love.search-confirm';
@@ -19,6 +20,8 @@ export function runLoveConversationTurn(userId: string, input: LoveConversationI
 }
 
 async function runTurn(userId: string, input: LoveConversationInput): Promise<LoveConversationResult> {
+  // Avant tout enregistrement : un compte non admissible à Love (mineur compris) ne laisse aucun message.
+  await assertLoveAdultUser(userId);
   const { conversationId, message } = await beginAgentTurn(userId, 'love', input);
 
   const turns = await recentUserTurns(userId, conversationId, LOVE_TURN_WINDOW);

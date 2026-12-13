@@ -124,5 +124,8 @@ describe('Âge de la personne qui utilise Love', () => {
     // Aucun like n'a été enregistré.
     const likes = await db.select().from(schema.loveMatches).where(eq(schema.loveMatches.userId, minor.userId));
     expect(likes).toHaveLength(0);
+    // Ni conversation ni message Love conservés pour le mineur.
+    expect(await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.userId, minor.userId))).toHaveLength(0);
+    expect(await db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, minor.userId))).toHaveLength(0);
   });
 });
