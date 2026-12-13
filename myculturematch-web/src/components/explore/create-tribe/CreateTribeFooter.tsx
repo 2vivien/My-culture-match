@@ -12,6 +12,7 @@ interface CreateTribeFooterProps {
   selectedTopicsCount: number;
   tribeName: string;
   tribeDescription: string;
+  submitting?: boolean;
 }
 
 export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
@@ -24,6 +25,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
   selectedTopicsCount,
   tribeName,
   tribeDescription,
+  submitting = false,
 }) => {
   const tribeCreateError = useUIStore((s) => s.tribeCreateError);
   return (
@@ -100,15 +102,15 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
           <button
             type="button"
             onClick={onSubmit}
-            disabled={!tribeName.trim() || !tribeDescription.trim()}
+            disabled={!tribeName.trim() || !tribeDescription.trim() || submitting}
             className={cn(
               "px-6 py-2.5 rounded-full text-xs font-black uppercase tracking-wider cursor-pointer transition-all",
-              tribeName.trim() && tribeDescription.trim()
+              tribeName.trim() && tribeDescription.trim() && !submitting
                 ? "bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 border border-zinc-400 dark:border-zinc-600 hover:bg-zinc-300 dark:hover:bg-zinc-700"
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
             )}
           >
-            Create Tribu
+            {submitting ? 'Creating…' : 'Create Tribu'}
           </button>
         )}
 

@@ -51,6 +51,7 @@ import {
   reportTribe,
   reportTribePost,
   listTribeReports,
+  resolveTribeReport,
 } from './tribes.service';
 import { createPost } from '../posts/posts.service';
 import { createPostSchema } from '../posts/posts.schemas';
@@ -294,6 +295,13 @@ tribesModule.get('/:id/reports', zValidator('query', listTribesQuerySchema), asy
   const { userId } = c.get('auth');
   const { cursor, limit } = c.req.valid('query');
   const result = await listTribeReports(c.req.param('id'), userId, cursor, limit);
+  return c.json(result, 200);
+});
+
+// POST /api/tribes/:id/reports/:reportId/resolve — décision persistée du modérateur (#243)
+tribesModule.post('/:id/reports/:reportId/resolve', zValidator('json', z.object({ action: z.enum(['dismissed', 'actioned']) }).strict()), async (c) => {
+  const { userId } = c.get('auth');
+  const result = await resolveTribeReport(c.req.param('id'), userId, c.req.param('reportId'), c.req.valid('json').action);
   return c.json(result, 200);
 });
 

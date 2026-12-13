@@ -13,14 +13,18 @@ export const TribuModeratorRequestModal: React.FC<Props> = ({ open, tribeName, o
   const [comment, setComment] = useState('');
   const [sending, setSending] = useState(false);
   const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
 
   if (!open) return null;
 
   const submit = async () => {
     setSending(true);
+    setError('');
     try {
       await onSubmit(comment);
       setDone(true);
+    } catch {
+      setError("L'envoi a échoué — ton message est conservé, réessaie.");
     } finally {
       setSending(false);
     }
@@ -52,6 +56,11 @@ export const TribuModeratorRequestModal: React.FC<Props> = ({ open, tribeName, o
               placeholder="Ton message (facultatif)"
               className="mt-3 w-full h-28 resize-none rounded-xl border border-app-border bg-zinc-50 dark:bg-zinc-950 px-4 py-3 text-sm outline-none focus:border-zinc-400"
             />
+            {error && (
+              <p role="alert" className="mt-3 rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/40 px-3 py-2 text-xs font-bold text-red-700 dark:text-red-300">
+                {error}
+              </p>
+            )}
             <div className="mt-4 flex justify-end gap-3">
               <button type="button" onClick={onClose} className="rounded-full bg-zinc-100 px-5 py-2.5 text-xs font-bold cursor-pointer">Annuler</button>
               <button type="button" onClick={() => void submit()} disabled={sending} className="rounded-full bg-zinc-200 border border-zinc-400 px-5 py-2.5 text-xs font-black cursor-pointer disabled:opacity-50">

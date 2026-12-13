@@ -33,7 +33,6 @@ export const ManageCommunityPage: React.FC = () => {
   const [feedback, setFeedback] = useState('');
   const [hiddenJoin, setHiddenJoin] = useState<string[]>([]);
   const [hiddenMod, setHiddenMod] = useState<string[]>([]);
-  const [hiddenReports, setHiddenReports] = useState<string[]>([]);
   const [permissionFor, setPermissionFor] = useState<{ id: string; userId: string; name: string } | null>(null);
   const [grantDelete, setGrantDelete] = useState(false);
   const [grantAll, setGrantAll] = useState(false);
@@ -91,10 +90,17 @@ export const ManageCommunityPage: React.FC = () => {
   const visibleJoin = joinList.filter((r) => !hiddenJoin.includes(r.id));
   const visibleMod = modList.filter((r) => !hiddenMod.includes(r.id));
   const requestsCount = visibleJoin.length + visibleMod.length;
-  const visibleReports = reports.filter((r) => !hiddenReports.includes(r.id));
+  const visibleReports = reports;
 
 
   const refresh = () => queryClient.invalidateQueries();
+
+  const resolveReport = (reportId: string, action: 'dismissed' | 'actioned') => {
+    if (!tribeInfo) return;
+    void tribuService.resolveTribeReport(tribeInfo.id, reportId, action)
+      .then(() => refresh())
+      .catch(() => setFeedback('Impossible de résoudre ce signalement pour le moment — réessaie.'));
+  };
 
   React.useEffect(() => {
     if (tribeInfo && !canManage) navigate('Tribu');
@@ -318,9 +324,11 @@ export const ManageCommunityPage: React.FC = () => {
             <div key={r.id} className="border-b border-app-border py-3 last:border-0">
               <p className="text-sm font-bold">{r.reason ?? 'Signalement'}</p>
               <p className="text-[11px] text-zinc-500">{(r as { reporterName?: string }).reporterName ?? 'Membre'} · {new Date(r.createdAt).toLocaleDateString('fr-FR')}</p>
-              <div className="mt-2 flex gap-2">
+              <div className="mt-2 flex flex-wrap gap-2">
                 <button type="button" onClick={() => { setSelectedPostId((r as { targetId?: string }).targetId ?? r.id); navigate('PostDetail'); }} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Voir le post</button>
-                <button type="button" onClick={() => { void postService.deletePost((r as { targetId?: string }).targetId ?? r.id).then(() => { setHiddenReports((prev) => [...prev, r.id]); refresh(); }).catch(() => undefined); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-[11px] font-black text-white cursor-pointer">Supprimer le post</button>
+                <button type="button" onClick={() => { void postService.deletePost((r as { targetId?: string }).targetId ?? r.id).then(() => resolveReport(r.id, 'actioned')).catch(() => setFeedback('Impossible de traiter ce signalement — réessaie.')); }} className="rounded-full bg-[#e77259] px-3 py-1.5 text-[11px] font-black text-white cursor-pointer">Supprimer le post</button>
+                <button type="button" onClick={() => resolveReport(r.id, 'actioned')} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Résoudre</button>
+                <button type="button" onClick={() => resolveReport(r.id, 'dismissed')} className="rounded-full border border-zinc-400 px-3 py-1.5 text-[11px] font-bold cursor-pointer">Classer sans suite</button>
               </div>
             </div>
           ))}

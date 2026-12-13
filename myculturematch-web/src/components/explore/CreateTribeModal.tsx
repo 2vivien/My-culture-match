@@ -27,6 +27,7 @@ export const CreateTribeModal: React.FC = () => {
     prevStep,
     handleSubmit,
     closeModal,
+    isSubmitting,
   } = useCreateTribe();
 
   return (
@@ -84,6 +85,7 @@ export const CreateTribeModal: React.FC = () => {
               selectedTopicsCount={selectedTopics.length}
               tribeName={tribeName}
               tribeDescription={tribeDescription}
+              submitting={isSubmitting}
             />
           </motion.div>
         </div>
