@@ -10,3 +10,8 @@
 .tmp/
 dump.rdb
 *.local
+
+# Editor recovery files
+*.swp
+*.swo
+*~
