@@ -123,7 +123,7 @@ export const PostHeader = ({ postId, author, date, tribe, communityOnly = false,
     return (
       <div className="flex items-start justify-between mb-4 relative">
         <button type="button" onClick={openCommunity} className="flex items-center gap-3 text-left cursor-pointer group">
-          <ProfileAvatar src={tribe.avatar} alt={communityName} size="sm" glow="brand" shape="cloud" />
+          <ProfileAvatar src={tribe.avatar ?? undefined} alt={communityName} size="sm" glow="brand" shape="cloud" />
           <span className="min-w-0">
             <span className="flex flex-wrap items-center gap-1.5 text-sm font-black text-app-black dark:text-zinc-100">
               <span className="truncate">v/{communityName}</span>

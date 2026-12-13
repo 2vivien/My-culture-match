@@ -27,7 +27,7 @@ const PAGE_SIZE = 30;
 
 export type CommentSort = 'best' | 'top' | 'new' | 'old';
 
-export function useComments(postId: string, sort: CommentSort = 'best', options?: { enabled?: boolean }) {
+export function useComments(postId: string | null, sort: CommentSort = 'best', options?: { enabled?: boolean }) {
   const queryClient = useQueryClient();
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const queryKey = ['comments', postId, sort];

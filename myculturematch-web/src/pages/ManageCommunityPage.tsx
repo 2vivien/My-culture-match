@@ -220,7 +220,7 @@ export const ManageCommunityPage: React.FC = () => {
           {members.filter((m) => `${m.username} ${m.name}`.toLowerCase().includes(search.toLowerCase())).map((m) => (
             <div key={m.userId} className="flex items-center gap-3 border-b border-app-border py-3 last:border-0">
               <button type="button" onClick={() => navigate('Profil', m.userId)} className="shrink-0 cursor-pointer">
-                <ProfileAvatar src={m.avatar} alt={m.name} size="sm" glow="brand" shape="cloud" />
+                <ProfileAvatar src={m.avatar ?? undefined} alt={m.name} size="sm" glow="brand" shape="cloud" />
               </button>
               <button type="button" onClick={() => navigate('Profil', m.userId)} className="min-w-0 flex-1 text-left cursor-pointer">
                 <span className="block truncate text-sm font-bold text-app-black dark:text-zinc-100">u/{m.username}</span>

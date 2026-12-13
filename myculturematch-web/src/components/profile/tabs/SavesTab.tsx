@@ -27,7 +27,7 @@ export const SavesTab: React.FC = () => {
     initialPageParam: undefined as string | undefined,
     queryFn: async ({ pageParam }) => {
       const cursor = typeof pageParam === 'string' ? `&cursor=${encodeURIComponent(pageParam)}` : '';
-      const result = await api.get<{ posts: unknown[]; nextCursor: string | null }>(
+      const result = await api.get<{ posts: Record<string, unknown>[]; nextCursor: string | null }>(
         `/api/posts/saves/list?limit=20${cursor}`,
       );
       return {

@@ -6,7 +6,7 @@ import { create } from 'zustand';
  */
 export type AgentSurface = 'love' | 'onboarding' | 'messaging';
 
-export interface AgentChatMessage {
+export interface AgentChatMessageCore {
   id: string;
   role: 'user' | 'assistant';
   content: string;
@@ -15,6 +15,9 @@ export interface AgentChatMessage {
   clientMessageId?: string;
   /** `sending` pendant l'envoi, `failed` si la réponse n'est pas arrivée (réessai possible). */
   status?: 'sending' | 'failed';
+}
+
+export interface AgentChatMessage extends AgentChatMessageCore {
   /** Données propres à la surface (critères, cartes, proposition…), jamais relues du serveur. */
   [extra: string]: unknown;
 }

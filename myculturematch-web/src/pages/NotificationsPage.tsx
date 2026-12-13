@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Award, Heart, MessageCircle, UserPlus, Sparkles, CheckCheck, Trash2, Settings2 } from 'lucide-react';
+import { Award, Heart, HeartHandshake, MessageCircle, UserPlus, Sparkles, CheckCheck, Trash2, Settings2 } from 'lucide-react';
 import { useNotifications } from '@/src/hooks/useNotifications';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
@@ -13,6 +13,8 @@ const ICONS: Record<NotificationItem['type'], typeof Award> = {
   invite: UserPlus,
   like: Heart,
   generation: Sparkles,
+  request: UserPlus,
+  match: HeartHandshake,
 };
 
 export const NotificationsPage = () => {

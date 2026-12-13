@@ -10,6 +10,8 @@ interface TribuSelectorProps {
   setIsOpen: (open: boolean) => void;
   /** null = publication sans communauté (optionnelle). */
   onSelect: (tribe: TribeOption | null) => void;
+  /** Sélecteur verrouillé (tribu imposée par le contexte). */
+  locked?: boolean;
 }
 
 export const TribuSelector: React.FC<TribuSelectorProps> = ({

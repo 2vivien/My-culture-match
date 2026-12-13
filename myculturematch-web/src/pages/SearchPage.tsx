@@ -102,7 +102,7 @@ export const SearchPage: React.FC = () => {
                   <div className="space-y-2">
                     {tribeList.map((t) => (
                       <button key={t.id} type="button" onClick={() => navigate('Tribu', t.id)} className="flex w-full items-center gap-3 rounded-xl border border-app-border bg-white dark:bg-zinc-900 p-3 text-left cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-                        <ProfileAvatar src={t.avatar} alt={t.name} size="sm" glow="brand" shape="cloud" />
+                        <ProfileAvatar src={t.avatar ?? undefined} alt={t.name} size="sm" glow="brand" shape="cloud" />
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold">v/{t.name}</span>
                           <span className="block truncate text-xs text-zinc-500">{t.memberCount} membres</span>
@@ -123,7 +123,7 @@ export const SearchPage: React.FC = () => {
                   <div className="space-y-2">
                     {userList.map((u) => (
                       <button key={u.id} type="button" onClick={() => navigate('Profil', u.id)} className="flex w-full items-center gap-3 rounded-xl border border-app-border bg-white dark:bg-zinc-900 p-3 text-left cursor-pointer hover:bg-zinc-50 dark:hover:bg-zinc-800/60">
-                        <ProfileAvatar src={u.avatar} alt={u.name} size="sm" glow="brand" shape="cloud" />
+                        <ProfileAvatar src={u.avatar ?? undefined} alt={u.name} size="sm" glow="brand" shape="cloud" />
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-bold">{u.name}</span>
                           <span className="block truncate text-xs text-zinc-500">@{u.username}</span>
@@ -158,7 +158,7 @@ export const SearchPage: React.FC = () => {
             <div className="space-y-3">
               {tribeList.slice(0, 6).map((t) => (
                 <div key={t.id} className="flex items-start gap-3">
-                  <ProfileAvatar src={t.avatar} alt={t.name} size="sm" glow="brand" shape="cloud" />
+                  <ProfileAvatar src={t.avatar ?? undefined} alt={t.name} size="sm" glow="brand" shape="cloud" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between gap-2">
                       <p className="truncate text-xs font-bold">{t.name}</p>

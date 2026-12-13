@@ -127,21 +127,21 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
   type RowProps = {
     id: string; name: string; age?: number; subtitle: string; score: number;
-    avatar: string | null; country?: string | null; glow: LoveGlow; receivedAt?: string; reasons: string[]; sample: boolean;
+    avatar: string | null; country?: string | null; glow: LoveGlow | undefined; receivedAt?: string; reasons: string[]; sample: boolean;
   };
   const Card: FC<{ item: RowProps }> = ({ item }) => {
     const color = item.glow ?? 'none';
     return (
       <article className="rounded-2xl border border-app-border bg-white p-3 dark:bg-zinc-950">
         <div className="flex items-center gap-3">
-          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="md" glow={color} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
+          <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar ?? undefined} alt={item.name} size="md" glow={color} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
             <p className="truncate text-xs text-zinc-500">{item.sample ? 'Score illustratif (exemple dev)' : item.score ? `${item.score}% d’affinité` : ''}</p>
             <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Reçue {timeAgo(item.receivedAt)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt, glow: color, reasons: item.reasons, sample: item.sample })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt ?? '', glow: color, reasons: item.reasons, sample: item.sample })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"><X className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#1877F2]"><Check className="h-4 w-4" /></button>
           </div>
@@ -153,7 +153,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   const OutgoingCard: FC<{ item: RowProps }> = ({ item }) => (
     <article className="rounded-2xl border border-app-border bg-white p-3 dark:bg-zinc-950">
       <div className="flex items-center gap-3">
-        <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar} alt={item.name} size="md" glow={item.glow ?? 'none'} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
+        <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar ?? undefined} alt={item.name} size="md" glow={item.glow ?? 'none'} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
         <div className="min-w-0 flex-1 text-left">
           <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
           <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : item.subtitle}</p>

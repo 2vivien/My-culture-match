@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { agentService, type AgentMessageDto } from '@/src/services/agentService';
 import { ApiError } from '@/src/services/api';
-import { emptySurface, useAgentConversationStore, type AgentChatMessage, type AgentConversationSummary, type AgentSurface } from '@/src/stores/useAgentConversationStore';
+import { emptySurface, useAgentConversationStore, type AgentChatMessage, type AgentChatMessageCore, type AgentConversationSummary, type AgentSurface } from '@/src/stores/useAgentConversationStore';
 
 /**
  * #349-a — Client commun des conversations de l'agent (Love, onboarding, messagerie).
@@ -25,7 +25,7 @@ export interface UseAgentConversationOptions<R extends { conversationId?: string
   welcome?: string;
   sendTurn: (input: AgentTurnInput) => Promise<R>;
   /** Message de l'agent à afficher pour une réponse (champs propres à la surface compris). */
-  toAssistant: (result: R) => Omit<AgentChatMessage, 'id' | 'role'>;
+  toAssistant: (result: R) => Omit<AgentChatMessageCore, 'id' | 'role'>;
   /** Message affiché quand un tour échoue sans réessai possible. */
   errorMessage?: (error: unknown) => string;
 }
@@ -114,7 +114,7 @@ export function useAgentConversation<R extends { conversationId?: string }>(surf
     }));
   }, [patch, surface, welcome]);
 
-  const append = useCallback((message: Omit<AgentChatMessage, 'id'> & { id?: string }) => {
+  const append = useCallback((message: Omit<AgentChatMessageCore, 'id'> & { id?: string }) => {
     setMessages((m) => [...m, { ...message, id: message.id ?? newId() }]);
   }, [setMessages]);
 

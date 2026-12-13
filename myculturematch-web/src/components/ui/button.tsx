@@ -2,7 +2,7 @@ import * as React from 'react';
 import { cn } from '@/src/lib/utils';
 import { motion } from 'framer-motion';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'onAnimationStart' | 'onAnimationEnd' | 'onDrag' | 'onDragStart' | 'onDragEnd'> {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger' | 'purple';
   size?: 'sm' | 'md' | 'lg' | 'icon';
 }

@@ -22,15 +22,15 @@ test.describe('Connexion sociale', () => {
     // GSI réel bloqué — on injecte un stub qui reproduit initialize()/prompt()/callback
     await page.route(GSI_SCRIPT, (route) => route.abort('failed'));
     await page.addInitScript(() => {
+      let cfg: { callback: (r: { credential: string }) => void } | null = null;
       (window as any).google = {
         accounts: {
           id: {
-            _cfg: null,
-            initialize(cfg: any) {
-              this._cfg = cfg;
+            initialize(c: { callback: (r: { credential: string }) => void }) {
+              cfg = c;
             },
             prompt() {
-              setTimeout(() => this._cfg?.callback({ credential: 'fake-google-id-token' }), 50);
+              setTimeout(() => cfg?.callback({ credential: 'fake-google-id-token' }), 50);
             },
             cancel() {},
             disableAutoSelect() {},

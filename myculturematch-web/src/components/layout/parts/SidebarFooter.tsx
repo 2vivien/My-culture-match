@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ComponentType } from 'react';
 import {
   Accessibility, Book, Briefcase, ChevronUp, Code2, HelpCircle, Info,
   Megaphone, Newspaper, Newspaper as Press, Scale, Star, Trophy,
@@ -7,7 +7,7 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { navigate } from '@/src/lib/router';
 import { BrandMarkIcon } from '@/src/components/ui/BrandMarkIcon';
 
-type FooterLink = { label: string; icon: typeof Info; badge?: string; tab?: string };
+type FooterLink = { label: string; icon: ComponentType<{ className?: string }>; badge?: string; tab?: string };
 
 const RESOURCES: FooterLink[] = [
   { label: 'About MyCultureMatch', icon: Info, tab: 'About' },

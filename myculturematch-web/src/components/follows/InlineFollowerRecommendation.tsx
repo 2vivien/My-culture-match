@@ -43,7 +43,7 @@ export const InlineFollowerRecommendation = ({ suggestions }: Props) => {
                 <X className="h-3.5 w-3.5" />
               </button>
               <button type="button" onClick={() => navigate('Profil', user.id)} className="mx-auto block cursor-pointer">
-                <ProfileAvatar src={user.avatar} alt={user.name} size="lg" glow="none" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} />
+                <ProfileAvatar src={user.avatar ?? undefined} alt={user.name} size="lg" glow="none" countryCode={flagCode(user.country) ?? undefined} countryFlag={resolveCountryFlag(user.country)} />
               </button>
               <button type="button" onClick={() => navigate('Profil', user.id)} className="mt-2 block w-full truncate text-sm font-bold text-app-black dark:text-zinc-100 cursor-pointer">
                 {user.username}

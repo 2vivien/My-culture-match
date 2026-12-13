@@ -1,16 +1,16 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 
-interface ProfileTabItem {
-  id: string;
+export interface ProfileTabItem {
+  id: ProfileTabId;
   label: string;
   icon?: unknown;
 }
 
-type ProfileTabId = 'About' | 'Posts' | 'Comments' | 'Saved';
+export type ProfileTabId = 'About' | 'Posts' | 'Comments' | 'Saved';
 
 interface ProfileTabsProps {
-  tabs: Array<ProfileTabItem & { id: ProfileTabId }>;
+  tabs: ProfileTabItem[];
   activeTab: ProfileTabId;
   setActiveTab: (tabId: ProfileTabId) => void;
 }
