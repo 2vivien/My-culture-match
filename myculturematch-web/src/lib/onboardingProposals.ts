@@ -5,7 +5,13 @@ import type { OnboardingData } from '@/src/lib/onboarding.schemas';
  * #349-b — Traduit une proposition de l'agent (vocabulaire de l'API) en valeur du formulaire.
  * `null` : la proposition n'a pas d'équivalent dans le formulaire, elle n'est pas préremplie.
  */
-const GENDER: Record<string, string> = { male: 'Homme', female: 'Femme', 'non-binary': 'Autre', 'prefer-not-to-say': 'Autre' };
+/**
+ * Seulement les valeurs que le formulaire enregistre telles quelles (`onboarding.service.ts`) :
+ * « Autre » s'enregistre « prefer-not-to-say ». Une proposition « non-binary » n'est donc pas
+ * préremplie, sinon la personne accepterait une valeur et le profil en garderait une autre.
+ */
+const GENDER: Record<string, string> = { male: 'Homme', female: 'Femme', 'prefer-not-to-say': 'Autre' };
+/** Idem : `dating` et `mentorship` n'ont pas d'équivalent dans le formulaire et ne sont pas préremplis. */
 const INTENTION: Record<string, string> = { marriage: 'union', friendship: 'culture', networking: 'discover' };
 
 export type ProposalPatch =
