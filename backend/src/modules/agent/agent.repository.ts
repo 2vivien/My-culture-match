@@ -29,6 +29,22 @@ export async function listAgentConversations(userId: string, surface: Surface, l
     .orderBy(desc(schema.agentConversations.updatedAt)).limit(Math.min(Math.max(limit, 1), 100));
 }
 
+/**
+ * Conversation d'une surface qui contient déjà ce `clientMessageId` : un premier message rejoué
+ * sans `conversationId` (réponse perdue en route) retrouve sa conversation au lieu d'en créer une.
+ */
+export async function findConversationByClientMessage(userId: string, surface: Surface, clientMessageId: string): Promise<string | null> {
+  const [row] = await db.select({ id: schema.agentConversations.id }).from(schema.agentMessages)
+    .innerJoin(schema.agentConversations, eq(schema.agentConversations.id, schema.agentMessages.conversationId))
+    .where(and(
+      eq(schema.agentMessages.userId, userId),
+      eq(schema.agentMessages.clientMessageId, clientMessageId),
+      eq(schema.agentConversations.userId, userId),
+      eq(schema.agentConversations.surface, surface),
+    )).limit(1);
+  return row?.id ?? null;
+}
+
 export type AppendMessageInput = {
   role: (typeof AGENT_MESSAGE_ROLES)[number];
   content: string;

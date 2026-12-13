@@ -74,6 +74,21 @@ describe('#346 : conversation Love persistée côté serveur', () => {
     expect(rows).toHaveLength(2);
   });
 
+  it("un premier message rejoué sans conversationId retrouve sa conversation (409 + conversationId, pas de doublon)", async () => {
+    const body = { clientMessageId: `first-${unique()}`, message: 'une femme de 30 ans' };
+    const first = (await (await post(alice.token, '/api/love/conversation', body)).json()) as Turn;
+    const before = await db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, alice.userId));
+    const replay = await post(alice.token, '/api/love/conversation', body);
+    expect(replay.status).toBe(409);
+    const err = (await replay.json()) as { error: { code: string; details: { conversationId: string } } };
+    expect(err.error).toMatchObject({ code: 'AGENT_MESSAGE_REPLAYED', details: { conversationId: first.conversationId } });
+    const after = await db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, alice.userId));
+    expect(after).toHaveLength(before.length);
+    // Le même identifiant reste libre sur une autre surface ou pour un autre utilisateur.
+    const other = await post(bob.token, '/api/love/conversation', body);
+    expect(other.status).toBe(200);
+  });
+
   it("la conversation d'un autre utilisateur est introuvable (404), en écriture comme en lecture", async () => {
     const first = (await (await say(alice.token, { message: 'un homme' })).json()) as Turn;
     const write = await say(bob.token, { conversationId: first.conversationId, message: 'coucou' });
