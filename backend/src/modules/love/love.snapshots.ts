@@ -132,3 +132,37 @@ export async function failSnapshot(userId: string, snapshotId: string, errorCode
   await db.update(schema.matchingSnapshots).set({ status: 'failed', errorCode })
     .where(and(eq(schema.matchingSnapshots.id, snapshotId), eq(schema.matchingSnapshots.userId, userId)));
 }
+
+/**
+ * Revue #345–350 (n6) — Recherche texte (POST /love/search) : l'utilisateur a lancé la recherche
+ * lui-même, la liste du moteur est enregistrée d'emblée en snapshot `executed` (source
+ * `text_search`), pour que ses cartes passent par les mêmes actions et le même feedback.
+ */
+export async function createExecutedSnapshot(input: {
+  userId: string;
+  criteria: unknown;
+  criteriaHash: string;
+  algorithmVersion: string;
+  policyVersion: string;
+  engineParams?: unknown;
+  items: SnapshotItemInput[];
+  now?: Date;
+}): Promise<MatchingSnapshot> {
+  const now = input.now ?? new Date();
+  return db.transaction(async (tx) => {
+    const [row] = await tx.insert(schema.matchingSnapshots).values({
+      userId: input.userId, conversationId: null, source: 'text_search', status: 'executed',
+      criteria: input.criteria, criteriaHash: input.criteriaHash, engineParams: input.engineParams ?? null,
+      algorithmVersion: input.algorithmVersion, policyVersion: input.policyVersion, resultCount: input.items.length,
+      createdAt: now, executedAt: now, expiresAt: new Date(now.getTime() + SNAPSHOT_ACTION_TTL_MS),
+    }).returning();
+    if (input.items.length > 0) {
+      await tx.insert(schema.matchingSnapshotItems).values(input.items.map((item, index) => ({
+        snapshotId: row!.id, rank: index + 1, candidateId: item.candidateId,
+        scoreRaw: num(item.scoreRaw), scoreDisplay: item.scoreDisplay ?? null, confidence: num(item.confidence),
+        reasons: item.reasons ?? [], breakdown: item.breakdown ?? null, unavailable: item.unavailable ?? null,
+      })));
+    }
+    return row!;
+  });
+}

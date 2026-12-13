@@ -7,11 +7,11 @@ import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { swipeSchema, loveSearchSchema } from './love.schemas';
 import { withIdempotency, idempotencyKeyFrom } from '../../shared/utils/idempotency';
-import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, searchLove, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
+import { getLoveCandidates, getLoveCandidate, getActiveLoveMatches, swipe, getLoveSearchQuota, getIncomingLoveRequests, getOutgoingLoveRequests, acceptLoveRequest, declineLoveRequest, cancelOutgoingLoveRequest } from './love.service';
 import { loveConversationSchema } from './love.conversation';
 import { runLoveConversationTurn } from './love.agent-turn';
 import { loveSearchConfirmSchema } from './love.conversation.shared';
-import { runConfirmedLoveSearch } from './love.search-confirm';
+import { runConfirmedLoveSearch, runTextLoveSearch } from './love.search-confirm';
 import { getOwnedSnapshotWithItems, snapshotNotFound } from './love.snapshots';
 import { loveActionSchema, runLoveSnapshotAction } from './love.actions';
 import { loveImpressionsSchema, recordLoveImpressions } from './love.impressions';
@@ -28,7 +28,8 @@ loveRoutes.get('/love/matches/:id', async (c) => { const { userId } = c.get('aut
 loveRoutes.post('/love/search', zValidator('json', loveSearchSchema), async (c) => {
   const { userId } = c.get('auth');
   const { query } = c.req.valid('json');
-  return c.json(await searchLove(userId, query), 200);
+  // La liste renvoyée est enregistrée en snapshot (source text_search) : ses cartes agissent par la sélection.
+  return c.json(await runTextLoveSearch(userId, query), 200);
 });
 
 loveRoutes.post('/love/conversation', zValidator('json', loveConversationSchema), async (c) => {

@@ -18,9 +18,9 @@ import { preferencesFollowUp, replyForOutcome } from './love.conversation.shared
 import { getLoveProfileAnswers } from './love.profile.service';
 import { consumeLoveSearchQuotaRefundable, getLoveQuota } from './love.quota.service';
 import { criteriaHash } from './love.search-confirmation';
-import { LOVE_ENGINE_UNAVAILABLE, searchLoveWithCriteria, type LoveEngineInfo } from './love.service';
+import { LOVE_ENGINE_UNAVAILABLE, searchLove, searchLoveWithCriteria, type LoveEngineInfo } from './love.service';
 import {
-  claimProposedSnapshot, completeSnapshot, createProposedSnapshot, failSnapshot, getOwnedSnapshot, releaseSnapshotClaim, snapshotNotFound,
+  claimProposedSnapshot, completeSnapshot, createExecutedSnapshot, createProposedSnapshot, failSnapshot, getOwnedSnapshot, releaseSnapshotClaim, snapshotNotFound,
 } from './love.snapshots';
 import type { LoveSearchResult } from './love.types';
 
@@ -49,15 +49,33 @@ export async function proposeLoveSearch(
   return { snapshotId: snapshot.id, criteriaHash: hash, expiresAt: snapshot.expiresAt.toISOString() };
 }
 
+const snapshotItems = (results: LoveSearchResult[]) => results.map((r) => ({
+  candidateId: r.id, scoreRaw: r.raw ?? null, scoreDisplay: r.matchScore ?? null, confidence: r.confidence ?? null,
+  reasons: r.reasons ?? [], breakdown: r.breakdown ?? null, unavailable: r.unavailable ?? null,
+}));
+
+/**
+ * POST /love/search (recherche texte, lancée par l'utilisateur) : même moteur, et la liste
+ * exacte devient un snapshot exécuté dont le client reçoit l'identifiant (actions, impressions).
+ */
+export async function runTextLoveSearch(userId: string, query: string) {
+  const result = await searchLove(userId, query);
+  const snapshot = await createExecutedSnapshot({
+    userId, criteria: result.criteria, criteriaHash: criteriaHash(result.criteria),
+    algorithmVersion: result.engine.algorithmVersion, policyVersion: result.engine.policyVersion,
+    engineParams: ENGINE_PARAMS, items: snapshotItems(result.results),
+  });
+  loveSearchOutcomesTotal.inc({ outcome: result.results.length > 0 ? 'results' : 'empty' });
+  result.results.forEach((_, index) => loveSnapshotItemsTotal.inc({ rank: rankBucket(index + 1) }));
+  return { ...result, snapshotId: snapshot.id };
+}
+
 function writeSelection(userId: string, snapshotId: string, result: Awaited<ReturnType<typeof searchLoveWithCriteria>>) {
   return completeSnapshot(userId, snapshotId, {
     algorithmVersion: result.engine.algorithmVersion,
     policyVersion: result.engine.policyVersion,
     engineParams: ENGINE_PARAMS,
-    items: result.results.map((r) => ({
-      candidateId: r.id, scoreRaw: r.raw ?? null, scoreDisplay: r.matchScore ?? null, confidence: r.confidence ?? null,
-      reasons: r.reasons ?? [], breakdown: r.breakdown ?? null, unavailable: r.unavailable ?? null,
-    })),
+    items: snapshotItems(result.results),
   });
 }
 

@@ -3,24 +3,24 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const h = vi.hoisted(() => ({
   env: { LOVE_RANKER_V2: 'on' as 'on' | 'off' },
   search: vi.fn(), consume: vi.fn(), refund: vi.fn(), getQuota: vi.fn(), assertAdult: vi.fn(), profile: vi.fn(),
-  create: vi.fn(), claim: vi.fn(), complete: vi.fn(), fail: vi.fn(), release: vi.fn(), getOwned: vi.fn(),
+  create: vi.fn(), createExecuted: vi.fn(), textSearch: vi.fn(), claim: vi.fn(), complete: vi.fn(), fail: vi.fn(), release: vi.fn(), getOwned: vi.fn(),
 }));
 vi.mock('../../../src/config/env', () => ({ env: h.env }));
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertAdult }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.profile }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveSearchQuotaRefundable: h.consume, getLoveQuota: h.getQuota }));
-vi.mock('../../../src/modules/love/love.service', () => ({ LOVE_ENGINE_UNAVAILABLE: 'LOVE_ENGINE_UNAVAILABLE', searchLoveWithCriteria: h.search }));
+vi.mock('../../../src/modules/love/love.service', () => ({ LOVE_ENGINE_UNAVAILABLE: 'LOVE_ENGINE_UNAVAILABLE', searchLoveWithCriteria: h.search, searchLove: h.textSearch }));
 vi.mock('../../../src/modules/love/love.snapshots', async () => {
   const { AppError } = await import('../../../src/shared/utils/AppError');
   return {
-    createProposedSnapshot: h.create, claimProposedSnapshot: h.claim, completeSnapshot: h.complete, failSnapshot: h.fail,
+    createProposedSnapshot: h.create, createExecutedSnapshot: h.createExecuted, claimProposedSnapshot: h.claim, completeSnapshot: h.complete, failSnapshot: h.fail,
     releaseSnapshotClaim: h.release, getOwnedSnapshot: h.getOwned,
     snapshotNotFound: () => AppError.notFound('Sélection introuvable', 'SNAPSHOT_NOT_FOUND'),
   };
 });
 import { AppError } from '../../../src/shared/utils/AppError';
 import { canonicalJson, criteriaHash } from '../../../src/modules/love/love.search-confirmation';
-import { proposeLoveSearch, runConfirmedLoveSearch } from '../../../src/modules/love/love.search-confirm';
+import { proposeLoveSearch, runConfirmedLoveSearch, runTextLoveSearch } from '../../../src/modules/love/love.search-confirm';
 
 const criteria = { genders: ['female' as const], ageMin: 25, relationshipGoal: 'serious' as const, keywords: [] as string[] };
 const engine = { algorithmVersion: 'love-v2', policyVersion: 'love-v2-1' };
@@ -145,5 +145,18 @@ describe('#345/#346 : POST /love/searches', () => {
     expect(h.consume).not.toHaveBeenCalled();
     expect(h.complete).toHaveBeenCalledWith('u1', 's1', expect.objectContaining({ algorithmVersion: 'legacy' }));
     expect(out.remainingSearches).toBe(3);
+  });
+});
+
+describe('POST /love/search : la recherche texte devient un snapshot exécuté', () => {
+  it('enregistre la liste exacte du moteur (source text_search) et renvoie son identifiant', async () => {
+    h.textSearch.mockResolvedValue({ query: 'q', criteria, results: [{ id: 'c2', matchScore: 81, reasons: ['r2'] }], remainingSearches: 2, engine });
+    h.createExecuted.mockResolvedValue({ id: 'snap-text' });
+    const out = await runTextLoveSearch('u1', 'une femme sérieuse');
+    expect(h.createExecuted).toHaveBeenCalledWith(expect.objectContaining({
+      userId: 'u1', criteria, criteriaHash: criteriaHash(criteria), algorithmVersion: 'love-v2',
+      items: [expect.objectContaining({ candidateId: 'c2', scoreDisplay: 81 })],
+    }));
+    expect(out).toMatchObject({ snapshotId: 'snap-text', results: [{ id: 'c2' }] });
   });
 });
