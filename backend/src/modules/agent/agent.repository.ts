@@ -79,6 +79,13 @@ export async function appendAgentMessage(
   return { message: existing, replayed: true };
 }
 
+/** Un message de l'utilisateur, ou null : celui d'un autre est indiscernable d'un absent. */
+export async function getOwnedMessage(userId: string, messageId: string): Promise<AgentMessage | null> {
+  const [row] = await db.select().from(schema.agentMessages)
+    .where(and(eq(schema.agentMessages.id, messageId), eq(schema.agentMessages.userId, userId))).limit(1);
+  return row ?? null;
+}
+
 /** Messages d'une conversation de l'utilisateur, du plus ancien au plus récent ; `before` pagine vers le passé. */
 export async function listAgentMessages(
   userId: string, conversationId: string, options: { before?: Date; limit?: number } = {},

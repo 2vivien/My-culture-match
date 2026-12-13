@@ -13,6 +13,8 @@ import {
 } from './agent.repository';
 import { agentTurnSchema } from './agent.turn';
 import { runOnboardingTurn, toProposal } from './onboarding-turn';
+import { MAX_AUDIO_BYTES, speakMessage, transcribeForUser } from './agent.speech';
+import { AppError } from '../../shared/utils/AppError';
 
 const surfaceSchema = z.enum(AGENT_SURFACES);
 const createSchema = z.object({ surface: surfaceSchema, title: z.string().trim().min(1).max(120).optional() }).strict();
@@ -75,6 +77,34 @@ agentRoutes.post('/agent/signals/:id/reject', async (c) => {
   const { userId } = c.get('auth');
   const row = await rejectAgentSignal(userId, c.req.param('id'));
   return c.json({ signalId: row.id, status: row.status }, 200);
+});
+
+/**
+ * #349-c — Dictée : multipart `audio` (webm ou ogg, 60 s et 5 Mo au plus), `durationMs`, `lang`.
+ * Le texte revient pour relecture ; rien n'est enregistré ici.
+ */
+agentRoutes.post('/agent/transcriptions', async (c) => {
+  const { userId } = c.get('auth');
+  const declared = Number(c.req.header('content-length') ?? 0);
+  if (declared > MAX_AUDIO_BYTES + 64 * 1024) throw new AppError(413, 'AUDIO_TOO_LARGE', 'Enregistrement trop lourd (5 Mo au plus)');
+  const form = await c.req.formData().catch(() => null);
+  const file = form?.get('audio');
+  if (!form || !(file instanceof File)) throw AppError.badRequest('Champ audio manquant', 'AUDIO_MISSING');
+  const durationRaw = form.get('durationMs');
+  const durationMs = typeof durationRaw === 'string' && durationRaw !== '' ? Number(durationRaw) : undefined;
+  if (durationMs !== undefined && (!Number.isFinite(durationMs) || durationMs < 0)) throw AppError.badRequest('Durée invalide', 'AUDIO_DURATION_INVALID');
+  const lang = form.get('lang');
+  return c.json(await transcribeForUser(userId, {
+    bytes: new Uint8Array(await file.arrayBuffer()), mime: file.type, durationMs,
+    ...(typeof lang === 'string' && /^[a-z]{2}$/.test(lang) ? { lang } : {}),
+  }), 200);
+});
+
+/** Lecture à voix haute d'un message de l'agent (optionnelle). Flux non stocké. */
+agentRoutes.post('/agent/messages/:id/speech', async (c) => {
+  const { userId } = c.get('auth');
+  const { audio, mime } = await speakMessage(userId, c.req.param('id'));
+  return c.body(new Uint8Array(audio), 200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
 });
 
 export { agentRoutes };
