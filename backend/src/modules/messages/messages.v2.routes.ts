@@ -110,7 +110,7 @@ routes.post('/conversations/:id/messages/reply', async (c) => {
 routes.post('/conversations/:id/typing', async (c) => {
   const { userId } = c.get('auth'); const conversationId = c.req.param('id'); const { typing } = typingSchema.parse(await c.req.json());
   await assertParticipant(conversationId, userId);
-  for (const id of await participantIds(conversationId)) if (id !== userId) emitToUser(id, typing ? 'typing:start' : 'typing:stop', { conversationId, userId });
+  for (const id of await eventRecipients(conversationId)) if (id !== userId) emitToUser(id, typing ? 'typing:start' : 'typing:stop', { conversationId, userId });
   return c.json({ success: true });
 });
 
@@ -132,7 +132,7 @@ routes.get('/conversations/:id/pins', async (c) => {
 
 routes.post('/conversations/:id/read', async (c) => {
   const { userId } = c.get('auth'); const conversationId = c.req.param('id'); const result = await markConversationRead(conversationId, userId);
-  for (const id of await participantIds(conversationId)) if (id !== userId) emitToUser(id, 'message:read', { conversationId, userId });
+  for (const id of await eventRecipients(conversationId)) if (id !== userId) emitToUser(id, 'message:read', { conversationId, userId });
   return c.json(result);
 });
 
