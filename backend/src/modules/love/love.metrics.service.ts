@@ -12,7 +12,11 @@ export interface LoveMetricsSummary {
   prometheus: { searches: string; cardsDisplayed: string };
   /** #350-c : pilotage du matching sur la période (vues love_searches_daily_v et love_rank_funnel_daily_v). */
   matching: LoveMatchingMetrics;
-  /** #350-c : erreurs du moteur et du LLM depuis le démarrage de ce processus (compteurs Prometheus). */
+  /**
+   * #350-c : erreurs du moteur et du LLM depuis le démarrage de ce processus (compteurs Prometheus).
+   * Valeurs propres à l'instance qui répond, remises à zéro à chaque déploiement : la vue complète
+   * est dans Prometheus (love_engine_errors_total, ai_requests_total).
+   */
   errors: { since: string; engine: number; ai: Record<string, number> };
 }
 

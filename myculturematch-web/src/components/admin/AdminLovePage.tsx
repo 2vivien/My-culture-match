@@ -75,7 +75,7 @@ export const AdminLovePage: React.FC = () => {
       </section>
 
       <section className="rounded-2xl border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4">
-        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-app-black dark:text-white"><AlertTriangle className="h-4 w-4 text-amber-500" />Erreurs depuis le {new Date(errors.since).toLocaleString('fr-FR')}</h3>
+        <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-app-black dark:text-white"><AlertTriangle className="h-4 w-4 text-amber-500" />Erreurs de cette instance du serveur depuis son démarrage, le {new Date(errors.since).toLocaleString('fr-FR')}</h3>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat label="Moteur Love" value={errors.engine} />
           {aiErrors.length === 0 ? <Stat label="LLM" value={0} /> : aiErrors.map(([k, v]) => <Stat key={k} label={`LLM : ${AI_OUTCOMES[k] ?? k}`} value={v} />)}
