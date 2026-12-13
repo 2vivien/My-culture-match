@@ -84,18 +84,15 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* L'onboarding est rendu hors d'AnimatePresence : en mode « wait », la sortie de l'app
+          ne se terminait jamais après une inscription et l'écran restait blanc. */}
+      {isAuthenticated && !isOnboarded ? (
+        <motion.div key="onboarding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full h-full">
+          <OnboardingPage />
+        </motion.div>
+      ) : (
       <AnimatePresence mode="wait">
-        {isAuthenticated && !isOnboarded ? (
-          <motion.div
-            key="onboarding"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="w-full h-full"
-          >
-            <OnboardingPage />
-          </motion.div>
-        ) : activeTab === 'About' ? (
+        {activeTab === 'About' ? (
           <motion.div
             key="about"
             initial={{ opacity: 0 }}
@@ -187,6 +184,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      )}
       {/* Home accessible sans compte : la connexion s'ouvre en popup, sans changer de page. */}
       <AuthModal />
       <ChatPopup />
