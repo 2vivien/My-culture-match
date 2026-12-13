@@ -18,6 +18,8 @@ const LLM_ZONE = [
 ].map(love).concat(
   // #348 : extracteur d'intention et adaptateurs LLM.
   resolve(SRC, 'modules/agent/intent-extractor.ts'),
+  // #349-b : propose des valeurs d'onboarding, n'écrit jamais le profil.
+  resolve(SRC, 'modules/agent/onboarding-extractor.ts'),
   resolve(SRC, 'infrastructure/ai/config.ts'),
   resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
   resolve(SRC, 'infrastructure/ai/anthropic.ts'),
@@ -29,7 +31,11 @@ const FORBIDDEN = [
   'love.search.ts', 'love.ranking.ts', 'love.retrieval.ts', 'love.rerank.ts', 'love.candidates.ts',
   'love.service.ts', 'love.swipe.ts', 'love.requests.ts', 'love.search-confirm.ts', 'love.snapshots.ts', 'love.actions.ts',
   'legacy/love-legacy.search.ts', 'legacy/love-legacy.candidates.ts',
-].map(love).concat(resolve(SRC, 'modules/culture-engine/scoring.ts'));
+].map(love).concat(
+  resolve(SRC, 'modules/culture-engine/scoring.ts'),
+  // #349-b : seule la route d'onboarding écrit le profil (la conversation Love peut le lire).
+  resolve(SRC, 'modules/onboarding/onboarding.service.ts'),
+);
 
 const IMPORT_RE = /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 
