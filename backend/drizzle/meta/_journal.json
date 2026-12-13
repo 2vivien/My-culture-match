@@ -414,6 +414,20 @@
       "when": 1797100010000,
       "tag": "0058_user_settings_autoplay",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797100020000,
+      "tag": "0059_retention_created_at_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797100030000,
+      "tag": "0060_love_pool_idx",
+      "breakpoints": true
     }
   ]
 }

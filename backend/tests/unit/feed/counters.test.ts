@@ -21,7 +21,7 @@ vi.mock('../../../src/infrastructure/database', () => ({
 }));
 
 import {
-  decrementCounter, dirtySetKey, flushCounters, flushTribeVisitors, getCounterDeltas,
+  decrementCounter, dirtySetKey, flushCounters, flushTribeVisitors, getCounterDeltas, getCounterDeltasBatch,
   getDirtyPostIds, incrementCounter, tribeVisitorsDirtyKey,
 } from '../../../src/modules/feed/counters';
 
@@ -51,6 +51,24 @@ describe('compteurs temps réel', () => {
     expect(h.redis.mget).toHaveBeenCalledWith([
       'post:p1:d:likes', 'post:p1:d:comments', 'post:p1:d:views', 'post:p1:d:saves', 'post:p1:d:shares',
     ]);
+  });
+
+  it('batch : un seul mget pour plusieurs posts, clés alignées par post', async () => {
+    h.redis.mget.mockResolvedValue(['1', null, null, null, null, null, '3', null, null, '2']);
+    const result = await getCounterDeltasBatch(['p1', 'p2', 'p1']);
+    expect(h.redis.mget).toHaveBeenCalledTimes(1);
+    expect(h.redis.mget).toHaveBeenCalledWith([
+      'post:p1:d:likes', 'post:p1:d:comments', 'post:p1:d:views', 'post:p1:d:saves', 'post:p1:d:shares',
+      'post:p2:d:likes', 'post:p2:d:comments', 'post:p2:d:views', 'post:p2:d:saves', 'post:p2:d:shares',
+    ]);
+    expect(result.get('p1')).toEqual({ likes: 1, comments: 0, views: 0, saves: 0, shares: 0 });
+    expect(result.get('p2')).toEqual({ likes: 0, comments: 3, views: 0, saves: 0, shares: 2 });
+    expect(result.size).toBe(2);
+  });
+
+  it('batch : liste vide = aucun appel Redis', async () => {
+    await expect(getCounterDeltasBatch([])).resolves.toEqual(new Map());
+    expect(h.redis.mget).not.toHaveBeenCalled();
   });
 
   it('liste les posts sales avec la limite demandée', async () => {

@@ -7,7 +7,7 @@ vi.mock('../../../src/config/env', () => ({ env: { REDIS_URL: 'redis://test' } }
 const h = vi.hoisted(() => ({
   logger: { info: vi.fn(), error: vi.fn() },
   redis: { scan: vi.fn(), ttl: vi.fn(), del: vi.fn() },
-  db: { delete: vi.fn(), select: vi.fn() },
+  db: { delete: vi.fn(), select: vi.fn(), execute: vi.fn() },
   warmSuggestions: vi.fn(),
   revealDue: vi.fn(),
 }));
@@ -24,7 +24,7 @@ vi.mock('../../../src/modules/follows/follow-suggestion.cache', () => ({ warmFol
 vi.mock('../../../src/modules/temporal-messages/temporal-messages.service', () => ({ revealDueTemporalMessages: h.revealDue }));
 
 import {
-  cleanupExpiredSessions, cleanupPresenceKeys, closeCronQueues, generateDailySuggestions, revealTemporalMessages,
+  cleanupAbuseEvents, cleanupExpiredSessions, cleanupLoveEvents, cleanupPresenceKeys, closeCronQueues, generateDailySuggestions, revealTemporalMessages,
   startCronWorkers,
 } from '../../../src/modules/workers/crons';
 import { fakeQueues, fakeWorkers } from '../helpers/bullmq-fake';
@@ -81,6 +81,20 @@ describe('revealTemporalMessages', () => {
     h.revealDue.mockResolvedValue(3);
     await expect(revealTemporalMessages()).resolves.toBe(3);
     expect(h.revealDue).toHaveBeenCalledWith(100);
+  });
+});
+
+describe('purges de rétention (#369 : compteur `count` du driver, lots rattrapés)', () => {
+  it('cleanupLoveEvents draine les lots pleins jusqu’au lot partiel', async () => {
+    h.db.execute.mockResolvedValueOnce({ count: 1000 }).mockResolvedValueOnce({ count: 5 });
+    await expect(cleanupLoveEvents()).resolves.toBe(1005);
+    expect(h.db.execute).toHaveBeenCalledTimes(2);
+  });
+
+  it('cleanupAbuseEvents renvoie le total supprimé', async () => {
+    h.db.execute.mockResolvedValueOnce({ count: 3 });
+    await expect(cleanupAbuseEvents()).resolves.toBe(3);
+    expect(h.db.execute).toHaveBeenCalledTimes(1);
   });
 });
 
