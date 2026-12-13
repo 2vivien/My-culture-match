@@ -59,12 +59,13 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
  * provenance et leur statut), snapshots avec leurs éléments, feedback. L'audio n'est jamais stocké.
  */
 async function exportAgentMemory(userId: string) {
-  const [agentConversations, agentMessages, agentSignals, matchingSnapshots, matchingFeedback] = await Promise.all([
+  const [agentConversations, agentMessages, agentSignals, matchingSnapshots, matchingFeedback, loveActions] = await Promise.all([
     db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.agentMessages).where(eq(schema.agentMessages.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.agentSignals).where(eq(schema.agentSignals.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.userId, userId)).limit(ROW_LIMIT),
     db.select().from(schema.matchingFeedbackEvents).where(eq(schema.matchingFeedbackEvents.userId, userId)).limit(ROW_LIMIT),
+    db.select().from(schema.loveActions).where(eq(schema.loveActions.userId, userId)).limit(ROW_LIMIT),
   ]);
   const snapshotIds = matchingSnapshots.map((s) => s.id);
   const items = snapshotIds.length
@@ -76,7 +77,7 @@ async function exportAgentMemory(userId: string) {
   return {
     agentConversations, agentMessages, agentSignals,
     matchingSnapshots: matchingSnapshots.map((s) => ({ ...s, items: items.filter((i) => i.snapshotId === s.id) })),
-    matchingFeedback,
+    matchingFeedback, loveActions,
   };
 }
 
