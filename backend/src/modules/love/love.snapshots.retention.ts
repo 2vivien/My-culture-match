@@ -7,7 +7,11 @@ import { db } from '../../infrastructure/database';
 
 /** Sélections exécutées (ou échouées) relisibles 180 jours. */
 export const SNAPSHOT_RETENTION_DAYS = 180;
-/** Feedback (like, pass, ouverture…) conservé 24 mois ; il garde en vie son snapshot jusque-là. */
+/**
+ * Feedback conservé 24 mois. Seul un événement serveur (accept, pass, demande, match, blocage…)
+ * garde son snapshot en vie jusque-là : un simple rendu ou une vue côté client ne prolonge pas
+ * une sélection au-delà de 180 jours.
+ */
 export const FEEDBACK_RETENTION_DAYS = 730;
 export const SNAPSHOT_PURGE_BATCH = 1000;
 
@@ -23,9 +27,9 @@ export async function purgeMatchingSnapshots(now: Date = new Date(), batch = SNA
   // Propositions jamais cliquées (15 min) et exécutions abandonnées (bail dépassé) : rien n'a été montré.
   const proposals = affected(await db.execute(sql`DELETE FROM matching_snapshots WHERE id IN (
     SELECT id FROM matching_snapshots WHERE status IN ('proposed', 'expired', 'running') AND expires_at < ${nowIso} LIMIT ${batch})`));
-  // Sélections anciennes, sauf si un feedback encore conservé y fait référence.
+  // Sélections anciennes, sauf si un feedback serveur encore conservé y fait référence (ses impressions partent avec elles).
   const snapshots = affected(await db.execute(sql`DELETE FROM matching_snapshots WHERE id IN (
     SELECT s.id FROM matching_snapshots s WHERE s.status IN ('executed', 'failed') AND s.created_at < ${daysAgo(SNAPSHOT_RETENTION_DAYS, now)}
-      AND NOT EXISTS (SELECT 1 FROM matching_feedback_events f WHERE f.snapshot_id = s.id) LIMIT ${batch})`));
+      AND NOT EXISTS (SELECT 1 FROM matching_feedback_events f WHERE f.snapshot_id = s.id AND f.reported_by = 'server') LIMIT ${batch})`));
   return { feedback, proposals, snapshots };
 }

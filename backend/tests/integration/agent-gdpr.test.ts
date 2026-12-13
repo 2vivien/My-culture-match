@@ -106,7 +106,10 @@ describe('#346 : RGPD de la mémoire agent et des snapshots', () => {
     const executedOld = { ...base, status: 'executed' as const, algorithmVersion: 'love-v2', resultCount: 0, executedAt: old, createdAt: old, expiresAt: old };
     const [stale] = await db.insert(schema.matchingSnapshots).values(executedOld).returning();
     const [kept] = await db.insert(schema.matchingSnapshots).values(executedOld).returning();
-    await db.insert(schema.matchingFeedbackEvents).values({ userId: bob.userId, snapshotId: kept!.id, event: 'pass', source: 'ui', reportedBy: 'client', idempotencyKey: `k-${unique()}`, recordedAt: new Date(now.getTime() - 200 * DAY) });
+    await db.insert(schema.matchingFeedbackEvents).values({ userId: bob.userId, snapshotId: kept!.id, event: 'pass', source: 'ui', reportedBy: 'server', idempotencyKey: `k-${unique()}`, recordedAt: new Date(now.getTime() - 200 * DAY) });
+    // Un simple rendu client ne prolonge pas la sélection au-delà de 180 jours.
+    const [renderedOnly] = await db.insert(schema.matchingSnapshots).values(executedOld).returning();
+    await db.insert(schema.matchingFeedbackEvents).values({ userId: bob.userId, snapshotId: renderedOnly!.id, event: 'ui_rendered', source: 'ui', reportedBy: 'client', idempotencyKey: `k-${unique()}`, recordedAt: new Date(now.getTime() - 200 * DAY) });
     const [expiredProposal] = await db.insert(schema.matchingSnapshots).values({ ...base, status: 'proposed', expiresAt: new Date(now.getTime() - 60_000) }).returning();
 
     const agent = await purgeAgentMemory(now);
@@ -117,6 +120,7 @@ describe('#346 : RGPD de la mémoire agent et des snapshots', () => {
     const ids = async (table: typeof schema.matchingSnapshots) => (await db.select({ id: table.id }).from(table).where(eq(table.userId, bob.userId))).map((r) => r.id);
     const remaining = await ids(schema.matchingSnapshots);
     expect(remaining).not.toContain(stale!.id);
+    expect(remaining).not.toContain(renderedOnly!.id);
     expect(remaining).not.toContain(expiredProposal!.id);
     expect(remaining).toContain(kept!.id); // un feedback encore conservé garde son snapshot
     expect(remaining).toContain(fresh.snapshotId);
