@@ -26,6 +26,10 @@ const LLM_ZONE = [
   resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
   resolve(SRC, 'infrastructure/ai/anthropic.ts'),
   resolve(SRC, 'infrastructure/ai/structured-llm.ts'),
+  // #349-c : voix (transcription et synthèse), déjà couvertes par la règle ESLint infrastructure/ai/**.
+  resolve(SRC, 'infrastructure/ai/speech-config.ts'),
+  resolve(SRC, 'infrastructure/ai/stt/openai-compatible.ts'),
+  resolve(SRC, 'infrastructure/ai/tts/openai-compatible.ts'),
 );
 
 /** Moteur, classement et actions : seule autorité de recommandation. */
