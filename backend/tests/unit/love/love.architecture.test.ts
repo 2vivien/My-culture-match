@@ -20,6 +20,7 @@ const LLM_ZONE = [
   resolve(SRC, 'modules/agent/intent-extractor.ts'),
   resolve(SRC, 'infrastructure/ai/config.ts'),
   resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
+  resolve(SRC, 'infrastructure/ai/anthropic.ts'),
   resolve(SRC, 'infrastructure/ai/structured-llm.ts'),
 );
 
