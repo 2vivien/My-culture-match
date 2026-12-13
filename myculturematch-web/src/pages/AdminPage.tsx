@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Users, ShieldAlert, Activity, Server, ChevronLeft } from 'lucide-react';
+import { LayoutDashboard, Users, ShieldAlert, Activity, Server, ChevronLeft, Heart } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 import { AdminDashboardPage } from '@/src/components/admin/AdminDashboardPage';
 import { AdminUsersPage } from '@/src/components/admin/AdminUsersPage';
 import { AdminReportsPage } from '@/src/components/admin/AdminReportsPage';
 import { AdminLogsPage } from '@/src/components/admin/AdminLogsPage';
 import { AdminHealthPage } from '@/src/components/admin/AdminHealthPage';
+import { AdminLovePage } from '@/src/components/admin/AdminLovePage';
 import { useUIStore } from '@/src/stores/useUIStore';
 
-type AdminTab = 'dashboard' | 'users' | 'reports' | 'logs' | 'health';
+type AdminTab = 'dashboard' | 'users' | 'reports' | 'love' | 'logs' | 'health';
 
 const ADMIN_TABS: { id: AdminTab; label: string; icon: React.ElementType; description: string }[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, description: 'Vue d\'ensemble' },
   { id: 'users', label: 'Utilisateurs', icon: Users, description: 'Gestion des comptes' },
   { id: 'reports', label: 'Modération', icon: ShieldAlert, description: 'Signalements' },
+  { id: 'love', label: 'Love', icon: Heart, description: 'Matching et feedbacks' },
   { id: 'logs', label: 'Activity Logs', icon: Activity, description: 'Journal d\'audit' },
   { id: 'health', label: 'Système', icon: Server, description: 'Monitoring' },
 ];
@@ -102,6 +104,7 @@ export const AdminPage: React.FC = () => {
           {activeTab === 'dashboard' && <AdminDashboardPage />}
           {activeTab === 'users' && <AdminUsersPage />}
           {activeTab === 'reports' && <AdminReportsPage />}
+          {activeTab === 'love' && <AdminLovePage />}
           {activeTab === 'logs' && <AdminLogsPage />}
           {activeTab === 'health' && <AdminHealthPage />}
         </div>
