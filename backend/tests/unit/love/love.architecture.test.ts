@@ -14,8 +14,14 @@ const love = (f: string) => resolve(SRC, 'modules/love', f);
 /** Zone LLM : ce qui lit le texte de l'utilisateur ou parle au modèle. */
 const LLM_ZONE = [
   'love.ai.ts', 'love.conversation.ts', 'love.conversation.v2.ts', 'love.conversation.legacy.ts',
-  'love.conversation.shared.ts', 'love.search-confirmation.ts',
-].map(love);
+  'love.conversation.shared.ts', 'love.search-confirmation.ts', 'love.criteria.ts',
+].map(love).concat(
+  // #348 : extracteur d'intention et adaptateurs LLM.
+  resolve(SRC, 'modules/agent/intent-extractor.ts'),
+  resolve(SRC, 'infrastructure/ai/config.ts'),
+  resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
+  resolve(SRC, 'infrastructure/ai/structured-llm.ts'),
+);
 
 /** Moteur, classement et actions : seule autorité de recommandation. */
 const FORBIDDEN = [

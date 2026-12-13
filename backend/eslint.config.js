@@ -26,6 +26,10 @@ export default tseslint.config(
       'src/modules/love/love.ai.ts',
       'src/modules/love/love.conversation*.ts',
       'src/modules/love/love.search-confirmation.ts',
+      'src/modules/love/love.criteria.ts',
+      // #348 : l'extracteur d'intention et l'infrastructure LLM font partie de la zone.
+      'src/modules/agent/intent-extractor.ts',
+      'src/infrastructure/ai/**/*.ts',
     ],
     rules: {
       '@typescript-eslint/no-restricted-imports': ['error', {
@@ -34,6 +38,9 @@ export default tseslint.config(
             './love.search', './love.ranking', './love.retrieval', './love.rerank', './love.candidates',
             './love.service', './love.swipe', './love.requests', './love.search-confirm', './love.snapshots', './love.actions',
             './legacy/*', '../culture-engine/scoring',
+            '**/love/love.search', '**/love/love.ranking', '**/love/love.retrieval', '**/love/love.rerank', '**/love/love.candidates',
+            '**/love/love.service', '**/love/love.swipe', '**/love/love.requests', '**/love/love.search-confirm', '**/love/love.snapshots', '**/love/love.actions',
+            '**/love/legacy/*', '**/culture-engine/scoring',
           ],
           allowTypeImports: true,
           message: 'Zone LLM (#345) : le moteur Love et les actions ne sont appelables que depuis les routes, jamais depuis la conversation ou le parseur.',
