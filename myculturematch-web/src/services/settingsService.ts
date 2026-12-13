@@ -10,6 +10,7 @@ export interface SettingsPatch {
   theme?: 'light' | 'dark' | 'system';
   language?: string;
   notificationsEnabled?: boolean;
+  autoplayVideos?: boolean;
 }
 
 export interface TwoFactorStartResult {

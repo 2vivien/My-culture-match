@@ -15,6 +15,7 @@ export const settingsPatchSchema = z
     theme: z.enum(THEMES).optional(),
     language: z.string().trim().min(2).max(10).optional(),
     notificationsEnabled: z.boolean().optional(),
+    autoplayVideos: z.boolean().optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Au moins un champ requis' });

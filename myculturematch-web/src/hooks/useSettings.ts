@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { settingsService } from '@/src/services/settingsService';
+import { settingsService, type SettingsPatch } from '@/src/services/settingsService';
 import type { UserSettings } from '@/src/types/settings';
 
 export type SettingsTab = 'Account' | 'Profile' | 'Privacy' | 'Trust & Safety' | 'Preferences' | 'Notifications' | 'Email';
@@ -16,6 +16,9 @@ export function useSettings() {
 
   /** État confirmé par le serveur : on remplace le cache par la réponse du PUT/2FA. */
   const applyConfirmed = (saved: UserSettings) => queryClient.setQueryData<UserSettings>(['settings'], saved);
+
+  /** Mise à jour générique des préférences simples (langue, autoplay…) : confirme par la réponse serveur. */
+  const onUpdateSettings = async (patch: SettingsPatch) => { applyConfirmed(await settingsService.updateSettings(patch)); };
 
   const setGender = async (val: string) => { setGenderState(val); applyConfirmed(await settingsService.updateSettings({ gender: val })); };
   const setLocationType = async (val: string) => { applyConfirmed(await settingsService.updateSettings({ locationType: val })); };
@@ -33,5 +36,5 @@ export function useSettings() {
     return saved;
   };
 
-  return { activeTab, setActiveTab, email, onEmailChanged: setEmailState, gender, setGender, isEditingGender, setIsEditingGender, locationType: settings?.locationType ?? '', setLocationType, isEditingLocation, setIsEditingLocation, googleConnected: settings?.googleConnected ?? false, appleConnected: settings?.appleConnected ?? false, twoFactor: settings?.twoFactor ?? false, onStartTwoFactor: startTwoFactor, onVerifyTwoFactor: verifyTwoFactor, onDisableTwoFactor: disableTwoFactor, isLoading, error };
+  return { activeTab, setActiveTab, email, onEmailChanged: setEmailState, gender, setGender, isEditingGender, setIsEditingGender, locationType: settings?.locationType ?? '', setLocationType, isEditingLocation, setIsEditingLocation, googleConnected: settings?.googleConnected ?? false, appleConnected: settings?.appleConnected ?? false, twoFactor: settings?.twoFactor ?? false, language: settings?.language ?? 'fr', autoplayVideos: settings?.autoplayVideos ?? true, onUpdateSettings, onStartTwoFactor: startTwoFactor, onVerifyTwoFactor: verifyTwoFactor, onDisableTwoFactor: disableTwoFactor, isLoading, error };
 }

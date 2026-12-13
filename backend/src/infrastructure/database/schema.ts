@@ -160,6 +160,7 @@ export const userSettings = pgTable('user_settings', {
   theme: text('theme').notNull().default('light'),
   language: text('language').notNull().default('fr'),
   notificationsEnabled: boolean('notifications_enabled').notNull().default(true),
+  autoplayVideos: boolean('autoplay_videos').notNull().default(true),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
 

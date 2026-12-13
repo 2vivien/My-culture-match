@@ -407,6 +407,13 @@
       "when": 1797100005000,
       "tag": "0057_abuse_fingerprint_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797100010000,
+      "tag": "0058_user_settings_autoplay",
+      "breakpoints": true
     }
   ]
 }
