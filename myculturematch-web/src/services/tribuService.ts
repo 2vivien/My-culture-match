@@ -223,6 +223,11 @@ export const tribuService = {
     return Array.isArray(data) ? data : (data.reports ?? []);
   },
 
+  /** POST /api/tribes/:id/reports/:reportId/resolve — persiste la décision de modération d'un signalement. */
+  async resolveTribeReport(tribeId: string, reportId: string, action: 'dismissed' | 'actioned'): Promise<void> {
+    await api.post(`/api/tribes/${tribeId}/reports/${reportId}/resolve`, { action });
+  },
+
   /** POST /api/tribes/:id/moderator-request — candidate als modérateur. */
   async requestModerator(tribeId: string, comment?: string): Promise<{ requested: boolean }> {
     return api.post(`/api/tribes/${tribeId}/moderator-request`, { comment });
