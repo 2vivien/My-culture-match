@@ -9,8 +9,13 @@ export const agentService = {
     const out = await api.get<{ conversations: AgentConversationSummary[] }>(`/api/agent/conversations?surface=${encodeURIComponent(surface)}`);
     return out?.conversations ?? [];
   },
-  async getMessages(conversationId: string): Promise<AgentMessageDto[]> {
-    const out = await api.get<{ messages: AgentMessageDto[] }>(`/api/agent/conversations/${encodeURIComponent(conversationId)}/messages`);
+  /** Du plus ancien au plus récent ; `before` (date ISO) remonte vers le passé, page de `limit` messages. */
+  async getMessages(conversationId: string, page: { before?: string; limit?: number } = {}): Promise<AgentMessageDto[]> {
+    const qs = new URLSearchParams();
+    if (page.before) qs.set('before', page.before);
+    if (page.limit) qs.set('limit', String(page.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    const out = await api.get<{ messages: AgentMessageDto[] }>(`/api/agent/conversations/${encodeURIComponent(conversationId)}/messages${suffix}`);
     return out?.messages ?? [];
   },
   async deleteConversation(conversationId: string): Promise<void> {
