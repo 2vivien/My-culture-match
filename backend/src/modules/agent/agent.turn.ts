@@ -13,12 +13,22 @@ import type { AGENT_SURFACES, AgentMessage } from './agent.schema';
 type Surface = (typeof AGENT_SURFACES)[number];
 
 /** Un tour = un seul message ; le serveur relit l'historique. */
+/** #349-c — Métadonnées d'une dictée : jamais l'audio lui-même. */
+export const audioMetaSchema = z.object({
+  durationMs: z.number().int().min(0).max(60_000),
+  mime: z.enum(['audio/webm', 'audio/ogg']),
+  lang: z.string().regex(/^[a-z]{2}$/).optional(),
+  sttStatus: z.enum(['ok', 'partial', 'failed']),
+  sttProvider: z.string().max(40).optional(),
+}).strict();
+
 export const agentTurnSchema = z.object({
   conversationId: z.string().trim().min(1).max(64).optional(),
   clientMessageId: z.string().trim().min(1).max(64),
   message: z.string().trim().min(1).max(1000),
   channel: z.enum(['text', 'audio_transcript']).default('text'),
-}).strict();
+  audio: audioMetaSchema.optional(),
+}).strict().refine((t) => !t.audio || t.channel === 'audio_transcript', { path: ['audio'], message: 'audio réservé au canal audio_transcript' });
 export type AgentTurnInput = z.infer<typeof agentTurnSchema>;
 
 /** `conversationId` dans les détails : le client se resynchronise en relisant la conversation. */
@@ -29,7 +39,7 @@ export const turnAlreadyAnswered = (conversationId: string) =>
  * Retrouve ou crée la conversation, enregistre le message de l'utilisateur. Un rejeu déjà
  * répondu lève 409 (ni second appel au modèle, ni second quota) ; après un échec, le tour est retenté.
  */
-export async function beginAgentTurn(userId: string, surface: Surface, input: AgentTurnInput): Promise<{ conversationId: string; message: AgentMessage }> {
+export async function beginAgentTurn(userId: string, surface: Surface, input: Pick<AgentTurnInput, 'conversationId' | 'clientMessageId' | 'message' | 'channel' | 'audio'>): Promise<{ conversationId: string; message: AgentMessage }> {
   let conversationId = input.conversationId;
   if (conversationId) {
     const owned = await getOwnedConversation(userId, conversationId);
@@ -43,6 +53,7 @@ export async function beginAgentTurn(userId: string, surface: Surface, input: Ag
 
   const { message, replayed } = await appendAgentMessage(userId, conversationId, {
     role: 'user', content: input.message, channel: input.channel, clientMessageId: input.clientMessageId,
+    ...(input.audio ? { audio: input.audio } : {}),
   });
   if (replayed && (await replyAfter(userId, message))) throw turnAlreadyAnswered(conversationId);
   return { conversationId, message };

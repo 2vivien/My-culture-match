@@ -1,5 +1,6 @@
 /** Contrat et helpers partagés de la conversation Love (inchangés). */
 import { z } from 'zod';
+import { audioMetaSchema } from '../agent/agent.turn';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
 import type { IntentExtraction } from '../agent/intent-extractor';
@@ -14,7 +15,9 @@ export const loveConversationSchema = z.object({
   clientMessageId: z.string().trim().min(1).max(64),
   message: z.string().trim().min(1).max(1000),
   channel: z.enum(['text', 'audio_transcript']).default('text'),
-}).strict();
+  /** #349-c : métadonnées de dictée (jamais l'audio), seulement avec le canal audio_transcript. */
+  audio: audioMetaSchema.optional(),
+}).strict().refine((t) => !t.audio || t.channel === 'audio_transcript', { path: ['audio'], message: 'audio réservé au canal audio_transcript' });
 export type LoveConversationInput = z.infer<typeof loveConversationSchema>;
 
 /**
