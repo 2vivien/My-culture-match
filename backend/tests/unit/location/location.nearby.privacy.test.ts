@@ -13,6 +13,7 @@ const SECRET = 'unit-test-secret-unit-test-secret-32';
 const h = vi.hoisted(() => ({
   select: vi.fn(),
   viewableFieldsFor: vi.fn(),
+  discoverableFieldsFor: vi.fn(),
 }));
 
 vi.mock('../../../src/infrastructure/database', () => {
@@ -21,7 +22,7 @@ vi.mock('../../../src/infrastructure/database', () => {
 });
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: { get: vi.fn(), set: vi.fn(), del: vi.fn() } }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: vi.fn() }));
-vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: h.viewableFieldsFor }));
+vi.mock('../../../src/modules/consent/consent.service', () => ({ viewableFieldsFor: h.viewableFieldsFor, discoverableFieldsFor: h.discoverableFieldsFor }));
 vi.mock('../../../src/config/env', async () => {
   const actual = await vi.importActual<typeof import('../../../src/config/env')>(
     '../../../src/config/env',
@@ -91,9 +92,12 @@ function queueNearby(candidates: ReturnType<typeof candidate>[], listedRows: Arr
 
 const callGet = getPeopleNearby as (userId: string, queryOrigin?: unknown) => ReturnType<typeof getPeopleNearby>;
 
+const ALL_VISIBLE = { discoverable: true, requestable: true, profile: true, photos: true, country: true, relationshipStatus: true, flags: { friend: false, fof: false, nearby: false }, visibility: { discovery: 'everyone', request: 'everyone', profile: 'everyone' } };
+
 beforeEach(() => {
   vi.clearAllMocks();
   h.viewableFieldsFor.mockResolvedValue(new Map());
+  h.discoverableFieldsFor.mockImplementation((_viewer: string, ids: string[]) => Promise.resolve(new Map(ids.map((id) => [id, ALL_VISIBLE]))));
 });
 
 describe('coarseDistanceKm', () => {
@@ -186,5 +190,21 @@ describe('GET /location/nearby — origine et distance publiques', () => {
     const result = await callGet('viewer');
     expect(result.people[0]?.distanceKm).toBeNull();
     expect(result.people[0]?.distanceLabel).toBeNull();
+  });
+
+  it('masque avatar et pays selon les visibilités du profil (#304)', async () => {
+    h.discoverableFieldsFor.mockResolvedValue(new Map([['cand', { ...ALL_VISIBLE, photos: false, country: false }]]));
+    queueNearby([candidate()]);
+    const result = await callGet('viewer');
+    expect(result.people[0]?.avatar).toBeNull();
+    expect(result.people[0]?.country).toBeNull();
+    expect(result.people[0]?.location).toBeNull();
+    expect(result.people[0]?.name).toBe('Awa');
+  });
+
+  it('exclut un candidat non découvrable ou au profil masqué (#304)', async () => {
+    h.discoverableFieldsFor.mockResolvedValue(new Map([['cand', { ...ALL_VISIBLE, profile: false }]]));
+    queueNearby([candidate()]);
+    expect((await callGet('viewer')).people).toEqual([]);
   });
 });
