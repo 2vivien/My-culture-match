@@ -163,7 +163,7 @@ describe('followUser — unique source de vérité sociale', () => {
       .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]));
-    const ins = chain(undefined);
+    const ins = chain([{ followerId: 'me' }]);
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
@@ -179,7 +179,7 @@ describe('followUser — unique source de vérité sociale', () => {
       .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
       .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]));
-    const ins = chain(undefined);
+    const ins = chain([{ followerId: 'me' }]);
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
@@ -199,6 +199,38 @@ describe('followUser — unique source de vérité sociale', () => {
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
     expect(h.insert).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
+    // #357 : un clic répété ne doit ni recompter ni renotifier/backfiller.
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.addFollower).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+  });
+
+  it('ne renotifie pas une demande PENDING déjà existante (#357)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ status: 'PENDING' }]));
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
+    expect(h.insert).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.emitToUser).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
+  });
+
+  it('ne compte pas un insert en conflit concurrent (#357)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([])) // aucune relation visible avant l'insert
+      .mockReturnValueOnce(chain([{ status: 'ACCEPTED' }])); // gagnant de la course, relu après conflit
+    h.insert.mockReturnValue(chain([])); // onConflictDoNothing : aucune ligne insérée
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.addFollower).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
     expect(h.recordProductEvent).not.toHaveBeenCalled();
   });
 

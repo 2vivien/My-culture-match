@@ -374,7 +374,17 @@ export async function followUser(followerId: string, targetId: string): Promise<
     if (existing) { created = existing.status as FollowStatus; return; }
 
     const status: FollowStatus = target.isPrivate ? 'PENDING' : 'ACCEPTED';
-    await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() }).onConflictDoNothing();
+    // .returning() distingue une insertion réelle d'un conflit concurrent
+    // (onConflictDoNothing sans returning ne le permet pas) : sans confirmation,
+    // ni compteurs ni effets de bord ne doivent partir (#357).
+    const insertedRows = await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() })
+      .onConflictDoNothing().returning({ followerId: schema.follows.followerId });
+    if (insertedRows.length === 0) {
+      const [concurrent] = await tx.select({ status: schema.follows.status }).from(schema.follows)
+        .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId))).limit(1);
+      if (concurrent) created = concurrent.status as FollowStatus;
+      return;
+    }
     inserted = true;
     if (status === 'ACCEPTED') await moveCounters(tx, followerId, targetId, 1);
     created = status;
@@ -382,8 +392,9 @@ export async function followUser(followerId: string, targetId: string): Promise<
 
   // Un seul événement par suivi réellement créé (pas de doublon sur un clic répété).
   if (inserted && created) await recordProductEvent(followerId, 'follow_sent', { status: created });
-  if (created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
-  if (created === 'PENDING') {
+  // Les effets (fanout, notification) ne partent que si cette requête a créé la relation (#357).
+  if (inserted && created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
+  if (inserted && created === 'PENDING') {
     await createNotification({ userId: targetId, actorId: followerId, type: 'request', action: 'follow_request', target: followerId });
     emitToUser(targetId, 'follow:request', { userId: followerId });
     await invalidateUserProfileCache(followerId);

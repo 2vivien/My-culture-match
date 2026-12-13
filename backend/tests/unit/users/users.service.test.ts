@@ -210,7 +210,7 @@ describe('followUser', () => {
   });
 
   it('suit la cible, incrémente les compteurs, met à jour le fanout et recopie ses posts', async () => {
-    const ins = chain(undefined);
+    const ins = chain([{ followerId: 'u1' }]);
     h.insert.mockReturnValue(ins);
     const pipe = { zadd: vi.fn(), exec: vi.fn().mockResolvedValue([]) };
     h.redis.multi.mockReturnValue(pipe);
@@ -230,6 +230,7 @@ describe('followUser', () => {
   });
 
   it('crée une demande PENDING sur un compte privé sans toucher aux compteurs ni au feed', async () => {
+    h.insert.mockReturnValue(chain([{ followerId: 'u1' }]));
     h.select
       .mockReturnValueOnce(chain([{ id: 'u2', isPrivate: true }]))
       .mockReturnValueOnce(chain([]))
