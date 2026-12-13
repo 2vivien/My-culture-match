@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react';
+import { ArrowUp, Check, Heart, Loader2, MapPin, MessageCircle, Mic, MicOff, Square, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { useAgentConversation } from '@/src/hooks/useAgentConversation';
+import { useAgentConversation, type AgentAudioMeta } from '@/src/hooks/useAgentConversation';
+import { useVoiceInput } from '@/src/hooks/useVoiceInput';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -74,6 +75,9 @@ export const LoveColumn: React.FC = () => {
   const conversations = conv.conversations;
   const activeConversationId = conv.activeId;
   const [query, setQuery] = useState('');
+  // #349-c : dictée relue dans le champ ; ses métadonnées partent avec le message, jamais l'audio.
+  const [dictation, setDictation] = useState<AgentAudioMeta | null>(null);
+  const voice = useVoiceInput((text, audio) => { setQuery((q) => (q.trim() ? `${q.trim()} ${text}` : text)); setDictation(audio); });
   const [results, setResults] = useState<LoveSearchResult[]>([]);
   const [activeMatches, setActiveMatches] = useState<LoveMatch[]>([]);
   const [quota, setQuota] = useState<LoveSearchQuota>({ limit: 20, used: 0, remaining: 20 });
@@ -108,9 +112,10 @@ export const LoveColumn: React.FC = () => {
 
   const send = async (text = query) => {
     if (!text.trim() || busy || isQuotaExhausted(quota)) return;
-    setQuery(''); setTyping(true);
+    const extra = dictation && text === query ? { channel: 'audio_transcript' as const, audio: dictation } : {};
+    setQuery(''); setDictation(null); setTyping(true);
     // #346 : on n'envoie que le nouveau message ; le serveur relit la conversation.
-    const out = await conv.send(text);
+    const out = await conv.send(text, extra);
     setTyping(false);
     if (!out) return;
     if (out.ok) {
@@ -290,7 +295,7 @@ export const LoveColumn: React.FC = () => {
           <div ref={endRef} />
         </div>}
         </div>
-        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={busy || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || busy || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><Send className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
+        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={busy || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => { setQuery(e.target.value); if (!e.target.value.trim()) setDictation(null); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" />{voice.state !== 'unsupported' && <button type="button" data-testid="love-mic" onClick={() => (voice.state === 'recording' ? voice.stop() : void voice.start())} disabled={busy || voice.state === 'transcribing'} aria-label={voice.state === 'recording' ? 'Arrêter la dictée' : 'Dicter un message'} title={voice.state === 'denied' ? 'Micro refusé par le navigateur' : voice.state === 'recording' ? 'Arrêter (60 s au plus)' : 'Dicter (relu avant envoi)'} className={`mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-app-border ${voice.state === 'recording' ? 'bg-red-500 text-white' : 'text-app-text hover:bg-app-card'} disabled:opacity-40`}>{voice.state === 'recording' ? <Square className="h-4 w-4" /> : voice.state === 'transcribing' ? <Loader2 className="h-5 w-5 animate-spin" /> : voice.state === 'denied' ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}</button>}<button onClick={() => send()} disabled={!query.trim() || busy || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><Send className="h-5 w-5" /></button></div></div>{(voice.state === 'denied' || voice.error) && <p role="status" className="mt-2 text-center text-[11px] text-red-600">{voice.state === 'denied' ? 'Micro refusé : autorise-le dans ton navigateur, ou écris ton message.' : voice.error}</p>}{dictation && <p className="mt-2 text-center text-[11px] text-app-gray">Texte dicté : relis-le et corrige-le si besoin avant d’envoyer.</p>}<p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
         </div>
         {/* Rail droit — historique rétractable */}
         {historyOpen && (
