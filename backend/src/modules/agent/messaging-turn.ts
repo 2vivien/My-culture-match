@@ -27,6 +27,21 @@ export type MessagingTurnResult = { conversationId: string; action: MessagingAct
 export const ASSISTANT_UNAVAILABLE_REPLY = 'L’assistant n’est pas disponible pour le moment. Ton brouillon n’a pas été modifié.';
 const SUMMARY_WINDOW = 30;
 
+/**
+ * Extrait envoyé au modèle pour un résumé. Les autres participants n'y figurent que sous un
+ * pseudonyme (« Participant 1 », « Participant 2 »…, dans l'ordre d'apparition) : ni nom ni
+ * identifiant ne part chez le fournisseur. Seuls les textes sont transmis.
+ */
+export function buildTranscript(messages: Array<{ senderId: string; type: string; text?: string | null }>, userId: string): string {
+  const aliases = new Map<string, string>();
+  const alias = (senderId: string) => {
+    if (senderId === userId) return 'Moi';
+    if (!aliases.has(senderId)) aliases.set(senderId, `Participant ${aliases.size + 1}`);
+    return aliases.get(senderId)!;
+  };
+  return messages.filter((m) => m.type === 'text' && m.text).map((m) => `${alias(m.senderId)} : ${m.text}`).join('\n');
+}
+
 export const messagingDisabled = () => AppError.notFound('Assistant indisponible', 'AGENT_MESSAGING_DISABLED');
 
 export async function runMessagingTurn(userId: string, input: MessagingTurnInput): Promise<MessagingTurnResult> {
@@ -44,8 +59,7 @@ async function runTurn(userId: string, input: MessagingTurnInput): Promise<Messa
   let transcript: string | undefined;
   if (input.action === 'summarize') {
     const { messages } = await getMessages(input.linkedConversationId, userId, undefined, SUMMARY_WINDOW);
-    transcript = messages.reverse().filter((m) => m.type === 'text' && m.text)
-      .map((m) => `${m.senderId === userId ? 'Moi' : (m.senderName ?? 'Participant')} : ${m.text}`).join('\n');
+    transcript = buildTranscript(messages.reverse(), userId);
   }
   const out = await runMessagingAssistant({ action: input.action, draft: input.message, transcript, targetLang: input.targetLang });
   const reply = out.ok ? out.text : ASSISTANT_UNAVAILABLE_REPLY;
