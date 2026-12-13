@@ -8,7 +8,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconHeart, IconUserHeart } from '@tabler/icons-react';
-import { loveService, type LoveProfileResponse } from '@/src/services/loveService';
+import { loveService, type LoveCandidateAction, type LoveProfileResponse } from '@/src/services/loveService';
 import { ApiError } from '@/src/services/api';
 import { LoveActiveMatches } from '@/src/components/love/LoveActiveMatches';
 import { LoveOnboarding } from '@/src/components/love/LoveOnboarding';
@@ -19,7 +19,7 @@ import { isQuotaExhausted } from '@/src/lib/loveQuota';
 const WELCOME = 'Salut. Je vais t’aider à trouver des personnes qui correspondent vraiment à ce que tu recherches. Dis-moi simplement le type de personne que tu aimerais rencontrer.';
 
 type Role = 'user' | 'assistant';
-type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; proposal?: { snapshotId: string; used?: boolean } };
+type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; snapshotId?: string; proposal?: { snapshotId: string; used?: boolean } };
 
 const QUICK_PROMPTS = [
   'Une personne proche de ma région qui aime voyager',
@@ -139,7 +139,7 @@ export const LoveColumn: React.FC = () => {
       setResults(out.results);
       setPassed({});
       setQuota((q) => (out.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - out.remainingSearches, remaining: out.remainingSearches }));
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: out.followUp ? `${out.reply}\n${out.followUp}` : out.reply, results: out.results }]);
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: out.followUp ? `${out.reply}\n${out.followUp}` : out.reply, results: out.results, snapshotId: out.snapshotId }]);
     } catch (e) {
       setResults([]);
       // Panne moteur : le serveur a libéré la proposition, l'utilisateur peut réessayer.
@@ -149,11 +149,27 @@ export const LoveColumn: React.FC = () => {
     } finally { setTyping(false); setLoading(false); }
   };
 
-  const like = async (id: string) => { try { await loveService.expressInterest(id); setLiked((v) => ({ ...v, [id]: true })); } catch (e) { setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’envoyer ton intérêt.' }]); } };
-  const pass = (id: string) => {
-    // Fire-and-forget : l'idempotence backend absorbe les doublons, et on retire
-    // la carte localement même si l'appel échoue.
-    void loveService.passCandidate(id).catch(() => undefined);
+  /** Une clé par intention (sélection, personne, action), réutilisée à chaque nouvel essai (#347). */
+  const actionKeys = useRef(new Map<string, string>());
+  const keyFor = (snapshotId: string, id: string, action: LoveCandidateAction) => {
+    const k = `${snapshotId}:${id}:${action}`;
+    let key = actionKeys.current.get(k);
+    if (!key) { key = crypto.randomUUID(); actionKeys.current.set(k, key); }
+    return key;
+  };
+  const like = async (snapshotId: string | undefined, id: string) => {
+    if (!snapshotId) return;
+    try {
+      const out = await loveService.actOnCandidate(snapshotId, { candidateId: id, action: 'accept', idempotencyKey: keyFor(snapshotId, id, 'accept') });
+      setLiked((v) => ({ ...v, [id]: true }));
+      if (out.matched) setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: 'C’est réciproque : votre conversation est ouverte.' }]);
+    } catch (e) {
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’envoyer ton intérêt.' }]);
+    }
+  };
+  const pass = (snapshotId: string | undefined, id: string) => {
+    // La carte disparaît tout de suite ; l'appel est idempotent et peut être rejoué sans effet double.
+    if (snapshotId) void loveService.actOnCandidate(snapshotId, { candidateId: id, action: 'pass', idempotencyKey: keyFor(snapshotId, id, 'pass') }).catch(() => undefined);
     setPassed((v) => ({ ...v, [id]: true }));
   };
   const openChatWith = async (id: string, alreadyMatched = false) => {
@@ -238,7 +254,7 @@ export const LoveColumn: React.FC = () => {
     return (
       <div className="pl-2 pt-1">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(match.id)} onPass={() => pass(match.id)} onProfile={() => openProfile(match.id)} />)}
+          {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(message.snapshotId, match.id)} onPass={() => pass(message.snapshotId, match.id)} onProfile={() => openProfile(match.id)} />)}
         </div>
         {visibleResults.length > 0 && (
           <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={loading || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>

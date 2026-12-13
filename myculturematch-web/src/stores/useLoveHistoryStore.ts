@@ -7,6 +7,8 @@ export interface LoveChatMessage {
   content: string;
   criteria?: string[];
   results?: LoveSearchResult[];
+  /** Sélection d'où viennent ces cartes : toute action s'y rattache (#347). */
+  snapshotId?: string;
   /** Proposition de recherche en attente du clic de l'utilisateur (#345). */
   proposal?: { snapshotId: string; used?: boolean };
 }

@@ -90,6 +90,22 @@ test('Love #345 : la recherche ne part qu’au clic, et un résultat vide efface
   await expect(page.getByText(/Lina Kone/).first()).toBeVisible();
   expect(searches).toBe(1);
 
+  // #347 : l'intérêt passe par la sélection qui a montré la personne, jamais par /love/swipe.
+  const actions: Array<Record<string, unknown>> = [];
+  let swipes = 0;
+  await page.route('**/api/love/swipe', (route) => { swipes += 1; return route.fulfill({ status: 410, contentType: 'application/json', body: '{"error":{"code":"USE_SNAPSHOT_ACTIONS","message":"x"}}' }); });
+  await page.route('**/api/love/snapshots/snap-e2e-1/actions', (route) => {
+    const body = route.request().postDataJSON() as Record<string, unknown>;
+    actions.push(body);
+    return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ action: 'accept', snapshotId: 'snap-e2e-1', candidateId: 'u-lina', state: 'request_sent', matched: false, replayed: false }) });
+  });
+  await page.getByRole('button', { name: 'Envoyer une requête' }).first().click();
+  await expect(page.getByRole('button', { name: 'Requête envoyée' }).first()).toBeVisible();
+  expect(actions).toHaveLength(1);
+  expect(actions[0]).toMatchObject({ candidateId: 'u-lina', action: 'accept' });
+  expect(typeof actions[0]!.idempotencyKey).toBe('string');
+  expect(swipes).toBe(0);
+
   await page.getByPlaceholder('Dis-moi ce que tu recherches…').fill('Autres profils');
   await page.getByRole('button', { name: 'Envoyer' }).click();
   await page.getByTestId('love-run-search').click();
