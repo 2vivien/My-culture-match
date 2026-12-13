@@ -675,6 +675,7 @@ export const loveEvents = pgTable('love_events', {
 }, (t) => [
   index('love_events_user_created_idx').on(t.userId, t.createdAt.desc()),
   index('love_events_type_created_idx').on(t.eventType, t.createdAt.desc()),
+  index('love_events_created_idx').on(t.createdAt),
 ]);
 
 // ── Chat / Messagerie ──────────────────────────────────────
@@ -857,7 +858,7 @@ export const productEvents = pgTable('product_events', {
   event: text('event').notNull(),
   properties: jsonb('properties').$type<Record<string, unknown>>().notNull().default({}),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (t) => [index('product_events_user_idx').on(t.userId, t.createdAt), index('product_events_event_idx').on(t.event, t.createdAt)]);
+}, (t) => [index('product_events_user_idx').on(t.userId, t.createdAt), index('product_events_event_idx').on(t.event, t.createdAt), index('product_events_created_idx').on(t.createdAt)]);
 
 // ── Relations Drizzle ──────────────────────────────────────
 export const usersRelations = relations(users, ({ many }) => ({

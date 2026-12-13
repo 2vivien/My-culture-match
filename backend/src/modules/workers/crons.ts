@@ -3,7 +3,7 @@ import { eq, lt, sql } from 'drizzle-orm';
 import { env } from '../../config/env';
 import { EVENT_RETENTION_DAYS, LOVE_REQUEST_TTL_DAYS } from '../love/love.config';
 import { purgeProductEvents } from '../analytics/product-events.service';
-import { drainBatches } from '../temporal-messages/temporal.drain';
+import { affectedRows, drainBatches } from '../temporal-messages/temporal.drain';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
@@ -98,11 +98,18 @@ const loveEventsCleanupQueue = new Queue(LOVE_EVENTS_CLEANUP_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
-/** Purge bornée (1000 lignes/pass) des événements Love au-delà de la rétention. */
+/** Lots de purge rattrapés dans la même passe quotidienne, bornés (#369). */
+export const EVENT_PURGE_BATCH = 1000;
+export const EVENT_PURGE_MAX_BATCHES = 50;
+
+/** Purge des événements Love au-delà de la rétention : lots pleins rattrapés dans la passe (plafond borné). */
 export async function cleanupLoveEvents(): Promise<number> {
   const cutoff = new Date(Date.now() - EVENT_RETENTION_DAYS * 86400_000);
-  const result = await db.execute(sql`DELETE FROM love_events WHERE id IN (SELECT id FROM love_events WHERE created_at < ${cutoff} LIMIT 1000)`);
-  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+  return drainBatches(
+    async (limit) => affectedRows(await db.execute(sql`DELETE FROM love_events WHERE id IN (SELECT id FROM love_events WHERE created_at < ${cutoff} LIMIT ${limit})`)),
+    EVENT_PURGE_BATCH,
+    EVENT_PURGE_BATCH * EVENT_PURGE_MAX_BATCHES,
+  );
 }
 
 // ── abuse-events.cleanup (quotidien 05h30, #380) ────────────
@@ -112,11 +119,14 @@ const abuseEventsCleanupQueue = new Queue(ABUSE_EVENTS_CLEANUP_QUEUE_NAME, {
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
-/** Purge bornée (1000 lignes/pass) des événements d'abus au-delà de la rétention (#380). */
+/** Purge des événements d'abus au-delà de la rétention (#380, rattrapage borné #369). */
 export async function cleanupAbuseEvents(): Promise<number> {
   const cutoff = new Date(Date.now() - ABUSE_EVENT_RETENTION_DAYS * 86400_000);
-  const result = await db.execute(sql`DELETE FROM abuse_events WHERE id IN (SELECT id FROM abuse_events WHERE created_at < ${cutoff} LIMIT 1000)`);
-  return Number((result as unknown as { rowCount?: number }).rowCount ?? 0);
+  return drainBatches(
+    async (limit) => affectedRows(await db.execute(sql`DELETE FROM abuse_events WHERE id IN (SELECT id FROM abuse_events WHERE created_at < ${cutoff} LIMIT ${limit})`)),
+    EVENT_PURGE_BATCH,
+    EVENT_PURGE_BATCH * EVENT_PURGE_MAX_BATCHES,
+  );
 }
 
 // ── product_events.purge (quotidien 06h00) ─────────────────
