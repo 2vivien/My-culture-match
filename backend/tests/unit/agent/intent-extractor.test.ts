@@ -13,7 +13,10 @@ describe('IntentExtractor', () => {
   it('sans LLM : analyse déterministe, non dégradée', async () => {
     const out = await createIntentExtractor(null, 1000).extract({ userTurns: turns, locale: 'fr' });
     expect(out.criteria).toEqual(expectedFallback);
-    expect(out.meta).toMatchObject({ provider: 'deterministic', degraded: false, promptVersion: 'love-intent.v1', schemaVersion: 1 });
+    expect(out.meta).toMatchObject({ provider: 'deterministic', degraded: false, promptVersion: 'love-intent.v2', schemaVersion: 2 });
+    // Règles : provenance explicite, confiance plafonnée à 0,5.
+    expect(out.fields).toEqual(expect.arrayContaining([{ field: 'genders', provenance: 'explicit', confidence: 0.5 }]));
+    expect(out.userRequestedSearch).toBe(false);
   });
 
   it('sortie valide : critères du modèle, provider et modèle en métadonnées', async () => {
@@ -29,12 +32,41 @@ describe('IntentExtractor', () => {
     ['un délai dépassé', { ok: false, error: { kind: 'timeout' }, latencyMs: 1000 }],
     ['un 429', { ok: false, error: { kind: 'unavailable', status: 429 }, latencyMs: 1 }],
     ['un 500', { ok: false, error: { kind: 'unavailable', status: 500 }, latencyMs: 1 }],
-    ['un refus', { ok: false, error: { kind: 'refusal' }, latencyMs: 1 }],
   ])('%s : repli déterministe marqué dégradé', async (_label, result) => {
     const out = await extractWith(result);
     expect(out.criteria).toEqual(expectedFallback);
     expect(out.meta.degraded).toBe(true);
     expect(out.meta.provider).toBe('fake');
+  });
+
+  it('refus : aucun critère, tour de clarification', async () => {
+    const out = await extractWith({ ok: false, error: { kind: 'refusal' }, latencyMs: 1 });
+    expect(out.criteria).toEqual({});
+    expect(out.fields).toEqual([]);
+    expect(out.meta).toMatchObject({ degraded: true, error: 'refusal' });
+  });
+
+  it('sortie enrichie : provenance et confiance alignées sur les critères présents', async () => {
+    const out = await extractWith({ ok: true, latencyMs: 3, json: {
+      criteria: { ageMin: 25, genders: ['female'] },
+      fields: [{ field: 'ageMin', provenance: 'explicit', confidence: 0.9 }, { field: 'countries', provenance: 'inference', confidence: 0.8 }],
+      uncertainties: [{ field: 'ageMax', reason: 'non précisé' }],
+      userRequestedSearch: true,
+    } });
+    expect(out.criteria).toEqual({ ageMin: 25, genders: ['female'] });
+    // `countries` annoncé sans valeur : ignoré. `genders` présent sans entrée : inférence, 0,5.
+    expect(out.fields).toEqual([
+      { field: 'ageMin', provenance: 'explicit', confidence: 0.9 },
+      { field: 'genders', provenance: 'inference', confidence: 0.5 },
+    ]);
+    expect(out.uncertainties).toEqual([{ field: 'ageMax', reason: 'non précisé' }]);
+    expect(out.userRequestedSearch).toBe(true);
+  });
+
+  it('sortie enrichie avec un champ inconnu : rejetée, repli', async () => {
+    const out = await extractWith({ ok: true, latencyMs: 1, json: { criteria: {}, fields: [], uncertainties: [], userRequestedSearch: true, candidateIds: ['u1'] } });
+    expect(out.meta.degraded).toBe(true);
+    expect(out.userRequestedSearch).toBe(false);
   });
 
   it("n'envoie que les tours de l'utilisateur, 12 au plus", async () => {
