@@ -479,6 +479,48 @@ export async function getFollowState(viewerId: string, targetId: string): Promis
   return { status: (mine?.status ?? 'NONE') as FollowStatus, isFollowingMe: theirs?.status === 'ACCEPTED', isPrivate: target.isPrivate };
 }
 
+export interface FollowStateBatchItem {
+  userId: string;
+  status: FollowStatus;
+  isFollowingMe: boolean;
+  isPrivate: boolean;
+}
+
+/** Borne du batch de statuts (carte des présences) : une seule paire de requêtes quel que soit le nombre de présences affichées. */
+export const MAX_FOLLOW_STATE_BATCH = 50;
+
+/**
+ * GET /api/follows/statuses?ids=… — même projection que getFollowState, en lot borné.
+ * Les ids inconnus sont omis (l'appelant les traite comme NONE).
+ */
+export async function getFollowStates(viewerId: string, targetIds: string[]): Promise<{ states: FollowStateBatchItem[] }> {
+  const ids = [...new Set(targetIds)].filter((id) => id && id !== viewerId);
+  if (ids.length > MAX_FOLLOW_STATE_BATCH) {
+    throw AppError.badRequest(`Batch limité à ${MAX_FOLLOW_STATE_BATCH} identifiants`, 'FOLLOW_STATUS_BATCH_TOO_LARGE');
+  }
+  if (ids.length === 0) return { states: [] };
+  const [targets, rows] = await Promise.all([
+    db.select({ id: schema.users.id, isPrivate: schema.users.isPrivate })
+      .from(schema.users).where(inArray(schema.users.id, ids)),
+    db.select({ followerId: schema.follows.followerId, followingId: schema.follows.followingId, status: schema.follows.status })
+      .from(schema.follows)
+      .where(or(
+        and(eq(schema.follows.followerId, viewerId), inArray(schema.follows.followingId, ids)),
+        and(inArray(schema.follows.followerId, ids), eq(schema.follows.followingId, viewerId)),
+      )),
+  ]);
+  const mine = new Map(rows.filter((r) => r.followerId === viewerId).map((r) => [r.followingId, r.status]));
+  const theirs = new Map(rows.filter((r) => r.followingId === viewerId).map((r) => [r.followerId, r.status]));
+  return {
+    states: targets.map((t) => ({
+      userId: t.id,
+      status: (mine.get(t.id) ?? 'NONE') as FollowStatus,
+      isFollowingMe: theirs.get(t.id) === 'ACCEPTED',
+      isPrivate: t.isPrivate,
+    })),
+  };
+}
+
 export interface FollowRequestDto {
   id: string; name: string; username: string; avatar: string | null;
   isPrivate: boolean; myFollowStatus: FollowStatus; mutualCount: number;

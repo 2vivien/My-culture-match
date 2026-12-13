@@ -12,12 +12,14 @@ import {
   dismissFollowSuggestion,
   getFollowRequests,
   getFollowState,
+  getFollowStates,
   getFollowSuggestions,
   listFollows,
   setAccountPrivacy,
 } from '../users/users.service';
 
 const idParamSchema = z.object({ id: z.string().min(1) });
+const idsQuerySchema = z.object({ ids: z.string().min(1) });
 const privacySchema = z.object({ isPrivate: z.boolean() });
 
 const followsRoutes = new Hono();
@@ -42,6 +44,13 @@ followsRoutes.delete('/follows/requests/:id', zValidator('param', idParamSchema)
 followsRoutes.get('/follows/status/:id', zValidator('param', idParamSchema), async (c) => {
   const { userId } = c.get('auth');
   return c.json(await getFollowState(userId, c.req.valid('param').id), 200);
+});
+
+// Statuts en lot borné (50 ids max, validé par le service) pour la carte des présences.
+followsRoutes.get('/follows/statuses', zValidator('query', idsQuerySchema), async (c) => {
+  const { userId } = c.get('auth');
+  const ids = c.req.valid('query').ids.split(',').map((id) => id.trim()).filter(Boolean);
+  return c.json(await getFollowStates(userId, ids), 200);
 });
 
 followsRoutes.get('/follows/suggestions', async (c) => {

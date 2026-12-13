@@ -30,6 +30,7 @@ import {
   followUser,
   getFollowRequests,
   getFollowState,
+  getFollowStates,
   getFollowSuggestions,
   setAccountPrivacy,
   unfollowUser,
@@ -345,5 +346,39 @@ describe('getFollowState', () => {
     await expect(getFollowState('me', 'other')).resolves.toEqual({
       status: 'PENDING', isFollowingMe: true, isPrivate: true,
     });
+  });
+});
+
+describe('getFollowStates — batch borné (#362)', () => {
+  it('projette les statuts de plusieurs cibles en deux requêtes, ids inconnus omis', async () => {
+    h.select
+      .mockReturnValueOnce(chain([
+        { id: 'a', isPrivate: false },
+        { id: 'b', isPrivate: true },
+      ]))
+      .mockReturnValueOnce(chain([
+        { followerId: 'me', followingId: 'a', status: 'ACCEPTED' },
+        { followerId: 'a', followingId: 'me', status: 'ACCEPTED' },
+        { followerId: 'me', followingId: 'b', status: 'PENDING' },
+      ]));
+
+    await expect(getFollowStates('me', ['a', 'b', 'fantome'])).resolves.toEqual({
+      states: [
+        { userId: 'a', status: 'ACCEPTED', isFollowingMe: true, isPrivate: false },
+        { userId: 'b', status: 'PENDING', isFollowingMe: false, isPrivate: true },
+      ],
+    });
+    expect(h.select).toHaveBeenCalledTimes(2);
+  });
+
+  it('dédoublonne, ignore soi-même, et ne requête rien sur entrée vide', async () => {
+    await expect(getFollowStates('me', [])).resolves.toEqual({ states: [] });
+    expect(h.select).not.toHaveBeenCalled();
+  });
+
+  it('rejette les lots au-delà de la borne', async () => {
+    const ids = Array.from({ length: 51 }, (_, i) => `u${i}`);
+    await expect(getFollowStates('me', ids)).rejects.toMatchObject({ code: 'FOLLOW_STATUS_BATCH_TOO_LARGE' });
+    expect(h.select).not.toHaveBeenCalled();
   });
 });

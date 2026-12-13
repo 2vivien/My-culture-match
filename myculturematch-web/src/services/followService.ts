@@ -33,6 +33,10 @@ export interface FollowStateResponse {
   isPrivate: boolean;
 }
 
+export interface FollowStateBatchItem extends FollowStateResponse {
+  userId: string;
+}
+
 export interface FollowListResponse {
   items: FollowUser[];
   nextCursor: string | null;
@@ -41,6 +45,10 @@ export interface FollowListResponse {
 export const followService = {
   getState(targetId: string) {
     return api.get<FollowStateResponse>(`/api/follows/status/${targetId}`);
+  },
+  /** Statuts en lot (une requête pour jusqu'à 50 ids, borne serveur) : carte des présences. */
+  getStates(ids: string[]) {
+    return api.get<{ states: FollowStateBatchItem[] }>(`/api/follows/statuses?ids=${ids.map(encodeURIComponent).join(',')}`);
   },
   getRequests() {
     return api.get<FollowRequestsResponse>('/api/follows/requests');

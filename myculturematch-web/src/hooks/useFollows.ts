@@ -11,6 +11,7 @@ import { useAppStore } from '@/src/stores/useAppStore';
 export const followKeys = {
   all: ['follows'] as const,
   status: (id: string) => ['follows', 'status', id] as const,
+  statuses: (idsKey: string) => ['follows', 'statuses', idsKey] as const,
   requests: () => ['follows', 'requests'] as const,
   suggestions: () => ['follows', 'suggestions'] as const,
 };
