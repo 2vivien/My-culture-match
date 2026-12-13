@@ -89,11 +89,32 @@ export const aiInvalidOutputTotal = new Counter({
   registers: [registry],
 });
 
-/** #350 : événements de feedback écrits, par événement et émetteur (client, server). */
+/** #350 : rang regroupé pour les labels Prometheus (1 à 4 = la sélection affichée, puis 5+). */
+export function rankBucket(rank: number): string {
+  return rank >= 1 && rank <= 4 ? String(rank) : '5+';
+}
+
+/** #350 : événements de feedback écrits, par événement, émetteur (client, server) et rang regroupé. */
 export const loveFeedbackEventsTotal = new Counter({
   name: 'love_feedback_events_total',
-  help: 'Événements de feedback Love rattachés à un snapshot, par événement et émetteur.',
-  labelNames: ['event', 'reported_by'],
+  help: 'Événements de feedback Love rattachés à un snapshot, par événement, émetteur et rang.',
+  labelNames: ['event', 'reported_by', 'rank'],
+  registers: [registry],
+});
+
+/** #350 : recherches confirmées, par issue (results, empty, failed, engine_unavailable). */
+export const loveSearchOutcomesTotal = new Counter({
+  name: 'love_search_outcomes_total',
+  help: 'Recherches Love confirmées, par issue : sélection non vide, vide, échec, moteur indisponible.',
+  labelNames: ['outcome'],
+  registers: [registry],
+});
+
+/** #350 : profils renvoyés par le moteur dans une sélection exécutée, par rang regroupé (dénominateur des taux). */
+export const loveSnapshotItemsTotal = new Counter({
+  name: 'love_snapshot_items_total',
+  help: 'Profils renvoyés par le moteur Love dans les sélections exécutées, par rang.',
+  labelNames: ['rank'],
   registers: [registry],
 });
 

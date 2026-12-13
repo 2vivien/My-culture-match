@@ -9,7 +9,7 @@
  */
 import { and, desc, eq, gte, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
-import { loveFeedbackEventsTotal, loveFeedbackRejectedTotal } from '../../infrastructure/monitoring/metrics';
+import { loveFeedbackEventsTotal, loveFeedbackRejectedTotal, rankBucket } from '../../infrastructure/monitoring/metrics';
 import { logger } from '../../middleware/logger';
 import type { MATCHING_FEEDBACK_EVENTS, MATCHING_FEEDBACK_SOURCES } from './love.snapshots.schema';
 
@@ -67,7 +67,7 @@ export async function recordPairFeedback(
     source: options.source ?? (event === 'expired' ? 'system' : 'ui'), reportedBy: 'server',
     idempotencyKey: `${event}:${anchor.snapshotId}:${candidateId}`, algorithmVersion: anchor.algorithmVersion,
   }).onConflictDoNothing().returning({ id: schema.matchingFeedbackEvents.id });
-  if (inserted.length > 0) loveFeedbackEventsTotal.inc({ event, reported_by: 'server' });
+  if (inserted.length > 0) loveFeedbackEventsTotal.inc({ event, reported_by: 'server', rank: rankBucket(anchor.rank) });
   return inserted.length > 0;
 }
 

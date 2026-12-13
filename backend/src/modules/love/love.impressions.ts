@@ -9,7 +9,7 @@
 import { z } from 'zod';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
-import { loveFeedbackEventsTotal, loveFeedbackRejectedTotal } from '../../infrastructure/monitoring/metrics';
+import { loveFeedbackEventsTotal, loveFeedbackRejectedTotal, rankBucket } from '../../infrastructure/monitoring/metrics';
 import { AppError } from '../../shared/utils/AppError';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { getOwnedSnapshot, snapshotNotFound } from './love.snapshots';
@@ -82,7 +82,7 @@ export async function recordLoveImpressions(
   const valid = input.events.length - rejected.length;
   if (rows.size === 0) return { accepted: 0, duplicates: valid, rejected };
   const inserted = await db.insert(schema.matchingFeedbackEvents).values([...rows.values()])
-    .onConflictDoNothing().returning({ event: schema.matchingFeedbackEvents.event });
-  for (const row of inserted) loveFeedbackEventsTotal.inc({ event: row.event, reported_by: 'client' });
+    .onConflictDoNothing().returning({ event: schema.matchingFeedbackEvents.event, rank: schema.matchingFeedbackEvents.rank });
+  for (const row of inserted) loveFeedbackEventsTotal.inc({ event: row.event, reported_by: 'client', rank: rankBucket(row.rank ?? 0) });
   return { accepted: inserted.length, duplicates: valid - inserted.length, rejected };
 }
