@@ -101,11 +101,15 @@ export async function runLoveSnapshotAction(userId: string, snapshotId: string, 
     }
     outcome ??= outcomeFrom(base, swipeResult);
 
-    const written = await tx.insert(schema.matchingFeedbackEvents).values({
-      userId, snapshotId, candidateId, rank: item.rank, event: FEEDBACK_EVENT[action], source: 'ui', reportedBy: 'server',
-      idempotencyKey: `action:${idempotencyKey}`, algorithmVersion: snapshot.algorithmVersion,
-    }).onConflictDoNothing().returning({ id: schema.matchingFeedbackEvents.id });
-    if (written.length > 0) loveFeedbackEventsTotal.inc({ event: FEEDBACK_EVENT[action], reported_by: 'server', rank: rankBucket(item.rank) });
+    // Une paire déjà tranchée (ancien /love/swipe) ne change pas d'état : aucun événement, sinon un
+    // « passer » après un like compterait comme un pass dans l'entonnoir et dans le label du jeu de données.
+    if (outcome.state !== 'already_decided') {
+      const written = await tx.insert(schema.matchingFeedbackEvents).values({
+        userId, snapshotId, candidateId, rank: item.rank, event: FEEDBACK_EVENT[action], source: 'ui', reportedBy: 'server',
+        idempotencyKey: `action:${idempotencyKey}`, algorithmVersion: snapshot.algorithmVersion,
+      }).onConflictDoNothing().returning({ id: schema.matchingFeedbackEvents.id });
+      if (written.length > 0) loveFeedbackEventsTotal.inc({ event: FEEDBACK_EVENT[action], reported_by: 'server', rank: rankBucket(item.rank) });
+    }
     // #350-a : transition réelle dans love_matches, rattachée à ce snapshot (et au dernier snapshot de l'autre en cas de match).
     if (swipeResult && (outcome.state === 'request_sent' || outcome.state === 'matched')) {
       await recordPairFeedback(tx, userId, candidateId, outcome.state, { snapshotId });

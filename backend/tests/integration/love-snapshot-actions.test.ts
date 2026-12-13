@@ -100,6 +100,10 @@ describe('#347-b : actions par snapshot', () => {
     expect(other.status).toBe(200);
     expect(await other.json()).toMatchObject({ state: 'already_decided' });
     expect(await likes(alice, bob)).toHaveLength(1);
+    // Aucun second événement accept pour une décision déjà prise.
+    const accepts = await db.select().from(schema.matchingFeedbackEvents).where(and(
+      eq(schema.matchingFeedbackEvents.snapshotId, snapshotId), eq(schema.matchingFeedbackEvents.event, 'accept')));
+    expect(accepts).toHaveLength(1);
     // Rejeu tardif de la clé d'origine : réponse enregistrée, à l'identique.
     const replay = await post(alice.token, `/api/love/snapshots/${snapshotId}/actions`, body);
     expect(strip((await replay.json()) as Record<string, unknown>)).toEqual(strip(outs[0]!));
