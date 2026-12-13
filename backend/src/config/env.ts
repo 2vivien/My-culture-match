@@ -19,6 +19,9 @@ const booleanFlag = z.preprocess((v) => {
   return undefined;
 }, z.boolean().optional());
 
+/** Une variable vide (`AI_API_KEY=`) vaut absente. */
+const emptyToUndefined = (v: unknown) => (v === '' ? undefined : v);
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: portNumber.default(3000),
@@ -86,6 +89,13 @@ const envSchema = z.object({
   LOVE_RANKER_V2: z.enum(['on', 'off']).default('on'),
   // #347 : retrait de POST /love/swipe. 'log' (défaut) = appel accepté mais compté et journalisé ;
   // 'enforce' = 410 USE_SNAPSHOT_ACTIONS, à activer après une semaine sans appel.
+  // #348 : LLM indépendant du provider (validé ici, relu à l'appel par infrastructure/ai/config.ts).
+  // Absent = analyse déterministe seule. LOVE_AI_* reste un alias pendant une release.
+  AI_PROVIDER: z.preprocess(emptyToUndefined, z.enum(['openai_compatible', 'anthropic', 'fake']).optional()),
+  AI_MODEL: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  AI_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
+  AI_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  AI_TIMEOUT_MS: z.preprocess(emptyToUndefined, z.coerce.number().int().min(500).max(60000).optional()),
   LOVE_SWIPE_REQUIRES_SNAPSHOT: z.enum(['log', 'enforce']).default('log'),
 
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
