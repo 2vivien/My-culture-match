@@ -40,7 +40,8 @@ export const PostActions = ({ postId, commentsCount, likes, liked, authorId, onL
   const { currentUser, isAuthenticated } = useAppStore();
   const { openAuthModal } = useUIStore();
   const queryClient = useQueryClient();
-  const { addComment } = useComments(postId);
+  // Mutation d'ajout uniquement : ne pas charger les commentaires tant que la carte n'est pas ouverte.
+  const { addComment } = useComments(postId, 'best', { enabled: false });
   const [comment, setComment] = useState('');
   const [showEmoji, setShowEmoji] = useState(false);
   const [showShare, setShowShare] = useState(false);
