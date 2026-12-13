@@ -20,6 +20,8 @@ const LLM_ZONE = [
   resolve(SRC, 'modules/agent/intent-extractor.ts'),
   // #349-b : propose des valeurs d'onboarding, n'écrit jamais le profil.
   resolve(SRC, 'modules/agent/onboarding-extractor.ts'),
+  // #349-d : l'assistant de messagerie ne peut ni envoyer un message ni chercher un profil.
+  resolve(SRC, 'modules/agent/messaging-assistant.ts'),
   resolve(SRC, 'infrastructure/ai/config.ts'),
   resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
   resolve(SRC, 'infrastructure/ai/anthropic.ts'),
@@ -35,6 +37,8 @@ const FORBIDDEN = [
   resolve(SRC, 'modules/culture-engine/scoring.ts'),
   // #349-b : seule la route d'onboarding écrit le profil (la conversation Love peut le lire).
   resolve(SRC, 'modules/onboarding/onboarding.service.ts'),
+  // #349-d : seule la messagerie elle-même écrit dans `messages`.
+  resolve(SRC, 'modules/messages/messages.service.ts'),
 );
 
 const IMPORT_RE = /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;

@@ -31,6 +31,8 @@ export default tseslint.config(
       'src/modules/agent/intent-extractor.ts',
       // #349-b : l'extracteur d'onboarding propose, il n'écrit jamais le profil.
       'src/modules/agent/onboarding-extractor.ts',
+      // #349-d : l'assistant de messagerie n'envoie rien et ne touche pas au moteur.
+      'src/modules/agent/messaging-assistant.ts',
       'src/infrastructure/ai/**/*.ts',
     ],
     rules: {
@@ -43,7 +45,7 @@ export default tseslint.config(
             '**/love/love.search', '**/love/love.ranking', '**/love/love.retrieval', '**/love/love.rerank', '**/love/love.candidates',
             '**/love/love.service', '**/love/love.swipe', '**/love/love.requests', '**/love/love.search-confirm', '**/love/love.snapshots', '**/love/love.actions',
             '**/love/legacy/*', '**/culture-engine/scoring',
-            '**/onboarding/onboarding.service',
+            '**/onboarding/onboarding.service', '**/messages/messages.service',
           ],
           allowTypeImports: true,
           message: 'Zone LLM (#345) : le moteur Love et les actions ne sont appelables que depuis les routes, jamais depuis la conversation ou le parseur ; l’onboarding ne s’écrit que par sa route (#349).',
