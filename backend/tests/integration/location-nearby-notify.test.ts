@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -60,26 +61,26 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function becomeCompanions(a: User, b: User) {
   // « Ami » = abonnement mutuel accepté (follows ACCEPTED dans les deux sens).
   // Les comptes de test sont publics, donc `follow` est accepté immédiatement.
-  await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
-  await app.request(`/api/users/${a.userId}/follow`, authed(b.token, 'POST'));
+  await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+  await testRequest(app, `/api/users/${a.userId}/follow`, authed(b.token, 'POST'));
 }
 
 /** Position partagée (consentement explicite) puis, si demandé, opt-in à la notification. */
 async function share(u: User, optIn: boolean) {
-  await app.request('/api/users/me/location', authedJson(u.token, { ...coords, enabled: true, consent: true }, 'PATCH'));
-  if (optIn) await app.request('/api/location/nearby-notify', authedJson(u.token, { enabled: true }, 'PATCH'));
+  await testRequest(app, '/api/users/me/location', authedJson(u.token, { ...coords, enabled: true, consent: true }, 'PATCH'));
+  if (optIn) await testRequest(app, '/api/location/nearby-notify', authedJson(u.token, { enabled: true }, 'PATCH'));
 }
 
 /** Le heartbeat répond tout de suite ; l'envoi est asynchrone : on laisse le temps au balayage. */
 async function heartbeat(u: User) {
   await redis.del(`nearby:notif:scan:${u.userId}`);
-  const res = await app.request('/api/location/heartbeat', authedJson(u.token, coords));
+  const res = await testRequest(app, '/api/location/heartbeat', authedJson(u.token, coords));
   await sleep(800);
   return res;
 }
 
 const nearbyNotifs = async (u: User) => {
-  const res = await app.request('/api/notifications?limit=50', authed(u.token));
+  const res = await testRequest(app, '/api/notifications?limit=50', authed(u.token));
   const body = (await res.json()) as { notifications?: Notif[] };
   if (!body.notifications) throw new Error(`notifications ${res.status}: ${JSON.stringify(body)}`);
   return body.notifications.filter((n) => n.action === 'nearby_person');
@@ -88,12 +89,12 @@ const nearbyNotifs = async (u: User) => {
 describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
   it('réglage désactivé par défaut ; exige un booléen explicite', async () => {
     const u = await onboardUser('nn');
-    const get = async () => (await (await app.request('/api/location/nearby-notify', authed(u.token))).json()) as { nearbyNotify: boolean };
+    const get = async () => (await (await testRequest(app, '/api/location/nearby-notify', authed(u.token))).json()) as { nearbyNotify: boolean };
     expect((await get()).nearbyNotify).toBe(false);
-    expect((await app.request('/api/location/nearby-notify', authedJson(u.token, {}, 'PATCH'))).status).toBe(400);
-    expect((await app.request('/api/location/nearby-notify', authedJson(u.token, { enabled: 'yes' }, 'PATCH'))).status).toBe(400);
+    expect((await testRequest(app, '/api/location/nearby-notify', authedJson(u.token, {}, 'PATCH'))).status).toBe(400);
+    expect((await testRequest(app, '/api/location/nearby-notify', authedJson(u.token, { enabled: 'yes' }, 'PATCH'))).status).toBe(400);
     expect((await get()).nearbyNotify).toBe(false);
-    expect((await app.request('/api/location/nearby-notify', authedJson(u.token, { enabled: true }, 'PATCH'))).status).toBe(200);
+    expect((await testRequest(app, '/api/location/nearby-notify', authedJson(u.token, { enabled: true }, 'PATCH'))).status).toBe(200);
     expect((await get()).nearbyNotify).toBe(true);
   });
 
@@ -130,7 +131,7 @@ describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
     await becomeCompanions(a, b);
     await share(b, true);
     await share(a, false);
-    await app.request('/api/location/settings', authedJson(a.token, { ghostMode: true }, 'PATCH'));
+    await testRequest(app, '/api/location/settings', authedJson(a.token, { ghostMode: true }, 'PATCH'));
     const res = await heartbeat(a);
     expect(res.status).toBe(403);
     expect(await nearbyNotifs(b)).toHaveLength(0);
@@ -142,7 +143,7 @@ describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
     await becomeCompanions(a, b);
     await share(b, true);
     await share(a, false);
-    await app.request('/api/location/settings', authedJson(a.token, { visibility: 'nobody' }, 'PATCH'));
+    await testRequest(app, '/api/location/settings', authedJson(a.token, { visibility: 'nobody' }, 'PATCH'));
     await heartbeat(a);
     expect(await nearbyNotifs(b)).toHaveLength(0);
   });
@@ -153,7 +154,7 @@ describe('F9 — notification « près de toi » (opt-in, plafonnée)', () => {
     await becomeCompanions(a, b);
     await share(b, true);
     await share(a, false);
-    await app.request(`/api/safety/users/${a.userId}/block`, authed(b.token, 'POST'));
+    await testRequest(app, `/api/safety/users/${a.userId}/block`, authed(b.token, 'POST'));
     await heartbeat(a);
     expect(await nearbyNotifs(b)).toHaveLength(0);
   });

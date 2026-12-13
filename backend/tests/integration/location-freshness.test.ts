@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -29,7 +30,7 @@ async function user(prefix: string) {
 }
 
 type U = Awaited<ReturnType<typeof user>>;
-const call = (u: U, method: string, path: string, body?: unknown) => app.request(path, {
+const call = (u: U, method: string, path: string, body?: unknown) => testRequest(app, path, {
   method, headers: { 'content-type': 'application/json', Authorization: `Bearer ${u.token}` },
   ...(body === undefined ? {} : { body: JSON.stringify(body) }),
 });

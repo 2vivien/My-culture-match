@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'home'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -35,7 +36,7 @@ async function login(prefix = 'home'): Promise<string> {
 
 async function createTribe(token: string, overrides: Record<string, unknown> = {}) {
   const tag = `trb-${unique()}`;
-  return app.request('/api/tribes', {
+  return testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -68,7 +69,7 @@ afterAll(async () => {
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 
 async function postIn(token: string, tribeId: string | undefined, title: string): Promise<string> {
-  const res = await app.request('/api/posts', {
+  const res = await testRequest(app, '/api/posts', {
     method: 'POST',
     headers: auth(token),
     body: JSON.stringify({ type: 'Text', title, body: 'Contenu de test', ...(tribeId ? { tribeId } : {}) }),
@@ -78,7 +79,7 @@ async function postIn(token: string, tribeId: string | undefined, title: string)
 }
 
 async function feed(token: string, filter: string) {
-  const res = await app.request(`/api/feed?filter=${filter}`, { headers: auth(token) });
+  const res = await testRequest(app, `/api/feed?filter=${filter}`, { headers: auth(token) });
   expect(res.status).toBe(200);
   return (await res.json()) as { posts: Array<{ id: string; tribe: { id: string } | null }>; total: number };
 }
@@ -94,7 +95,7 @@ describe('GET /api/feed?filter=tribes — accueil des tribus rejointes', () => {
     const inOther = await postIn(author, otherTribe, 'Post dans une autre tribu');
     const noTribe = await postIn(author, undefined, 'Post hors tribu');
 
-    expect((await app.request(`/api/tribes/${joinedTribe}/join`, { method: 'POST', headers: auth(reader) })).status).toBe(200);
+    expect((await testRequest(app, `/api/tribes/${joinedTribe}/join`, { method: 'POST', headers: auth(reader) })).status).toBe(200);
 
     const ids = (await feed(reader, 'tribes')).posts.map((p) => p.id);
     expect(ids).toContain(inJoined);
@@ -117,13 +118,13 @@ describe('GET /api/feed?filter=tribes — accueil des tribus rejointes', () => {
     const reader = await login();
     const tribe = ((await (await createTribe(author)).json()) as { id: string }).id;
     const other = await login();
-    await app.request(`/api/tribes/${tribe}/join`, { method: 'POST', headers: auth(reader) });
+    await testRequest(app, `/api/tribes/${tribe}/join`, { method: 'POST', headers: auth(reader) });
     const blockedPost = await postIn(author, tribe, 'Post d’un auteur bloqué');
-    await app.request(`/api/tribes/${tribe}/join`, { method: 'POST', headers: auth(other) });
+    await testRequest(app, `/api/tribes/${tribe}/join`, { method: 'POST', headers: auth(other) });
     const okPost = await postIn(other, tribe, 'Post d’un auteur non bloqué');
 
-    const me = (await (await app.request('/api/users/me', { headers: auth(author) })).json()) as { id: string };
-    const blockRes = await app.request(`/api/safety/users/${me.id}/block`, { method: 'POST', headers: auth(reader) });
+    const me = (await (await testRequest(app, '/api/users/me', { headers: auth(author) })).json()) as { id: string };
+    const blockRes = await testRequest(app, `/api/safety/users/${me.id}/block`, { method: 'POST', headers: auth(reader) });
     expect([200, 201, 204]).toContain(blockRes.status);
 
     const ids = (await feed(reader, 'tribes')).posts.map((p) => p.id);
@@ -133,7 +134,7 @@ describe('GET /api/feed?filter=tribes — accueil des tribus rejointes', () => {
 
   it('refuse un filtre inconnu (400)', async () => {
     const token = await login();
-    const res = await app.request('/api/feed?filter=nimportequoi', { headers: auth(token) });
+    const res = await testRequest(app, '/api/feed?filter=nimportequoi', { headers: auth(token) });
     expect(res.status).toBe(400);
   });
 });

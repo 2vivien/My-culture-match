@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'trb'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -35,7 +36,7 @@ async function login(prefix = 'trb'): Promise<string> {
 
 async function createTribe(token: string, overrides: Record<string, unknown> = {}) {
   const tag = `trb-${unique()}`;
-  return app.request('/api/tribes', {
+  return testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -103,10 +104,10 @@ describe('GET /api/tribes/:id — détail + visiteurs', () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
 
-    const first = await app.request(`/api/tribes/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    const first = await testRequest(app, `/api/tribes/${id}`, { headers: { Authorization: `Bearer ${token}` } });
     expect(((await first.json()) as { visitorsCount: number }).visitorsCount).toBe(1);
 
-    const second = await app.request(`/api/tribes/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    const second = await testRequest(app, `/api/tribes/${id}`, { headers: { Authorization: `Bearer ${token}` } });
     expect(((await second.json()) as { visitorsCount: number }).visitorsCount).toBe(2);
   });
 });
@@ -116,7 +117,7 @@ describe('GET /api/tribes — liste', () => {
     const token = await login();
     const created = (await (await createTribe(token)).json()) as { id: string; tag: string };
 
-    const res = await app.request(`/api/tribes?search=${created.tag}&limit=5`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, `/api/tribes?search=${created.tag}&limit=5`, { headers: { Authorization: `Bearer ${token}` } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { tribes: Array<{ id: string }>; nextCursor: string | null };
     expect(body.tribes.map((t) => t.id)).toContain(created.id);
@@ -129,22 +130,22 @@ describe('Join / Leave', () => {
     const tokenB = await login();
     const { id } = (await (await createTribe(tokenA)).json()) as { id: string };
 
-    const join = await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenB}` } });
+    const join = await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenB}` } });
     const joinBody = (await join.json()) as { joined: boolean; membersCount: number };
     expect(joinBody.joined).toBe(true);
     expect(joinBody.membersCount).toBe(2);
 
-    const leave = await app.request(`/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
+    const leave = await testRequest(app, `/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
     expect(((await leave.json()) as { left: boolean }).left).toBe(true);
 
-    const leaveAgain = await app.request(`/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
+    const leaveAgain = await testRequest(app, `/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
     expect(((await leaveAgain.json()) as { left: boolean }).left).toBe(false);
   });
 
   it('interdit à l’owner de quitter (400)', async () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
-    const res = await app.request(`/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, `/api/tribes/${id}/leave`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     expect(res.status).toBe(400);
   });
 });
@@ -154,7 +155,7 @@ describe('PATCH /api/tribes/:id', () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
 
-    const res = await app.request(`/api/tribes/${id}`, {
+    const res = await testRequest(app, `/api/tribes/${id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ description: 'Nouvelle description' }),
@@ -168,7 +169,7 @@ describe('PATCH /api/tribes/:id', () => {
     const tokenB = await login();
     const { id } = (await (await createTribe(tokenA)).json()) as { id: string };
 
-    const res = await app.request(`/api/tribes/${id}`, {
+    const res = await testRequest(app, `/api/tribes/${id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenB}` },
       body: JSON.stringify({ name: 'Hijack' }),
@@ -181,7 +182,7 @@ describe('DELETE /api/tribes/:id', () => {
   it('suppression par le créateur (200)', async () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
-    const res = await app.request(`/api/tribes/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, `/api/tribes/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     expect(res.status).toBe(200);
   });
 
@@ -189,7 +190,7 @@ describe('DELETE /api/tribes/:id', () => {
     const tokenA = await login();
     const tokenB = await login();
     const { id } = (await (await createTribe(tokenA)).json()) as { id: string };
-    const res = await app.request(`/api/tribes/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
+    const res = await testRequest(app, `/api/tribes/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
     expect(res.status).toBe(403);
   });
 });
@@ -199,7 +200,7 @@ describe('Posts de tribu', () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
 
-    const post = await app.request(`/api/tribes/${id}/posts`, {
+    const post = await testRequest(app, `/api/tribes/${id}/posts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'Text', title: 'Ma première post', body: 'Une danse du sud' }),
@@ -207,7 +208,7 @@ describe('Posts de tribu', () => {
     expect(post.status).toBe(201);
     const { id: postId } = (await post.json()) as { id: string };
 
-    const list = await app.request(`/api/tribes/${id}/posts?limit=5`, { headers: { Authorization: `Bearer ${token}` } });
+    const list = await testRequest(app, `/api/tribes/${id}/posts?limit=5`, { headers: { Authorization: `Bearer ${token}` } });
     const body = (await list.json()) as { posts: Array<{ id: string }> };
     expect(body.posts.map((p) => p.id)).toContain(postId);
   });
@@ -217,7 +218,7 @@ describe('Posts de tribu', () => {
     const tokenB = await login();
     const { id } = (await (await createTribe(tokenA)).json()) as { id: string };
 
-    const res = await app.request(`/api/tribes/${id}/posts`, {
+    const res = await testRequest(app, `/api/tribes/${id}/posts`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenB}` },
       body: JSON.stringify({ type: 'Text', title: 'Intrusion', body: 'Contenu' }),
@@ -231,21 +232,21 @@ describe('Votes & pin', () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
     const { id: postId } = (await (
-      await app.request(`/api/tribes/${id}/posts`, {
+      await testRequest(app, `/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ type: 'Text', title: 'Titre vote', body: 'Contenu' }),
       })
     ).json()) as { id: string };
 
-    const first = await app.request(`/api/tribu/posts/${postId}/upvote`, {
+    const first = await testRequest(app, `/api/tribu/posts/${postId}/upvote`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ value: 1 }),
     });
     expect(((await first.json()) as { myVote: number; score: number }).score).toBe(1);
 
-    const second = await app.request(`/api/tribu/posts/${postId}/upvote`, {
+    const second = await testRequest(app, `/api/tribu/posts/${postId}/upvote`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ value: 1 }),
@@ -258,17 +259,17 @@ describe('Votes & pin', () => {
     const tokenB = await login();
     const { id } = (await (await createTribe(tokenA)).json()) as { id: string };
     const { id: postId } = (await (
-      await app.request(`/api/tribes/${id}/posts`, {
+      await testRequest(app, `/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenA}` },
         body: JSON.stringify({ type: 'announcement', title: 'Titre pin', body: 'Contenu' }),
       })
     ).json()) as { id: string };
 
-    const pin = await app.request(`/api/tribes/${id}/posts/${postId}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${tokenA}` } });
+    const pin = await testRequest(app, `/api/tribes/${id}/posts/${postId}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${tokenA}` } });
     expect(pin.status).toBe(200);
 
-    const denied = await app.request(`/api/tribes/${id}/posts/${postId}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${tokenB}` } });
+    const denied = await testRequest(app, `/api/tribes/${id}/posts/${postId}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${tokenB}` } });
     expect(denied.status).toBe(403);
   });
 
@@ -277,7 +278,7 @@ describe('Votes & pin', () => {
     const { id } = (await (await createTribe(token)).json()) as { id: string };
 
     const firstPost = (await (
-      await app.request(`/api/tribes/${id}/posts`, {
+      await testRequest(app, `/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ type: 'Text', title: 'Premier', body: 'Contenu 1' }),
@@ -285,17 +286,17 @@ describe('Votes & pin', () => {
     ).json()) as { id: string };
 
     const pinnedPost = (await (
-      await app.request(`/api/tribes/${id}/posts`, {
+      await testRequest(app, `/api/tribes/${id}/posts`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ type: 'announcement', title: 'Épinglé', body: 'Contenu 2' }),
       })
     ).json()) as { id: string };
 
-    const pin = await app.request(`/api/tribes/${id}/posts/${pinnedPost.id}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const pin = await testRequest(app, `/api/tribes/${id}/posts/${pinnedPost.id}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     expect(pin.status).toBe(200);
 
-    const list = await app.request(`/api/tribes/${id}/posts`, { headers: { Authorization: `Bearer ${token}` } });
+    const list = await testRequest(app, `/api/tribes/${id}/posts`, { headers: { Authorization: `Bearer ${token}` } });
     const posts = ((await list.json()) as { posts: Array<{ id: string }> }).posts;
     expect(posts[0]?.id).toBe(pinnedPost.id);
     expect(posts.map((p) => p.id)).toContain(firstPost.id);
@@ -319,7 +320,7 @@ describe('Unicité name / tag', () => {
 });
 
 async function me(token: string): Promise<{ id: string }> {
-  const res = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const res = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   return (await res.json()) as { id: string };
 }
 
@@ -330,9 +331,9 @@ describe('Modérateurs', () => {
     const { id } = (await (await createTribe(tokenOwner)).json()) as { id: string };
     const memberId = (await me(tokenMember)).id;
 
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenMember}` } });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenMember}` } });
 
-    const promote = await app.request(`/api/tribes/${id}/moderators`, {
+    const promote = await testRequest(app, `/api/tribes/${id}/moderators`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenOwner}` },
       body: JSON.stringify({ userId: memberId }),
@@ -340,7 +341,7 @@ describe('Modérateurs', () => {
     expect(promote.status).toBe(200);
     expect(((await promote.json()) as { role: string }).role).toBe('moderator');
 
-    const demote = await app.request(`/api/tribes/${id}/moderators/${memberId}`, {
+    const demote = await testRequest(app, `/api/tribes/${id}/moderators/${memberId}`, {
       method: 'DELETE',
       headers: { Authorization: `Bearer ${tokenOwner}` },
     });
@@ -354,7 +355,7 @@ describe('Modérateurs', () => {
     const { id } = (await (await createTribe(tokenOwner)).json()) as { id: string };
     const memberId = (await me(tokenMember)).id;
 
-    const res = await app.request(`/api/tribes/${id}/moderators`, {
+    const res = await testRequest(app, `/api/tribes/${id}/moderators`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenOwner}` },
       body: JSON.stringify({ userId: memberId }),
@@ -368,9 +369,9 @@ describe('Modérateurs', () => {
     const { id } = (await (await createTribe(tokenOwner)).json()) as { id: string };
     const intruderId = (await me(tokenIntruder)).id;
 
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenIntruder}` } });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${tokenIntruder}` } });
 
-    const res = await app.request(`/api/tribes/${id}/moderators`, {
+    const res = await testRequest(app, `/api/tribes/${id}/moderators`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenIntruder}` },
       body: JSON.stringify({ userId: intruderId }),
@@ -384,7 +385,7 @@ describe('Règles de tribu', () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
 
-    const add = await app.request(`/api/tribes/${id}/rules`, {
+    const add = await testRequest(app, `/api/tribes/${id}/rules`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ title: 'Nouvelle règle', description: 'Description' }),
@@ -393,7 +394,7 @@ describe('Règles de tribu', () => {
     const added = (await add.json()) as { id: string; number: number; title: string };
     expect(added.number).toBe(3);
 
-    const patch = await app.request(`/api/tribes/${id}/rules/${added.id}`, {
+    const patch = await testRequest(app, `/api/tribes/${id}/rules/${added.id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ title: 'Modifiée' }),
@@ -401,10 +402,10 @@ describe('Règles de tribu', () => {
     expect(patch.status).toBe(200);
     expect(((await patch.json()) as { title: string }).title).toBe('Modifiée');
 
-    const del = await app.request(`/api/tribes/${id}/rules/${added.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const del = await testRequest(app, `/api/tribes/${id}/rules/${added.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     expect(del.status).toBe(200);
 
-    const list = await app.request(`/api/tribes/${id}/rules`, { headers: { Authorization: `Bearer ${token}` } });
+    const list = await testRequest(app, `/api/tribes/${id}/rules`, { headers: { Authorization: `Bearer ${token}` } });
     const rules = ((await list.json()) as { rules: Array<{ number: number }> }).rules;
     expect(rules).toHaveLength(2);
     expect(rules.map((r) => r.number)).toEqual([1, 2]);
@@ -415,7 +416,7 @@ describe('Règles de tribu', () => {
     const tokenMember = await login();
     const { id } = (await (await createTribe(tokenOwner)).json()) as { id: string };
 
-    const res = await app.request(`/api/tribes/${id}/rules`, {
+    const res = await testRequest(app, `/api/tribes/${id}/rules`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenMember}` },
       body: JSON.stringify({ title: 'Règle illégitime', description: 'Description' }),
@@ -428,7 +429,7 @@ describe('Signalements', () => {
   it('interdit de signaler sa propre tribu (400)', async () => {
     const token = await login();
     const { id } = (await (await createTribe(token)).json()) as { id: string };
-    const res = await app.request(`/api/tribes/${id}/report`, {
+    const res = await testRequest(app, `/api/tribes/${id}/report`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ reason: 'Contenu inapproprié' }),
@@ -441,17 +442,17 @@ describe('Signalements', () => {
     const tokenMember = await login();
     const { id } = (await (await createTribe(tokenOwner)).json()) as { id: string };
 
-    const report = await app.request(`/api/tribes/${id}/report`, {
+    const report = await testRequest(app, `/api/tribes/${id}/report`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenMember}` },
       body: JSON.stringify({ reason: 'Contenu inapproprié' }),
     });
     expect(report.status).toBe(200);
 
-    const denied = await app.request(`/api/tribes/${id}/reports`, { headers: { Authorization: `Bearer ${tokenMember}` } });
+    const denied = await testRequest(app, `/api/tribes/${id}/reports`, { headers: { Authorization: `Bearer ${tokenMember}` } });
     expect(denied.status).toBe(403);
 
-    const list = await app.request(`/api/tribes/${id}/reports`, { headers: { Authorization: `Bearer ${tokenOwner}` } });
+    const list = await testRequest(app, `/api/tribes/${id}/reports`, { headers: { Authorization: `Bearer ${tokenOwner}` } });
     expect(list.status).toBe(200);
     const body = (await list.json()) as { reports: Array<{ targetType: string }> };
     expect(body.reports.map((r) => r.targetType)).toContain('tribe');
@@ -460,14 +461,14 @@ describe('Signalements', () => {
 
 describe('Sanctions de tribu (ban / mute)', () => {
   const post = (token: string, path: string, body: unknown) =>
-    app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-  const userIdOf = async (token: string) => ((await (await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } })).json()) as { id: string }).id;
+    testRequest(app, path, { method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const userIdOf = async (token: string) => ((await (await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } })).json()) as { id: string }).id;
 
   async function seed() {
     const owner = await login();
     const member = await login();
     const { id } = (await (await createTribe(owner)).json()) as { id: string };
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
     return { owner, member, id, memberId: await userIdOf(member) };
   }
 
@@ -489,7 +490,7 @@ describe('Sanctions de tribu (ban / mute)', () => {
     const downBlocked = await post(member, `/api/tribu/posts/${postId}/upvote`, { value: -1 });
     expect(downBlocked.status).toBe(403);
 
-    const lift = await app.request(`/api/tribes/${id}/sanctions/${memberId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${owner}` } });
+    const lift = await testRequest(app, `/api/tribes/${id}/sanctions/${memberId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${owner}` } });
     expect(lift.status).toBe(200);
     expect((await post(member, `/api/tribu/posts/${postId}/upvote`, { value: 1 })).status).toBe(200);
   });
@@ -505,16 +506,16 @@ describe('Sanctions de tribu (ban / mute)', () => {
   it('un membre banni est retiré de la tribu et ne peut pas la rejoindre', async () => {
     const { owner, member, id, memberId } = await seed();
     expect((await post(owner, `/api/tribes/${id}/sanctions`, { userId: memberId, kind: 'ban', reason: 'spam' })).status).toBe(201);
-    const rejoin = await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
+    const rejoin = await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
     expect(rejoin.status).toBe(403);
   });
 
   it('lever la sanction rétablit l’accès', async () => {
     const { owner, member, id, memberId } = await seed();
     await post(owner, `/api/tribes/${id}/sanctions`, { userId: memberId, kind: 'ban' });
-    const lift = await app.request(`/api/tribes/${id}/sanctions/${memberId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${owner}` } });
+    const lift = await testRequest(app, `/api/tribes/${id}/sanctions/${memberId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${owner}` } });
     expect(lift.status).toBe(200);
-    const rejoin = await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
+    const rejoin = await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${member}` } });
     expect(rejoin.status).toBe(200);
   });
 
@@ -522,7 +523,7 @@ describe('Sanctions de tribu (ban / mute)', () => {
     const { owner, member, id } = await seed();
     const ownerId = await userIdOf(owner);
     expect((await post(member, `/api/tribes/${id}/sanctions`, { userId: ownerId, kind: 'mute' })).status).toBe(403);
-    expect((await app.request(`/api/tribes/${id}/sanctions`, { headers: { Authorization: `Bearer ${member}` } })).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/sanctions`, { headers: { Authorization: `Bearer ${member}` } })).status).toBe(403);
   });
 
   it('l’owner ne peut pas être sanctionné', async () => {
@@ -535,18 +536,18 @@ describe('Sanctions de tribu (ban / mute)', () => {
 describe('Sanctions de tribu — levée', () => {
   it('un modérateur ne peut pas lever la sanction d’un autre modérateur (403), l’owner le peut', async () => {
     const j = (t: string, body?: unknown, method = 'POST') => ({ method, headers: { 'content-type': 'application/json', Authorization: `Bearer ${t}` }, ...(body ? { body: JSON.stringify(body) } : {}) });
-    const me = async (t: string) => ((await (await app.request('/api/users/me', { headers: { Authorization: `Bearer ${t}` } })).json()) as { id: string }).id;
+    const me = async (t: string) => ((await (await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${t}` } })).json()) as { id: string }).id;
     const owner = await login();
     const modA = await login();
     const modB = await login();
     const { id } = (await (await createTribe(owner)).json()) as { id: string };
-    for (const t of [modA, modB]) await app.request(`/api/tribes/${id}/join`, j(t));
+    for (const t of [modA, modB]) await testRequest(app, `/api/tribes/${id}/join`, j(t));
     const [aId, bId] = [await me(modA), await me(modB)];
-    for (const uid of [aId, bId]) await app.request(`/api/tribes/${id}/moderators`, j(owner, { userId: uid }));
+    for (const uid of [aId, bId]) await testRequest(app, `/api/tribes/${id}/moderators`, j(owner, { userId: uid }));
 
-    expect((await app.request(`/api/tribes/${id}/sanctions`, j(owner, { userId: bId, kind: 'mute' }))).status).toBe(201);
-    expect((await app.request(`/api/tribes/${id}/sanctions/${bId}`, j(modA, undefined, 'DELETE'))).status).toBe(403);
-    expect((await app.request(`/api/tribes/${id}/sanctions/${bId}`, j(owner, undefined, 'DELETE'))).status).toBe(200);
+    expect((await testRequest(app, `/api/tribes/${id}/sanctions`, j(owner, { userId: bId, kind: 'mute' }))).status).toBe(201);
+    expect((await testRequest(app, `/api/tribes/${id}/sanctions/${bId}`, j(modA, undefined, 'DELETE'))).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/sanctions/${bId}`, j(owner, undefined, 'DELETE'))).status).toBe(200);
   });
 });
 
@@ -562,14 +563,14 @@ describe('Tri des posts de tribu (sort=hot|top|controversial|new)', () => {
     const voterA = await login();
     const voterB = await login();
     const { id } = (await (await createTribe(owner)).json()) as { id: string };
-    for (const t of [voterA, voterB]) await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
+    for (const t of [voterA, voterB]) await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: { Authorization: `Bearer ${t}` } });
     const mk = async (title: string, type = 'Text') =>
-      ((await (await app.request(`/api/tribes/${id}/posts`, json(owner, { type, title, body: 'Contenu' }))).json()) as { id: string }).id;
-    const vote = (token: string, postId: string, value: 1 | -1) => app.request(`/api/tribu/posts/${postId}/upvote`, json(token, { value }));
+      ((await (await testRequest(app, `/api/tribes/${id}/posts`, json(owner, { type, title, body: 'Contenu' }))).json()) as { id: string }).id;
+    const vote = (token: string, postId: string, value: 1 | -1) => testRequest(app, `/api/tribu/posts/${postId}/upvote`, json(token, { value }));
     return { owner, voterA, voterB, id, mk, vote };
   }
   const order = async (token: string, id: string, query: string) =>
-    (((await (await app.request(`/api/tribes/${id}/posts?${query}`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { posts: Array<{ id: string }> }).posts).map((p) => p.id);
+    (((await (await testRequest(app, `/api/tribes/${id}/posts?${query}`, { headers: { Authorization: `Bearer ${token}` } })).json()) as { posts: Array<{ id: string }> }).posts).map((p) => p.id);
 
   it('top : le post le mieux noté vient en premier', async () => {
     const { owner, voterA, voterB, id, mk, vote } = await seed();
@@ -600,13 +601,13 @@ describe('Tri des posts de tribu (sort=hot|top|controversial|new)', () => {
     const pinned = await mk('Épinglé', 'announcement');
     const popular = await mk('Populaire');
     await vote(voterA, popular, 1);
-    await app.request(`/api/tribes/${id}/posts/${pinned}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${owner}` } });
+    await testRequest(app, `/api/tribes/${id}/posts/${pinned}/pin`, { method: 'POST', headers: { Authorization: `Bearer ${owner}` } });
     for (const sort of ['hot', 'top', 'controversial']) expect((await order(owner, id, `sort=${sort}`))[0]).toBe(pinned);
   });
 
   it('refuse un tri inconnu (400)', async () => {
     const { owner, id } = await seed();
-    const res = await app.request(`/api/tribes/${id}/posts?sort=bogus`, { headers: { Authorization: `Bearer ${owner}` } });
+    const res = await testRequest(app, `/api/tribes/${id}/posts?sort=bogus`, { headers: { Authorization: `Bearer ${owner}` } });
     expect(res.status).toBe(400);
   });
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -18,13 +19,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'poll'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.70.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -35,10 +36,10 @@ async function login(prefix = 'poll'): Promise<string> {
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const json = async <T>(res: Response) => (await res.json()) as T;
 const meId = async (token: string) =>
-  (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+  (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 async function createTribe(token: string, overrides: Record<string, unknown> = {}): Promise<string> {
-  const res = await app.request('/api/tribes', {
+  const res = await testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: auth(token),
     body: JSON.stringify({
@@ -64,7 +65,7 @@ interface CreatePollOverrides {
 }
 
 async function createPoll(token: string, overrides: CreatePollOverrides = {}): Promise<string> {
-  const res = await app.request('/api/posts', {
+  const res = await testRequest(app, '/api/posts', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -81,7 +82,7 @@ async function createPoll(token: string, overrides: CreatePollOverrides = {}): P
 }
 
 async function vote(token: string, postId: string, optionIndex: number) {
-  return app.request(`/api/posts/${postId}/poll/vote`, {
+  return testRequest(app, `/api/posts/${postId}/poll/vote`, {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({ optionIndex }),
@@ -89,7 +90,7 @@ async function vote(token: string, postId: string, optionIndex: number) {
 }
 
 async function results(token: string, postId: string) {
-  return app.request(`/api/posts/${postId}/poll/results`, {
+  return testRequest(app, `/api/posts/${postId}/poll/results`, {
     headers: { Authorization: `Bearer ${token}` },
   });
 }
@@ -191,7 +192,7 @@ describe('Community V2 — sondages', () => {
 
   it('renvoie 404 pour un post sans sondage', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'Text', title: 'Sans sondage', body: 'Contenu simple.' }),
@@ -209,15 +210,15 @@ describe('Community V2 — sondages', () => {
 
 describe('Community V2 — accès aux sondages d’une tribu privée', () => {
   async function joinAndApprove(tribeId: string, owner: string, token: string): Promise<void> {
-    await app.request(`/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(token) });
-    await app.request(`/api/tribes/${tribeId}/join-requests/${await meId(token)}/approve`, {
+    await testRequest(app, `/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(token) });
+    await testRequest(app, `/api/tribes/${tribeId}/join-requests/${await meId(token)}/approve`, {
       method: 'POST',
       headers: auth(owner),
     });
   }
 
   async function sanction(tribeId: string, owner: string, target: string, kind: 'mute' | 'ban') {
-    return app.request(`/api/tribes/${tribeId}/sanctions`, {
+    return testRequest(app, `/api/tribes/${tribeId}/sanctions`, {
       method: 'POST',
       headers: auth(owner),
       body: JSON.stringify({ userId: await meId(target), kind, reason: 'test' }),

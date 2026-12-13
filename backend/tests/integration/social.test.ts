@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -45,13 +46,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -64,7 +65,7 @@ const authedJson = (token: string, body: unknown) => ({ ...authed(token, 'POST')
 
 /** Les préférences par défaut sont restrictives (contact : amis ; Love : désactivé) : un test qui met deux inconnus en relation les ouvre explicitement. */
 async function patchConsent(token: string, body: Record<string, unknown>): Promise<void> {
-  const res = await app.request('/api/consent/settings', { ...authed(token, 'PATCH'), body: JSON.stringify(body) });
+  const res = await testRequest(app, '/api/consent/settings', { ...authed(token, 'PATCH'), body: JSON.stringify(body) });
   expect(res.status).toBe(200);
 }
 const allowContact = (token: string) => patchConsent(token, { contactVisibility: 'everyone' });
@@ -85,21 +86,21 @@ afterAll(async () => {
 
 describe('Visibilité des listes abonnés/abonnements', () => {
   const setPrivate = async (token: string, isPrivate: boolean) => {
-    const res = await app.request('/api/follows/me/privacy', {
+    const res = await testRequest(app, '/api/follows/me/privacy', {
       ...authed(token, 'PATCH'), body: JSON.stringify({ isPrivate }),
     });
     expect(res.status).toBe(200);
   };
   const requestFollow = async (token: string, targetId: string) => {
-    const res = await app.request(`/api/users/${targetId}/follow`, authed(token, 'POST'));
+    const res = await testRequest(app, `/api/users/${targetId}/follow`, authed(token, 'POST'));
     expect([200, 201]).toContain(res.status);
   };
   const acceptFollow = async (token: string, followerId: string) => {
-    const res = await app.request(`/api/follows/requests/${followerId}/accept`, authed(token, 'POST'));
+    const res = await testRequest(app, `/api/follows/requests/${followerId}/accept`, authed(token, 'POST'));
     expect(res.status).toBe(200);
   };
   const listFollowers = (token: string, targetId: string) =>
-    app.request(`/api/follows/followers/${targetId}`, authed(token));
+    testRequest(app, `/api/follows/followers/${targetId}`, authed(token));
 
   it('le propriétaire consulte toujours ses listes, même privées', async () => {
     const owner = await onboardUser('fl');
@@ -124,7 +125,7 @@ describe('Visibilité des listes abonnés/abonnements', () => {
     const owner = await onboardUser('fl');
     const other = await onboardUser('fl');
     expect((await listFollowers(other.token, owner.userId)).status).toBe(200);
-    await app.request(`/api/follows/${other.userId}/block`, authed(owner.token, 'POST'));
+    await testRequest(app, `/api/follows/${other.userId}/block`, authed(owner.token, 'POST'));
     expect((await listFollowers(other.token, owner.userId)).status).toBe(403);
   });
 
@@ -142,17 +143,17 @@ describe('MP10 — Messagerie', () => {
     const b = await onboardUser('msg');
     await allowContact(b.token);
 
-    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const create = await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }));
     expect(create.status).toBe(201);
     const conversation = (await create.json()) as { id: string };
 
-    const send = await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'Salut !' }));
+    const send = await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'Salut !' }));
     expect(send.status).toBe(201);
     const message = (await send.json()) as { id: string; text: string; senderId: string };
     expect(message.text).toBe('Salut !');
     expect(message.senderId).toBe(a.userId);
 
-    const list = await app.request(`/api/conversations/${conversation.id}/messages`, authed(a.token));
+    const list = await testRequest(app, `/api/conversations/${conversation.id}/messages`, authed(a.token));
     expect(list.status).toBe(200);
     const { messages, nextCursor } = (await list.json()) as { messages: { text: string }[]; nextCursor: string | null };
     expect(messages).toHaveLength(1);
@@ -165,19 +166,19 @@ describe('MP10 — Messagerie', () => {
     const b = await onboardUser('msg');
     await allowContact(b.token);
 
-    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const create = await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }));
     const conversation = (await create.json()) as { id: string };
-    await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'avant blocage' }));
+    await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'avant blocage' }));
 
-    const block = await app.request(`/api/follows/${b.userId}/block`, authed(a.token, 'POST'));
+    const block = await testRequest(app, `/api/follows/${b.userId}/block`, authed(a.token, 'POST'));
     expect(block.status).toBe(200);
 
-    const read = await app.request(`/api/conversations/${conversation.id}/messages`, authed(a.token));
+    const read = await testRequest(app, `/api/conversations/${conversation.id}/messages`, authed(a.token));
     expect(read.status).toBe(403);
-    const send = await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'après blocage' }));
+    const send = await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'après blocage' }));
     expect(send.status).toBe(403);
 
-    const list = await app.request('/api/conversations', authed(a.token));
+    const list = await testRequest(app, '/api/conversations', authed(a.token));
     const conversations = (await list.json()) as Array<{ id: string }>;
     expect(conversations.some((c) => c.id === conversation.id)).toBe(false);
   });
@@ -186,9 +187,9 @@ describe('MP10 — Messagerie', () => {
     const a = await onboardUser('msg');
     const b = await onboardUser('msg');
     await allowContact(b.token);
-    const conversation = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
+    const conversation = (await (await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
 
-    const arbitrary = await app.request(`/api/conversations/${conversation.id}/messages`,
+    const arbitrary = await testRequest(app, `/api/conversations/${conversation.id}/messages`,
       authedJson(a.token, { type: 'image', text: 'photo', mediaUrl: 'https://evil.example/x.png' }));
     expect(arbitrary.status).toBe(400);
 
@@ -199,11 +200,11 @@ describe('MP10 — Messagerie', () => {
       thumbKey: null, width: 100, height: 100, status: 'done',
     }), 'EX', 3600);
 
-    const foreign = await app.request(`/api/conversations/${conversation.id}/messages`,
+    const foreign = await testRequest(app, `/api/conversations/${conversation.id}/messages`,
       authedJson(b.token, { type: 'image', text: 'photo', uploadId }));
     expect(foreign.status).toBe(403);
 
-    const ok = await app.request(`/api/conversations/${conversation.id}/messages`,
+    const ok = await testRequest(app, `/api/conversations/${conversation.id}/messages`,
       authedJson(a.token, { type: 'image', text: 'photo', uploadId }));
     expect(ok.status).toBe(201);
     const body = (await ok.json()) as { mediaUrl: string };
@@ -216,10 +217,10 @@ describe('MP10 — Messagerie', () => {
     await allowContact(b.token);
     const c = await onboardUser('msg');
 
-    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const create = await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }));
     const conversation = (await create.json()) as { id: string };
 
-    const send = await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(c.token, { text: 'intrus' }));
+    const send = await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(c.token, { text: 'intrus' }));
     expect(send.status).toBe(403);
   });
 
@@ -230,12 +231,12 @@ describe('MP10 — Messagerie', () => {
     await allowContact(b.token);
     await allowContact(c.token);
 
-    const first = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
-    const second = (await (await app.request('/api/conversations', authedJson(a.token, { participantId: c.userId }))).json()) as { id: string };
-    await app.request(`/api/conversations/${first.id}/messages`, authedJson(a.token, { text: 'ancien' }));
-    await app.request(`/api/conversations/${second.id}/messages`, authedJson(a.token, { text: 'récent' }));
+    const first = (await (await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }))).json()) as { id: string };
+    const second = (await (await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: c.userId }))).json()) as { id: string };
+    await testRequest(app, `/api/conversations/${first.id}/messages`, authedJson(a.token, { text: 'ancien' }));
+    await testRequest(app, `/api/conversations/${second.id}/messages`, authedJson(a.token, { text: 'récent' }));
 
-    const list = await app.request('/api/conversations', authed(a.token));
+    const list = await testRequest(app, '/api/conversations', authed(a.token));
     const conversations = (await list.json()) as Array<{ id: string; lastMessage: string | null }>;
     expect(conversations[0]?.id).toBe(second.id);
     expect(conversations[0]?.lastMessage).toBe('récent');
@@ -246,19 +247,19 @@ describe('MP10 — Messagerie', () => {
     const b = await onboardUser('msg');
     await allowContact(b.token);
 
-    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const create = await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }));
     const conversation = (await create.json()) as { id: string };
 
-    await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'un' }));
-    await app.request(`/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'deux' }));
+    await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'un' }));
+    await testRequest(app, `/api/conversations/${conversation.id}/messages`, authedJson(a.token, { text: 'deux' }));
 
-    const list = await app.request('/api/conversations', authed(b.token));
+    const list = await testRequest(app, '/api/conversations', authed(b.token));
     const conversations = (await list.json()) as { id: string; unreadCount: number }[];
     const mine = conversations.find((x) => x.id === conversation.id);
     expect(mine?.unreadCount).toBe(2);
 
-    await app.request(`/api/conversations/${conversation.id}/read`, authed(b.token, 'POST'));
-    const after = await app.request('/api/conversations', authed(b.token));
+    await testRequest(app, `/api/conversations/${conversation.id}/read`, authed(b.token, 'POST'));
+    const after = await testRequest(app, '/api/conversations', authed(b.token));
     const afterBody = (await after.json()) as { id: string; unreadCount: number }[];
     expect(afterBody.find((x) => x.id === conversation.id)?.unreadCount).toBe(0);
   });
@@ -267,10 +268,10 @@ describe('MP10 — Messagerie', () => {
     const a = await onboardUser('msg');
     const b = await onboardUser('msg');
     await allowContact(b.token);
-    const create = await app.request('/api/conversations', authedJson(a.token, { participantId: b.userId }));
+    const create = await testRequest(app, '/api/conversations', authedJson(a.token, { participantId: b.userId }));
     const conversation = (await create.json()) as { id: string };
 
-    const res = await app.request(`/api/messages/${conversation.id}/notifications`, authed(a.token, 'POST'));
+    const res = await testRequest(app, `/api/messages/${conversation.id}/notifications`, authed(a.token, 'POST'));
     expect(res.status).toBe(200);
     expect(((await res.json()) as { notificationsEnabled: boolean }).notificationsEnabled).toBe(false);
   });
@@ -281,7 +282,7 @@ describe('MP9 — Love / Matching', () => {
     const a = await onboardUser('love');
     const b = await onboardUser('love');
 
-    const candidates = await app.request('/api/love/matches', authed(a.token));
+    const candidates = await testRequest(app, '/api/love/matches', authed(a.token));
     expect(candidates.status).toBe(200);
     const list = (await candidates.json()) as { id: string }[];
     expect(list.some((x) => x.id === b.userId)).toBe(false);
@@ -293,17 +294,17 @@ describe('MP9 — Love / Matching', () => {
     await enableLove(a.token);
     await enableLove(b.token);
 
-    const aSwipes = await app.request('/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
+    const aSwipes = await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
     expect(aSwipes.status).toBe(200);
     expect(((await aSwipes.json()) as { matched: boolean }).matched).toBe(false);
 
-    const bSwipes = await app.request('/api/love/swipe', authedJson(b.token, { userId: a.userId, action: 'like' }));
+    const bSwipes = await testRequest(app, '/api/love/swipe', authedJson(b.token, { userId: a.userId, action: 'like' }));
     expect(bSwipes.status).toBe(200);
     const result = (await bSwipes.json()) as { matched: boolean; conversationId?: string };
     expect(result.matched).toBe(true);
     expect(result.conversationId).toBeDefined();
 
-    const list = await app.request('/api/conversations', authed(b.token));
+    const list = await testRequest(app, '/api/conversations', authed(b.token));
     const conversations = (await list.json()) as { id: string }[];
     expect(conversations.some((x) => x.id === result.conversationId)).toBe(true);
   });
@@ -312,8 +313,8 @@ describe('MP9 — Love / Matching', () => {
     const a = await onboardUser('love');
     const b = await onboardUser('love');
 
-    await app.request('/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'pass' }));
-    const res = await app.request('/api/love/matches', authed(a.token));
+    await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'pass' }));
+    const res = await testRequest(app, '/api/love/matches', authed(a.token));
     const list = (await res.json()) as { id: string }[];
     expect(list.some((x) => x.id === b.userId)).toBe(false);
   });
@@ -323,15 +324,15 @@ describe('MP9 — Love / Matching', () => {
     const b = await onboardUser('love');
     await enableLove(a.token);
     await enableLove(b.token);
-    await app.request('/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
-    const res = await app.request('/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
+    await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
+    const res = await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
     expect(res.status).toBe(409);
   });
 });
 
 describe('MP8 — Suivi (Follow/Following)', () => {
   const setPrivate = async (token: string) => {
-    const res = await app.request('/api/follows/me/privacy', {
+    const res = await testRequest(app, '/api/follows/me/privacy', {
       ...authed(token, 'PATCH'), body: JSON.stringify({ isPrivate: true }),
     });
     expect(res.status).toBe(200);
@@ -342,18 +343,18 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const b = await onboardUser('con');
     await setPrivate(b.token);
 
-    const request = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    const request = await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(request.status).toBe(200);
     expect(((await request.json()) as { status: string }).status).toBe('PENDING');
 
-    const requests = await app.request('/api/follows/requests', authed(b.token));
+    const requests = await testRequest(app, '/api/follows/requests', authed(b.token));
     const { requests: list } = (await requests.json()) as { requests: Array<{ id: string; myFollowStatus: string }> };
     expect(list.find((x) => x.id === a.userId)?.myFollowStatus).toBe('NONE');
 
-    const accept = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const accept = await testRequest(app, `/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(accept.status).toBe(200);
 
-    const following = await app.request(`/api/follows/following/${a.userId}`, authed(a.token));
+    const following = await testRequest(app, `/api/follows/following/${a.userId}`, authed(a.token));
     const { items } = (await following.json()) as { items: Array<{ id: string }> };
     expect(items.some((x) => x.id === b.userId)).toBe(true);
   });
@@ -362,11 +363,11 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
 
-    const follow = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    const follow = await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(follow.status).toBe(200);
     expect(await follow.json()).toMatchObject({ status: 'ACCEPTED', following: true });
 
-    const state = await app.request(`/api/follows/status/${b.userId}`, authed(a.token));
+    const state = await testRequest(app, `/api/follows/status/${b.userId}`, authed(a.token));
     expect(await state.json()).toMatchObject({ status: 'ACCEPTED', isFollowingMe: false, isPrivate: false });
   });
 
@@ -375,13 +376,13 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const b = await onboardUser('con');
     await setPrivate(b.token);
 
-    const first = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    const first = await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(first.status).toBe(200);
-    const second = await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    const second = await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
     expect(second.status).toBe(200);
     expect(((await second.json()) as { status: string }).status).toBe('PENDING');
 
-    const requests = await app.request('/api/follows/requests', authed(b.token));
+    const requests = await testRequest(app, '/api/follows/requests', authed(b.token));
     const { count } = (await requests.json()) as { count: number };
     expect(count).toBe(1);
   });
@@ -390,20 +391,20 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
     await setPrivate(b.token);
-    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
-    const first = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const first = await testRequest(app, `/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(first.status).toBe(200);
-    const second = await app.request(`/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    const second = await testRequest(app, `/api/follows/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(second.status).toBe(404);
 
     const c = await onboardUser('con');
     const d = await onboardUser('con');
     await setPrivate(d.token);
-    await app.request(`/api/users/${d.userId}/follow`, authed(c.token, 'POST'));
-    const block = await app.request(`/api/follows/${c.userId}/block`, authed(d.token, 'POST'));
+    await testRequest(app, `/api/users/${d.userId}/follow`, authed(c.token, 'POST'));
+    const block = await testRequest(app, `/api/follows/${c.userId}/block`, authed(d.token, 'POST'));
     expect(block.status).toBe(200);
-    const refused = await app.request(`/api/follows/requests/${c.userId}/accept`, authed(d.token, 'POST'));
+    const refused = await testRequest(app, `/api/follows/requests/${c.userId}/accept`, authed(d.token, 'POST'));
     expect(refused.status).toBe(404);
   });
 
@@ -411,14 +412,14 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
     await setPrivate(b.token);
-    await app.request(`/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
+    await testRequest(app, `/api/users/${b.userId}/follow`, authed(a.token, 'POST'));
 
-    const decline = await app.request(`/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
+    const decline = await testRequest(app, `/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
     expect(decline.status).toBe(200);
-    const again = await app.request(`/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
+    const again = await testRequest(app, `/api/follows/requests/${a.userId}`, authed(b.token, 'DELETE'));
     expect(again.status).toBe(404);
 
-    const state = await app.request(`/api/follows/status/${b.userId}`, authed(a.token));
+    const state = await testRequest(app, `/api/follows/status/${b.userId}`, authed(a.token));
     expect(await state.json()).toMatchObject({ status: 'NONE' });
   });
 
@@ -427,9 +428,9 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const requester = await onboardUser('con');
     await setPrivate(viewer.token);
     await patchConsent(requester.token, { profileVisibility: 'nobody' });
-    await app.request(`/api/users/${viewer.userId}/follow`, authed(requester.token, 'POST'));
+    await testRequest(app, `/api/users/${viewer.userId}/follow`, authed(requester.token, 'POST'));
 
-    const res = await app.request('/api/follows/requests', authed(viewer.token));
+    const res = await testRequest(app, '/api/follows/requests', authed(viewer.token));
     const { requests } = (await res.json()) as {
       requests: Array<{ id: string; name: string; username: string; avatar: string | null; country: string | null }>;
     };
@@ -446,7 +447,7 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const candidate = await onboardUser('con');
     await patchConsent(candidate.token, { countryVisibility: 'nobody' });
 
-    const suggestions = await app.request('/api/follows/suggestions', authed(viewer.token));
+    const suggestions = await testRequest(app, '/api/follows/suggestions', authed(viewer.token));
     const { suggestions: list } = (await suggestions.json()) as {
       suggestions: Array<{ id: string; country: string | null; mutualCount: number; mutualUsername: string | null }>;
     };
@@ -462,7 +463,7 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const candidate = await onboardUser('con');
     await patchConsent(candidate.token, { profileVisibility: 'nobody' });
 
-    const suggestions = await app.request('/api/follows/suggestions', authed(viewer.token));
+    const suggestions = await testRequest(app, '/api/follows/suggestions', authed(viewer.token));
     const { suggestions: list } = (await suggestions.json()) as { suggestions: Array<{ id: string }> };
     expect(list.some((s) => s.id === candidate.userId)).toBe(false);
   });
@@ -471,10 +472,10 @@ describe('MP8 — Suivi (Follow/Following)', () => {
     const a = await onboardUser('con');
     const b = await onboardUser('con');
 
-    const block = await app.request(`/api/follows/${a.userId}/block`, authed(b.token, 'POST'));
+    const block = await testRequest(app, `/api/follows/${a.userId}/block`, authed(b.token, 'POST'));
     expect(block.status).toBe(200);
 
-    const suggestions = await app.request('/api/follows/suggestions', authed(b.token));
+    const suggestions = await testRequest(app, '/api/follows/suggestions', authed(b.token));
     const { suggestions: list } = (await suggestions.json()) as { suggestions: Array<{ id: string }> };
     expect(list.some((x) => x.id === a.userId)).toBe(false);
   });

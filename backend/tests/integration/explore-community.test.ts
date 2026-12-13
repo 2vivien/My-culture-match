@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { DEFAULT_COMMUNITY_CONFIG as C } from '../../src/modules/recommendation/config/community.config';
 
 const app = createApp();
@@ -10,7 +11,7 @@ const app = createApp();
  */
 describe('explore community — contrat HTTP et budget', () => {
   it('GET /api/explore exige une session et garde le format d erreur', async () => {
-    const res = await app.request('/api/explore');
+    const res = await testRequest(app, '/api/explore');
     expect(res.status).toBe(401);
     const body = await res.json() as { error?: { code?: string; message?: string } };
     expect(body.error?.code).toBeTruthy();
@@ -18,7 +19,7 @@ describe('explore community — contrat HTTP et budget', () => {
   });
 
   it('POST feedback exige une session', async () => {
-    const res = await app.request('/api/explore/tribes/t1/feedback', {
+    const res = await testRequest(app, '/api/explore/tribes/t1/feedback', {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind: 'hide' }),
     });
     expect(res.status).toBe(401);

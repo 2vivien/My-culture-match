@@ -16,7 +16,7 @@ export function useFlagWarState() {
   const [countries, setCountries] = useState<CountryScore[]>([]);
   const [liveFeed, setLiveFeed] = useState<LiveFeedItem[]>([]);
   const [stock, setStock] = useState<StockState>({ available: 0, max: 25, nextRechargeAt: 0 });
-  const [daily, setDaily] = useState<DailyState>({ distinctHours: [], chestClaimed: false });
+  const [daily, setDaily] = useState<DailyState>({ distinctHours: [], chestClaimed: false, dayKey: '' });
   const [inventory, setInventory] = useState<Inventory | null>(null);
   const [cup, setCup] = useState<Cup | null>(null);
   const [cupHistory, setCupHistory] = useState<CupResult[]>([]);

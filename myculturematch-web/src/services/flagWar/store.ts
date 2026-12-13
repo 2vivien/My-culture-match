@@ -1,5 +1,5 @@
 import { COUNTRY_SEEDS } from './countries';
-import { expireFlash, rechargeStock } from './engine';
+import { dayKeyOf, expireFlash, rechargeStock } from './engine';
 import type {
   CountryScore, Cup, CupResult, DailyState, Inventory,
   LiveFeedItem, PlayerMe, StockState, WorldSnapshot,
@@ -22,7 +22,7 @@ export const state: MockState = {
     countryHistory: [{ iso: 'ES', at: now0 - 12 * DAY_MS }],
   },
   stock: { available: 18, max: 25, nextRechargeAt: now0 + (42 * 60 + 10) * 1000 },
-  daily: { distinctHours: [8, 10, 15], chestClaimed: false },
+  daily: { distinctHours: [8, 10, 15], chestClaimed: false, dayKey: dayKeyOf(now0) },
   inventory: {
     flashPacks: 3, grandFlags: 1, grandPurchasedThisHour: 1, grandHourWindowStartedAt: now0,
     walletFcfa: 5000, ownedCosmetics: ['golden_mast'],
@@ -47,6 +47,11 @@ export function tickEngine(now: number = Date.now()): void {
   const recharged = rechargeStock(state.stock.available, state.stock.nextRechargeAt, now);
   state.stock = { ...state.stock, ...recharged };
   state.countries = state.countries.map((c) => expireFlash(c, now) ?? c);
+  // Nouveau jour : le rythme quotidien repart de zéro (heures distinctes et coffre, §8/§366).
+  const today = dayKeyOf(now);
+  if (state.daily.dayKey !== today) {
+    state.daily = { distinctHours: [], chestClaimed: false, dayKey: today };
+  }
   if (now - state.inventory.grandHourWindowStartedAt >= 3_600_000) {
     state.inventory = { ...state.inventory, grandPurchasedThisHour: 0, grandHourWindowStartedAt: now };
   }
@@ -57,7 +62,7 @@ export function playerCountry(): CountryScore {
 }
 export function getMe(): PlayerMe { return { ...state.me, countryHistory: [...state.me.countryHistory] }; }
 export function getStock(): StockState { tickEngine(); return { ...state.stock }; }
-export function getDaily(): DailyState { return { ...state.daily, distinctHours: [...state.daily.distinctHours] }; }
+export function getDaily(): DailyState { tickEngine(); return { ...state.daily, distinctHours: [...state.daily.distinctHours] }; }
 export function getInventory(): Inventory {
   tickEngine();
   return { ...state.inventory, ownedCosmetics: [...state.inventory.ownedCosmetics], equippedCosmetics: { ...state.inventory.equippedCosmetics } };

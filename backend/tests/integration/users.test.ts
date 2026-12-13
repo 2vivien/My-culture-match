@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 
 const app = createApp();
@@ -23,13 +24,13 @@ interface Session {
 async function onboardNewUser(overrides: Record<string, unknown> = {}): Promise<Session> {
   const email = `ob-${unique()}@example.com`;
   const ip = `10.20.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -51,7 +52,7 @@ async function onboardNewUser(overrides: Record<string, unknown> = {}): Promise<
     ...overrides,
   };
 
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${body.token}` },
     body: JSON.stringify(payload),
@@ -72,7 +73,7 @@ afterAll(async () => {
 describe('POST /api/onboarding', () => {
   it('complète le profil d’un nouveau compte (201)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(200);
@@ -95,7 +96,7 @@ describe('POST /api/onboarding', () => {
       intention: 'dating',
       acceptedTermsAt: new Date().toISOString(),
     };
-    const res = await app.request('/api/onboarding', {
+    const res = await testRequest(app, '/api/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify(payload),
@@ -108,20 +109,20 @@ describe('POST /api/onboarding', () => {
   it('refuse un mineur (403 UNDERAGE)', async () => {
     const email = `minor-${unique()}@example.com`;
     const ip = `10.20.${Math.floor(Math.random() * 200)}.3`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
     });
     const code = await getOtpCode(email);
-    const verify = await app.request('/api/auth/verify-otp', {
+    const verify = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code }),
     });
     const { token } = (await verify.json()) as { token: string };
 
-    const res = await app.request('/api/onboarding', {
+    const res = await testRequest(app, '/api/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -144,7 +145,7 @@ describe('POST /api/onboarding', () => {
 
   it('refuse un email différent de la session (403 EMAIL_MISMATCH)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/onboarding', {
+    const res = await testRequest(app, '/api/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -171,13 +172,13 @@ describe('POST /api/onboarding', () => {
     // Second compte (email distinct) qui tente de prendre le même username
     const email2 = `ob2-${unique()}@example.com`;
     const ip2 = `10.20.${Math.floor(Math.random() * 200)}.2`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip2 },
       body: JSON.stringify({ email: email2 }),
     });
     const code2 = await getOtpCode(email2);
-    const verify2 = await app.request('/api/auth/verify-otp', {
+    const verify2 = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip2 },
       body: JSON.stringify({ email: email2, code: code2 }),
@@ -185,12 +186,12 @@ describe('POST /api/onboarding', () => {
     const { token: token2 } = (await verify2.json()) as { token: string };
 
     // Récupère le username du premier compte
-    const me = await app.request('/api/users/me', {
+    const me = await testRequest(app, '/api/users/me', {
       headers: { Authorization: `Bearer ${first.token}` },
     });
     const { username } = (await me.json()) as { username: string };
 
-    const res = await app.request('/api/onboarding', {
+    const res = await testRequest(app, '/api/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token2}` },
       body: JSON.stringify({
@@ -216,12 +217,12 @@ describe('POST /api/onboarding', () => {
 describe('GET /api/users/:id — profil public', () => {
   it('renvoie le profil sans email', async () => {
     const { token, email } = await onboardNewUser();
-    const me = await app.request('/api/users/me', {
+    const me = await testRequest(app, '/api/users/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
     const { id } = (await me.json()) as { id: string };
 
-    const res = await app.request('/api/users/' + id, {
+    const res = await testRequest(app, '/api/users/' + id, {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(200);
@@ -233,7 +234,7 @@ describe('GET /api/users/:id — profil public', () => {
 
   it('refuse (403) un utilisateur inconnu, sans révéler s’il existe', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/unknown-id-123', {
+    const res = await testRequest(app, '/api/users/unknown-id-123', {
       headers: { Authorization: `Bearer ${token}` },
     });
     // Même réponse qu'un profil masqué par ses préférences de confidentialité : pas d'oracle d'existence.
@@ -243,7 +244,7 @@ describe('GET /api/users/:id — profil public', () => {
 
 describe('Confidentialité — countryVisibility sur les origines', () => {
   const currentUserId = async (token: string): Promise<string> => {
-    const res = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
     return ((await res.json()) as { id: string }).id;
   };
 
@@ -252,14 +253,14 @@ describe('Confidentialité — countryVisibility sur les origines', () => {
     const viewer = await onboardNewUser();
     const id = await currentUserId(owner.token);
 
-    const res = await app.request('/api/consent/settings', {
+    const res = await testRequest(app, '/api/consent/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${owner.token}` },
       body: JSON.stringify({ countryVisibility: 'nobody' }),
     });
     expect(res.status).toBe(200);
 
-    const publicProfile = await app.request(`/api/users/${id}`, {
+    const publicProfile = await testRequest(app, `/api/users/${id}`, {
       headers: { Authorization: `Bearer ${viewer.token}` },
     });
     expect(publicProfile.status).toBe(200);
@@ -268,7 +269,7 @@ describe('Confidentialité — countryVisibility sur les origines', () => {
       expect(body).not.toHaveProperty(key);
     }
 
-    const own = await app.request(`/api/users/${id}`, {
+    const own = await testRequest(app, `/api/users/${id}`, {
       headers: { Authorization: `Bearer ${owner.token}` },
     });
     const ownBody = (await own.json()) as Record<string, unknown>;
@@ -295,7 +296,7 @@ describe('Onboarding — persistance des champs du formulaire', () => {
     };
     const { token } = await onboardNewUser(details);
 
-    const me = await app.request('/api/users/me', {
+    const me = await testRequest(app, '/api/users/me', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(me.status).toBe(200);
@@ -322,7 +323,7 @@ describe('Onboarding — persistance des champs du formulaire', () => {
 
 describe('Confidentialité — profileVisibility sur la consultation du profil', () => {
   const setProfileVisibility = async (token: string, profileVisibility: string) => {
-    const res = await app.request('/api/consent/settings', {
+    const res = await testRequest(app, '/api/consent/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ profileVisibility }),
@@ -333,14 +334,14 @@ describe('Confidentialité — profileVisibility sur la consultation du profil',
   const profileRoutes = async (viewerToken: string, targetId: string) => {
     const headers = { Authorization: `Bearer ${viewerToken}` };
     return Promise.all([
-      app.request(`/api/users/${targetId}`, { headers }),
-      app.request(`/api/users/${targetId}/posts`, { headers }),
-      app.request(`/api/users/${targetId}/karma`, { headers }),
+      testRequest(app, `/api/users/${targetId}`, { headers }),
+      testRequest(app, `/api/users/${targetId}/posts`, { headers }),
+      testRequest(app, `/api/users/${targetId}/karma`, { headers }),
     ]);
   };
 
   const currentUserId = async (token: string): Promise<string> => {
-    const res = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
     return ((await res.json()) as { id: string }).id;
   };
 
@@ -383,7 +384,7 @@ describe('Confidentialité — profileVisibility sur la consultation du profil',
 describe('PATCH /api/users/me — mise à jour du profil', () => {
   it('met à jour bio et occupation (200)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -399,7 +400,7 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
 
   it('ignore une résidence déclarée dans le PATCH (200, résidence inchangée)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -420,7 +421,7 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
   it('refuse une date de naissance sous l’âge minimum (403)', async () => {
     const { token } = await onboardNewUser();
     const underage = new Date(Date.now() - 10 * 365.25 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ birthdate: underage }),
@@ -432,7 +433,7 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
 
   it('rejette une bio trop courte (400)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ bio: 'courte' }),
@@ -442,7 +443,7 @@ describe('PATCH /api/users/me — mise à jour du profil', () => {
 
   it('rejette un champ inconnu (400 strict)', async () => {
     const { token } = await onboardNewUser();
-    const res = await app.request('/api/users/me', {
+    const res = await testRequest(app, '/api/users/me', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ hackerField: 'x' }),

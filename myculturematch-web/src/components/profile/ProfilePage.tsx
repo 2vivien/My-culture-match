@@ -6,7 +6,7 @@ import { useUIStore } from '@/src/stores/useUIStore';
 import { useUserPosts } from '@/src/hooks/useUserPosts';
 import { chatService } from '@/src/services/chat.service';
 import { ProfileHeader } from './ProfileHeader';
-import { ProfileTabs } from './ProfileTabs';
+import { ProfileTabs, type ProfileTabItem } from './ProfileTabs';
 import { ProfileCompletionPanel } from './ProfileCompletionPanel';
 import { ProfileSidePanel } from './ProfileSidePanel';
 import { AboutTab } from './tabs/AboutTab';
@@ -72,11 +72,11 @@ export const ProfilePage: React.FC = () => {
   } = useUserPosts(user.id);
 
   // Saved est privé : on ne l'affiche que sur son propre profil.
-  const profileTabs = [
+  const profileTabs: ProfileTabItem[] = [
     { id: 'About', icon: UserRound, label: 'About' },
     { id: 'Posts', icon: FileText, label: 'Posts' },
     { id: 'Comments', icon: MessageCircle, label: 'Comments' },
-    ...(isOwnProfile ? [{ id: 'Saved', icon: Bookmark, label: 'Saved' }] : []),
+    ...(isOwnProfile ? [{ id: 'Saved' as const, icon: Bookmark, label: 'Saved' }] : []),
   ];
 
   return (

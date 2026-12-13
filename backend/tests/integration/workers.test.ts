@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Queue, Worker } from 'bullmq';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { env } from '../../src/config/env';
@@ -27,20 +28,20 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
   });
   const { token } = (await verify.json()) as { token: string };
 
-  await app.request('/api/onboarding', {
+  await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -58,7 +59,7 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     }),
   });
 
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }

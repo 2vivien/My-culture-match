@@ -6,8 +6,25 @@ import type { CosmeticId, OrderResult, ShareCardData, ShopProduct } from './type
 
 export function getShopCatalog(): ShopProduct[] { return SHOP_CATALOG.map((p) => ({ ...p })); }
 
+/**
+ * Sérialisation des achats (#367) : la validation lit le solde/plafond/inventaire
+ * AVANT l'attente simulée du paiement ; sans file, deux commandes simultanées
+ * passeraient toutes les deux la validation et débiteraient deux fois.
+ */
+let purchaseChain: Promise<unknown> = Promise.resolve();
+
 /** Commande mock (§14.6) : création → paiement simulé → webhook simulé → crédit unique, jamais sur la seule réponse navigateur. */
-export async function createOrder(productId: string): Promise<OrderResult> {
+export function createOrder(productId: string): Promise<OrderResult> {
+  const run = (): Promise<OrderResult> => doCreateOrder(productId);
+  const result = purchaseChain.then(run, run);
+  purchaseChain = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+async function doCreateOrder(productId: string): Promise<OrderResult> {
   tickEngine();
   const product = SHOP_CATALOG.find((p) => p.id === productId);
   if (!product) return { ok: false, status: 'refused', message: 'Produit inconnu.', inventory: getInventory() };

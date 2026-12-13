@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'prp'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -50,7 +51,7 @@ afterAll(async () => {
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const json = async <T>(res: Response) => (await res.json()) as T;
-const meId = async (token: string) => (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+const meId = async (token: string) => (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 const here = { latitude: 6.3703, longitude: 2.4325 };
 
@@ -63,17 +64,17 @@ async function adminToken(): Promise<string> {
 }
 
 async function publishedPlace(admin: string, proposer: string): Promise<string> {
-  const res = await app.request('/api/places', { method: 'POST', headers: auth(proposer), body: JSON.stringify({ name: `Lieu ${unique()}`, category: 'marche', ...here }) });
+  const res = await testRequest(app, '/api/places', { method: 'POST', headers: auth(proposer), body: JSON.stringify({ name: `Lieu ${unique()}`, category: 'marche', ...here }) });
   expect(res.status).toBe(201);
   const { id } = await json<{ id: string }>(res);
-  expect((await app.request(`/api/admin/places/${id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
+  expect((await testRequest(app, `/api/admin/places/${id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
   return id;
 }
 
 const report = (token: string, targetId: string, reason = 'other') =>
-  app.request('/api/reports', { method: 'POST', headers: auth(token), body: JSON.stringify({ targetType: 'place', targetId, reason, description: 'adresse_privee' }) });
+  testRequest(app, '/api/reports', { method: 'POST', headers: auth(token), body: JSON.stringify({ targetType: 'place', targetId, reason, description: 'adresse_privee' }) });
 const visibleIds = async (token: string) =>
-  (await json<{ places: Array<{ id: string }> }>(await app.request(`/api/places?lat=${here.latitude}&lon=${here.longitude}&radiusKm=10`, { headers: auth(token) }))).places.map((p) => p.id);
+  (await json<{ places: Array<{ id: string }> }>(await testRequest(app, `/api/places?lat=${here.latitude}&lon=${here.longitude}&radiusKm=10`, { headers: auth(token) }))).places.map((p) => p.id);
 
 describe('signalement des lieux culturels', () => {
   it('on signale un lieu publié ; un lieu en attente répond « introuvable »', async () => {
@@ -83,7 +84,7 @@ describe('signalement des lieux culturels', () => {
     const placeId = await publishedPlace(admin, author);
     expect((await report(reporter, placeId)).status).toBe(201);
 
-    const pending = await json<{ id: string }>(await app.request('/api/places', { method: 'POST', headers: auth(author), body: JSON.stringify({ name: `Attente ${unique()}`, category: 'marche', ...here, latitude: here.latitude + 0.3 }) }));
+    const pending = await json<{ id: string }>(await testRequest(app, '/api/places', { method: 'POST', headers: auth(author), body: JSON.stringify({ name: `Attente ${unique()}`, category: 'marche', ...here, latitude: here.latitude + 0.3 }) }));
     expect((await report(reporter, pending.id)).status).toBe(404);
   });
 
@@ -120,7 +121,7 @@ describe('signalement des lieux culturels', () => {
     expect(await visibleIds(viewer)).not.toContain(placeId);
 
     for (const id of ids) {
-      expect((await app.request(`/api/admin/reports/${id}/action`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ action: 'dismiss', reason: 'Lieu légitime' }) })).status).toBe(200);
+      expect((await testRequest(app, `/api/admin/reports/${id}/action`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ action: 'dismiss', reason: 'Lieu légitime' }) })).status).toBe(200);
     }
     expect(await visibleIds(viewer)).toContain(placeId);
   });
@@ -132,8 +133,8 @@ describe('signalement des lieux culturels', () => {
     const placeId = await publishedPlace(admin, author);
     const reportId = (await json<{ id: string }>(await report(reporter, placeId))).id;
 
-    expect((await app.request(`/api/admin/places/${placeId}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) })).status).toBe(200);
-    const list = await json<{ reports: Array<{ id: string; status: string; resolution: string | null }> }>(await app.request('/api/admin/reports?status=actioned&limit=50', { headers: auth(admin) }));
+    expect((await testRequest(app, `/api/admin/places/${placeId}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) })).status).toBe(200);
+    const list = await json<{ reports: Array<{ id: string; status: string; resolution: string | null }> }>(await testRequest(app, '/api/admin/reports?status=actioned&limit=50', { headers: auth(admin) }));
     expect(list.reports.find((r) => r.id === reportId)).toMatchObject({ status: 'actioned' });
   });
 
@@ -143,7 +144,7 @@ describe('signalement des lieux culturels', () => {
     const reporter = await login();
     const placeId = await publishedPlace(admin, author);
     const reportId = (await json<{ id: string }>(await report(reporter, placeId))).id;
-    const res = await app.request(`/api/admin/reports/${reportId}/action`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ action: 'warn', reason: 'Évite les adresses privées' }) });
+    const res = await testRequest(app, `/api/admin/reports/${reportId}/action`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ action: 'warn', reason: 'Évite les adresses privées' }) });
     expect(res.status).toBe(200);
   });
 
@@ -153,12 +154,12 @@ describe('signalement des lieux culturels', () => {
     const viewer = await login();
     const placeId = await publishedPlace(admin, author);
     const startsAt = new Date(Date.now() + 24 * 3600_000).toISOString();
-    const ev = await app.request('/api/events', { method: 'POST', headers: auth(author), body: JSON.stringify({ title: `Fête ${unique()}`, startsAt, visibility: 'public', placeId }) });
+    const ev = await testRequest(app, '/api/events', { method: 'POST', headers: auth(author), body: JSON.stringify({ title: `Fête ${unique()}`, startsAt, visibility: 'public', placeId }) });
     expect(ev.status).toBe(201);
     const eventId = (await json<{ id: string }>(ev)).id;
-    expect((await app.request(`/api/events/${eventId}`, { headers: auth(viewer) })).status).toBe(200);
+    expect((await testRequest(app, `/api/events/${eventId}`, { headers: auth(viewer) })).status).toBe(200);
 
     for (let i = 0; i < 3; i += 1) await report(await login(), placeId);
-    expect((await app.request(`/api/events/${eventId}`, { headers: auth(viewer) })).status).toBe(404);
+    expect((await testRequest(app, `/api/events/${eventId}`, { headers: auth(viewer) })).status).toBe(404);
   });
 });

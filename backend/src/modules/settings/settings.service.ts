@@ -22,6 +22,7 @@ export interface UserSettingsResult {
   theme: string;
   language: string;
   notificationsEnabled: boolean;
+  autoplayVideos: boolean;
   updatedAt: string;
 }
 
@@ -38,6 +39,7 @@ function toResult(row: schema.UserSettingsRow): UserSettingsResult {
     theme: row.theme,
     language: row.language,
     notificationsEnabled: row.notificationsEnabled,
+    autoplayVideos: row.autoplayVideos,
     updatedAt: row.updatedAt.toISOString(),
   };
 }

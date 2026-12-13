@@ -28,8 +28,11 @@ export async function invalidateRoleCache(userId: string): Promise<void> {
 
 /** À placer APRÈS requireAuth : refuse les non-admins (403). */
 export async function requireAdmin(c: Context, next: Next) {
-  const { userId } = c.get('auth');
-  const role = await getRole(userId);
+  const { userId, role: knownRole } = c.get('auth');
+  // requireAuth a déjà relu l'utilisateur (getSession inclut le rôle) dans
+  // cette requête : on réutilise ce rôle vérifié au lieu de relire la base.
+  // Repli sur getRole si requireAuth n'a pas exposé de rôle.
+  const role = knownRole ?? (await getRole(userId));
   if (!ADMIN_ROLES.has(role)) {
     throw AppError.forbidden('Accès réservé à l’administration', 'ADMIN_REQUIRED');
   }

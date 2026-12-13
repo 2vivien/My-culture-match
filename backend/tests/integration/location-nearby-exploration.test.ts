@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -25,7 +26,7 @@ async function user(prefix: string, opts: Opts = {}) {
   return { id: u!.id, token: await createSession(u!.id) };
 }
 const nearby = async (token: string, query = '') => {
-  const res = await app.request(`/api/location/nearby${query}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await testRequest(app, `/api/location/nearby${query}`, { headers: { Authorization: `Bearer ${token}` } });
   return { status: res.status, body: await res.json() as { people: Array<{ id: string; distanceKm: number | null }> } };
 };
 let viewer: Awaited<ReturnType<typeof user>>, near: string, far: string, blocked: string, ghost: string, nobody: string, expired: string;

@@ -4,6 +4,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from 'vitest';
 vi.setConfig({ testTimeout: 120_000, hookTimeout: 120_000 });
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -42,7 +43,7 @@ async function onboardUser(prefix = 'nbm'): Promise<TestUser> {
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const call = (token: string, method: string, path: string, body?: unknown) =>
-  app.request(path, { method, headers: auth(token), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  testRequest(app, path, { method, headers: auth(token), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 
 // Cotonou : l'origine est la position stockée du demandeur (le partage doit être activé).
 const ORIGIN = { latitude: 6.37, longitude: 2.39 };
@@ -199,7 +200,7 @@ describe('GET /api/location/nearby — refus de sécurité', () => {
   }, 120_000);
 
   it('sans authentification : 401', async () => {
-    const res = await app.request(`/api/location/nearby?lat=${ORIGIN.latitude}&lon=${ORIGIN.longitude}`);
+    const res = await testRequest(app, `/api/location/nearby?lat=${ORIGIN.latitude}&lon=${ORIGIN.longitude}`);
     expect(res.status).toBe(401);
   });
 });

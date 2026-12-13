@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'plc'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -50,7 +51,7 @@ afterAll(async () => {
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const json = async <T>(res: Response) => (await res.json()) as T;
-const meId = async (token: string) => (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+const meId = async (token: string) => (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 async function adminToken(): Promise<string> {
   const t = await login();
@@ -61,10 +62,10 @@ async function adminToken(): Promise<string> {
 
 const base = { category: 'marche', latitude: 6.3703, longitude: 2.4325 };
 const propose = (token: string, over: Record<string, unknown> = {}) =>
-  app.request('/api/places', { method: 'POST', headers: auth(token), body: JSON.stringify({ name: `Marché ${unique()}`, ...base, ...over }) });
+  testRequest(app, '/api/places', { method: 'POST', headers: auth(token), body: JSON.stringify({ name: `Marché ${unique()}`, ...base, ...over }) });
 const nearby = async (token: string, query = '') =>
   (await json<{ places: Array<{ id: string; createdBy?: unknown; createdById?: unknown }> }>(
-    await app.request(`/api/places?lat=${base.latitude}&lon=${base.longitude}&radiusKm=10${query}`, { headers: auth(token) }),
+    await testRequest(app, `/api/places?lat=${base.latitude}&lon=${base.longitude}&radiusKm=10${query}`, { headers: auth(token) }),
   )).places;
 
 describe('lieux culturels — proposition et modération', () => {
@@ -89,9 +90,9 @@ describe('lieux culturels — proposition et modération', () => {
   it('un non-administrateur ne peut pas modérer', async () => {
     const author = await login();
     const place = await json<{ id: string }>(await propose(author));
-    const res = await app.request(`/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(author), body: '{}' });
+    const res = await testRequest(app, `/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(author), body: '{}' });
     expect(res.status).toBe(403);
-    expect((await app.request('/api/admin/places', { headers: auth(author) })).status).toBe(403);
+    expect((await testRequest(app, '/api/admin/places', { headers: auth(author) })).status).toBe(403);
   });
 
   it('l’administrateur approuve : le lieu devient visible, sans révéler son auteur', async () => {
@@ -100,17 +101,17 @@ describe('lieux culturels — proposition et modération', () => {
     const stranger = await login();
     const place = await json<{ id: string }>(await propose(author));
 
-    const queue = await json<{ places: Array<{ id: string; createdBy: { id: string } }> }>(await app.request('/api/admin/places?status=pending', { headers: auth(admin) }));
+    const queue = await json<{ places: Array<{ id: string; createdBy: { id: string } }> }>(await testRequest(app, '/api/admin/places?status=pending', { headers: auth(admin) }));
     expect(queue.places.map((p) => p.id)).toContain(place.id);
 
-    expect((await app.request(`/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
+    expect((await testRequest(app, `/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
     const visible = await nearby(stranger);
     const found = visible.find((p) => p.id === place.id);
     expect(found).toBeDefined();
     expect(found).not.toHaveProperty('createdBy');
     expect(found).not.toHaveProperty('createdById');
     // Rejouer la même décision est refusé.
-    expect((await app.request(`/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(409);
+    expect((await testRequest(app, `/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(409);
   });
 
   it('un refus exige une raison, que le proposant retrouve dans « mes lieux »', async () => {
@@ -118,10 +119,10 @@ describe('lieux culturels — proposition et modération', () => {
     const author = await login();
     const place = await json<{ id: string }>(await propose(author));
 
-    expect((await app.request(`/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(400);
-    expect((await app.request(`/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) })).status).toBe(200);
+    expect((await testRequest(app, `/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(400);
+    expect((await testRequest(app, `/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) })).status).toBe(200);
 
-    const mine = await json<{ places: Array<{ id: string; status: string; rejectionReason: string | null }> }>(await app.request('/api/places/mine', { headers: auth(author) }));
+    const mine = await json<{ places: Array<{ id: string; status: string; rejectionReason: string | null }> }>(await testRequest(app, '/api/places/mine', { headers: auth(author) }));
     expect(mine.places.find((p) => p.id === place.id)).toMatchObject({ status: 'rejected', rejectionReason: 'Adresse privée' });
     expect((await nearby(author)).map((p) => p.id)).not.toContain(place.id);
   });
@@ -130,9 +131,9 @@ describe('lieux culturels — proposition et modération', () => {
     const admin = await adminToken();
     const author = await login();
     const place = await json<{ id: string }>(await propose(author));
-    await app.request(`/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' });
+    await testRequest(app, `/api/admin/places/${place.id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' });
     expect((await nearby(author)).map((p) => p.id)).toContain(place.id);
-    await app.request(`/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Signalé par la communauté' }) });
+    await testRequest(app, `/api/admin/places/${place.id}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Signalé par la communauté' }) });
     expect((await nearby(author)).map((p) => p.id)).not.toContain(place.id);
   });
 
@@ -152,12 +153,12 @@ describe('lieux culturels — proposition et modération', () => {
     const author = await login();
     const other = await login();
     const place = await json<{ id: string }>(await propose(author));
-    expect((await app.request(`/api/places/${place.id}`, { method: 'DELETE', headers: auth(other) })).status).toBe(404);
-    expect((await app.request(`/api/places/${place.id}`, { method: 'DELETE', headers: auth(author) })).status).toBe(200);
+    expect((await testRequest(app, `/api/places/${place.id}`, { method: 'DELETE', headers: auth(other) })).status).toBe(404);
+    expect((await testRequest(app, `/api/places/${place.id}`, { method: 'DELETE', headers: auth(author) })).status).toBe(200);
   });
 
   it('exige une authentification', async () => {
-    expect((await app.request(`/api/places?lat=${base.latitude}&lon=${base.longitude}`)).status).toBe(401);
-    expect((await app.request('/api/admin/places')).status).toBe(401);
+    expect((await testRequest(app, `/api/places?lat=${base.latitude}&lon=${base.longitude}`)).status).toBe(401);
+    expect((await testRequest(app, '/api/admin/places')).status).toBe(401);
   });
 });

@@ -27,7 +27,7 @@ const PAGE_SIZE = 30;
 
 export type CommentSort = 'best' | 'top' | 'new' | 'old';
 
-export function useComments(postId: string, sort: CommentSort = 'best') {
+export function useComments(postId: string | null, sort: CommentSort = 'best', options?: { enabled?: boolean }) {
   const queryClient = useQueryClient();
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const queryKey = ['comments', postId, sort];
@@ -43,7 +43,8 @@ export function useComments(postId: string, sort: CommentSort = 'best') {
       return api.get<{ comments: BackendComment[]; nextCursor: string | null }>(`/api/posts/${postId}/comments?${qs.toString()}`);
     },
     getNextPageParam: (last) => last.nextCursor ?? undefined,
-    enabled: !!postId && isAuthenticated,
+    // enabled=false : mutation seule (cartes du feed fermées) — aucune lecture tant que la carte n'est pas ouverte.
+    enabled: (options?.enabled ?? true) && !!postId && isAuthenticated,
   });
 
   // Le serveur renvoie les commentaires déjà triés : l'ordre des pages est conservé par la fusion.

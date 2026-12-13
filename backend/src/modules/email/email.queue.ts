@@ -1,3 +1,4 @@
+import { appendFile } from 'node:fs/promises';
 import { Queue, Worker } from 'bullmq';
 import { env } from '../../config/env';
 import { logger } from '../../middleware/logger';
@@ -21,8 +22,19 @@ export interface EmailJob {
   html: string;
 }
 
-/** Envoi d'email via l'API Brevo (REST). */
+/** Transport local (e2e/CI) : les emails sont consignés dans un fichier outbox, aucun envoi réel. */
+async function sendEmailLocal(job: EmailJob): Promise<void> {
+  await appendFile(
+    env.EMAIL_OUTBOX_PATH,
+    JSON.stringify({ to: job.to, subject: job.subject, html: job.html, at: new Date().toISOString() }) + '\n',
+    'utf8',
+  );
+  logger.info({ to: job.to, subject: job.subject }, 'email local (outbox)');
+}
+
+/** Envoi d'email via l'API Brevo (REST), ou outbox local si EMAIL_TRANSPORT=local. */
 async function sendEmailJob(job: EmailJob): Promise<void> {
+  if (env.EMAIL_TRANSPORT === 'local') return sendEmailLocal(job);
   const res = await fetch('https://api.brevo.com/v3/smtp/email', {
     method: 'POST',
     headers: {

@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -27,20 +28,20 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.50.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
   });
   const { token } = (await verify.json()) as { token: string };
 
-  await app.request('/api/onboarding', {
+  await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -58,7 +59,7 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     }),
   });
 
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -74,7 +75,7 @@ const authedJson = (token: string, body: unknown) => ({
 });
 
 async function createPost(token: string, title: string, body = 'Un contenu culturel authentique'): Promise<string> {
-  const res = await app.request(
+  const res = await testRequest(app, 
     '/api/posts',
     authedJson(token, { type: 'Text', title, body, tags: ['post', 'culture'] }),
   );
@@ -107,7 +108,7 @@ describe('Culture Engine (L03-L11)', () => {
     await addFollower(author.userId, reader.userId);
     await fanoutPostToFollowers(postId, author.userId);
 
-    const res = await app.request('/api/feed?filter=following&limit=20', authed(reader.token));
+    const res = await testRequest(app, '/api/feed?filter=following&limit=20', authed(reader.token));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { posts: { id: string; author: { id: string } }[]; total: number };
     expect(body.posts.map((p) => p.id)).toContain(postId);
@@ -125,7 +126,7 @@ describe('Culture Engine (L03-L11)', () => {
     await addFollower(author.userId, reader.userId);
     await fanoutPostToFollowers(toxicId, author.userId);
 
-    const res = await app.request('/api/feed?filter=following&limit=20', authed(reader.token));
+    const res = await testRequest(app, '/api/feed?filter=following&limit=20', authed(reader.token));
     const body = (await res.json()) as { posts: { id: string }[] };
     expect(body.posts.map((p) => p.id)).not.toContain(toxicId);
   });
@@ -135,7 +136,7 @@ describe('Culture Engine (L03-L11)', () => {
     const reader = await onboardUser('fyr');
     const postId = await createPost(author.token, 'La kora sénégalaise');
 
-    const res = await app.request('/api/feed?filter=for-you&limit=20', authed(reader.token));
+    const res = await testRequest(app, '/api/feed?filter=for-you&limit=20', authed(reader.token));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { posts: { id: string; author: { id: string } }[]; total: number };
     expect(body.posts.map((p) => p.id)).toContain(postId);
@@ -147,11 +148,11 @@ describe('Culture Engine (L03-L11)', () => {
     const b = await onboardUser('lvb');
     // Love est désactivé par défaut : seuls les profils qui l'ont activé sont proposés.
     for (const t of [a.token, b.token]) {
-      const r = await app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ loveEnabled: true }) });
+      const r = await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${t}` }, body: JSON.stringify({ loveEnabled: true }) });
       expect(r.status).toBe(200);
     }
 
-    const res = await app.request('/api/love/matches', authed(b.token));
+    const res = await testRequest(app, '/api/love/matches', authed(b.token));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { id: string; matchScore: number }[];
     expect(body.length).toBeGreaterThan(0);

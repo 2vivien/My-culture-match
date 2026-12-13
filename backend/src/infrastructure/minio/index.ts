@@ -19,6 +19,8 @@ export async function ensureBucket(): Promise<void> {
   }
 }
 
+/** Readiness : le bucket média requis doit effectivement exister (sinon uploads KO). */
 export async function checkMinio(): Promise<void> {
-  await minio.bucketExists(mediaBucket);
+  const exists = await minio.bucketExists(mediaBucket);
+  if (!exists) throw new Error(`bucket média absent : ${mediaBucket}`);
 }

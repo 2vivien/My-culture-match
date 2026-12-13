@@ -5,4 +5,8 @@ export interface UserSettings {
   googleConnected: boolean;
   appleConnected: boolean;
   twoFactor: boolean;
+  theme: string;
+  language: string;
+  notificationsEnabled: boolean;
+  autoplayVideos: boolean;
 }

@@ -84,7 +84,7 @@ export function useCreatePost() {
   });
   const [selectedFlairId, setSelectedFlairId] = useState<string | null>(null);
 
-  const selectTribe = (tribe: TribeOption) => {
+  const selectTribe = (tribe: TribeOption | null) => {
     setSelectedTribe(tribe);
     setSelectedFlairId(null);
     setTribuDropdownOpen(false);

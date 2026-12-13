@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -13,15 +14,15 @@ const unique = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 const auth = (t: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${t}` });
 const json = async <T>(r: Response) => (await r.json()) as T;
 const call = (t: string, method: string, path: string, body?: unknown) =>
-  app.request(path, { method, headers: auth(t), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  testRequest(app, path, { method, headers: auth(t), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 async function login(prefix: string): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const headers = { 'content-type': 'application/json', 'x-forwarded-for': `10.61.${Math.floor(Math.random() * 200)}.1` };
-  await app.request('/api/auth/send-otp', { method: 'POST', headers, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers, body: JSON.stringify({ email }) });
   const raw = await redis.get(`otp:${email}`);
   if (!raw) throw new Error('OTP introuvable');
   const code = (JSON.parse(raw) as { code: string }).code;
-  const res = await app.request('/api/auth/verify-otp', { method: 'POST', headers, body: JSON.stringify({ email, code }) });
+  const res = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers, body: JSON.stringify({ email, code }) });
   return ((await json<{ token: string }>(res)).token);
 }
 let user: string;
@@ -34,7 +35,7 @@ beforeAll(async () => {
   const author = await login('svaut');
   user = await login('svusr');
   other = await login('svoth');
-  const me = await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(admin) }));
+  const me = await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(admin) }));
   await db.update(schema.users).set({ role: 'admin' }).where(eq(schema.users.id, me.id));
   await redis.del(`role:${me.id}`);
   placeId = (await json<{ id: string }>(await call(author, 'POST', '/api/places', placeBody))).id;
@@ -74,6 +75,6 @@ describe('favoris de lieux', () => {
   }, 60_000);
 
   it('exige une authentification', async () => {
-    expect((await app.request('/api/places/saved')).status).toBe(401);
+    expect((await testRequest(app, '/api/places/saved')).status).toBe(401);
   }, 60_000);
 });

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -22,13 +23,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string; email: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -48,13 +49,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id, email };
 }
@@ -66,10 +67,10 @@ const authed = (token: string, method = 'GET') => ({
 
 /** Ré-authentification exigée par DELETE /api/users/me : demande un code OTP puis supprime le compte avec ce code. */
 async function deleteWithOtp(user: { token: string; email: string }): Promise<Response> {
-  const sent = await app.request('/api/users/me/delete-otp', authed(user.token, 'POST'));
+  const sent = await testRequest(app, '/api/users/me/delete-otp', authed(user.token, 'POST'));
   expect(sent.status).toBe(200);
   const otp = await getOtpCode(user.email);
-  return app.request('/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
+  return testRequest(app, '/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
 }
 
 
@@ -116,7 +117,7 @@ describe('Suppression du compte du créateur d’une tribu', () => {
     expect(role?.role).toBe('owner');
     const [post] = await db.select().from(schema.posts).where(eq(schema.posts.id, postId));
     expect(post?.tribeId).toBe(tribeId);
-    expect((await app.request(`/api/posts/${postId}`, authed(outsider.token))).status).toBe(404);
+    expect((await testRequest(app, `/api/posts/${postId}`, authed(outsider.token))).status).toBe(404);
   });
 
   it('tribu privée sans autre membre ni successeur : les posts sont marqués supprimés, jamais publics', async () => {

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'flr'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -35,7 +36,7 @@ async function login(prefix = 'flr'): Promise<string> {
 
 async function createTribe(token: string, overrides: Record<string, unknown> = {}) {
   const tag = `trb-${unique()}`;
-  return app.request('/api/tribes', {
+  return testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -72,10 +73,10 @@ async function newTribe(owner: string): Promise<string> {
   return (await json<{ id: string }>(await createTribe(owner))).id;
 }
 async function flair(token: string, tribeId: string, name: string, color?: string) {
-  return app.request(`/api/tribes/${tribeId}/flairs`, { method: 'POST', headers: auth(token), body: JSON.stringify({ name, ...(color ? { color } : {}) }) });
+  return testRequest(app, `/api/tribes/${tribeId}/flairs`, { method: 'POST', headers: auth(token), body: JSON.stringify({ name, ...(color ? { color } : {}) }) });
 }
 async function post(token: string, tribeId: string, title: string, flairId?: string) {
-  return app.request('/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu', tribeId, ...(flairId ? { flairId } : {}) }) });
+  return testRequest(app, '/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu', tribeId, ...(flairId ? { flairId } : {}) }) });
 }
 
 describe('flairs de tribu', () => {
@@ -83,7 +84,7 @@ describe('flairs de tribu', () => {
     const owner = await login();
     const member = await login();
     const id = await newTribe(owner);
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(member) });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(member) });
 
     const created = await flair(owner, id, 'Question', '#336699');
     expect(created.status).toBe(201);
@@ -92,7 +93,7 @@ describe('flairs de tribu', () => {
     expect((await flair(owner, id, 'question')).status).toBe(409);
     expect((await flair(owner, id, 'Ok', 'rouge')).status).toBe(400);
 
-    const list = await json<{ flairs: Array<{ name: string }> }>(await app.request(`/api/tribes/${id}/flairs`, { headers: auth(member) }));
+    const list = await json<{ flairs: Array<{ name: string }> }>(await testRequest(app, `/api/tribes/${id}/flairs`, { headers: auth(member) }));
     expect(list.flairs.map((f) => f.name)).toEqual(['Question']);
   });
 
@@ -107,7 +108,7 @@ describe('flairs de tribu', () => {
     const plain = await json<{ id: string; flair: unknown }>(await post(owner, id, 'Sans flair'));
     expect(plain.flair).toBeNull();
 
-    const filtered = await json<{ posts: Array<{ id: string }> }>(await app.request(`/api/tribes/${id}/posts?flairId=${q}`, { headers: auth(owner) }));
+    const filtered = await json<{ posts: Array<{ id: string }> }>(await testRequest(app, `/api/tribes/${id}/posts?flairId=${q}`, { headers: auth(owner) }));
     expect(filtered.posts.map((p) => p.id)).toEqual([withFlair.id]);
   });
 
@@ -117,7 +118,7 @@ describe('flairs de tribu', () => {
     const b = await newTribe(owner);
     const inB = (await json<{ id: string }>(await flair(owner, b, 'Autre'))).id;
     expect((await post(owner, a, 'Mauvais flair', inB)).status).toBe(400);
-    const noTribe = await app.request('/api/posts', { method: 'POST', headers: auth(owner), body: JSON.stringify({ type: 'Text', title: 'Hors tribu', body: 'x', flairId: inB }) });
+    const noTribe = await testRequest(app, '/api/posts', { method: 'POST', headers: auth(owner), body: JSON.stringify({ type: 'Text', title: 'Hors tribu', body: 'x', flairId: inB }) });
     expect(noTribe.status).toBe(400);
   });
 
@@ -126,18 +127,18 @@ describe('flairs de tribu', () => {
     const author = await login();
     const other = await login();
     const id = await newTribe(owner);
-    for (const t of [author, other]) await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(t) });
+    for (const t of [author, other]) await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(t) });
     const f = (await json<{ id: string }>(await flair(owner, id, 'Info'))).id;
     const p = (await json<{ id: string }>(await post(author, id, 'Mon post'))).id;
     const put = (token: string, flairId: string | null) =>
-      app.request(`/api/tribes/${id}/posts/${p}/flair`, { method: 'PUT', headers: auth(token), body: JSON.stringify({ flairId }) });
+      testRequest(app, `/api/tribes/${id}/posts/${p}/flair`, { method: 'PUT', headers: auth(token), body: JSON.stringify({ flairId }) });
 
     expect((await put(other, f)).status).toBe(403);
     expect((await put(author, f)).status).toBe(200);
-    expect((await json<{ flair: { id: string } | null }>(await app.request(`/api/posts/${p}`, { headers: auth(author) }))).flair?.id).toBe(f);
+    expect((await json<{ flair: { id: string } | null }>(await testRequest(app, `/api/posts/${p}`, { headers: auth(author) }))).flair?.id).toBe(f);
 
-    expect((await app.request(`/api/tribes/${id}/flairs/${f}`, { method: 'DELETE', headers: auth(author) })).status).toBe(403);
-    expect((await app.request(`/api/tribes/${id}/flairs/${f}`, { method: 'DELETE', headers: auth(owner) })).status).toBe(200);
-    expect((await json<{ flair: unknown }>(await app.request(`/api/posts/${p}`, { headers: auth(author) }))).flair).toBeNull();
+    expect((await testRequest(app, `/api/tribes/${id}/flairs/${f}`, { method: 'DELETE', headers: auth(author) })).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/flairs/${f}`, { method: 'DELETE', headers: auth(owner) })).status).toBe(200);
+    expect((await json<{ flair: unknown }>(await testRequest(app, `/api/posts/${p}`, { headers: auth(author) }))).flair).toBeNull();
   });
 });

@@ -88,8 +88,8 @@ export async function flushCounters(postIds: string[]): Promise<number> {
           set[c] = sql`${schema.posts[c]} + ${deltas[c]}`;
         }
       }
-      await db.update(schema.posts).set(set).where(eq(schema.posts.id, postId));
-      flushed++;
+      const updated = await db.update(schema.posts).set(set).where(eq(schema.posts.id, postId)).returning({ id: schema.posts.id });
+      if (updated.length > 0) flushed++; // post supprimé entre-temps : écriture fictive, non comptée
     }
 
     // Sans delta, le script retire simplement le post de l'ensemble sale (sauf incrément entre-temps).
@@ -110,11 +110,12 @@ export async function flushTribeVisitors(): Promise<number> {
   for (const tribeId of tribeIds) {
     const delta = Number((await redis.get(tribeVisitorsDeltaKey(tribeId))) ?? 0);
     if (delta !== 0) {
-      await db
+      const updated = await db
         .update(schema.tribes)
         .set({ visitors: sql`${schema.tribes.visitors} + ${delta}` })
-        .where(eq(schema.tribes.id, tribeId));
-      flushed++;
+        .where(eq(schema.tribes.id, tribeId))
+        .returning({ id: schema.tribes.id });
+      if (updated.length > 0) flushed++; // tribu supprimée : delta abandonné au commit, non compté
     }
     // Même validation atomique que pour les posts : aucune visite arrivée pendant l'UPDATE n'est perdue.
     await commitFlush(tribeVisitorsDirtyKey, tribeId, [tribeVisitorsDeltaKey(tribeId)], [delta]);

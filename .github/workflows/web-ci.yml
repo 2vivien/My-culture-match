@@ -76,6 +76,9 @@ jobs:
         run: npm run build
       - name: Start backend
         working-directory: backend
+        # Base Redis 15 dédiée e2e (les helpers Playwright lisent les OTP dans cette même base)
+        env:
+          REDIS_URL: redis://localhost:6379/15
         run: |
           nohup node dist/index.js > "$RUNNER_TEMP/backend.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/backend.pid"
@@ -100,6 +103,8 @@ jobs:
           cat "$RUNNER_TEMP/web.log" >&2; exit 1
       - name: Run Playwright E2E
         working-directory: myculturematch-web
+        env:
+          E2E_REDIS_URL: redis://localhost:6379/15
         run: npm run test:e2e
       - name: Upload Playwright traces
         if: failure()

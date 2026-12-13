@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { recordAgentSignals } from '../../src/modules/agent/agent.repository';
@@ -15,8 +16,8 @@ import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.
 const app = createApp();
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const headers = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
-const post = (token: string, path: string, body?: unknown) => app.request(path, { method: 'POST', headers: headers(token), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
-const get = (token: string, path: string) => app.request(path, { headers: headers(token) });
+const post = (token: string, path: string, body?: unknown) => testRequest(app, path, { method: 'POST', headers: headers(token), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+const get = (token: string, path: string) => testRequest(app, path, { headers: headers(token) });
 
 type Account = { token: string; userId: string; email: string };
 type Proposal = { signalId: string; field: string; value: unknown; provenance: string };
@@ -25,9 +26,9 @@ type Proposal = { signalId: string; field: string; value: unknown; provenance: s
 async function signIn(prefix: string): Promise<Account> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.49.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 1}`;
-  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
   const code = (JSON.parse((await redis.get(`otp:${email}`)) ?? '{}') as { code: string }).code;
-  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  const verify = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
   const { token } = (await verify.json()) as { token: string };
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
   return { token, userId: user!.id, email };

@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "typecheck:strict": "tsc --strict --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
@@ -46,6 +47,8 @@
     "@types/d3-geo": "^3.1.1",
     "@types/express": "^4.17.21",
     "@types/node": "^22.14.0",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/topojson-client": "^3.1.5",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",

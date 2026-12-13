@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -24,13 +25,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'edit'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.90.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -39,7 +40,7 @@ async function login(prefix = 'edit'): Promise<string> {
 }
 
 async function createPost(token: string, body: Record<string, unknown>): Promise<string> {
-  const res = await app.request('/api/posts', {
+  const res = await testRequest(app, '/api/posts', {
     method: 'POST',
     headers: auth(token),
     body: JSON.stringify({ title: 'Titre initial', body: 'Contenu initial', ...body }),
@@ -49,17 +50,17 @@ async function createPost(token: string, body: Record<string, unknown>): Promise
 }
 
 const patch = (token: string, postId: string, body: Record<string, unknown>) =>
-  app.request(`/api/posts/${postId}`, { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
+  testRequest(app, `/api/posts/${postId}`, { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
 
 const vote = (token: string, postId: string, optionIndex: number) =>
-  app.request(`/api/posts/${postId}/poll/vote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ optionIndex }) });
+  testRequest(app, `/api/posts/${postId}/poll/vote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ optionIndex }) });
 
 const results = async (token: string, postId: string) =>
   json<{
     options: Array<{ text: string; votes: number }>;
     totalVotes: number;
     closed: boolean;
-  }>(await app.request(`/api/posts/${postId}/poll/results`, { headers: auth(token) }));
+  }>(await testRequest(app, `/api/posts/${postId}/poll/results`, { headers: auth(token) }));
 
 beforeAll(async () => {
   await redis.flushall();
@@ -74,7 +75,7 @@ afterAll(async () => {
 });
 
 const meId = async (token: string) =>
-  (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+  (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 describe('GET /api/users/:id/posts', () => {
   it('renvoie les publications de l’auteur (onglet Posts du profil)', async () => {
@@ -82,7 +83,7 @@ describe('GET /api/users/:id/posts', () => {
     const postId = await createPost(token, { type: 'Text' });
     const id = await meId(token);
 
-    const res = await app.request(`/api/users/${id}/posts`, { headers: auth(token) });
+    const res = await testRequest(app, `/api/users/${id}/posts`, { headers: auth(token) });
     expect(res.status).toBe(200);
     const body = await json<{ posts: Array<{ id: string }> }>(res);
     expect(body.posts.map((p) => p.id)).toContain(postId);
@@ -193,7 +194,7 @@ describe('Community V2 — édition de publication', () => {
     });
     expect(res.status).toBe(400);
 
-    const postRes = await app.request(`/api/posts/${postId}`, { headers: auth(token) });
+    const postRes = await testRequest(app, `/api/posts/${postId}`, { headers: auth(token) });
     expect(postRes.status).toBe(200);
     const post = await json<{ title: string; body: string }>(postRes);
     expect(post.title).toBe('Titre conservé');

@@ -9,6 +9,7 @@ vi.mock('../../src/modules/auth/oauth.service', () => ({
 import { inArray } from 'drizzle-orm';
 import { verifyIdToken } from '../../src/modules/auth/oauth.service';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 
 const app = createApp();
@@ -38,7 +39,7 @@ async function createUser(prefix: string, banned = false) {
 }
 
 function googleLogin(idToken: string) {
-  return app.request('/api/auth/google', {
+  return testRequest(app, '/api/auth/google', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ idToken }),
@@ -89,7 +90,7 @@ describe('OAuth — identité du propriétaire du lien', () => {
       emailVerified: true,
     });
 
-    const res = await app.request('/api/auth/apple', {
+    const res = await testRequest(app, '/api/auth/apple', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ idToken: 'signed-token' }),

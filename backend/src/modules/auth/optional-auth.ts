@@ -18,7 +18,7 @@ export async function optionalAuth(c: Context, next: Next) {
   try {
     const session = await getSession(token);
     if (session && !session.user.bannedAt) {
-      c.set('auth', { userId: session.user.id, email: session.user.email });
+      c.set('auth', { userId: session.user.id, email: session.user.email, role: session.user.role });
     }
   } catch {
     // Session invalide ou expirée : on continue en visiteur.

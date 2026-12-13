@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -14,19 +15,19 @@ import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.
 const app = createApp();
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const headers = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
-const post = (token: string, path: string, body: unknown) => app.request(path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
+const post = (token: string, path: string, body: unknown) => testRequest(app, path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
 
 async function onboardLoveUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.46.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 1}`;
-  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
   const code = (JSON.parse((await redis.get(`otp:${email}`)) ?? '{}') as { code: string }).code;
-  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  const verify = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
   const { token } = (await verify.json()) as { token: string };
   const onboarded = await post(token, '/api/onboarding', { email, name: 'Awa', username: `awa${unique()}`, avatarSeed: 'seed', gender: 'female', seeking: 'love', birthdate: '1995-06-15', roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' }, languages: ['fr', 'fon'], intention: 'dating', acceptedTermsAt: new Date().toISOString() });
   expect(onboarded.status, await onboarded.clone().text()).toBe(201);
-  await app.request('/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   return { token, userId: ((await me.json()) as { id: string }).id };
 }
 
@@ -93,19 +94,19 @@ describe('#346 : conversation Love persistée côté serveur', () => {
     const first = (await (await say(alice.token, { message: 'un homme' })).json()) as Turn;
     const write = await say(bob.token, { conversationId: first.conversationId, message: 'coucou' });
     expect(write.status).toBe(404);
-    const read = await app.request(`/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) });
+    const read = await testRequest(app, `/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) });
     expect(read.status).toBe(404);
-    const del = await app.request(`/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
+    const del = await testRequest(app, `/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
     expect(del.status).toBe(404);
   });
 
   it('liste, relit puis supprime ses conversations', async () => {
     const first = (await (await say(bob.token, { message: 'une femme' })).json()) as Turn;
-    const list = (await (await app.request('/api/agent/conversations?surface=love', { headers: headers(bob.token) })).json()) as { conversations: Array<{ id: string }> };
+    const list = (await (await testRequest(app, '/api/agent/conversations?surface=love', { headers: headers(bob.token) })).json()) as { conversations: Array<{ id: string }> };
     expect(list.conversations.map((c) => c.id)).toContain(first.conversationId);
-    const msgs = (await (await app.request(`/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) })).json()) as { messages: Array<{ role: string }> };
+    const msgs = (await (await testRequest(app, `/api/agent/conversations/${first.conversationId}/messages`, { headers: headers(bob.token) })).json()) as { messages: Array<{ role: string }> };
     expect(msgs.messages.map((m) => m.role)).toEqual(['user', 'assistant']);
-    const del = await app.request(`/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
+    const del = await testRequest(app, `/api/agent/conversations/${first.conversationId}`, { method: 'DELETE', headers: headers(bob.token) });
     expect(del.status).toBe(200);
     const rows = await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.conversationId, first.conversationId));
     expect(rows).toHaveLength(0);

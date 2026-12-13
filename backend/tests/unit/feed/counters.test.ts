@@ -5,10 +5,11 @@ const h = vi.hoisted(() => {
     incr: vi.fn(), decr: vi.fn(), zadd: vi.fn(), mget: vi.fn(), zrange: vi.fn(),
     zrem: vi.fn(), del: vi.fn(), get: vi.fn(), eval: vi.fn(),
   };
-  const where = vi.fn();
+  const returning = vi.fn(async () => [{ id: 'row' }]);
+  const where = vi.fn(() => Object.assign(Promise.resolve([{ id: 'row' }]), { returning }));
   const set = vi.fn(() => ({ where }));
   const update = vi.fn(() => ({ set }));
-  return { redis, where, set, update };
+  return { redis, where, set, update, returning };
 });
 vi.mock('../../../src/infrastructure/redis', () => ({ redis: h.redis }));
 vi.mock('../../../src/infrastructure/database', () => ({
@@ -26,7 +27,7 @@ import {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  h.where.mockResolvedValue(undefined);
+  h.returning.mockResolvedValue([{ id: 'row' }]);
 });
 
 describe('compteurs temps réel', () => {
@@ -72,7 +73,7 @@ describe('flushCounters', () => {
   it('écrit en base d’abord, puis soustrait EXACTEMENT les montants écrits (jamais de DEL aveugle)', async () => {
     h.redis.mget.mockResolvedValue(['4', null, '0', '-2', null]);
     const order: string[] = [];
-    h.where.mockImplementation(async () => { order.push('update'); });
+    h.returning.mockImplementation(async () => { order.push('update'); return [{ id: 'p1' }]; });
     h.redis.eval.mockImplementation(async () => { order.push('commit'); return 1; });
 
     await expect(flushCounters(['p1'])).resolves.toBe(1);
@@ -86,9 +87,16 @@ describe('flushCounters', () => {
 
   it('un échec de l’UPDATE ne touche pas aux deltas Redis (rien n’est perdu)', async () => {
     h.redis.mget.mockResolvedValue(['1', null, null, null, null]);
-    h.where.mockRejectedValueOnce(new Error('db down'));
+    h.returning.mockRejectedValueOnce(new Error('db down'));
     await expect(flushCounters(['p1'])).rejects.toThrow('db down');
     expect(h.redis.eval).not.toHaveBeenCalled();
+  });
+
+  it('ne compte pas un post supprimé entre-temps (UPDATE sans ligne)', async () => {
+    h.redis.mget.mockResolvedValue(['3', null, null, null, null]);
+    h.returning.mockResolvedValue([]);
+    await expect(flushCounters(['gone'])).resolves.toBe(0);
+    expect(h.redis.eval).toHaveBeenCalledTimes(1); // commit du flush quand même (delta abandonné)
   });
 
   it('compte uniquement les posts réellement écrits en base', async () => {
@@ -117,5 +125,13 @@ describe('flushTribeVisitors', () => {
     expect(h.redis.eval).toHaveBeenCalledWith(expect.any(String), 2, tribeVisitorsDirtyKey, 'tribe:t1:visitors', 't1', '7');
     expect(h.redis.eval).toHaveBeenCalledWith(expect.any(String), 2, tribeVisitorsDirtyKey, 'tribe:t2:visitors', 't2', '0');
     expect(h.redis.del).not.toHaveBeenCalled();
+  });
+
+  it('ne compte pas une tribu supprimée avant le flush (UPDATE sans ligne)', async () => {
+    h.redis.zrange.mockResolvedValue(['gone']);
+    h.redis.get.mockResolvedValue('5');
+    h.returning.mockResolvedValue([]);
+    await expect(flushTribeVisitors()).resolves.toBe(0);
+    expect(h.redis.eval).toHaveBeenCalledTimes(1);
   });
 });

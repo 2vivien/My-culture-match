@@ -56,6 +56,9 @@ const envSchema = z.object({
   BREVO_API_KEY: z.string().min(1, 'BREVO_API_KEY est obligatoire'),
   BREVO_SENDER_EMAIL: z.string().email().default('noreply@myculturematch.com'),
   BREVO_SENDER_NAME: z.string().default('My Culture Match'),
+  /** brevo = API externe ; local = outbox fichier (e2e/CI, aucun envoi réel). */
+  EMAIL_TRANSPORT: z.enum(['brevo', 'local']).default('brevo'),
+  EMAIL_OUTBOX_PATH: z.string().default('.e2e-mail-outbox.jsonl'),
 
   MINIO_ENDPOINT: z.string().default('localhost'),
   MINIO_PORT: portNumber.default(9000),

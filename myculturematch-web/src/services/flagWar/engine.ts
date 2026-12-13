@@ -6,6 +6,13 @@ export const STOCK_PER_HOUR = 5;
 export const FLASH_DURATION_MS = 15 * 60 * 1000;
 export const COMBO_MIN_INTERVAL_MS = 700;
 
+/** Jour local (AAAA-MM-JJ) d'un horodatage : la clé de réinitialisation du rythme quotidien. */
+export function dayKeyOf(now: number): string {
+  const d = new Date(now);
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /** Écart exact pour dépasser le pays supérieur : supérieur − joueur + 1 (§12.3). */
 export function gapToOvertake(aboveScore: number | undefined, playerScore: number): number {
   return aboveScore === undefined ? 0 : Math.max(1, aboveScore - playerScore + 1);

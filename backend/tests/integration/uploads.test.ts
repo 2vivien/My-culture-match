@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import sharp from 'sharp';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { mediaBucket, minio } from '../../src/infrastructure/minio';
 import { startMediaWorker, closeMediaQueue } from '../../src/modules/media/media.queue';
@@ -18,13 +19,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(): Promise<string> {
   const email = `up-${unique()}@example.com`;
   const ip = `10.40.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -45,7 +46,7 @@ afterAll(async () => {
 describe('POST /api/uploads/request', () => {
   it('retourne une URL présignée PUT pour un type autorisé', async () => {
     const token = await login();
-    const res = await app.request('/api/uploads/request', {
+    const res = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ contentType: 'image/png', size: 1024 * 50, purpose: 'avatar' }),
@@ -60,7 +61,7 @@ describe('POST /api/uploads/request', () => {
 
   it('refuse un MIME non autorisé (400)', async () => {
     const token = await login();
-    const res = await app.request('/api/uploads/request', {
+    const res = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ contentType: 'application/x-sh', size: 100, purpose: 'file' }),
@@ -72,7 +73,7 @@ describe('POST /api/uploads/request', () => {
 
   it('refuse un avatar trop lourd (400)', async () => {
     const token = await login();
-    const res = await app.request('/api/uploads/request', {
+    const res = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ contentType: 'image/png', size: 6 * 1024 * 1024, purpose: 'avatar' }),
@@ -83,7 +84,7 @@ describe('POST /api/uploads/request', () => {
   });
 
   it('refuse sans authentification (401)', async () => {
-    const res = await app.request('/api/uploads/request', {
+    const res = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ contentType: 'image/png', size: 100 }),
@@ -95,7 +96,7 @@ describe('POST /api/uploads/request', () => {
 describe('POST /api/uploads/complete + media.process', () => {
   it('rejette un uploadId inconnu (400)', async () => {
     const token = await login();
-    const res = await app.request('/api/uploads/complete', {
+    const res = await testRequest(app, '/api/uploads/complete', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ uploadId: 'inconnu-123' }),
@@ -107,14 +108,14 @@ describe('POST /api/uploads/complete + media.process', () => {
     const tokenA = await login();
     const tokenB = await login();
 
-    const req = await app.request('/api/uploads/request', {
+    const req = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenA}` },
       body: JSON.stringify({ contentType: 'image/png', size: 100 }),
     });
     const { uploadId } = (await req.json()) as { uploadId: string };
 
-    const res = await app.request('/api/uploads/complete', {
+    const res = await testRequest(app, '/api/uploads/complete', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${tokenB}` },
       body: JSON.stringify({ uploadId }),
@@ -126,7 +127,7 @@ describe('POST /api/uploads/complete + media.process', () => {
     const token = await login();
     const png = await sharp({ create: { width: 800, height: 600, channels: 3, background: { r: 15, g: 118, b: 110 } } }).png().toBuffer();
 
-    const req = await app.request('/api/uploads/request', {
+    const req = await testRequest(app, '/api/uploads/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ contentType: 'image/png', size: png.length, purpose: 'post' }),
@@ -137,7 +138,7 @@ describe('POST /api/uploads/complete + media.process', () => {
     const put = await fetch(presignedUrl, { method: 'PUT', headers: { 'content-type': 'image/png' }, body: new Uint8Array(png) });
     expect(put.status).toBe(200);
 
-    const complete = await app.request('/api/uploads/complete', {
+    const complete = await testRequest(app, '/api/uploads/complete', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ uploadId }),
@@ -152,7 +153,7 @@ describe('POST /api/uploads/complete + media.process', () => {
 
     let done = false;
     for (let i = 0; i < 20; i++) {
-      const status = await app.request(`/api/uploads/${uploadId}/status`, {
+      const status = await testRequest(app, `/api/uploads/${uploadId}/status`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const body = (await status.json()) as { status: string; thumbKey?: string; width?: number; height?: number };
@@ -168,7 +169,7 @@ describe('POST /api/uploads/complete + media.process', () => {
     expect(done).toBe(true);
 
     // La miniature existe réellement sur MinIO
-    const statusRes = await app.request(`/api/uploads/${uploadId}/status`, {
+    const statusRes = await testRequest(app, `/api/uploads/${uploadId}/status`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const { thumbKey } = (await statusRes.json()) as { thumbKey: string };

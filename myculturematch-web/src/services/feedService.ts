@@ -5,14 +5,14 @@ import { slugifyTag } from '@/src/lib/slug';
 
 export const feedService = {
   async getPosts(filter: 'following' | 'for-you' | 'popular' | 'new' | 'tribes' = 'following'): Promise<Post[]> {
-    const data = await api.get<{ posts: unknown[]; total: number; nextCursor: string | null }>(`/api/feed?filter=${filter}`);
+    const data = await api.get<{ posts: Record<string, unknown>[]; total: number; nextCursor: string | null }>(`/api/feed?filter=${filter}`);
     return (data.posts ?? []).map(mapHydratedPost);
   },
 
   /** GET /api/users/:id/posts — publications d'un auteur (onglet « Posts » du profil). */
   async getUserPosts(userId: string, cursor?: string): Promise<{ posts: Post[]; nextCursor: string | null }> {
     const qs = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-    const data = await api.get<{ posts: unknown[]; nextCursor: string | null }>(`/api/users/${userId}/posts${qs}`);
+    const data = await api.get<{ posts: Record<string, unknown>[]; nextCursor: string | null }>(`/api/users/${userId}/posts${qs}`);
     return { posts: (data.posts ?? []).map(mapHydratedPost), nextCursor: data.nextCursor ?? null };
   },
 

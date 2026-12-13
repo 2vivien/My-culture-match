@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -18,13 +19,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'pst'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.50.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -33,7 +34,7 @@ async function login(prefix = 'pst'): Promise<string> {
 }
 
 async function createPost(token: string, overrides: Record<string, unknown> = {}) {
-  const res = await app.request('/api/posts', {
+  const res = await testRequest(app, '/api/posts', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -115,7 +116,7 @@ describe('GET /api/posts/:id', () => {
     const created = await createPost(token);
     const { id } = (await created.json()) as { id: string };
 
-    const res = await app.request(`/api/posts/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, `/api/posts/${id}`, { headers: { Authorization: `Bearer ${token}` } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { id: string; author: { name: string }; likedByMe: boolean };
     expect(body.id).toBe(id);
@@ -125,9 +126,9 @@ describe('GET /api/posts/:id', () => {
 
   it('neutralise un auteur dont le profil est masqué', async () => {
     const author = await login('author');
-    const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${author}` } });
+    const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${author}` } });
     const { id: authorId } = (await me.json()) as { id: string };
-    const patch = await app.request('/api/consent/settings', {
+    const patch = await testRequest(app, '/api/consent/settings', {
       method: 'PATCH',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
       body: JSON.stringify({ profileVisibility: 'nobody' }),
@@ -137,7 +138,7 @@ describe('GET /api/posts/:id', () => {
     const created = await createPost(author);
     const { id } = (await created.json()) as { id: string };
     const viewer = await login('viewer');
-    const res = await app.request(`/api/posts/${id}`, { headers: { Authorization: `Bearer ${viewer}` } });
+    const res = await testRequest(app, `/api/posts/${id}`, { headers: { Authorization: `Bearer ${viewer}` } });
     expect(res.status).toBe(200);
     const body = (await res.json()) as { author: { id: string; name: string; username: string; avatar: string | null } };
     expect(body.author.id).toBe(authorId);
@@ -148,7 +149,7 @@ describe('GET /api/posts/:id', () => {
 
   it('retourne 404 pour un post inconnu', async () => {
     const token = await login();
-    const res = await app.request('/api/posts/inconnu', { headers: { Authorization: `Bearer ${token}` } });
+    const res = await testRequest(app, '/api/posts/inconnu', { headers: { Authorization: `Bearer ${token}` } });
     expect(res.status).toBe(404);
   });
 });
@@ -158,13 +159,13 @@ describe('Interactions', () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
 
-    const like = await app.request(`/api/posts/${id}/like`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const like = await testRequest(app, `/api/posts/${id}/like`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     expect(like.status).toBe(200);
     const liked = (await like.json()) as { liked: boolean; likes: number };
     expect(liked.liked).toBe(true);
     expect(liked.likes).toBe(1);
 
-    const unlike = await app.request(`/api/posts/${id}/like`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const unlike = await testRequest(app, `/api/posts/${id}/like`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     const unliked = (await unlike.json()) as { liked: boolean };
     expect(unliked.liked).toBe(false);
   });
@@ -174,7 +175,7 @@ describe('Interactions', () => {
     const { id } = (await (await createPost(token)).json()) as { id: string };
 
     for (let i = 0; i < 5; i++) {
-      const res = await app.request(`/api/posts/${id}/comments`, {
+      const res = await testRequest(app, `/api/posts/${id}/comments`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ text: `commentaire numéro ${i}` }),
@@ -182,12 +183,12 @@ describe('Interactions', () => {
       expect(res.status).toBe(201);
     }
 
-    const page1 = await app.request(`/api/posts/${id}/comments?limit=2`, { headers: { Authorization: `Bearer ${token}` } });
+    const page1 = await testRequest(app, `/api/posts/${id}/comments?limit=2`, { headers: { Authorization: `Bearer ${token}` } });
     const p1 = (await page1.json()) as { comments: unknown[]; nextCursor: string | null };
     expect(p1.comments).toHaveLength(2);
     expect(p1.nextCursor).toBeTruthy();
 
-    const page2 = await app.request(`/api/posts/${id}/comments?limit=2&cursor=${encodeURIComponent(p1.nextCursor ?? '')}`, {
+    const page2 = await testRequest(app, `/api/posts/${id}/comments?limit=2&cursor=${encodeURIComponent(p1.nextCursor ?? '')}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
     const p2 = (await page2.json()) as { comments: unknown[] };
@@ -197,8 +198,8 @@ describe('Interactions', () => {
   it('partage unique (pas de doublon)', async () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
-    await app.request(`/api/posts/${id}/share`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
-    const second = await app.request(`/api/posts/${id}/share`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    await testRequest(app, `/api/posts/${id}/share`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const second = await testRequest(app, `/api/posts/${id}/share`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     const body = (await second.json()) as { shared: boolean };
     expect(body.shared).toBe(false);
   });
@@ -206,9 +207,9 @@ describe('Interactions', () => {
   it('signet toggle + retrait', async () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
-    const add = await app.request(`/api/posts/${id}/save`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+    const add = await testRequest(app, `/api/posts/${id}/save`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
     expect(((await add.json()) as { saved: boolean }).saved).toBe(true);
-    const del = await app.request(`/api/posts/${id}/save`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const del = await testRequest(app, `/api/posts/${id}/save`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     expect(((await del.json()) as { saved: boolean }).saved).toBe(false);
   });
 
@@ -216,12 +217,12 @@ describe('Interactions', () => {
     const author = await login('cva');
     const voter = await login('cvb');
     const { id } = (await (await createPost(author)).json()) as { id: string };
-    const created = await app.request(`/api/posts/${id}/comments`, {
+    const created = await testRequest(app, `/api/posts/${id}/comments`, {
       method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
       body: JSON.stringify({ text: 'Un commentaire à voter' }),
     });
     const { commentId } = (await created.json()) as { commentId: string };
-    const vote = async () => ((await (await app.request(`/api/posts/${id}/comments/${commentId}/vote`, {
+    const vote = async () => ((await (await testRequest(app, `/api/posts/${id}/comments/${commentId}/vote`, {
       method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${voter}` },
       body: JSON.stringify({ value: 1 }),
     })).json()) as { myVote: number; score: number });
@@ -233,19 +234,19 @@ describe('Interactions', () => {
     const author = await login('cma');
     const replier = await login('cmb');
     const { id } = (await (await createPost(author)).json()) as { id: string };
-    const parent = await app.request(`/api/posts/${id}/comments`, {
+    const parent = await testRequest(app, `/api/posts/${id}/comments`, {
       method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${replier}` },
       body: JSON.stringify({ text: 'Un premier commentaire' }),
     });
     const { commentId } = (await parent.json()) as { commentId: string };
 
-    const reply = await app.request(`/api/posts/${id}/comments`, {
+    const reply = await testRequest(app, `/api/posts/${id}/comments`, {
       method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${author}` },
       body: JSON.stringify({ text: 'Une réponse', parentId: commentId }),
     });
     expect(reply.status).toBe(201);
 
-    const notifs = (await (await app.request('/api/notifications', { headers: { Authorization: `Bearer ${replier}` } })).json()) as Array<{ action?: string }>;
+    const notifs = (await (await testRequest(app, '/api/notifications', { headers: { Authorization: `Bearer ${replier}` } })).json()) as Array<{ action?: string }>;
     expect(notifs.some((n) => n.action === 'comment_replied')).toBe(true);
   });
 
@@ -254,38 +255,38 @@ describe('Interactions', () => {
     const commenter = await login('cmc');
     const outsider = await login('cmd');
     const { id } = (await (await createPost(author)).json()) as { id: string };
-    const created = await app.request(`/api/posts/${id}/comments`, {
+    const created = await testRequest(app, `/api/posts/${id}/comments`, {
       method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${commenter}` },
       body: JSON.stringify({ text: 'Commentaire initial' }),
     });
     const { commentId } = (await created.json()) as { commentId: string };
 
-    const forbidden = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+    const forbidden = await testRequest(app, `/api/posts/${id}/comments/${commentId}`, {
       method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${outsider}` },
       body: JSON.stringify({ text: 'Tentative' }),
     });
     expect(forbidden.status).toBe(403);
 
-    const edited = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+    const edited = await testRequest(app, `/api/posts/${id}/comments/${commentId}`, {
       method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${commenter}` },
       body: JSON.stringify({ text: 'Commentaire modifié' }),
     });
     expect(edited.status).toBe(200);
 
-    const removed = await app.request(`/api/posts/${id}/comments/${commentId}`, {
+    const removed = await testRequest(app, `/api/posts/${id}/comments/${commentId}`, {
       method: 'DELETE', headers: { Authorization: `Bearer ${commenter}` },
     });
     expect(removed.status).toBe(200);
-    const list = (await (await app.request(`/api/posts/${id}/comments`, { headers: { Authorization: `Bearer ${commenter}` } })).json()) as { comments: Array<{ id: string }> };
+    const list = (await (await testRequest(app, `/api/posts/${id}/comments`, { headers: { Authorization: `Bearer ${commenter}` } })).json()) as { comments: Array<{ id: string }> };
     expect(list.comments.map((c) => c.id)).not.toContain(commentId);
   });
 
   it('commentaire sur post supprimé → 404', async () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
-    await app.request(`/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    await testRequest(app, `/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
 
-    const res = await app.request(`/api/posts/${id}/comments`, {
+    const res = await testRequest(app, `/api/posts/${id}/comments`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ text: 'trop tard' }),
@@ -299,10 +300,10 @@ describe('DELETE /api/posts/:id', () => {
     const token = await login();
     const { id } = (await (await createPost(token)).json()) as { id: string };
 
-    const del = await app.request(`/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+    const del = await testRequest(app, `/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
     expect(del.status).toBe(200);
 
-    const get = await app.request(`/api/posts/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+    const get = await testRequest(app, `/api/posts/${id}`, { headers: { Authorization: `Bearer ${token}` } });
     expect(get.status).toBe(404);
   });
 
@@ -311,7 +312,7 @@ describe('DELETE /api/posts/:id', () => {
     const tokenB = await login();
     const { id } = (await (await createPost(tokenA)).json()) as { id: string };
 
-    const res = await app.request(`/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
+    const res = await testRequest(app, `/api/posts/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${tokenB}` } });
     expect(res.status).toBe(403);
   });
 });

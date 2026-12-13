@@ -88,13 +88,14 @@ tribesModule.post('/', zValidator('json', createTribeSchema), async (c) => {
   return c.json(tribe, 201);
 });
 
-// GET /api/tribes/:id — détail (incrémente visitors)
+// GET /api/tribes/:id — détail (incrémente visitors APRÈS validation : tribu inconnue = aucune visite en attente)
 tribesModule.get('/:id', async (c) => {
   const { userId } = c.get('auth');
   const tribeId = c.req.param('id');
+  const tribe = await getTribeDetail(tribeId, userId);
   await redis.incr(tribeVisitorsKey(tribeId));
   await redis.zadd(tribeVisitorsDirtyKey, Date.now(), tribeId);
-  const tribe = await getTribeDetail(tribeId, userId);
+  tribe.visitorsCount += 1; // la visite courante, pas encore flushée en base
   return c.json(tribe, 200);
 });
 

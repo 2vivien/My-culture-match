@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -45,13 +46,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -73,26 +74,26 @@ afterAll(async () => {
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const json = async <T>(res: Response) => (await res.json()) as T;
-const meId = async (token: string) => (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+const meId = async (token: string) => (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 interface Karma { total: number; posts: number; comments: number }
-const karmaOf = async (viewer: string, userId: string) => json<Karma>(await app.request(`/api/users/${userId}/karma`, { headers: auth(viewer) }));
+const karmaOf = async (viewer: string, userId: string) => json<Karma>(await testRequest(app, `/api/users/${userId}/karma`, { headers: auth(viewer) }));
 
 async function newPost(token: string, title: string): Promise<string> {
-  const res = await app.request('/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu de test' }) });
+  const res = await testRequest(app, '/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu de test' }) });
   expect(res.status).toBe(201);
   return (await json<{ id: string }>(res)).id;
 }
 const votePost = (token: string, postId: string, value: 1 | -1) =>
-  app.request(`/api/tribu/posts/${postId}/upvote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ value }) });
+  testRequest(app, `/api/tribu/posts/${postId}/upvote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ value }) });
 
 async function newComment(token: string, postId: string): Promise<string> {
-  const res = await app.request(`/api/posts/${postId}/comments`, { method: 'POST', headers: auth(token), body: JSON.stringify({ text: 'Un commentaire' }) });
+  const res = await testRequest(app, `/api/posts/${postId}/comments`, { method: 'POST', headers: auth(token), body: JSON.stringify({ text: 'Un commentaire' }) });
   expect(res.status).toBe(201);
   return (await json<{ commentId: string }>(res)).commentId;
 }
 const voteComment = (token: string, postId: string, commentId: string, value: 1 | -1) =>
-  app.request(`/api/posts/${postId}/comments/${commentId}/vote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ value }) });
+  testRequest(app, `/api/posts/${postId}/comments/${commentId}/vote`, { method: 'POST', headers: auth(token), body: JSON.stringify({ value }) });
 
 describe('karma — votes nets reçus', () => {
   it('un nouveau compte a un karma nul', async () => {
@@ -142,7 +143,7 @@ describe('karma — votes nets reçus', () => {
     const voter = await login();
     const postId = await newPost(author, 'À supprimer');
     await votePost(voter, postId, 1);
-    expect((await app.request(`/api/posts/${postId}`, { method: 'DELETE', headers: auth(author) })).status).toBeLessThan(300);
+    expect((await testRequest(app, `/api/posts/${postId}`, { method: 'DELETE', headers: auth(author) })).status).toBeLessThan(300);
     expect((await karmaOf(voter, await meId(author))).posts).toBe(0);
   });
 
@@ -150,7 +151,7 @@ describe('karma — votes nets reçus', () => {
     const author = await login();
     const voter = await login();
     await votePost(voter, await newPost(author, 'Pour /me'), 1);
-    expect((await json<Karma>(await app.request('/api/users/me/karma', { headers: auth(author) }))).total).toBe(1);
-    expect((await app.request('/api/users/inconnu-0000/karma', { headers: auth(author) })).status).toBeGreaterThanOrEqual(403);
+    expect((await json<Karma>(await testRequest(app, '/api/users/me/karma', { headers: auth(author) }))).total).toBe(1);
+    expect((await testRequest(app, '/api/users/inconnu-0000/karma', { headers: auth(author) })).status).toBeGreaterThanOrEqual(403);
   });
 });

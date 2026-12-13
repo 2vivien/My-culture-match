@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -47,13 +48,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -80,7 +81,7 @@ afterAll(async () => {
 /** Love est désactivé par défaut (consentement) : les fixtures s'y inscrivent explicitement. */
 async function loveUser(prefix: string): Promise<{ token: string; userId: string }> {
   const user = await onboardUser(prefix);
-  const res = await app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
+  const res = await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
   expect(res.status).toBe(200);
   return user;
 }
@@ -94,7 +95,7 @@ describe('Âge de la personne qui utilise Love', () => {
   it('un mineur ne peut pas activer loveEnabled (403 LOVE_ADULT_REQUIRED)', async () => {
     const minor = await onboardUser('lage');
     await setBirthdate(minor.userId, new Date(Date.now() - 15 * 365.25 * 24 * 3600 * 1000));
-    const res = await app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${minor.token}` }, body: JSON.stringify({ loveEnabled: true }) });
+    const res = await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${minor.token}` }, body: JSON.stringify({ loveEnabled: true }) });
     expect(res.status).toBe(403);
     expect(await code(res)).toBe('LOVE_ADULT_REQUIRED');
   });
@@ -102,7 +103,7 @@ describe('Âge de la personne qui utilise Love', () => {
   it('un compte sans date de naissance ne peut pas activer loveEnabled', async () => {
     const user = await onboardUser('lage');
     await setBirthdate(user.userId, null);
-    const res = await app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
+    const res = await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
     expect(res.status).toBe(403);
   });
 
@@ -117,7 +118,7 @@ describe('Âge de la personne qui utilise Love', () => {
       ['/api/love/conversation', authedJson(minor.token, { clientMessageId: 'minor-1', message: 'une femme sérieuse' })],
       ['/api/love/swipe', authedJson(minor.token, { userId: adult.userId, action: 'like' })],
     ] as const) {
-      const res = await app.request(path, init);
+      const res = await testRequest(app, path, init);
       expect(res.status, path).toBe(403);
       expect(await code(res), path).toBe('LOVE_ADULT_REQUIRED');
     }

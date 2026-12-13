@@ -46,7 +46,7 @@ export const ActiveChatColumn: React.FC<ActiveChatProps> = ({ partner, messages,
     onSendMessage(text, replyingTo?.id); setInput(''); setReplyingTo(null); void chatService.setTyping(partner.id, false);
   };
 
-  const typingTimer = useRef<number>();
+  const typingTimer = useRef<number>(0);
   const handleInput = (value: string) => { setInput(value); if (!typing) { setTyping(true); void chatService.setTyping(partner.id, true); } window.clearTimeout(typingTimer.current); typingTimer.current = window.setTimeout(() => { setTyping(false); void chatService.setTyping(partner.id, false); }, 1200); };
   const editMessage = (m: ChatMessage) => { setEditing(m); setReplyingTo(null); setInput(m.text ?? ''); window.setTimeout(() => inputRef.current?.focus(), 0); };
   const deleteMessage = async (m: ChatMessage) => { if (!window.confirm('Supprimer ce message ?')) return; await chatService.deleteMessage(partner.id, m.id); onRefresh?.(); };

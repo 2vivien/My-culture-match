@@ -11,10 +11,18 @@ function nodeScript(cwd: string, script: string): string {
   return execSync(`node -e "${script}"`, { cwd, encoding: 'utf8', timeout: 15_000 }).trim();
 }
 
+/**
+ * URL Redis des fixtures e2e : explicite (E2E_REDIS_URL, sinon REDIS_URL)
+ * et isolée du Redis de dev par défaut (DB 15). Le backend lancé pour les
+ * e2e doit utiliser la MÊME base (CI : REDIS_URL=…/15 dans le job e2e).
+ */
+const E2E_REDIS_URL =
+  process.env.E2E_REDIS_URL ?? process.env.REDIS_URL ?? 'redis://localhost:6379/15';
+
 /** Supprime les rate-limits OTP (email + IP) et l'ancien code en Redis. */
 export function resetOtpState(email: string): void {
   const script =
-    `const Redis=require('ioredis');const r=new Redis('redis://localhost:6379');` +
+    `const Redis=require('ioredis');const r=new Redis(${JSON.stringify(E2E_REDIS_URL)});` +
     `(async()=>{try{const keys=await r.keys('otp:send:email:${email}');const ip=await r.keys('otp:send:ip:*');` +
     `const all=[...keys,...ip,'otp:${email}'];if(all.length)await r.del(all);` +
     `console.log('cleared '+all.length);}catch(e){console.error(e.message);process.exit(1);}finally{await r.quit();}})();`;
@@ -24,7 +32,7 @@ export function resetOtpState(email: string): void {
 /** Lit le dernier code OTP généré pour un email dans Redis. */
 export function getLatestOtp(email: string): string {
   const script =
-    `const Redis=require('ioredis');const r=new Redis('redis://localhost:6379');` +
+    `const Redis=require('ioredis');const r=new Redis(${JSON.stringify(E2E_REDIS_URL)});` +
     `r.get('otp:${email}').then(v=>{console.log(v?JSON.parse(v).code:'');return r.quit();})` +
     `.catch(e=>{console.error(e.message);process.exit(1);});`;
   const out = nodeScript(BACKEND_DIR, script);
@@ -116,7 +124,7 @@ const DATABASE_URL = process.env.DATABASE_URL ?? 'postgresql://mcm:mcm_secret@lo
 export function setUserRole(email: string, role: 'user' | 'admin'): void {
   const script =
     `const postgres=require('postgres');const Redis=require('ioredis');` +
-    `const sql=postgres(process.env.E2E_DB,{max:1});const r=new Redis('redis://localhost:6379');` +
+    `const sql=postgres(process.env.E2E_DB,{max:1});const r=new Redis(${JSON.stringify(E2E_REDIS_URL)});` +
     `(async()=>{try{const rows=await sql.unsafe('update users set role=$1 where email=$2 returning id',[process.env.E2E_ROLE,process.env.E2E_EMAIL]);` +
     `if(rows.length===0)throw new Error('compte introuvable');await r.del(rows.map(x=>'role:'+x.id));}` +
     `catch(e){console.error(e.message);process.exitCode=1;}finally{await sql.end();await r.quit();}})();`;
