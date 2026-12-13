@@ -84,6 +84,9 @@ const envSchema = z.object({
   LOVE_SEARCH_WINDOW_DAYS: z.coerce.number().int().min(1).default(7),
   LOVE_CONVERSATION_LLM_LIMIT: z.coerce.number().int().min(0).default(12),
   LOVE_RANKER_V2: z.enum(['on', 'off']).default('on'),
+  // #347 : retrait de POST /love/swipe. 'log' (défaut) = appel accepté mais compté et journalisé ;
+  // 'enforce' = 410 USE_SNAPSHOT_ACTIONS, à activer après une semaine sans appel.
+  LOVE_SWIPE_REQUIRES_SNAPSHOT: z.enum(['log', 'enforce']).default('log'),
 
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
   FEATURE_EXPLORE_V2: booleanFlag.default(false),

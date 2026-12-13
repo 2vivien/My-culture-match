@@ -1,4 +1,8 @@
 import { Hono } from 'hono';
+import { env } from '../../config/env';
+import { logger } from '../../middleware/logger';
+import { AppError } from '../../shared/utils/AppError';
+import { loveLegacySwipeCallsTotal } from '../../infrastructure/monitoring/metrics';
 import { zValidator } from '@hono/zod-validator';
 import { requireAuth } from '../auth/require-auth';
 import { swipeSchema, loveSearchSchema } from './love.schemas';
@@ -72,6 +76,11 @@ loveRoutes.get('/love/search/quota', async (c) => {
 loveRoutes.post('/love/swipe', zValidator('json', swipeSchema), async (c) => {
   const { userId: candidateId, action } = c.req.valid('json');
   const { userId } = c.get('auth');
+  // #347 : route en retrait ; toute action passe par POST /love/snapshots/:id/actions.
+  const mode = env.LOVE_SWIPE_REQUIRES_SNAPSHOT;
+  loveLegacySwipeCallsTotal.inc({ mode, action });
+  logger.warn({ userId, action, mode, userAgent: c.req.header('user-agent') ?? null }, 'appel à /love/swipe sans sélection');
+  if (mode === 'enforce') throw new AppError(410, 'USE_SNAPSHOT_ACTIONS', 'Cette action passe désormais par la sélection : POST /love/snapshots/:id/actions');
   const result = await withIdempotency(`love:swipe:${userId}:${candidateId}`, idempotencyKeyFrom(c), () => swipe(userId, candidateId, action));
   return c.json(result, 200);
 });

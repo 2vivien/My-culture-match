@@ -73,6 +73,14 @@ export const loveV2FallbackTotal = new Counter({
   registers: [registry],
 });
 
+/** #347 : appels à l'ancienne route /love/swipe, sans sélection. À zéro pendant 7 jours avant le passage en 'enforce'. */
+export const loveLegacySwipeCallsTotal = new Counter({
+  name: 'love_legacy_swipe_calls_total',
+  help: 'Appels à POST /love/swipe (sans snapshot), par mode du flag et action.',
+  labelNames: ['mode', 'action'],
+  registers: [registry],
+});
+
 /** Pannes du moteur Love (hors erreurs métier) : la requête répond 503, sans classement de secours. */
 export const loveEngineErrorsTotal = new Counter({
   name: 'love_engine_errors_total',
