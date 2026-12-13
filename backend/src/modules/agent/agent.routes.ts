@@ -4,6 +4,7 @@
  */
 import { Hono } from 'hono';
 import { zValidator } from '@hono/zod-validator';
+import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
 import { requireAuth } from '../auth/require-auth';
 import { AGENT_SURFACES } from './agent.schema';
@@ -96,10 +97,15 @@ agentRoutes.post('/agent/signals/:id/reject', async (c) => {
  * #349-c — Dictée : multipart `audio` (webm ou ogg, 60 s et 5 Mo au plus), `durationMs`, `lang`.
  * Le texte revient pour relecture ; rien n'est enregistré ici.
  */
-agentRoutes.post('/agent/transcriptions', async (c) => {
+// La limite porte sur les octets réellement lus : un envoi sans Content-Length (chunked) est
+// coupé au même seuil au lieu d'être mis en mémoire en entier par formData().
+const audioBodyLimit = bodyLimit({
+  maxSize: MAX_AUDIO_BYTES + 64 * 1024,
+  onError: () => { throw new AppError(413, 'AUDIO_TOO_LARGE', 'Enregistrement trop lourd (5 Mo au plus)'); },
+});
+
+agentRoutes.post('/agent/transcriptions', audioBodyLimit, async (c) => {
   const { userId } = c.get('auth');
-  const declared = Number(c.req.header('content-length') ?? 0);
-  if (declared > MAX_AUDIO_BYTES + 64 * 1024) throw new AppError(413, 'AUDIO_TOO_LARGE', 'Enregistrement trop lourd (5 Mo au plus)');
   const form = await c.req.formData().catch(() => null);
   const file = form?.get('audio');
   if (!form || !(file instanceof File)) throw AppError.badRequest('Champ audio manquant', 'AUDIO_MISSING');
