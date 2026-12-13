@@ -4,7 +4,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { blockedCounterparts } from '../../shared/utils/blocks';
-import { canViewField, canViewProfile } from '../consent/consent.service';
+import { discoverableFieldsFor } from '../consent/consent.service';
 import { meiliPostIds } from './search-meili';
 import { orderByRelevance } from './search-relevance';
 
@@ -57,6 +57,11 @@ function searchPatterns(query: string): string[] {
   return (terms.length > 0 ? terms : [query.toLowerCase()]).map((t) => `%${escapeLike(t)}%`);
 }
 
+/** Borne des candidats examinés par branche avant filtrage de visibilité et pagination. */
+const SEARCH_CANDIDATE_CAP = 500;
+/** Marge de sur-lecture pour absorber les auteurs masqués avant la page demandée. */
+const SEARCH_FILTER_SLACK = 200;
+
 /** GET /api/search — recherche multi-entités (rate limit 30/min). */
 export async function search(
   userId: string | undefined,
@@ -93,29 +98,32 @@ export async function search(
         ),
       )
       .orderBy(schema.users.name)
-      .limit(limit)
-      .offset(offset);
-    // Un résultat n'est rendu que si son profil est consultable par ce viewer,
-    // puis ses champs sont filtrés selon les permissions (visiteur anonyme inclus).
+      .limit(SEARCH_CANDIDATE_CAP);
+    // Un résultat n'est rendu que si son profil est consultable par ce viewer
+    // (accès batché), puis ses champs sont filtrés selon les permissions
+    // (visiteur anonyme inclus). La pagination s'applique APRÈS le filtrage,
+    // sinon les profils masqués faisaient perdre des résultats valides.
+    const access = await discoverableFieldsFor(userId ?? '', users.map((u) => u.id));
     const visibleUsers: SearchUserDto[] = [];
     for (const u of users) {
       if (blocked.includes(u.id)) continue;
-      if (!(await canViewProfile(userId ?? '', u.id))) continue;
-      const canSeeCountry = await canViewField(userId ?? '', u.id, 'country');
+      const a = access.get(u.id);
+      if (!a?.discoverable || !a.profile) continue;
       visibleUsers.push({
         id: u.id,
         name: u.name,
         username: u.username,
-        avatar: u.avatar,
+        avatar: a.photos ? u.avatar : null,
         bio: u.bio,
-        country: canSeeCountry ? u.country : null,
+        country: a.country ? u.country : null,
       });
     }
-    results.users = visibleUsers;
+    results.users = visibleUsers.slice(offset, offset + limit);
   }
 
   if (type === 'posts' || type === 'all') {
-    const meiliIds = type === 'posts' ? await meiliPostIds(q, limit + offset) : null;
+    const fetchLimit = Math.min(SEARCH_CANDIDATE_CAP, offset + limit + SEARCH_FILTER_SLACK);
+    const meiliIds = type === 'posts' ? await meiliPostIds(q, fetchLimit) : null;
     const posts = await db
       .select({
         id: schema.posts.id,
@@ -134,16 +142,15 @@ export async function search(
         ),
       )
       .orderBy(desc(schema.posts.createdAt))
-      .limit(meiliIds ? limit + offset : limit)
-      .offset(meiliIds ? 0 : offset);
+      .limit(fetchLimit)
+      .offset(0);
 
-    const ranked = meiliIds ? orderByRelevance(posts, meiliIds).slice(offset, offset + limit) : posts;
-    const visiblePosts = [] as typeof posts;
-    for (const post of ranked) {
-      if (blocked.includes(post.authorId)) continue;
-      if (!(await canViewProfile(userId ?? '', post.authorId))) continue;
-      visiblePosts.push(post);
-    }
+    const ranked = meiliIds ? orderByRelevance(posts, meiliIds) : posts;
+    const postAccess = await discoverableFieldsFor(userId ?? '', [...new Set(ranked.map((p) => p.authorId))]);
+    const visiblePosts = ranked
+      .filter((post) => !blocked.includes(post.authorId))
+      .filter((post) => { const a = postAccess.get(post.authorId); return !!a?.discoverable && a.profile; })
+      .slice(offset, offset + limit);
     const authorIds = [...new Set(visiblePosts.map((p) => p.authorId))];
     const authors = authorIds.length > 0
       ? await db.select({ id: schema.users.id, name: schema.users.name }).from(schema.users).where(inArray(schema.users.id, authorIds))
