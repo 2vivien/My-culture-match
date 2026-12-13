@@ -73,6 +73,22 @@ export const loveV2FallbackTotal = new Counter({
   registers: [registry],
 });
 
+/** #348 : appels au LLM par provider, modèle et issue (ok, timeout, unavailable, invalid_output, refusal). */
+export const aiRequestsTotal = new Counter({
+  name: 'ai_requests_total',
+  help: 'Appels au LLM structuré, par provider, modèle et issue.',
+  labelNames: ['provider', 'model', 'outcome'],
+  registers: [registry],
+});
+
+/** #348 : sorties du LLM rejetées (JSON cassé, champ inconnu) ; l'analyse déterministe prend le relais. */
+export const aiInvalidOutputTotal = new Counter({
+  name: 'ai_invalid_output_total',
+  help: 'Sorties LLM invalides, par provider et modèle.',
+  labelNames: ['provider', 'model'],
+  registers: [registry],
+});
+
 /** #347 : appels à l'ancienne route /love/swipe, sans sélection. À zéro pendant 7 jours avant le passage en 'enforce'. */
 export const loveLegacySwipeCallsTotal = new Counter({
   name: 'love_legacy_swipe_calls_total',
