@@ -42,6 +42,8 @@ function mapResult(c: LoveRawResult): LoveSearchResult {
 /** Proposition enregistrée côté serveur (snapshot) ; seule une action explicite de l'utilisateur l'exécute (#345, #346). */
 export type LoveCandidateAction = 'accept' | 'pass' | 'defer';
 export type LoveActionResult = { action: LoveCandidateAction; snapshotId: string; candidateId: string; state: 'request_sent' | 'matched' | 'passed' | 'deferred' | 'already_decided'; matched: boolean; conversationId?: string; replayed: boolean };
+export type LoveImpressionEvent = { candidateId: string; event: 'ui_rendered' | 'seen' | 'profile_open'; rank?: number; clientTs?: string };
+export type LoveImpressionsResult = { accepted: number; duplicates: number; rejected: { candidateId: string; event: LoveImpressionEvent['event']; reason: 'not_in_snapshot' | 'rank_mismatch' }[] };
 export type LoveSearchConfirmation = { snapshotId: string; criteriaHash: string; expiresAt: string };
 /** Un tour de conversation ne renvoie jamais de profils : au mieux une proposition de recherche. */
 export type LoveConversationResponse = { conversationId?: string; reply: string; phase: 'clarifying' | 'proposal'; criteria: Record<string, unknown>; missing: string[]; remainingSearches: number; confirmation?: LoveSearchConfirmation };
@@ -100,6 +102,10 @@ export const loveService = {
    * #347 : action sur une personne proposée, rattachée à la sélection qui l'a montrée.
    * `idempotencyKey` est créée une fois par intention et réutilisée à chaque nouvel essai.
    */
+  /** #350-b — Rendu, vue et ouverture de fiche d'une sélection, par lot ; le serveur relit le rang dans le snapshot. */
+  async reportImpressions(snapshotId: string, events: LoveImpressionEvent[]): Promise<LoveImpressionsResult> {
+    return api.post<LoveImpressionsResult>(`/api/love/snapshots/${encodeURIComponent(snapshotId)}/impressions`, { events });
+  },
   async actOnCandidate(snapshotId: string, input: { candidateId: string; action: LoveCandidateAction; idempotencyKey: string }): Promise<LoveActionResult> {
     return api.post<LoveActionResult>(`/api/love/snapshots/${encodeURIComponent(snapshotId)}/actions`, input);
   },
