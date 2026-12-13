@@ -53,7 +53,7 @@ test.describe('Connexion sociale', () => {
     });
 
     await page.goto('/');
-    await page.getByRole('button', { name: 'Connexion' }).click();
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog.getByRole('button', { name: 'Google', exact: true })).toBeVisible();
 
@@ -70,7 +70,7 @@ test.describe('Connexion sociale', () => {
   test('bouton Google : fallback propre si Google Identity Services n’est pas chargé', async ({ page }) => {
     await page.route(GSI_SCRIPT, (route) => route.abort('failed'));
     await page.goto('/');
-    await page.getByRole('button', { name: 'Connexion' }).click();
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     const dialog = page.getByRole('dialog');
 
     const btn = dialog.getByRole('button', { name: 'Google', exact: true });
@@ -83,7 +83,7 @@ test.describe('Connexion sociale', () => {
 
   test('bouton Apple : message « pas encore disponible »', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Connexion' }).click();
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     const dialog = page.getByRole('dialog');
     const btn = dialog.getByRole('button', { name: 'Apple', exact: true });
     await expect(btn).toBeVisible();
@@ -96,7 +96,7 @@ test.describe('Connexion sociale', () => {
 
   test('tous les boutons/liens de la page de connexion sont visibles et cliquables', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('button', { name: 'Connexion' }).click();
+    await page.getByRole('button', { name: 'Se connecter' }).click();
     const dialog = page.getByRole('dialog');
 
     const submit = dialog.getByRole('button', { name: 'Continuer', exact: true });

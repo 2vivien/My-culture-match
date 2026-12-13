@@ -14,15 +14,36 @@ const love = (f: string) => resolve(SRC, 'modules/love', f);
 /** Zone LLM : ce qui lit le texte de l'utilisateur ou parle au modèle. */
 const LLM_ZONE = [
   'love.ai.ts', 'love.conversation.ts', 'love.conversation.v2.ts', 'love.conversation.legacy.ts',
-  'love.conversation.shared.ts', 'love.search-confirmation.ts',
-].map(love);
+  'love.conversation.shared.ts', 'love.search-confirmation.ts', 'love.criteria.ts',
+].map(love).concat(
+  // #348 : extracteur d'intention et adaptateurs LLM.
+  resolve(SRC, 'modules/agent/intent-extractor.ts'),
+  // #349-b : propose des valeurs d'onboarding, n'écrit jamais le profil.
+  resolve(SRC, 'modules/agent/onboarding-extractor.ts'),
+  // #349-d : l'assistant de messagerie ne peut ni envoyer un message ni chercher un profil.
+  resolve(SRC, 'modules/agent/messaging-assistant.ts'),
+  resolve(SRC, 'infrastructure/ai/config.ts'),
+  resolve(SRC, 'infrastructure/ai/openai-compatible.ts'),
+  resolve(SRC, 'infrastructure/ai/anthropic.ts'),
+  resolve(SRC, 'infrastructure/ai/structured-llm.ts'),
+  // #349-c : voix (transcription et synthèse), déjà couvertes par la règle ESLint infrastructure/ai/**.
+  resolve(SRC, 'infrastructure/ai/speech-config.ts'),
+  resolve(SRC, 'infrastructure/ai/stt/openai-compatible.ts'),
+  resolve(SRC, 'infrastructure/ai/tts/openai-compatible.ts'),
+);
 
 /** Moteur, classement et actions : seule autorité de recommandation. */
 const FORBIDDEN = [
   'love.search.ts', 'love.ranking.ts', 'love.retrieval.ts', 'love.rerank.ts', 'love.candidates.ts',
-  'love.service.ts', 'love.swipe.ts', 'love.requests.ts', 'love.search-confirm.ts',
+  'love.service.ts', 'love.swipe.ts', 'love.requests.ts', 'love.search-confirm.ts', 'love.snapshots.ts', 'love.actions.ts',
   'legacy/love-legacy.search.ts', 'legacy/love-legacy.candidates.ts',
-].map(love).concat(resolve(SRC, 'modules/culture-engine/scoring.ts'));
+].map(love).concat(
+  resolve(SRC, 'modules/culture-engine/scoring.ts'),
+  // #349-b : seule la route d'onboarding écrit le profil (la conversation Love peut le lire).
+  resolve(SRC, 'modules/onboarding/onboarding.service.ts'),
+  // #349-d : seule la messagerie elle-même écrit dans `messages`.
+  resolve(SRC, 'modules/messages/messages.service.ts'),
+);
 
 const IMPORT_RE = /(?:^|\n)\s*(import|export)\s+(type\s+)?(?:[^'";]*?\s+from\s+)?['"]([^'"]+)['"]|import\(\s*['"]([^'"]+)['"]\s*\)/g;
 

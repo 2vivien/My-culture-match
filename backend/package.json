@@ -24,9 +24,12 @@
     "seed:feed": "tsx scripts/seed-feed.ts",
     "migrate:generate": "drizzle-kit generate",
     "check:migrations": "tsx scripts/check-migrations.ts",
+    "eval:intent": "tsx scripts/eval-intent.ts",
+    "dataset:love": "tsx scripts/dataset-love.ts",
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
     "@hono/node-server": "^1.13.7",
     "@hono/zod-validator": "^0.4.1",
     "@sentry/node": "^10.70.0",

@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
+import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -62,6 +62,9 @@ const authed = (token: string, method = 'GET') => ({
 });
 const authedJson = (token: string, body: unknown) => ({ ...authed(token, 'POST'), body: JSON.stringify(body) });
 
+// Sous app.request il n'y a pas d'IP pair : tous les envois d'OTP comptent pour « unknown »,
+// plafonné à 10/h. On remet ce compteur à zéro pour que chaque test puisse créer ses comptes.
+beforeEach(async () => { await redis.del('otp:send:ip:unknown'); });
 beforeAll(async () => {
   await redis.flushall();
 });

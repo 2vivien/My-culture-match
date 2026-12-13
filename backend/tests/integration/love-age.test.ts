@@ -114,7 +114,7 @@ describe('Âge de la personne qui utilise Love', () => {
     for (const [path, init] of [
       ['/api/love/matches', authed(minor.token)],
       ['/api/love/search', authedJson(minor.token, { query: 'une femme sérieuse' })],
-      ['/api/love/conversation', authedJson(minor.token, { messages: ['une femme sérieuse'] })],
+      ['/api/love/conversation', authedJson(minor.token, { clientMessageId: 'minor-1', message: 'une femme sérieuse' })],
       ['/api/love/swipe', authedJson(minor.token, { userId: adult.userId, action: 'like' })],
     ] as const) {
       const res = await app.request(path, init);
@@ -124,5 +124,8 @@ describe('Âge de la personne qui utilise Love', () => {
     // Aucun like n'a été enregistré.
     const likes = await db.select().from(schema.loveMatches).where(eq(schema.loveMatches.userId, minor.userId));
     expect(likes).toHaveLength(0);
+    // Ni conversation ni message Love conservés pour le mineur.
+    expect(await db.select().from(schema.agentMessages).where(eq(schema.agentMessages.userId, minor.userId))).toHaveLength(0);
+    expect(await db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, minor.userId))).toHaveLength(0);
   });
 });

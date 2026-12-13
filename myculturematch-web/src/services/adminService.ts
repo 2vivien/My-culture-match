@@ -88,9 +88,31 @@ export interface AnalyticsData {
   engagement: Array<{ hour: string; likes: number; comments: number; shares: number }>;
 }
 
+/** #350-c — Synthèse Love de GET /api/admin/love/metrics (agrégats seulement). */
+export interface LoveRankRow {
+  rank: string; returned: number; rendered: number; seen: number; profileOpened: number;
+  accepted: number; requestsSent: number; matched: number; passed: number; deferred: number; acceptanceRate: number | null;
+}
+export interface LoveAdminMetrics {
+  generatedAt: string;
+  requestTtlDays: number;
+  funnel: { questionnairesCompleted: number; requestsSent: number; requestsAccepted: number; requestsDeclined: number; requestsExpired: number; requestsPending: number; matches: number; acceptanceRate: number | null; answeredAcceptanceRate: number | null };
+  matching: {
+    periodDays: number;
+    searches: { executed: number; empty: number; failed: number; emptyRate: number | null };
+    returned: number; rendered: number; seen: number; renderRate: number | null; viewRate: number | null;
+    requestsSent: number; passed: number; deferred: number; byRank: LoveRankRow[];
+  };
+  errors: { since: string; engine: number; ai: Record<string, number> };
+}
+
 // ── Service ────────────────────────────────────────────────
 
 export const adminService = {
+  async getLoveMetrics(days = 30): Promise<LoveAdminMetrics> {
+    return api.get<LoveAdminMetrics>(`/api/admin/love/metrics?days=${days}`);
+  },
+
   async getStats(): Promise<AdminStats> {
     return api.get<AdminStats>('/api/admin/stats');
   },

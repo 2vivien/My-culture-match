@@ -58,7 +58,7 @@ test.describe('Mes données (RGPD)', () => {
     await submit.click();
 
     // Déconnecté : la page d'accueil visiteur propose de se connecter.
-    await expect(page.getByRole('button', { name: 'Connexion' })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible({ timeout: 15_000 });
 
     // Côté serveur : l'ancienne session est révoquée.
     const me = await fetch(`${API_URL}/api/users/me`, { headers: { Authorization: `Bearer ${apiToken}` } });

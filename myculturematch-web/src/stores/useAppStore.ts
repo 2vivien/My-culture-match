@@ -21,6 +21,9 @@ interface AppState {
   selectedPostId: string | null;
   profileActiveTab: ProfileTabId;
   isAuthenticated: boolean;
+  /** Vrai une fois la session du cookie vérifiée au chargement (connectée ou non). */
+  authChecked: boolean;
+  setAuthChecked: (authChecked: boolean) => void;
   isOnboarded: boolean;
   email: string;
   profileDetails: ProfileDetails;
@@ -76,6 +79,8 @@ export const useAppStore = create<AppState>()(
   setSelectedPostId: (selectedPostId) => set({ selectedPostId }),
       profileActiveTab: 'Posts',
       isAuthenticated: false,
+      authChecked: false,
+      setAuthChecked: (authChecked) => set({ authChecked }),
       isOnboarded: false,
       email: '',
       profileDetails: defaultProfileDetails,

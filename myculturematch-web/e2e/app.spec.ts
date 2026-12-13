@@ -120,6 +120,11 @@ test.describe('Application connectée', () => {
       await expect(page.getByRole('heading', { name: 'Admin Panel' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible({ timeout: 15_000 });
 
+      // #350-c : panneau Love, agrégats réels lus dans les vues de matching.
+      await page.getByRole('button', { name: 'Love', exact: true }).click();
+      await expect(page.getByTestId('admin-love-metrics')).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId('admin-love-by-rank')).toBeVisible();
+
       await page.getByRole('button', { name: 'Activity Logs' }).click();
       await expect(page.getByRole('heading', { name: 'Activity Logs' })).toBeVisible();
 

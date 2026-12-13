@@ -37,7 +37,10 @@ export function exchangesByCandidate(
 /** Nouveauté : 3 expositions suffisent à considérer le candidat comme déjà proposé. */
 export const NOVELTY_SATURATION = 3;
 
-/** Une exposition = un événement `impression` (autorité 02 §10) ; pas un like/pass. */
+/**
+ * Une exposition = une personne renvoyée par le moteur dans une sélection exécutée (#350-a :
+ * matching_snapshot_items) ; `impression` ne désigne plus que l'historique figé de love_events.
+ */
 export const EXPOSURE_EVENT_TYPE = 'impression' as const;
 
 /**

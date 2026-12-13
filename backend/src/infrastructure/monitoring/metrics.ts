@@ -73,6 +73,67 @@ export const loveV2FallbackTotal = new Counter({
   registers: [registry],
 });
 
+/** #348 : appels au LLM par provider, modèle et issue (ok, timeout, unavailable, invalid_output, refusal). */
+export const aiRequestsTotal = new Counter({
+  name: 'ai_requests_total',
+  help: 'Appels au LLM structuré, par provider, modèle et issue.',
+  labelNames: ['provider', 'model', 'outcome'],
+  registers: [registry],
+});
+
+/** #348 : sorties du LLM rejetées (JSON cassé, champ inconnu) ; l'analyse déterministe prend le relais. */
+export const aiInvalidOutputTotal = new Counter({
+  name: 'ai_invalid_output_total',
+  help: 'Sorties LLM invalides, par provider et modèle.',
+  labelNames: ['provider', 'model'],
+  registers: [registry],
+});
+
+/** #350 : rang regroupé pour les labels Prometheus (1 à 4 = la sélection affichée, puis 5+). */
+export function rankBucket(rank: number): string {
+  return rank >= 1 && rank <= 4 ? String(rank) : '5+';
+}
+
+/** #350 : événements de feedback écrits, par événement, émetteur (client, server) et rang regroupé. */
+export const loveFeedbackEventsTotal = new Counter({
+  name: 'love_feedback_events_total',
+  help: 'Événements de feedback Love rattachés à un snapshot, par événement, émetteur et rang.',
+  labelNames: ['event', 'reported_by', 'rank'],
+  registers: [registry],
+});
+
+/** #350 : recherches confirmées, par issue (results, empty, failed, engine_unavailable). */
+export const loveSearchOutcomesTotal = new Counter({
+  name: 'love_search_outcomes_total',
+  help: 'Recherches Love confirmées, par issue : sélection non vide, vide, échec, moteur indisponible.',
+  labelNames: ['outcome'],
+  registers: [registry],
+});
+
+/** #350 : profils renvoyés par le moteur dans une sélection exécutée, par rang regroupé (dénominateur des taux). */
+export const loveSnapshotItemsTotal = new Counter({
+  name: 'love_snapshot_items_total',
+  help: 'Profils renvoyés par le moteur Love dans les sélections exécutées, par rang.',
+  labelNames: ['rank'],
+  registers: [registry],
+});
+
+/** #350 : événements non enregistrés (aucun snapshot récent pour la paire, candidat hors snapshot, rang falsifié…). */
+export const loveFeedbackRejectedTotal = new Counter({
+  name: 'love_feedback_rejected_total',
+  help: 'Événements de feedback Love écartés, par événement et motif.',
+  labelNames: ['event', 'reason'],
+  registers: [registry],
+});
+
+/** #347 : appels à l'ancienne route /love/swipe, sans sélection. À zéro pendant 7 jours avant le passage en 'enforce'. */
+export const loveLegacySwipeCallsTotal = new Counter({
+  name: 'love_legacy_swipe_calls_total',
+  help: 'Appels à POST /love/swipe (sans snapshot), par mode du flag et action.',
+  labelNames: ['mode', 'action'],
+  registers: [registry],
+});
+
 /** Pannes du moteur Love (hors erreurs métier) : la requête répond 503, sans classement de secours. */
 export const loveEngineErrorsTotal = new Counter({
   name: 'love_engine_errors_total',

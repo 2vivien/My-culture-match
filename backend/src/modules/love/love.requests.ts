@@ -9,6 +9,7 @@ import { canLikeForLoveBatch, viewableFieldsFor } from '../consent/consent.servi
 import { blockedIds } from './legacy/love-legacy.shared';
 import { assertLoveAdultUser } from './love.admissibility';
 import { LOVE_REQUEST_TTL_DAYS } from './love.config';
+import { recordPairFeedbackSafely } from './love.feedback';
 import { computeAge, maskForViewer } from './love.rules';
 import { isBlockedBetween, pairLock, swipe, swipedKey } from './love.swipe';
 import { recordProductEvent } from '../analytics/product-events.service';
@@ -81,6 +82,8 @@ export async function acceptLoveRequest(userId: string, fromUserId: string): Pro
   await assertPendingLoveRequest(userId, fromUserId);
   // Le like initial a déjà été instrumenté à l'envoi : on n'émet pas de second love_like ici.
   const result = await swipe(userId, fromUserId, 'like', 'request');
+  // #350-a : le match est rattaché au dernier snapshot de chacun qui montrait l'autre.
+  if (result.matched) await Promise.all([recordPairFeedbackSafely(fromUserId, userId, 'matched'), recordPairFeedbackSafely(userId, fromUserId, 'matched')]);
   loveRequestsTotal.inc({ outcome: 'accepted' });
   await recordProductEvent(userId, 'love_request_accepted', {});
   return result;

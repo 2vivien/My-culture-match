@@ -87,7 +87,9 @@ adminRoutes.get('/analytics', zValidator('query', analyticsQuerySchema), async (
 
 /** GET /api/admin/love/metrics — entonnoir Love agrégé (aucun identifiant ni contenu). */
 adminRoutes.get('/love/metrics', async (c) => {
-  return c.json(await getLoveMetricsSummary(), 200);
+  // #350-c : période des vues de matching, 1 à 90 jours (30 par défaut).
+  const days = Math.min(90, Math.max(1, Number.parseInt(c.req.query('days') ?? '30', 10) || 30));
+  return c.json(await getLoveMetricsSummary(days), 200);
 });
 
 /** GET /api/admin/logs — journal d'audit. */

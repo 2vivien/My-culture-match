@@ -1,4 +1,7 @@
-/** Instrumentation contrefactuelle : INSERT best-effort, jamais bloquant pour le ranking. */
+/**
+ * @deprecated #350-a — love_events est en lecture seule (historique, purgé à 90 jours). Les retours
+ * moteur vivent dans matching_snapshot_items ; le feedback dans matching_feedback_events (love.feedback.ts).
+ */
 import { db, schema } from '../../infrastructure/database';
 import { logger } from '../../middleware/logger';
 import { generateId } from '../../shared/utils/ids';

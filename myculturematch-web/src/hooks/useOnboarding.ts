@@ -5,6 +5,8 @@ import {
   calculateAge,
   submitProfile,
 } from '@/src/services/onboarding.service';
+import { agentService, type AgentProposal } from '@/src/services/agentService';
+import { currentValue, isEmpty, proposalToPatch, type ProposalPatch } from '@/src/lib/onboardingProposals';
 import {
   validateStep,
   type OnboardingData,
@@ -54,6 +56,30 @@ export function useOnboarding() {
 
   const updateField: UpdateField = (field, value) => {
     setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  // #349-b : valeurs proposées par l'assistant, préremplies seulement dans les champs vides.
+  // Rien n'est enregistré avant « Valider » : c'est la route d'onboarding qui écrit le profil.
+  const [proposals, setProposals] = useState<Array<AgentProposal & { patch: ProposalPatch }>>([]);
+  const applyPatch = (patch: ProposalPatch, value: ProposalPatch['value'] | '' | []) => setFormData(prev => (
+    patch.field === 'roots.country' ? { ...prev, roots: { ...prev.roots, country: value as string } } : { ...prev, [patch.field]: value }
+  ));
+  const applyProposals = (incoming: AgentProposal[]) => {
+    const usable = incoming.flatMap((p) => { const patch = proposalToPatch(p); return patch ? [{ ...p, patch }] : []; });
+    usable.forEach((p) => { if (isEmpty(currentValue(formData, p.patch.field))) applyPatch(p.patch, p.patch.value); });
+    setProposals(usable);
+  };
+  useEffect(() => {
+    agentService.pendingProposals('onboarding').then(applyProposals).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  /** Refus : le signal passe « rejected » et le champ est vidé s'il porte encore la valeur proposée. */
+  const rejectProposal = async (signalId: string) => {
+    const p = proposals.find((x) => x.signalId === signalId);
+    if (!p) return;
+    await agentService.rejectProposal(signalId);
+    if (JSON.stringify(currentValue(formData, p.patch.field)) === JSON.stringify(p.patch.value)) applyPatch(p.patch, Array.isArray(p.patch.value) ? [] : '');
+    setProposals((list) => list.filter((x) => x.signalId !== signalId));
   };
 
   const toggleList = (field: 'values' | 'languages' | 'criteria', item: string, max?: number) => {
@@ -154,5 +180,8 @@ export function useOnboarding() {
     isStepValid,
     isSubmitting,
     submitError,
+    proposals,
+    applyProposals,
+    rejectProposal,
   };
 }

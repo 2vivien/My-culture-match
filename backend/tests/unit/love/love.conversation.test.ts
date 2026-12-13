@@ -8,16 +8,21 @@ const h = vi.hoisted(() => ({
   getLoveProfileAnswers: vi.fn(),
   assertLoveAdultUser: vi.fn(),
 }));
-vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery, validateCriteria: h.validateCriteria }));
+// #348-b : les conversations passent par analyzeLoveRequest ; même analyse que parseLoveQuery, plus l'extraction.
+vi.mock('../../../src/modules/love/love.ai', () => ({
+  parseLoveQuery: h.parseLoveQuery,
+  analyzeLoveRequest: async (text: string) => {
+    const criteria = await h.parseLoveQuery(text);
+    return { criteria, extraction: { criteria, fields: [], uncertainties: [], userRequestedSearch: false, meta: { provider: 'test', model: 'test', promptVersion: 'test', schemaVersion: 2, latencyMs: 0, degraded: false } } };
+  },
+  validateCriteria: h.validateCriteria,
+}));
 // Ce fichier couvre le chemin legacy : le défaut global est désormais V2 ('on').
 vi.mock('../../../src/config/env', () => ({ env: { LOVE_RANKER_V2: 'off' } }));
 vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteria: h.searchLove }));
 vi.mock('../../../src/modules/love/love.admissibility', () => ({ assertLoveAdultUser: h.assertLoveAdultUser }));
 vi.mock('../../../src/modules/love/love.quota.service', () => ({ consumeLoveQuota: h.consumeLoveQuota }));
 vi.mock('../../../src/modules/love/love.profile.service', () => ({ getLoveProfileAnswers: h.getLoveProfileAnswers }));
-vi.mock('../../../src/modules/love/love.search-confirmation', () => ({
-  issueSearchConfirmation: vi.fn(() => ({ token: 'signed-token', criteriaHash: 'hash', expiresAt: '2030-01-01T00:00:00.000Z' })),
-}));
 
 import { handleLoveConversation, loveConversationSchema } from '../../../src/modules/love/love.conversation';
 
@@ -36,15 +41,19 @@ beforeEach(() => {
   h.assertLoveAdultUser.mockResolvedValue(undefined);
 });
 
-describe('loveConversationSchema', () => {
-  it('accepte 1 à 12 messages non vides et les nettoie', () => {
-    expect(loveConversationSchema.parse({ messages: ['  salut  '] }).messages).toEqual(['salut']);
+describe('loveConversationSchema (#346 : un message par tour)', () => {
+  it('accepte un message, le nettoie et met le canal texte par défaut', () => {
+    const out = loveConversationSchema.parse({ clientMessageId: 'c1', message: '  salut  ' });
+    expect(out).toEqual({ clientMessageId: 'c1', message: 'salut', channel: 'text' });
   });
-  it('refuse une liste vide, trop longue ou un message vide', () => {
-    expect(loveConversationSchema.safeParse({ messages: [] }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: Array(13).fill('a') }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: ['   '] }).success).toBe(false);
-    expect(loveConversationSchema.safeParse({ messages: ['a'.repeat(1001)] }).success).toBe(false);
+  it('refuse un message vide, trop long ou sans clientMessageId', () => {
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: '   ' }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: 'a'.repeat(1001) }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ message: 'salut' }).success).toBe(false);
+  });
+  it("refuse l'ancien contrat où le client renvoyait tout l'historique", () => {
+    expect(loveConversationSchema.safeParse({ clientMessageId: 'c1', message: 'a', messages: ['a', 'b'] }).success).toBe(false);
+    expect(loveConversationSchema.safeParse({ messages: ['a'] }).success).toBe(false);
   });
 });
 
@@ -76,7 +85,7 @@ describe('handleLoveConversation', () => {
     const out = await handleLoveConversation('u1', ['un homme', 'sérieux', '30 ans']);
     expect(h.searchLove).not.toHaveBeenCalled();
     expect(h.validateCriteria).toHaveBeenCalledWith(criteria);
-    expect(out).toMatchObject({ phase: 'proposal', missing: [], remainingSearches: 3, ignored: [], confirmation: { token: 'signed-token' } });
+    expect(out).toMatchObject({ phase: 'proposal', missing: [], remainingSearches: 3, ignored: [], });
     expect(out.criteria).toMatchObject(criteria);
     expect(out).not.toHaveProperty('results');
     expect(h.consumeLoveQuota).toHaveBeenCalledTimes(1);

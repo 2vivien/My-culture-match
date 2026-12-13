@@ -1,31 +1,52 @@
 /** Contrat et helpers partagés de la conversation Love (inchangés). */
 import { z } from 'zod';
+import { audioMetaSchema } from '../agent/agent.turn';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
+import type { IntentExtraction } from '../agent/intent-extractor';
 
+/**
+ * #346 — Un tour = un seul message. L'historique est relu côté serveur (agent_messages) :
+ * le client ne renvoie plus la conversation, il la désigne. Sans `conversationId`, une
+ * conversation Love est créée. `clientMessageId` rend l'envoi idempotent (double clic, rejeu réseau).
+ */
 export const loveConversationSchema = z.object({
-  messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(12),
-});
+  conversationId: z.string().trim().min(1).max(64).optional(),
+  clientMessageId: z.string().trim().min(1).max(64),
+  message: z.string().trim().min(1).max(1000),
+  channel: z.enum(['text', 'audio_transcript']).default('text'),
+  /** #349-c : métadonnées de dictée (jamais l'audio), seulement avec le canal audio_transcript. */
+  audio: audioMetaSchema.optional(),
+}).strict().refine((t) => !t.audio || t.channel === 'audio_transcript', { path: ['audio'], message: 'audio réservé au canal audio_transcript' });
+export type LoveConversationInput = z.infer<typeof loveConversationSchema>;
 
 /**
  * Sortie d'un tour de conversation (#345) : jamais de profils. Au mieux une proposition de
  * recherche signée, que seule une action explicite de l'utilisateur exécute (POST /love/searches).
  */
 export type LoveConversationResult = {
+  /** Conversation serveur du tour (#346) : ajoutée par l'orchestrateur, jamais par la zone LLM. */
+  conversationId?: string;
   reply: string;
   phase: 'clarifying' | 'proposal';
   criteria: LoveSearchCriteria;
   missing: string[];
   remainingSearches: number;
   ignored: SensitiveCategory[];
-  /** Présente uniquement en phase `proposal`. */
-  confirmation?: { token: string; criteriaHash: string; expiresAt: string };
+  /**
+   * Présente uniquement en phase `proposal` : ajoutée par la route (snapshot `proposed`, #346),
+   * jamais par la conversation elle-même.
+   */
+  confirmation?: { snapshotId: string; criteriaHash: string; expiresAt: string };
+  /** #348-b : l'utilisateur a demandé la recherche ; met seulement la carte en avant, ne lance rien. */
+  userRequestedSearch?: boolean;
+  /** Détail interne de l'extraction (signaux) ; retiré avant la réponse HTTP. */
+  extraction?: IntentExtraction;
 };
 
-/** POST /love/searches : critères proposés renvoyés tels quels + jeton de confirmation. */
+/** POST /love/searches : le client ne désigne que la proposition ; les critères viennent du snapshot. */
 export const loveSearchConfirmSchema = z.object({
-  criteria: z.record(z.unknown()),
-  confirmationToken: z.string().min(20).max(2048),
+  snapshotId: z.string().trim().min(1).max(64),
 }).strict();
 
 export const PROPOSAL_REPLY = 'J’ai ce qu’il me faut. Vérifie les critères ci-dessous, puis lance la recherche quand tu veux : je ne la lance pas sans ton accord.';

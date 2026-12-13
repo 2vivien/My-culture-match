@@ -5,6 +5,7 @@ import { redis } from '../../infrastructure/redis';
 import { loveCachesToInvalidate } from '../love/love.blocks';
 import { createReport } from '../reports/reports.service';
 import type { CreateReportInput } from '../reports/reports.schemas';
+import { recordPairFeedbackSafely } from '../love/love.feedback';
 
 async function assertOther(userId: string, targetId: string): Promise<void> {
   if (userId === targetId) throw AppError.badRequest('Cette action ne peut pas cibler votre propre compte', 'SELF_TARGET');
@@ -17,6 +18,8 @@ export async function blockUser(userId: string, targetId: string) {
   await db.insert(schema.blocks).values({ blockerId: userId, blockedId: targetId }).onConflictDoNothing();
   // Les suggestions Love en cache (1 h) des deux personnes contiennent l'autre : on les vide tout de suite.
   try { await redis.del(...loveCachesToInvalidate(userId, targetId)); } catch { /* le cache expire de lui-même */ }
+  // #350-a : blocage rattaché au dernier snapshot Love qui montrait cette personne (s'il y en a un).
+  await recordPairFeedbackSafely(userId, targetId, 'block');
   return { success: true, blocked: true };
 }
 

@@ -9,6 +9,7 @@ import { StepRoots } from '@/src/components/onboarding/steps/StepRoots';
 import { StepLanguages } from '@/src/components/onboarding/steps/StepLanguages';
 import { StepIntention } from '@/src/components/onboarding/steps/StepIntention';
 import { useOnboarding } from '@/src/hooks/useOnboarding';
+import { OnboardingAssistant } from '@/src/components/onboarding/OnboardingAssistant';
 import { AnimatePresence, motion } from 'framer-motion';
 
 export function OnboardingPage() {
@@ -27,6 +28,9 @@ export function OnboardingPage() {
     isStepValid,
     isSubmitting,
     submitError,
+    proposals,
+    applyProposals,
+    rejectProposal,
   } = useOnboarding();
 
   return (
@@ -38,6 +42,9 @@ export function OnboardingPage() {
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-amber-500/10 rounded-full blur-[120px] pointer-events-none" />
 
       <OnboardingHeader step={step} />
+
+      {/* #349-b : l'assistant préremplit, la personne vérifie et valide elle-même. */}
+      <OnboardingAssistant proposals={proposals} onProposals={applyProposals} onReject={rejectProposal} />
 
       {/* Main Card Wrapper */}
       <div className="flex-1 w-full max-w-xl mx-auto flex items-center justify-center z-20 mb-8 animate-all">

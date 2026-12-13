@@ -66,42 +66,56 @@ export interface NotificationDto {
   };
 }
 
-export async function createNotification(input: CreateNotificationInput): Promise<void> {
-  if (input.actorId && input.actorId === input.userId) return;
+/** Transaction Drizzle, pour écrire une notification dans la transaction d'un appelant (#347). */
+export type NotificationTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
+/**
+ * #347 — Insère la notification dans la transaction fournie (verrou de déduplication compris),
+ * sans rien diffuser : un rollback de l'appelant ne laisse ni ligne ni push orphelins.
+ * Appeler `deliverNotification` avec la ligne renvoyée, après le commit seulement.
+ */
+export async function insertNotificationTx(tx: NotificationTx, input: CreateNotificationInput): Promise<schema.Notification | null> {
+  if (input.actorId && input.actorId === input.userId) return null;
   const temporalNotification = input.type === 'system' && (input.action === 'temporal_pending' || input.action === 'temporal_revealed');
   // Verrou advisory sur la clé métier : deux appels concurrents ne peuvent
   // plus tous deux conclure à l'absence de doublon puis insérer deux lignes.
   const dedupKey = `${input.userId}|${input.actorId ?? ''}|${input.type}|${input.target ?? ''}`;
-  const row = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${dedupKey}))`);
-    if (!temporalNotification) {
-      const recent = await tx
-        .select({ id: schema.notifications.id })
-        .from(schema.notifications)
-        .where(
-          and(
-            eq(schema.notifications.userId, input.userId),
-            input.actorId ? eq(schema.notifications.actorId, input.actorId) : isNull(schema.notifications.actorId),
-            eq(schema.notifications.type, input.type),
-            input.target ? eq(schema.notifications.target, input.target) : undefined,
-            gte(schema.notifications.createdAt, new Date(Date.now() - DEDUP_WINDOW_MS)),
-          ),
-        )
-        .limit(1);
-      if (recent[0]) return null;
-    }
-    const [created] = await tx
-      .insert(schema.notifications)
-      .values({ userId: input.userId, actorId: input.actorId, type: input.type, action: input.action, target: input.target, metadata: input.metadata })
-      .returning();
-    return created ?? null;
-  });
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${dedupKey}))`);
+  if (!temporalNotification) {
+    const recent = await tx
+      .select({ id: schema.notifications.id })
+      .from(schema.notifications)
+      .where(
+        and(
+          eq(schema.notifications.userId, input.userId),
+          input.actorId ? eq(schema.notifications.actorId, input.actorId) : isNull(schema.notifications.actorId),
+          eq(schema.notifications.type, input.type),
+          input.target ? eq(schema.notifications.target, input.target) : undefined,
+          gte(schema.notifications.createdAt, new Date(Date.now() - DEDUP_WINDOW_MS)),
+        ),
+      )
+      .limit(1);
+    if (recent[0]) return null;
+  }
+  const [created] = await tx
+    .insert(schema.notifications)
+    .values({ userId: input.userId, actorId: input.actorId, type: input.type, action: input.action, target: input.target, metadata: input.metadata })
+    .returning();
+  return created ?? null;
+}
+
+/** Effets hors base d'une notification enregistrée : métrique, cache, temps réel. */
+export async function deliverNotification(row: schema.Notification | null): Promise<void> {
   if (!row) return;
   notificationsSentTotal.inc();
-  await redis.del(unreadCacheKey(input.userId));
+  await redis.del(unreadCacheKey(row.userId));
   const [dto] = await toDtos([row]);
-  if (dto) emitToUser(input.userId, 'notification:new', dto);
+  if (dto) emitToUser(row.userId, 'notification:new', dto);
+}
+
+export async function createNotification(input: CreateNotificationInput): Promise<void> {
+  const row = await db.transaction((tx) => insertNotificationTx(tx, input));
+  await deliverNotification(row);
 }
 
 /** Traduit le couple type/action en destination routable (sans exposer d'ID brut). */

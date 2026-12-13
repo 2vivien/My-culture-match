@@ -91,7 +91,7 @@ export async function loginByOtp(page: Page, email: string, expectApp: boolean) 
   resetOtpState(email);
   await page.goto('/');
   // Le home est le feed réel en visiteur : la connexion s'ouvre en popup.
-  await page.getByRole('button', { name: 'Connexion' }).click();
+  await page.getByRole('button', { name: 'Se connecter' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Adresse Email')).toBeVisible();
   await dialog.getByLabel('Adresse Email').fill(email);

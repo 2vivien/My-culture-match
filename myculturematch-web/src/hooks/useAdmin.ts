@@ -102,3 +102,12 @@ export function useAdminAnalytics(period: string = '7d') {
     staleTime: 1000 * 60,
   });
 }
+
+/** #350-c — Pilotage Love : entonnoir, rendu, vue, acceptation par rang, erreurs. */
+export function useLoveAdminMetrics(days: number) {
+  return useQuery({
+    queryKey: ['admin', 'love-metrics', days],
+    queryFn: () => adminService.getLoveMetrics(days),
+    staleTime: 1000 * 30,
+  });
+}

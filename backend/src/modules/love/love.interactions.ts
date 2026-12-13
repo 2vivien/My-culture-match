@@ -8,23 +8,34 @@ import { commScore, exchangesByCandidate, EXPOSURE_EVENT_TYPE, noveltyScore, typ
 import type { PairContext } from './love.types';
 
 /**
- * Historique réel du demandeur : love_events (expositions) + messages des conversations 1:1.
+ * Historique réel du demandeur : expositions (sélections exécutées, #350, et anciennes love_events) + messages des conversations 1:1.
  * love_matches ne peut pas servir ici : ses candidats sont exclus avant scoring
  * (love.admissibility.ts). Les IN sur les ids du pool, la fenêtre de 90 jours et les LIMIT
  * bornent les deux requêtes (index love_events_user_created_idx / conversation_participants_user_idx
  * / messages_convo_idx). `null` = historique indisponible ⇒ renormalisation.
  */
 async function loadExposures(viewerId: string, ids: string[], cutoff: Date): Promise<Map<string, number>> {
-  const rows = await db.select({
-    candidateId: schema.loveEvents.candidateId,
-    count: sql<number>`count(*)::int`,
-  }).from(schema.loveEvents).where(and(
-    eq(schema.loveEvents.userId, viewerId),
-    inArray(schema.loveEvents.candidateId, ids),
-    eq(schema.loveEvents.eventType, EXPOSURE_EVENT_TYPE),
-    gte(schema.loveEvents.createdAt, cutoff),
-  )).groupBy(schema.loveEvents.candidateId).limit(ids.length);
-  return new Map(rows.map((r) => [r.candidateId, r.count]));
+  // #350-a : une exposition = une personne renvoyée dans une sélection exécutée (matching_snapshot_items),
+  // plus l'historique figé des anciennes « impressions » de love_events (plus écrites, purgées à 90 jours).
+  const [history, returned] = await Promise.all([
+    db.select({ candidateId: schema.loveEvents.candidateId, count: sql<number>`count(*)::int` }).from(schema.loveEvents).where(and(
+      eq(schema.loveEvents.userId, viewerId),
+      inArray(schema.loveEvents.candidateId, ids),
+      eq(schema.loveEvents.eventType, EXPOSURE_EVENT_TYPE),
+      gte(schema.loveEvents.createdAt, cutoff),
+    )).groupBy(schema.loveEvents.candidateId).limit(ids.length),
+    db.select({ candidateId: schema.matchingSnapshotItems.candidateId, count: sql<number>`count(*)::int` }).from(schema.matchingSnapshotItems)
+      .innerJoin(schema.matchingSnapshots, eq(schema.matchingSnapshots.id, schema.matchingSnapshotItems.snapshotId))
+      .where(and(
+        eq(schema.matchingSnapshots.userId, viewerId),
+        eq(schema.matchingSnapshots.status, 'executed'),
+        inArray(schema.matchingSnapshotItems.candidateId, ids),
+        gte(schema.matchingSnapshots.executedAt, cutoff),
+      )).groupBy(schema.matchingSnapshotItems.candidateId).limit(ids.length),
+  ]);
+  const exposures = new Map<string, number>();
+  for (const r of [...history, ...returned]) exposures.set(r.candidateId, (exposures.get(r.candidateId) ?? 0) + r.count);
+  return exposures;
 }
 
 async function loadExchanges(viewerId: string, ids: string[], cutoff: Date): Promise<Map<string, ExchangeCounts>> {

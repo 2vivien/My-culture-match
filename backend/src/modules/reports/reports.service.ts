@@ -3,6 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import { assertCanReadTribePost } from '../tribes/tribes.access';
 import type { CreateReportInput } from './reports.schemas';
+import { recordPairFeedbackSafely } from '../love/love.feedback';
 
 /** Vérifie que la cible existe. */
 async function assertTargetExists(targetType: string, targetId: string, viewerId: string): Promise<void> {
@@ -65,6 +66,8 @@ export async function createReport(userId: string, input: CreateReportInput): Pr
     })
     .returning();
   if (!row) throw AppError.badRequest('Échec de création du report', 'REPORT_CREATE_FAILED');
+  // #350-a : signalement d'une personne rattaché au dernier snapshot Love qui la montrait.
+  if (input.targetType === 'user') await recordPairFeedbackSafely(userId, input.targetId, 'report');
 
   return { id: row.id, status: row.status };
 }

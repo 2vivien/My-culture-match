@@ -89,11 +89,16 @@ describe('planification', () => {
     startCronWorkers();
     startCronWorkers(); // idempotent
     expect(fakeWorkers.map((w) => w.name).sort()).toEqual([
-      'love.events.cleanup', 'map-checkins.cleanup', 'map-notes.cleanup', 'map-share-links.cleanup',
+      'agent-memory.retention', 'love-requests.expired-feedback', 'love-snapshots.retention', 'love.events.cleanup', 'map-checkins.cleanup', 'map-notes.cleanup', 'map-share-links.cleanup',
       'presence.cleanup', 'product-events.purge', 'session.cleanup', 'temporal-message.reveal', 'user.suggestions',
     ]);
     const loveCleanup = fakeQueues.find((q) => q.name === 'love.events.cleanup')!;
     expect(loveCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 5 * * *' } }));
+    // #346 : rétention quotidienne de la mémoire agent et des snapshots Love.
+    expect(fakeQueues.find((q) => q.name === 'agent-memory.retention')!.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '30 4 * * *' } }));
+    expect(fakeQueues.find((q) => q.name === 'love-snapshots.retention')!.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '45 4 * * *' } }));
+    // #350 : demandes expirées rattachées à leur snapshot.
+    expect(fakeQueues.find((q) => q.name === 'love-requests.expired-feedback')!.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '15 5 * * *' } }));
     const notesCleanup = fakeQueues.find((q) => q.name === 'map-notes.cleanup')!;
     expect(notesCleanup.add).toHaveBeenCalledWith('cron', {}, expect.objectContaining({ repeat: { pattern: '0 * * * *' } }));
     const shareCleanup = fakeQueues.find((q) => q.name === 'map-share-links.cleanup')!;

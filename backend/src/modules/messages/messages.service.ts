@@ -70,22 +70,35 @@ async function isBlocked(a: string, b: string): Promise<boolean> {
 }
 
 /** Création de conversation 1:1 (utilisée par match Love / connexion acceptée). */
-export async function createConversationForUsers(a: string, b: string): Promise<{ id: string }> {
-  if (a === b) throw AppError.badRequest('Impossible de discuter avec soi-même', 'SELF_CONVERSATION');
+/** Exécuteur d'écriture : la base, ou la transaction d'un appelant (#347). */
+type ConversationWriter = Pick<typeof db, 'insert'>;
 
-  const [conversation] = await db
+/**
+ * Crée une conversation 1-1. Avec `writer` = transaction de l'appelant, aucune écriture Redis
+ * n'est faite : l'appelant appelle `cacheConversationParticipants` après le commit (#347).
+ */
+export async function createConversationForUsers(a: string, b: string, writer?: ConversationWriter): Promise<{ id: string }> {
+  if (a === b) throw AppError.badRequest('Impossible de discuter avec soi-même', 'SELF_CONVERSATION');
+  const exec = writer ?? db;
+
+  const [conversation] = await exec
     .insert(schema.conversations)
     .values({ isGroup: false, name: null, avatar: null, createdById: a })
     .returning({ id: schema.conversations.id });
   if (!conversation) throw AppError.badRequest('Échec de création de la conversation', 'CONVERSATION_CREATE_FAILED');
 
-  await db.insert(schema.conversationParticipants).values([
+  await exec.insert(schema.conversationParticipants).values([
     { conversationId: conversation.id, userId: a, unreadCount: 0 },
     { conversationId: conversation.id, userId: b, unreadCount: 0 },
   ]);
 
-  await redis.hset(conversationCacheKey(conversation.id), { participants: JSON.stringify([a, b]) });
+  if (!writer) await cacheConversationParticipants(conversation.id, a, b);
   return { id: conversation.id };
+}
+
+/** Cache Redis des participants, à appeler après le commit de la transaction qui a créé la conversation. */
+export async function cacheConversationParticipants(conversationId: string, a: string, b: string): Promise<void> {
+  await redis.hset(conversationCacheKey(conversationId), { participants: JSON.stringify([a, b]) });
 }
 
 /** POST /api/conversations — création manuelle. */
