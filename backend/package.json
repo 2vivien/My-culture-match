@@ -25,6 +25,7 @@
     "migrate:generate": "drizzle-kit generate",
     "check:migrations": "tsx scripts/check-migrations.ts",
     "eval:intent": "tsx scripts/eval-intent.ts",
+    "dataset:love": "tsx scripts/dataset-love.ts",
     "studio": "drizzle-kit studio"
   },
   "dependencies": {
