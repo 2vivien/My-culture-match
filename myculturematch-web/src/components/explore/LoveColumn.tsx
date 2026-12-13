@@ -173,6 +173,11 @@ export const LoveColumn: React.FC = () => {
     if (!snapshotId) return;
     try {
       const out = await loveService.actOnCandidate(snapshotId, { candidateId: id, action: 'accept', idempotencyKey: keyFor(snapshotId, id, 'accept') });
+      // Décision déjà prise auparavant (like ou passer) : rien n'a changé, on ne l'affiche pas comme un nouveau like.
+      if (out.state === 'already_decided' && !out.matched) {
+        setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: 'Tu avais déjà répondu pour ce profil : rien n’a changé.' }]);
+        return;
+      }
       setLiked((v) => ({ ...v, [id]: true }));
       if (out.matched) setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: 'C’est réciproque : votre conversation est ouverte.' }]);
     } catch (e) {
@@ -181,7 +186,13 @@ export const LoveColumn: React.FC = () => {
   };
   const pass = (snapshotId: string | undefined, id: string) => {
     // La carte disparaît tout de suite ; l'appel est idempotent et peut être rejoué sans effet double.
-    if (snapshotId) void loveService.actOnCandidate(snapshotId, { candidateId: id, action: 'pass', idempotencyKey: keyFor(snapshotId, id, 'pass') }).catch(() => undefined);
+    // S'il est refusé (sélection expirée…), la carte revient : rien n'a été enregistré.
+    if (snapshotId) {
+      void loveService.actOnCandidate(snapshotId, { candidateId: id, action: 'pass', idempotencyKey: keyFor(snapshotId, id, 'pass') }).catch((e: unknown) => {
+        setPassed((v) => { const next = { ...v }; delete next[id]; return next; });
+        setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible de passer ce profil pour le moment.' }]);
+      });
+    }
     setPassed((v) => ({ ...v, [id]: true }));
   };
   const openChatWith = async (id: string, alreadyMatched = false) => {
