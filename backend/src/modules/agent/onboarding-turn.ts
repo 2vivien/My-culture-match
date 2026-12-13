@@ -4,6 +4,7 @@
  * par l'action de l'utilisateur, enregistre le profil et solde les propositions.
  */
 import { appendAgentMessage, listPendingSignals, recentUserTurns, recordAgentSignals } from './agent.repository';
+import { consumeAgentQuota } from './agent.quota';
 import { beginAgentTurn, withTurnLock, type AgentTurnInput } from './agent.turn';
 import { extractOnboardingProposals, ONBOARDING_FIELDS, type OnboardingField } from './onboarding-extractor';
 
@@ -28,8 +29,12 @@ export function runOnboardingTurn(userId: string, input: AgentTurnInput): Promis
 
 async function runTurn(userId: string, input: AgentTurnInput): Promise<OnboardingTurnResult> {
   const { conversationId, message } = await beginAgentTurn(userId, 'onboarding', input);
+  // Après l'ouverture du tour : un rejeu déjà répondu (409) ne coûte rien.
+  const refund = await consumeAgentQuota('onboarding', userId);
   const turns = await recentUserTurns(userId, conversationId, 12);
   const extraction = await extractOnboardingProposals(turns);
+  // Aucun modèle configuré : règles seules, aucun appel facturé, l'unité est rendue.
+  if (extraction.meta.provider === 'deterministic') await refund();
   const spoken = input.channel === 'audio_transcript';
   await recordAgentSignals(userId, conversationId, message.id, extraction.fields.map((f) => ({
     feature: f.field, value: extraction.proposals[f.field], confidence: f.confidence,

@@ -9,6 +9,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { canAccessConversation } from '../messages/conversation-access';
 import { getMessages } from '../messages/messages.service';
 import { appendAgentMessage } from './agent.repository';
+import { consumeAgentQuota } from './agent.quota';
 import { beginAgentTurn, withTurnLock } from './agent.turn';
 import { MESSAGING_ACTIONS, runMessagingAssistant, type MessagingAction } from './messaging-assistant';
 
@@ -55,6 +56,7 @@ export async function runMessagingTurn(userId: string, input: MessagingTurnInput
 
 async function runTurn(userId: string, input: MessagingTurnInput): Promise<MessagingTurnResult> {
   const { conversationId } = await beginAgentTurn(userId, 'messaging', { ...input, channel: 'text' }, { linkedConversationId: input.linkedConversationId });
+  const refund = await consumeAgentQuota('messaging', userId);
 
   let transcript: string | undefined;
   if (input.action === 'summarize') {
@@ -62,6 +64,7 @@ async function runTurn(userId: string, input: MessagingTurnInput): Promise<Messa
     transcript = buildTranscript(messages.reverse(), userId);
   }
   const out = await runMessagingAssistant({ action: input.action, draft: input.message, transcript, targetLang: input.targetLang });
+  if (!out.ok) await refund();
   const reply = out.ok ? out.text : ASSISTANT_UNAVAILABLE_REPLY;
   await appendAgentMessage(userId, conversationId, { role: out.ok ? 'assistant' : 'notice', content: reply });
   return { conversationId, action: input.action, reply, ok: out.ok };

@@ -9,6 +9,7 @@ import { redis } from '../../infrastructure/redis';
 import { logger } from '../../middleware/logger';
 import { AppError } from '../../shared/utils/AppError';
 import { getOwnedMessage } from './agent.repository';
+import { consumeAgentQuota } from './agent.quota';
 
 export const MAX_AUDIO_BYTES = 5 * 1024 * 1024;
 export const MAX_AUDIO_MS = 60_000;
@@ -67,7 +68,9 @@ export async function speakMessage(userId: string, messageId: string): Promise<{
   if (!message || message.role !== 'assistant') throw AppError.notFound('Message introuvable', 'AGENT_MESSAGE_NOT_FOUND');
   const tts = createTextToSpeech();
   if (!tts) throw new AppError(503, 'TTS_UNAVAILABLE', 'La lecture vocale n’est pas disponible');
+  const refund = await consumeAgentQuota('tts', userId);
   const result = await tts.synthesize({ text: message.content, timeoutMs: 20_000 });
+  if (!result.ok) await refund();
   if (!result.ok) throw new AppError(503, 'TTS_UNAVAILABLE', 'La lecture vocale n’a pas abouti');
   return { audio: result.audio, mime: result.mime };
 }

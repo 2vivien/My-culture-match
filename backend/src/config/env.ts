@@ -112,6 +112,10 @@ const envSchema = z.object({
   AGENT_MESSAGING_ENABLED: booleanFlag.default(false),
   // Transcriptions par utilisateur et par jour (UTC).
   AGENT_STT_DAILY_LIMIT: z.coerce.number().int().min(0).default(30),
+  // Tours d'onboarding assisté, tours de l'assistant de messagerie et lectures à voix haute, par jour (UTC). 0 = illimité.
+  AGENT_ONBOARDING_DAILY_LIMIT: z.coerce.number().int().min(0).default(40),
+  AGENT_MESSAGING_DAILY_LIMIT: z.coerce.number().int().min(0).default(30),
+  AGENT_TTS_DAILY_LIMIT: z.coerce.number().int().min(0).default(30),
 
   // Ranking communauté (ADR-007) : désactivés par défaut, bascule réversible.
   FEATURE_EXPLORE_V2: booleanFlag.default(false),
