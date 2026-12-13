@@ -239,9 +239,9 @@ La commande produit un CSV et un `manifest.json` (lignes, colonnes, exclusions p
 | Motif | Cas exclu |
 |---|---|
 | `failed_snapshot` | Sélection en échec. |
-| `not_rendered` | Profil jamais affiché. |
+| `not_rendered` | Profil jamais affiché : ni impression `ui_rendered`, ni action serveur (`accept`, `pass`, `defer`), qui ne part que d'une carte affichée. |
 | `rank_mismatch` | Événement dont le rang diffère de l'item. |
-| `action_before_render` | Action enregistrée avant l'affichage. |
+| `action_before_render` | Rendu annoncé par le client plus de 5 min après l'action. L'heure serveur du rendu n'est pas comparée : le lot d'impressions part environ 1,5 s après l'affichage. |
 | `duplicate_event` | Doublon d'un même événement ; le premier fait foi. |
 | `deleted_user` | Profil d'un compte effacé, déduit de l'écart entre `result_count` et les items restants. Une personne effacée emporte ses sélections, qui ne sont donc pas comptées. |
 

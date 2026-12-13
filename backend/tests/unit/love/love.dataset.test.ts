@@ -4,13 +4,13 @@ import { buildLoveDataset, DATASET_COLUMNS, pseudonymize, versionSalt, type Data
 
 const T0 = new Date('2027-01-10T10:00:00.000Z');
 const at = (s: number) => new Date(T0.getTime() + s * 1000);
-const ev = (candidateId: string, event: string, reportedBy: 'client' | 'server', s: number, rank: number | null = null, snapshotId = 'snap-1'): DatasetEvent =>
-  ({ snapshotId, candidateId, event, reportedBy, rank, recordedAt: at(s) });
+const ev = (candidateId: string, event: string, reportedBy: 'client' | 'server', s: number, rank: number | null = null, clientS: number | null = null): DatasetEvent =>
+  ({ snapshotId: 'snap-1', candidateId, event, reportedBy, rank, recordedAt: at(s), clientTs: clientS === null ? null : at(clientS) });
 
 function inputs(): DatasetInputs {
   return {
     snapshots: [
-      { id: 'snap-1', userId: 'viewer-1', status: 'executed', algorithmVersion: 'love-v2', policyVersion: 'p1', resultCount: 6, executedAt: T0 },
+      { id: 'snap-1', userId: 'viewer-1', status: 'executed', algorithmVersion: 'love-v2', policyVersion: 'p1', resultCount: 8, executedAt: T0 },
       { id: 'snap-failed', userId: 'viewer-1', status: 'failed', algorithmVersion: null, policyVersion: null, resultCount: null, executedAt: null },
     ],
     items: [
@@ -19,6 +19,8 @@ function inputs(): DatasetInputs {
       { snapshotId: 'snap-1', candidateId: 'cand-c', rank: 3, scoreDisplay: 75, breakdown: {} },
       { snapshotId: 'snap-1', candidateId: 'cand-d', rank: 4, scoreDisplay: 70, breakdown: {} },
       { snapshotId: 'snap-1', candidateId: 'cand-e', rank: 5, scoreDisplay: 65, breakdown: {} },
+      { snapshotId: 'snap-1', candidateId: 'cand-f', rank: 6, scoreDisplay: 60, breakdown: {} },
+      { snapshotId: 'snap-1', candidateId: 'cand-g', rank: 7, scoreDisplay: 55, breakdown: {} },
     ],
     events: [
       // a : rendu, vu, accepté puis demande envoyée → label request_sent.
@@ -26,12 +28,15 @@ function inputs(): DatasetInputs {
       ev('cand-a', 'ui_rendered', 'client', 9, 1), // doublon (écarté, compté)
       // b : rendu seulement → label none, vu 0.
       ev('cand-b', 'ui_rendered', 'client', 1, 2),
-      // c : jamais rendu → exclu.
+      // c : aucun lot d'impressions reçu, mais une action serveur prouve le rendu → gardé, label pass.
       ev('cand-c', 'pass', 'server', 3, 3),
       // d : rang différent → exclu.
       ev('cand-d', 'ui_rendered', 'client', 1, 2),
-      // e : action avant rendu → exclu.
-      ev('cand-e', 'pass', 'server', 1, 5), ev('cand-e', 'ui_rendered', 'client', 4, 5),
+      // e : action enregistrée avant l'arrivée du lot d'impressions (envoi groupé) → gardé.
+      ev('cand-e', 'pass', 'server', 1, 5), ev('cand-e', 'ui_rendered', 'client', 4, 5, 0),
+      // f : rendu annoncé par le client 10 min après l'action → incohérent, exclu.
+      ev('cand-f', 'pass', 'server', 1, 6), ev('cand-f', 'ui_rendered', 'client', 700, 6, 601),
+      // g : ni rendu ni action → exclu.
     ],
   };
 }
@@ -44,11 +49,13 @@ describe('#350-d : jeu de données Love', () => {
   it('une ligne par item rendu, label issu des événements serveur, exclusions comptées par motif', () => {
     const { csv, manifest } = buildLoveDataset(inputs(), opts);
     const rows = parse(csv);
-    expect(rows).toHaveLength(2);
-    expect(rows.map((r) => [r.rank, r.seen, r.label, r.ev_accept, r.ev_request_sent])).toEqual([['1', '1', 'request_sent', '1', '1'], ['2', '0', 'none', '0', '0']]);
+    expect(rows).toHaveLength(4);
+    expect(rows.map((r) => [r.rank, r.seen, r.label, r.ev_accept, r.ev_request_sent])).toEqual([
+      ['1', '1', 'request_sent', '1', '1'], ['2', '0', 'none', '0', '0'], ['3', '0', 'pass', '0', '0'], ['5', '0', 'pass', '0', '0'],
+    ]);
     expect(rows[0]).toMatchObject({ breakdown_values: '90', breakdown_interests: '50', executed_day: '2027-01-10', algorithm_version: 'love-v2' });
     expect(manifest.exclusions).toEqual({ failed_snapshot: 1, not_rendered: 1, deleted_user: 1, rank_mismatch: 1, action_before_render: 1, duplicate_event: 1 });
-    expect(manifest.rows).toBe(2);
+    expect(manifest.rows).toBe(4);
     expect(manifest.columns).toEqual(DATASET_COLUMNS);
   });
 

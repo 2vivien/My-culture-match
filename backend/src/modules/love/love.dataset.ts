@@ -9,6 +9,8 @@
  *
  * Biais d'exposition (docs/love-algorithm/05-learning-and-bandits.md) : la position et la vue sont
  * des colonnes. Un item renvoyé mais jamais affiché est exclu, pas compté comme négatif.
+ * Une action serveur (accept, pass, defer) ne part que d'une carte affichée : elle prouve le rendu,
+ * même si le lot d'impressions du client est arrivé après elle (envoi groupé) ou jamais.
  */
 import { createHash, createHmac } from 'node:crypto';
 
@@ -17,6 +19,8 @@ export const LABEL_PRIORITY = ['report', 'block', 'matched', 'request_sent', 'ac
 export type DatasetLabel = (typeof LABEL_PRIORITY)[number] | 'none';
 const CLIENT_EVENTS = new Set(['ui_rendered', 'seen', 'profile_open']);
 const ACTION_EVENTS = new Set(['accept', 'pass', 'defer']);
+/** Dérive d'horloge tolérée entre l'horodatage client du rendu et l'action enregistrée par le serveur. */
+export const RENDER_CLOCK_SKEW_MS = 5 * 60_000;
 const BREAKDOWN_KEYS = ['values', 'goals', 'language', 'culture', 'interests'] as const;
 
 export const DATASET_COLUMNS = [
@@ -34,6 +38,8 @@ export type DatasetSnapshot = {
 export type DatasetItem = { snapshotId: string; candidateId: string; rank: number; scoreDisplay: number | null; breakdown: unknown };
 export type DatasetEvent = {
   snapshotId: string; candidateId: string | null; event: string; reportedBy: string; rank: number | null; recordedAt: Date;
+  /** Horodatage annoncé par le client (impressions), null pour un événement serveur. */
+  clientTs?: Date | null;
 };
 export type DatasetInputs = { snapshots: DatasetSnapshot[]; items: DatasetItem[]; events: DatasetEvent[] };
 
@@ -114,9 +120,13 @@ export function buildLoveDataset(
       first.set(e.event, e);
     }
     const rendered = first.get('ui_rendered');
-    if (!rendered) { exclusions.not_rendered += 1; continue; }
-    const renderedAt = rendered.recordedAt.getTime();
-    const actionBeforeRender = [...first.values()].some((e) => ACTION_EVENTS.has(e.event) && e.recordedAt.getTime() < renderedAt);
+    const actions = [...first.values()].filter((e) => ACTION_EVENTS.has(e.event) && e.reportedBy === 'server');
+    // Le lot d'impressions part après coup (environ 1,5 s) : l'heure serveur du rendu ne dit rien de
+    // l'ordre réel. Seul un rendu annoncé par le client nettement après l'action est incohérent.
+    if (!rendered && actions.length === 0) { exclusions.not_rendered += 1; continue; }
+    const renderedClientAt = rendered?.clientTs?.getTime();
+    const actionBeforeRender = renderedClientAt !== undefined
+      && actions.some((e) => e.recordedAt.getTime() + RENDER_CLOCK_SKEW_MS < renderedClientAt);
     if (actionBeforeRender) { exclusions.action_before_render += 1; continue; }
 
     const server = new Set([...first.values()].filter((e) => e.reportedBy === 'server' && !CLIENT_EVENTS.has(e.event)).map((e) => e.event));

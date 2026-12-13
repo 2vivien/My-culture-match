@@ -26,7 +26,7 @@ export async function loadLoveDatasetInputs(from: Date, to: Date): Promise<Datas
     const items = await tx.select({ snapshotId: i.snapshotId, candidateId: i.candidateId, rank: i.rank, scoreDisplay: i.scoreDisplay, breakdown: i.breakdown })
       .from(i).where(inArray(i.snapshotId, ids)).orderBy(i.snapshotId, i.rank);
     const e = schema.matchingFeedbackEvents;
-    const events = await tx.select({ snapshotId: e.snapshotId, candidateId: e.candidateId, event: e.event, reportedBy: e.reportedBy, rank: e.rank, recordedAt: e.recordedAt })
+    const events = await tx.select({ snapshotId: e.snapshotId, candidateId: e.candidateId, event: e.event, reportedBy: e.reportedBy, rank: e.rank, recordedAt: e.recordedAt, clientTs: e.clientTs })
       .from(e).where(inArray(e.snapshotId, ids)).orderBy(e.snapshotId, e.recordedAt, e.id);
     return { snapshots, items, events };
   });
