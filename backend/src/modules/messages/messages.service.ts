@@ -186,7 +186,7 @@ export async function listConversations(userId: string, previewChars = 100): Pro
         inArray(schema.conversationParticipants.conversationId, ids),
         ne(schema.conversationParticipants.userId, userId),
       )),
-    db.execute<{ conversation_id: string; text: string | null; created_at: Date }>(sql`
+    db.execute<{ conversation_id: string; text: string | null; created_at: Date | string }>(sql`
       SELECT DISTINCT ON (conversation_id) conversation_id, text, created_at
       FROM messages WHERE conversation_id IN (${inIds})
       ORDER BY conversation_id, created_at DESC
@@ -202,9 +202,11 @@ export async function listConversations(userId: string, previewChars = 100): Pro
       });
     }
   }
+  // La requête brute traverse la frontière SQL : le driver peut renvoyer une
+  // chaîne ISO plutôt qu'un Date. Normaliser ici pour que .toISOString() soit sûr.
   const lastByConversation = new Map<string, { text: string | null; createdAt: Date }>();
   for (const message of lastMessages) {
-    lastByConversation.set(message.conversation_id, { text: message.text, createdAt: message.created_at });
+    lastByConversation.set(message.conversation_id, { text: message.text, createdAt: new Date(message.created_at) });
   }
 
   // Une seule lecture Redis pour toute la liste.
@@ -227,7 +229,7 @@ export async function listConversations(userId: string, previewChars = 100): Pro
       isGroup: conversation?.isGroup ?? false,
       online: other ? onlineIds.has(other.id) : false,
       lastMessage,
-      lastMessageAt: (last?.createdAt ?? conversation?.lastMessageAt ?? row.lastMessageAt).toISOString(),
+      lastMessageAt: new Date(last?.createdAt ?? conversation?.lastMessageAt ?? row.lastMessageAt).toISOString(),
       unreadCount: row.unreadCount,
       participant: other,
     };
