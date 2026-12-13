@@ -11,6 +11,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
+import { loveFeedbackEventsTotal, rankBucket } from '../../infrastructure/monitoring/metrics';
 import { recordPairFeedback } from './love.feedback';
 import { getOwnedSnapshot, SNAPSHOT_ACTION_TTL_MS, snapshotNotFound } from './love.snapshots';
 import { LOVE_ACTION_KINDS, type LoveAction, type LoveActionOutcome } from './love.snapshots.schema';
@@ -100,10 +101,11 @@ export async function runLoveSnapshotAction(userId: string, snapshotId: string, 
     }
     outcome ??= outcomeFrom(base, swipeResult);
 
-    await tx.insert(schema.matchingFeedbackEvents).values({
+    const written = await tx.insert(schema.matchingFeedbackEvents).values({
       userId, snapshotId, candidateId, rank: item.rank, event: FEEDBACK_EVENT[action], source: 'ui', reportedBy: 'server',
       idempotencyKey: `action:${idempotencyKey}`, algorithmVersion: snapshot.algorithmVersion,
-    }).onConflictDoNothing();
+    }).onConflictDoNothing().returning({ id: schema.matchingFeedbackEvents.id });
+    if (written.length > 0) loveFeedbackEventsTotal.inc({ event: FEEDBACK_EVENT[action], reported_by: 'server', rank: rankBucket(item.rank) });
     // #350-a : transition réelle dans love_matches, rattachée à ce snapshot (et au dernier snapshot de l'autre en cas de match).
     if (swipeResult && (outcome.state === 'request_sent' || outcome.state === 'matched')) {
       await recordPairFeedback(tx, userId, candidateId, outcome.state, { snapshotId });
