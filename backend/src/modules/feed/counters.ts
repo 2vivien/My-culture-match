@@ -30,6 +30,19 @@ export async function getCounterDeltas(postId: string): Promise<Record<CounterNa
   return Object.fromEntries(ALL_COUNTERS.map((c, i) => [c, Number(values[i] ?? 0)])) as Record<CounterName, number>;
 }
 
+/** Deltas de plusieurs posts en UN seul aller-retour Redis (hydratation du feed). */
+export async function getCounterDeltasBatch(postIds: string[]): Promise<Map<string, Record<CounterName, number>>> {
+  const result = new Map<string, Record<CounterName, number>>();
+  const unique = [...new Set(postIds)];
+  if (unique.length === 0) return result;
+  const keys = unique.flatMap((id) => ALL_COUNTERS.map((c) => deltaKey(id, c)));
+  const values = await redis.mget(keys);
+  unique.forEach((id, i) => {
+    result.set(id, Object.fromEntries(ALL_COUNTERS.map((c, j) => [c, Number(values[i * ALL_COUNTERS.length + j] ?? 0)])) as Record<CounterName, number>);
+  });
+  return result;
+}
+
 /** Retourne les postIds marqués comme sales (deltas non flusher). */
 export async function getDirtyPostIds(limit = 1000): Promise<string[]> {
   return redis.zrange(dirtySetKey, 0, limit - 1);

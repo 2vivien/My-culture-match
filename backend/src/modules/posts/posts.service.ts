@@ -4,7 +4,7 @@ import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { extractHashtags, isValidPublicUrl } from '../../shared/utils/content';
 import { moderatePost, moderateText } from './moderation';
-import { incrementCounter, decrementCounter, getCounterDeltas } from '../feed/counters';
+import { incrementCounter, decrementCounter, getCounterDeltas, getCounterDeltasBatch, type CounterName } from '../feed/counters';
 import { createNotification } from '../notifications/notifications.service';
 import { enqueueFeedFanout, enqueueSearchIndex, enqueuePostEmbedding } from './posts.jobs';
 import { enqueueModerationScan } from '../moderation/moderation.queue';
@@ -14,7 +14,7 @@ import { assertCanReadTribePost, unreadableTribeIds } from '../tribes/tribes.acc
 import { createPollForPost, updatePollForPost } from './polls.service';
 import type { CreatePostInput, CreateCommentInput, UpdatePostInput } from './posts.schemas';
 import { sortCommentTree, type CommentSort } from './comments.ranking';
-import { canViewField, canViewProfile, viewableFieldsFor } from '../consent/consent.service';
+import { canViewField, canViewProfile, viewableFieldsFor, discoverableFieldsFor } from '../consent/consent.service';
 
 /** Nombre maximal de commentaires chargés pour un tri classé (arbre calculé en mémoire). */
 const MAX_RANKED_COMMENTS = 500;
@@ -204,28 +204,51 @@ async function postRelations(postId: string, userId: string): Promise<{ liked: b
   return { liked: Boolean(like[0]), saved: Boolean(save[0]), vote: vote[0]?.value ?? 0 };
 }
 
+/** Données d'hydratation déjà chargées en lot (feed) : aucun aller-retour par post. */
+interface PreloadedPost {
+  author: typeof schema.users.$inferSelect | undefined;
+  tribe: typeof schema.tribes.$inferSelect | null;
+  flair: { id: string; name: string; color: string } | null;
+  deltas: Record<CounterName, number>;
+  canSeeProfile: boolean;
+  canSeePhotos: boolean;
+}
+
 async function hydratePost(
   post: schema.Post,
   viewerId: string,
   rel: { liked: boolean; saved: boolean; vote: number },
   /** Anti-récursion : on n'hydrate pas l'original d'un original. */
   isOriginal = false,
+  /** Lot préchargé par getPostsByIds ; absent = chargement unitaire (détail, création). */
+  pre?: PreloadedPost,
 ): Promise<HydratedPost> {
-  // Toutes ces lectures sont indépendantes : on les envoie en parallèle pour
-  // réduire le temps d'ouverture du détail (surtout sur une connexion froide).
-  const [authorRows, tribeRows, flairRows, deltas] = await Promise.all([
-    db.select().from(schema.users).where(eq(schema.users.id, post.authorId)).limit(1),
-    post.tribeId ? db.select().from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1) : Promise.resolve([]),
-    post.flairId ? db.select({ id: schema.tribeFlairs.id, name: schema.tribeFlairs.name, color: schema.tribeFlairs.color }).from(schema.tribeFlairs).where(eq(schema.tribeFlairs.id, post.flairId)).limit(1) : Promise.resolve([]),
-    getCounterDeltas(post.id),
-  ]);
-  const author = authorRows[0];
-  // L'auteur d'un post est un profil comme un autre : la carte ne doit pas
-  // exposer ce que GET /api/users/:id refuserait au même lecteur.
-  const canSeeProfile = await canViewProfile(viewerId, post.authorId);
-  const canSeePhotos = canSeeProfile && await canViewField(viewerId, post.authorId, 'photos');
-  const tribe = tribeRows[0] ?? null;
-  const flair = flairRows[0] ?? null;
+  let author: typeof schema.users.$inferSelect | undefined;
+  let tribe: typeof schema.tribes.$inferSelect | null;
+  let flair: { id: string; name: string; color: string } | null;
+  let deltas: Record<CounterName, number>;
+  let canSeeProfile: boolean;
+  let canSeePhotos: boolean;
+  if (pre) {
+    ({ author, tribe, flair, deltas, canSeeProfile, canSeePhotos } = pre);
+  } else {
+    // Toutes ces lectures sont indépendantes : envoyées en parallèle pour
+    // réduire le temps d'ouverture du détail (surtout sur une connexion froide).
+    const [authorRows, tribeRows, flairRows, fetchedDeltas] = await Promise.all([
+      db.select().from(schema.users).where(eq(schema.users.id, post.authorId)).limit(1),
+      post.tribeId ? db.select().from(schema.tribes).where(eq(schema.tribes.id, post.tribeId)).limit(1) : Promise.resolve([]),
+      post.flairId ? db.select({ id: schema.tribeFlairs.id, name: schema.tribeFlairs.name, color: schema.tribeFlairs.color }).from(schema.tribeFlairs).where(eq(schema.tribeFlairs.id, post.flairId)).limit(1) : Promise.resolve([]),
+      getCounterDeltas(post.id),
+    ]);
+    author = authorRows[0];
+    // L'auteur d'un post est un profil comme un autre : la carte ne doit pas
+    // exposer ce que GET /api/users/:id refuserait au même lecteur.
+    canSeeProfile = await canViewProfile(viewerId, post.authorId);
+    canSeePhotos = canSeeProfile && await canViewField(viewerId, post.authorId, 'photos');
+    tribe = tribeRows[0] ?? null;
+    flair = flairRows[0] ?? null;
+    deltas = fetchedDeltas;
+  }
 
   // Repost : hydrate le post original (auteur + contenu complet) pour l'affichage.
   let originalPost: HydratedPost['originalPost'] = null;
@@ -334,16 +357,47 @@ export async function getPostsByIds(postIds: string[], viewerId: string): Promis
   const rank = new Map(postIds.map((id, i) => [id, i]));
   const posts = [...visible].sort((a, b) => (rank.get(a.id) ?? 0) - (rank.get(b.id) ?? 0));
 
-  const [likes, saves, votes] = await Promise.all([
+  // Préchargement groupé (#354) : auteurs, tribus, flairs distincts en IN,
+  // deltas compteurs en un seul mget, accès profil/photo via le lot de
+  // consentement (équivalent batché de canViewProfile/canViewField).
+  const authorIds = [...new Set(posts.map((p) => p.authorId))];
+  const tribeIdList = [...new Set(posts.map((p) => p.tribeId).filter((id): id is string => Boolean(id)))];
+  const flairIdList = [...new Set(posts.map((p) => p.flairId).filter((id): id is string => Boolean(id)))];
+  const noDeltas = (): Record<CounterName, number> => ({ likes: 0, comments: 0, views: 0, saves: 0, shares: 0 });
+
+  const [likes, saves, votes, authorRows, tribeRows, flairRows, deltasMap, accessMap] = await Promise.all([
     db.select().from(schema.postLikes).where(and(inArray(schema.postLikes.postId, postIds), eq(schema.postLikes.userId, viewerId))),
     db.select().from(schema.saves).where(and(inArray(schema.saves.postId, postIds), eq(schema.saves.userId, viewerId))),
     db.select().from(schema.postVotes).where(and(inArray(schema.postVotes.postId, postIds), eq(schema.postVotes.userId, viewerId))),
+    db.select().from(schema.users).where(inArray(schema.users.id, authorIds)),
+    tribeIdList.length > 0 ? db.select().from(schema.tribes).where(inArray(schema.tribes.id, tribeIdList)) : Promise.resolve([]),
+    flairIdList.length > 0 ? db.select({ id: schema.tribeFlairs.id, name: schema.tribeFlairs.name, color: schema.tribeFlairs.color }).from(schema.tribeFlairs).where(inArray(schema.tribeFlairs.id, flairIdList)) : Promise.resolve([]),
+    getCounterDeltasBatch(posts.map((p) => p.id)),
+    discoverableFieldsFor(viewerId, authorIds),
   ]);
   const likedSet = new Set(likes.map((l) => l.postId));
   const savedSet = new Set(saves.map((s) => s.postId));
   const voteMap = new Map(votes.map((v) => [v.postId, v.value]));
+  const authorById = new Map(authorRows.map((u) => [u.id, u]));
+  const tribeById = new Map(tribeRows.map((t) => [t.id, t]));
+  const flairById = new Map(flairRows.map((f) => [f.id, f]));
 
-  return Promise.all(posts.map((p) => hydratePost(p, viewerId, { liked: likedSet.has(p.id), saved: savedSet.has(p.id), vote: voteMap.get(p.id) ?? 0 })));
+  return Promise.all(posts.map((p) => {
+    const author = authorById.get(p.authorId);
+    const access = accessMap.get(p.authorId);
+    // Auteur absent du lot : profil masqué même si les défauts diraient
+    // visible (même garde !!author que l'hydratation unitaire).
+    const canSeeProfile = Boolean(author) && (access?.discoverable ?? false) && (access?.profile ?? false);
+    const pre: PreloadedPost = {
+      author,
+      tribe: p.tribeId ? tribeById.get(p.tribeId) ?? null : null,
+      flair: p.flairId ? flairById.get(p.flairId) ?? null : null,
+      deltas: deltasMap.get(p.id) ?? noDeltas(),
+      canSeeProfile,
+      canSeePhotos: canSeeProfile && (access?.photos ?? false),
+    };
+    return hydratePost(p, viewerId, { liked: likedSet.has(p.id), saved: savedSet.has(p.id), vote: voteMap.get(p.id) ?? 0 }, false, pre);
+  }));
 }
 
 /** POST /api/posts/:id/like — toggle. */
