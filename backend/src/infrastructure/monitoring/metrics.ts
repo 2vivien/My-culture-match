@@ -89,6 +89,22 @@ export const aiInvalidOutputTotal = new Counter({
   registers: [registry],
 });
 
+/** #350 : événements de feedback écrits, par événement et émetteur (client, server). */
+export const loveFeedbackEventsTotal = new Counter({
+  name: 'love_feedback_events_total',
+  help: 'Événements de feedback Love rattachés à un snapshot, par événement et émetteur.',
+  labelNames: ['event', 'reported_by'],
+  registers: [registry],
+});
+
+/** #350 : événements non enregistrés (aucun snapshot récent pour la paire, candidat hors snapshot, rang falsifié…). */
+export const loveFeedbackRejectedTotal = new Counter({
+  name: 'love_feedback_rejected_total',
+  help: 'Événements de feedback Love écartés, par événement et motif.',
+  labelNames: ['event', 'reason'],
+  registers: [registry],
+});
+
 /** #347 : appels à l'ancienne route /love/swipe, sans sélection. À zéro pendant 7 jours avant le passage en 'enforce'. */
 export const loveLegacySwipeCallsTotal = new Counter({
   name: 'love_legacy_swipe_calls_total',
