@@ -6,7 +6,7 @@
 import { and, asc, desc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
-import type { AgentExtractorMeta, AGENT_SIGNAL_PROVENANCES, AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage } from './agent.schema';
+import type { AgentExtractorMeta, AGENT_SIGNAL_PROVENANCES, AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage, AgentSignal } from './agent.schema';
 
 type Surface = (typeof AGENT_SURFACES)[number];
 
@@ -152,4 +152,56 @@ export async function recordAgentSignals(
     }))).returning({ id: schema.agentSignals.id });
     return rows.length;
   });
+}
+
+const signalsOfSurface = (userId: string, surface: Surface) => and(
+  eq(schema.agentSignals.userId, userId),
+  inArray(schema.agentSignals.conversationId, db.select({ id: schema.agentConversations.id }).from(schema.agentConversations)
+    .where(and(eq(schema.agentConversations.userId, userId), eq(schema.agentConversations.surface, surface)))),
+);
+
+/** #349-b — Propositions en attente d'une surface : le signal non confirmé le plus récent par champ. */
+export async function listPendingSignals(userId: string, surface: Surface): Promise<AgentSignal[]> {
+  const rows = await db.select().from(schema.agentSignals)
+    .where(and(signalsOfSurface(userId, surface), eq(schema.agentSignals.status, 'unconfirmed')))
+    .orderBy(desc(schema.agentSignals.createdAt));
+  const seen = new Set<string>();
+  return rows.filter((r) => (seen.has(r.feature) ? false : (seen.add(r.feature), true)));
+}
+
+/** L'utilisateur refuse une proposition : le signal passe `rejected`, rien d'autre ne change. */
+export async function rejectAgentSignal(userId: string, signalId: string): Promise<AgentSignal> {
+  const [row] = await db.update(schema.agentSignals).set({ status: 'rejected' })
+    .where(and(eq(schema.agentSignals.id, signalId), eq(schema.agentSignals.userId, userId), eq(schema.agentSignals.status, 'unconfirmed')))
+    .returning();
+  if (row) return row;
+  const [existing] = await db.select().from(schema.agentSignals)
+    .where(and(eq(schema.agentSignals.id, signalId), eq(schema.agentSignals.userId, userId))).limit(1);
+  if (!existing) throw AppError.notFound('Proposition introuvable', 'AGENT_SIGNAL_NOT_FOUND');
+  if (existing.status === 'rejected') return existing;
+  throw AppError.conflict('Cette proposition est déjà traitée', 'AGENT_SIGNAL_SETTLED');
+}
+
+const sameValue = (a: unknown, b: unknown) => {
+  const norm = (v: unknown) => (Array.isArray(v) ? JSON.stringify([...v].map(String).sort()) : JSON.stringify(v));
+  return norm(a) === norm(b);
+};
+
+/**
+ * Après une écriture faite par l'utilisateur (route d'onboarding), les propositions en attente
+ * sont soldées : `confirmed` si la valeur enregistrée est celle proposée, `rejected` sinon.
+ * Un champ absent de l'écriture laisse ses propositions en attente.
+ */
+export async function settleAgentSignals(userId: string, surface: Surface, saved: Record<string, unknown>): Promise<{ confirmed: number; rejected: number }> {
+  const pending = await db.select().from(schema.agentSignals)
+    .where(and(signalsOfSurface(userId, surface), eq(schema.agentSignals.status, 'unconfirmed')));
+  const confirmed: string[] = [];
+  const rejected: string[] = [];
+  for (const s of pending) {
+    if (!(s.feature in saved) || saved[s.feature] === undefined) continue;
+    (sameValue(s.value, saved[s.feature]) ? confirmed : rejected).push(s.id);
+  }
+  if (confirmed.length) await db.update(schema.agentSignals).set({ status: 'confirmed' }).where(inArray(schema.agentSignals.id, confirmed));
+  if (rejected.length) await db.update(schema.agentSignals).set({ status: 'rejected' }).where(inArray(schema.agentSignals.id, rejected));
+  return { confirmed: confirmed.length, rejected: rejected.length };
 }
