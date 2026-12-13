@@ -74,7 +74,8 @@ export const authService = {
       .catch(() => {
         clearAuthToken();
         useAppStore.getState().setAuthenticated(false);
-      });
+      })
+      .finally(() => useAppStore.getState().setAuthChecked(true));
 
     return true;
   },

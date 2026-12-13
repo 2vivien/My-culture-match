@@ -40,7 +40,7 @@ import { navigate } from './lib/router';
 export default function App() {
   // #342 : lu avant la garde auth — /partage/:token reste consultable sans compte.
   const shareToken = usePublicShareRoute();
-  const { theme, isAuthenticated, isOnboarded } = useAppStore();
+  const { theme, isAuthenticated, isOnboarded, authChecked } = useAppStore();
   const { activeTab, openAuthModal } = useUIStore();
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
 
@@ -55,12 +55,15 @@ export default function App() {
 
   // Un visiteur non connecté qui ouvre une page réservée aux membres est
   // ramené au fil d'accueil, où il peut se connecter depuis le navbar.
+  // On attend la vérification de la session : sinon un lien direct (/love…) d'un membre
+  // connecté repartait à l'accueil avant que son cookie ait été relu.
   useEffect(() => {
     if (shareToken !== null) return; // la page publique ne déclenche aucune redirection
+    if (!authChecked) return;
     if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab)) {
       navigate('Home');
     }
-  }, [isAuthenticated, isFeedTab, activeTab, shareToken]);
+  }, [authChecked, isAuthenticated, isFeedTab, activeTab, shareToken]);
 
   useEffect(() => {
     if (theme === 'dark') {
