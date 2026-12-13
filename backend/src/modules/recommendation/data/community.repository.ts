@@ -52,13 +52,13 @@ export async function fetchQuality(ids: readonly string[]): Promise<Map<string, 
   return out;
 }
 
-/** Amis communs (follows ACTIVE ∩ membres) par tribu, en une requête. */
+/** Amis communs (follows ACCEPTED ∩ membres) par tribu, en une requête. */
 export async function fetchSharedFriends(userId: string, ids: readonly string[]): Promise<Map<string, number>> {
   const out = new Map<string, number>();
   if (ids.length === 0) return out;
   const rows = await db.execute(sql`
     SELECT m.tribe_id, count(DISTINCT m.user_id)::int AS n FROM tribe_members m
-    JOIN follows f ON f.following_id = m.user_id AND f.follower_id = ${userId} AND f.status = 'ACTIVE'
+    JOIN follows f ON f.following_id = m.user_id AND f.follower_id = ${userId} AND f.status = 'ACCEPTED'
     WHERE m.tribe_id IN (${sql.join(ids.map((id) => sql`${id}`), sql`, `)}) GROUP BY m.tribe_id
   `) as unknown as Array<{ tribe_id: string; n: number }>;
   for (const r of rows) out.set(r.tribe_id, r.n);
