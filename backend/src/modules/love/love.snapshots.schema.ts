@@ -5,6 +5,7 @@
  * Un résultat vide est un snapshot `executed` avec `result_count = 0`.
  */
 import { index, integer, jsonb, numeric, pgTable, primaryKey, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
 import { users } from '../../infrastructure/database/schema';
 import { agentConversations } from '../agent/agent.schema';
@@ -78,3 +79,37 @@ export const matchingFeedbackEvents = pgTable('matching_feedback_events', {
 export type MatchingSnapshot = typeof matchingSnapshots.$inferSelect;
 export type MatchingSnapshotItem = typeof matchingSnapshotItems.$inferSelect;
 export type MatchingFeedbackEvent = typeof matchingFeedbackEvents.$inferSelect;
+
+/**
+ * #347 — Registre métier des actions Love prises depuis une sélection. Écrit dans la transaction
+ * de l'action : une ligne = une action aboutie, et sa réponse rejouée à l'identique pour la même
+ * clé d'idempotence. Distinct des événements analytiques (matching_feedback_events, #350).
+ */
+export const LOVE_ACTION_KINDS = ['accept', 'pass', 'defer'] as const;
+
+export type LoveActionOutcome = {
+  action: (typeof LOVE_ACTION_KINDS)[number];
+  snapshotId: string;
+  candidateId: string;
+  state: 'request_sent' | 'matched' | 'passed' | 'deferred' | 'already_decided';
+  matched: boolean;
+  conversationId?: string;
+};
+
+export const loveActions = pgTable('love_actions', {
+  id: text('id').primaryKey().$defaultFn(generateId),
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  snapshotId: text('snapshot_id').notNull().references(() => matchingSnapshots.id, { onDelete: 'cascade' }),
+  candidateId: text('candidate_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  action: text('action', { enum: LOVE_ACTION_KINDS }).notNull(),
+  idempotencyKey: text('idempotency_key').notNull(),
+  outcome: jsonb('outcome').$type<LoveActionOutcome>().notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  uniqueIndex('love_actions_user_key_uidx').on(t.userId, t.idempotencyKey),
+  // Une seule décision (accept ou pass) par personne et par candidat ; defer peut se répéter.
+  uniqueIndex('love_actions_user_candidate_decision_uidx').on(t.userId, t.candidateId).where(sql`${t.action} in ('accept', 'pass')`),
+  index('love_actions_snapshot_idx').on(t.snapshotId),
+]);
+
+export type LoveAction = typeof loveActions.$inferSelect;
