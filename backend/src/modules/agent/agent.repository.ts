@@ -3,7 +3,7 @@
  * authentifié : une ressource d'un autre utilisateur est indiscernable d'une ressource absente
  * (les appelants répondent 404, jamais 403).
  */
-import { and, asc, desc, eq, gte, inArray, lt, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, gte, inArray, lt, ne } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import type { AgentExtractorMeta, AGENT_SIGNAL_PROVENANCES, AGENT_MESSAGE_CHANNELS, AGENT_MESSAGE_ROLES, AGENT_SURFACES, AgentAudioMeta, AgentConversation, AgentMessage, AgentSignal } from './agent.schema';
@@ -116,11 +116,20 @@ export async function recentUserTurns(userId: string, conversationId: string, li
  * (à ne pas rejouer) d'un rejeu après échec (le tour peut être retenté).
  */
 export async function replyAfter(userId: string, message: AgentMessage): Promise<AgentMessage | null> {
+  // Seule une réponse arrivée avant le message suivant de l'utilisateur répond à celui-ci : un
+  // message resté sans réponse, suivi d'un autre qui en a reçu une, peut encore être retenté.
+  const [next] = await db.select({ createdAt: schema.agentMessages.createdAt }).from(schema.agentMessages).where(and(
+    eq(schema.agentMessages.conversationId, message.conversationId),
+    eq(schema.agentMessages.userId, userId),
+    eq(schema.agentMessages.role, 'user'),
+    gt(schema.agentMessages.createdAt, message.createdAt),
+  )).orderBy(asc(schema.agentMessages.createdAt)).limit(1);
   const [row] = await db.select().from(schema.agentMessages).where(and(
     eq(schema.agentMessages.conversationId, message.conversationId),
     eq(schema.agentMessages.userId, userId),
     ne(schema.agentMessages.role, 'user'),
     gte(schema.agentMessages.createdAt, message.createdAt),
+    ...(next ? [lt(schema.agentMessages.createdAt, next.createdAt)] : []),
   )).orderBy(asc(schema.agentMessages.createdAt)).limit(1);
   return row ?? null;
 }
