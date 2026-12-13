@@ -30,6 +30,7 @@ export const FollowButton = ({
 }: FollowButtonProps) => {
   const [local, setLocal] = useState<FollowStatus>(status);
   const [sheet, setSheet] = useState<'none' | 'cancel' | 'options'>('none');
+  const [error, setError] = useState<string | null>(null);
   const { followAsync, unfollowAsync, dismiss } = useFollowActions();
 
   useEffect(() => { setLocal(status); }, [status]);
@@ -55,8 +56,16 @@ export const FollowButton = ({
     if (local === 'ACCEPTED') { setSheet('options'); return; }
     if (local === 'PENDING') { setSheet('cancel'); return; }
     const optimistic: FollowStatus = isPrivate ? 'PENDING' : 'ACCEPTED';
+    setError(null);
     apply(optimistic);
-    void followAsync(targetId, isPrivate).catch(() => apply('NONE'));
+    void followAsync(targetId, isPrivate).catch((err: unknown) => {
+      apply('NONE');
+      // Refus de la préférence de réception de la cible (#376) : le message serveur fait foi.
+      const code = (err as { code?: string } | null)?.code;
+      setError(code === 'FOLLOW_REQUESTS_CLOSED'
+        ? 'Cette personne n’accepte pas les demandes de suivi.'
+        : 'Impossible d’envoyer cette demande pour le moment.');
+    });
   };
 
   const confirmCancel = async () => {
@@ -76,6 +85,11 @@ export const FollowButton = ({
         {local === 'ACCEPTED' && <Check className="w-3.5 h-3.5" />}
         {label}
       </button>
+      {error && (
+        <span role="alert" className="mt-1 block max-w-[220px] text-xs font-semibold text-red-600">
+          {error}
+        </span>
+      )}
 
       <AnimatePresence>
         {sheet !== 'none' && (
