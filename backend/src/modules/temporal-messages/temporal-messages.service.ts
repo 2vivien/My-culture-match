@@ -3,7 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import { emitToUser } from '../../infrastructure/websocket';
 import { createNotification } from '../notifications/notifications.service';
-import { isConversationParticipant } from '../messages/conversation-access';
+import { canAccessConversation, isConversationParticipant } from '../messages/conversation-access';
 import { generateId } from '../../shared/utils/ids';
 
 export type TemporalMessageType = 'text' | 'image' | 'voice' | 'file';
@@ -52,6 +52,7 @@ function serialize(row: Record<string, unknown>): TemporalMessageDto {
 
 export async function scheduleTemporalMessage(input: ScheduleTemporalMessageInput): Promise<TemporalMessageDto> {
   const recipientId = await assertTwoPersonConversation(input.conversationId, input.senderId);
+  if (!(await canAccessConversation(input.conversationId, input.senderId))) throw AppError.forbidden('Conversation inaccessible', 'CONVERSATION_BLOCKED');
   const now = Date.now();
   const revealAt = input.revealAt.getTime();
   if (!Number.isFinite(revealAt) || revealAt <= now + 30_000) throw AppError.badRequest('La révélation doit être programmée dans le futur', 'TEMPORAL_INVALID_DATE');
@@ -94,6 +95,12 @@ export async function revealDueTemporalMessages(limit = 50): Promise<number> {
     const claimed = await db.execute(sql`UPDATE temporal_messages SET processing_at = NOW() WHERE id = ${id} AND revealed_at IS NULL AND cancelled_at IS NULL AND (processing_at IS NULL OR processing_at < NOW() - INTERVAL '10 minutes') RETURNING *`);
     const row = claimed[0] as Record<string, unknown> | undefined;
     if (!row) continue;
+    // L'accès est revérifié au moment de la révélation : un blocage survenu
+    // depuis la programmation annule la livraison (ligne marquée traitée).
+    if (!(await canAccessConversation(String(row.conversation_id), String(row.sender_id)))) {
+      await db.execute(sql`UPDATE temporal_messages SET revealed_at = NOW(), processing_at = NULL WHERE id = ${id}`);
+      continue;
+    }
     try {
       const [message] = await db.insert(schema.messages).values({ conversationId: String(row.conversation_id), senderId: String(row.sender_id), type: String(row.type) as 'text' | 'image' | 'voice' | 'file', text: row.text == null ? null : String(row.text), mediaUrl: row.media_url == null ? null : String(row.media_url), audioDur: row.audio_dur == null ? null : Number(row.audio_dur), file: (row.file as Record<string, unknown> | null) ?? null }).returning();
       if (!message) throw new Error('MESSAGE_REVEAL_INSERT_FAILED');

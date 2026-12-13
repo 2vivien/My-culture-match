@@ -18,7 +18,7 @@ const h = vi.hoisted(() => {
   const select = vi.fn(() => ({ from: () => ({ where: selectWhere }) }));
   return {
     execute, returning, insertValues, insert, where, set, update, select, selectWhere,
-    emitToUser: vi.fn(), createNotification: vi.fn(), isParticipant: vi.fn(),
+    emitToUser: vi.fn(), createNotification: vi.fn(), isParticipant: vi.fn(), canAccess: vi.fn(),
   };
 });
 
@@ -32,7 +32,7 @@ vi.mock('../../../src/infrastructure/database', () => ({
 }));
 vi.mock('../../../src/infrastructure/websocket', () => ({ emitToUser: h.emitToUser }));
 vi.mock('../../../src/modules/notifications/notifications.service', () => ({ createNotification: h.createNotification }));
-vi.mock('../../../src/modules/messages/conversation-access', () => ({ isConversationParticipant: h.isParticipant }));
+vi.mock('../../../src/modules/messages/conversation-access', () => ({ isConversationParticipant: h.isParticipant, canAccessConversation: h.canAccess }));
 
 import {
   cancelTemporalMessage, listTemporalMessages, revealDueTemporalMessages, scheduleTemporalMessage,
@@ -48,6 +48,7 @@ const row = (extra: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   vi.clearAllMocks();
   h.isParticipant.mockResolvedValue(true);
+  h.canAccess.mockResolvedValue(true);
   h.selectWhere.mockResolvedValue([{ userId: 'alice' }, { userId: 'bob' }]);
   h.where.mockResolvedValue(undefined);
   h.createNotification.mockResolvedValue(undefined);
@@ -59,6 +60,12 @@ describe('scheduleTemporalMessage', () => {
   it('refuse un non-participant', async () => {
     h.isParticipant.mockResolvedValue(false);
     await expect(scheduleTemporalMessage(base)).rejects.toMatchObject({ status: 403, code: 'NOT_A_PARTICIPANT' });
+  });
+
+  it('refuse une conversation bloquée même si participant (#294)', async () => {
+    h.canAccess.mockResolvedValue(false);
+    await expect(scheduleTemporalMessage(base)).rejects.toMatchObject({ status: 403, code: 'CONVERSATION_BLOCKED' });
+    expect(h.execute).not.toHaveBeenCalled();
   });
 
   it('refuse une conversation de groupe', async () => {
@@ -178,6 +185,23 @@ describe('revealDueTemporalMessages', () => {
     const events = h.emitToUser.mock.calls.map((c) => [c[0], c[1]]);
     expect(events).toEqual([['bob', 'message:new'], ['alice', 'temporal-message:revealed']]);
     expect(h.emitToUser.mock.calls[0]![2].message.createdAt).toBe('2030-01-01T10:00:00.000Z');
+  });
+
+  it('annule la livraison si la conversation a été bloquée depuis la programmation (#294)', async () => {
+    h.canAccess.mockResolvedValue(false);
+    const queries: string[] = [];
+    h.execute.mockImplementation(async (q: unknown) => {
+      const t = sqlText(q);
+      queries.push(t);
+      if (t.startsWith('SELECT * FROM temporal_messages WHERE reveal_at')) return [row()];
+      if (t.includes('SET processing_at = NOW()')) return [row()];
+      return [];
+    });
+    await expect(revealDueTemporalMessages()).resolves.toBe(0);
+    expect(h.insert).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.emitToUser).not.toHaveBeenCalled();
+    expect(queries.some((t) => t.includes('SET revealed_at = NOW(), processing_at = NULL'))).toBe(true);
   });
 
   it('saute un message déjà pris en charge par un autre worker', async () => {
