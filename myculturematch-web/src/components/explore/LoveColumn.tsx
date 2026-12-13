@@ -2,13 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, Check, Heart, MapPin, MessageCircle, PanelRightClose, PanelRightOpen, Plus, RotateCcw, Search, ChevronRight, Send, Sparkles, Trash2, X } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
-import { useLoveHistoryStore } from '@/src/stores/useLoveHistoryStore';
-import { agentService } from '@/src/services/agentService';
+import { useAgentConversation } from '@/src/hooks/useAgentConversation';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { IconHeart, IconUserHeart } from '@tabler/icons-react';
-import { loveService, type LoveCandidateAction, type LoveProfileResponse } from '@/src/services/loveService';
+import { loveService, type LoveCandidateAction, type LoveConversationResponse, type LoveProfileResponse } from '@/src/services/loveService';
 import { ApiError } from '@/src/services/api';
 import { LoveActiveMatches } from '@/src/components/love/LoveActiveMatches';
 import { LoveOnboarding } from '@/src/components/love/LoveOnboarding';
@@ -19,7 +18,7 @@ import { isQuotaExhausted } from '@/src/lib/loveQuota';
 const WELCOME = 'Salut. Je vais t’aider à trouver des personnes qui correspondent vraiment à ce que tu recherches. Dis-moi simplement le type de personne que tu aimerais rencontrer.';
 
 type Role = 'user' | 'assistant';
-type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; snapshotId?: string; proposal?: { snapshotId: string; used?: boolean } };
+type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; snapshotId?: string; proposal?: { snapshotId: string; used?: boolean }; clientMessageId?: string; status?: 'sending' | 'failed' };
 
 const QUICK_PROMPTS = [
   'Une personne proche de ma région qui aime voyager',
@@ -58,21 +57,28 @@ const LOVE_PROFILE_KEY = ['love', 'profile'] as const;
 export const LoveColumn: React.FC = () => {
   const { setActiveTab, openLoveChat } = useUIStore();
   const { setSelectedProfileUserId } = useAppStore();
-  const storedMessages = useLoveHistoryStore((s) => s.messages);
-  const setMessages = useLoveHistoryStore((s) => s.setMessages);
-  const conversations = useLoveHistoryStore((s) => s.conversations);
-  const activeConversationId = useLoveHistoryStore((s) => s.activeId);
-  const attachConversation = useLoveHistoryStore((s) => s.attachConversation);
-  const setConversations = useLoveHistoryStore((s) => s.setConversations);
-  const openConversation = useLoveHistoryStore((s) => s.openConversation);
-  const newConversation = useLoveHistoryStore((s) => s.newConversation);
-  const dropConversation = useLoveHistoryStore((s) => s.removeConversation);
-  const messages: ChatMessage[] = storedMessages.length > 0 ? storedMessages : [{ id: 'welcome', role: 'assistant', content: WELCOME }];
+  // #349-a : conversation servie par le client commun de l'agent (historique serveur, envoi idempotent, reprise).
+  const conv = useAgentConversation<LoveConversationResponse>('love', {
+    welcome: WELCOME,
+    sendTurn: (input) => loveService.conversation(input),
+    // #345 : un tour ne lance jamais le moteur ; une proposition attend le clic de l'utilisateur.
+    toAssistant: (data) => ({
+      content: data.reply,
+      criteria: data.criteria ? chipLabels(data.criteria) : [],
+      proposal: data.phase === 'proposal' && data.confirmation ? { snapshotId: data.confirmation.snapshotId } : undefined,
+    }),
+    errorMessage: (e) => (e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.'),
+  });
+  const messages = conv.messages as ChatMessage[];
+  const setMessages = (fn: (m: ChatMessage[]) => ChatMessage[]) => conv.setMessages((m) => fn(m as ChatMessage[]));
+  const conversations = conv.conversations;
+  const activeConversationId = conv.activeId;
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<LoveSearchResult[]>([]);
   const [activeMatches, setActiveMatches] = useState<LoveMatch[]>([]);
   const [quota, setQuota] = useState<LoveSearchQuota>({ limit: 20, used: 0, remaining: 20 });
   const [loading, setLoading] = useState(false);
+  const busy = loading || conv.sending;
   const [typing, setTyping] = useState(false);
   const [criteriaChips, setCriteriaChips] = useState<string[]>([]);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
@@ -98,39 +104,35 @@ export const LoveColumn: React.FC = () => {
     }
   };
   useEffect(() => { Promise.all([loveService.getSearchQuota(), loveService.fetchActiveMatches()]).then(([q, matches]) => { setQuota(q); setActiveMatches(matches); }).catch(() => undefined); }, []);
-  // #346 : l'historique vient du serveur ; en cas d'échec on garde le cache de la session.
-  useEffect(() => {
-    agentService.listConversations('love')
-      .then((list) => setConversations(list.map((c) => ({ id: c.id, title: c.title ?? 'Conversation', createdAt: c.createdAt }))))
-      .catch(() => undefined);
-  }, [setConversations]);
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }, [messages, typing]);
 
   const send = async (text = query) => {
-    const clean = text.trim();
-    if (!clean || loading || isQuotaExhausted(quota)) return;
-    const clientMessageId = crypto.randomUUID();
-    setQuery(''); setLoading(true); setTyping(true); setMessages((m) => [...m, { id: clientMessageId, role: 'user', content: clean }]);
-    try {
-      // #346 : on n'envoie que le nouveau message ; le serveur relit la conversation.
-      const data = await loveService.conversation({ conversationId: activeConversationId ?? undefined, clientMessageId, message: clean });
-      if (!activeConversationId) attachConversation({ id: data.conversationId ?? `local-${clientMessageId}`, title: clean.slice(0, 48), createdAt: new Date().toISOString() });
-      const chips = data.criteria ? chipLabels(data.criteria) : [];
-      setCriteriaChips(chips);
+    if (!text.trim() || busy || isQuotaExhausted(quota)) return;
+    setQuery(''); setTyping(true);
+    // #346 : on n'envoie que le nouveau message ; le serveur relit la conversation.
+    const out = await conv.send(text);
+    setTyping(false);
+    if (!out) return;
+    if (out.ok) {
+      const data = out.result;
+      setCriteriaChips(data.criteria ? chipLabels(data.criteria) : []);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
-      // #345 : un tour ne lance jamais le moteur ; une proposition attend le clic de l'utilisateur.
-      const proposal = data.phase === 'proposal' && data.confirmation ? { snapshotId: data.confirmation.snapshotId } : undefined;
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.reply, criteria: chips, proposal }]);
-    } catch (e) {
+    } else if (!('resynced' in out)) {
       // Échec : aucune ancienne carte ne reste affichée comme si elle répondait à cette demande.
       setResults([]);
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.', results: [] }]);
-    } finally { setTyping(false); setLoading(false); }
+    }
+  };
+  /** Message resté sans réponse (coupure) : renvoyé avec le même identifiant, un seul message en base. */
+  const retrySend = async (clientMessageId: string) => {
+    setTyping(true);
+    const out = await conv.retry(clientMessageId);
+    setTyping(false);
+    if (out?.ok) setQuota((q) => (out.result.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - out.result.remainingSearches, remaining: out.result.remainingSearches }));
   };
 
   /** Action explicite de l'utilisateur : seule voie qui lance le moteur Love (#345). */
   const runSearch = async (messageId: string, proposal: NonNullable<ChatMessage['proposal']>) => {
-    if (loading || proposal.used || isQuotaExhausted(quota)) return;
+    if (busy || proposal.used || isQuotaExhausted(quota)) return;
     setLoading(true); setTyping(true);
     setMessages((m) => m.map((x) => (x.id === messageId && x.proposal ? { ...x, proposal: { ...x.proposal, used: true } } : x)));
     try {
@@ -192,33 +194,25 @@ export const LoveColumn: React.FC = () => {
     setLiked({});
   };
   const newChat = () => {
-    newConversation();
+    conv.startNew();
     resetView();
   };
   /** Rouvre une conversation : les messages sont relus côté serveur (texte uniquement). */
   const selectConversation = async (id: string) => {
     if (id === activeConversationId) return;
     resetView();
-    if (id.startsWith('local-')) { openConversation(id, []); return; }
-    try {
-      const rows = await agentService.getMessages(id);
-      openConversation(id, rows.filter((r) => r.role !== 'notice').map((r) => ({ id: r.id, role: r.role as 'user' | 'assistant', content: r.content })));
-    } catch (e) {
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible de rouvrir cette conversation.' }]);
+    try { await conv.open(id); } catch (e) {
+      conv.append({ role: 'assistant', content: e instanceof Error ? e.message : 'Impossible de rouvrir cette conversation.' });
     }
   };
   /** Supprime la conversation côté serveur (messages et signaux), puis du cache local. */
   const removeConversation = async (id: string) => {
-    if (!id.startsWith('local-')) {
-      try { await agentService.deleteConversation(id); } catch (e) {
-        if (!(e instanceof ApiError && e.status === 404)) {
-          setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’effacer cette conversation.' }]);
-          return;
-        }
-      }
+    try {
+      if (id === activeConversationId) resetView();
+      await conv.remove(id);
+    } catch (e) {
+      conv.append({ role: 'assistant', content: e instanceof Error ? e.message : 'Impossible d’effacer cette conversation.' });
     }
-    if (id === activeConversationId) resetView();
-    dropConversation(id);
   };
   const visibleResults = useMemo(() => results.filter((r) => !passed[r.id]), [results, passed]);
   /** Dernière réponse issue du moteur, vide comprise : seules ses cartes restent affichées (#345). */
@@ -236,7 +230,7 @@ export const LoveColumn: React.FC = () => {
     if (!proposal || proposal.used || message.id !== lastProposalId) return null;
     return (
       <div className="pl-2 pt-1">
-        <button type="button" data-testid="love-run-search" onClick={() => runSearch(message.id, proposal)} disabled={loading || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full bg-[#e77259] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40">
+        <button type="button" data-testid="love-run-search" onClick={() => runSearch(message.id, proposal)} disabled={busy || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full bg-[#e77259] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40">
           <Search className="h-3.5 w-3.5" />Lancer la recherche
         </button>
       </div>
@@ -257,7 +251,7 @@ export const LoveColumn: React.FC = () => {
           {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(message.snapshotId, match.id)} onPass={() => pass(message.snapshotId, match.id)} onProfile={() => openProfile(match.id)} />)}
         </div>
         {visibleResults.length > 0 && (
-          <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={loading || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>
+          <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={busy || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>
         )}
       </div>
     );
@@ -290,13 +284,13 @@ export const LoveColumn: React.FC = () => {
           {inOnboarding ? (
             <LoveOnboarding embedded onDone={onProfileSaved} initialAnswers={editingProfile ? profileQuery.data?.answers ?? null : null} suggestions={profileQuery.data?.suggestions ?? null} onCancel={() => setEditingProfile(false)} />
           ) : <div className="mx-auto max-w-3xl space-y-4">
-          {messages.map((message) => <React.Fragment key={message.id}><motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[88%] rounded-[24px] px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-[#e77259] text-white' : 'rounded-bl-md bg-app-muted text-app-text'}`}><p>{message.content}</p>{message.criteria && message.criteria.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.criteria.map((c) => <span key={c} className="rounded-full border border-current/10 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-app-text dark:bg-black/10">{c}</span>)}</div>}</div></motion.div>{renderProposal(message)}{renderCards(message)}</React.Fragment>)}
+          {conv.hasOlder && <div className="flex justify-center"><button type="button" onClick={() => { void conv.loadOlder(); }} disabled={conv.loadingOlder} className="rounded-full border border-app-border px-3 py-1.5 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40">{conv.loadingOlder ? 'Chargement…' : 'Messages précédents'}</button></div>}{messages.map((message) => <React.Fragment key={message.id}><motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[88%] rounded-[24px] px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-[#e77259] text-white' : 'rounded-bl-md bg-app-muted text-app-text'}`}><p>{message.content}</p>{message.status === 'failed' && message.clientMessageId && <button type="button" data-testid="love-retry-send" onClick={() => retrySend(message.clientMessageId!)} disabled={busy} className="mt-2 flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-semibold hover:bg-white/30 disabled:opacity-50"><RotateCcw className="h-3 w-3" />Non envoyé · Réessayer</button>}{message.criteria && message.criteria.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.criteria.map((c) => <span key={c} className="rounded-full border border-current/10 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-app-text dark:bg-black/10">{c}</span>)}</div>}</div></motion.div>{renderProposal(message)}{renderCards(message)}</React.Fragment>)}
           {typing && <div className="flex justify-start"><div className="rounded-[24px] rounded-bl-md bg-app-muted px-4 py-3"><span className="inline-flex gap-1"><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:120ms]" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:240ms]" /></span></div></div>}
           {criteriaChips.length > 0 && <div className="flex flex-wrap gap-2 pl-2">{criteriaChips.map((c) => <span key={c} className="rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs font-medium text-app-gray">{c}</span>)}</div>}
           <div ref={endRef} />
         </div>}
         </div>
-        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={loading || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || loading || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><Send className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
+        {!inOnboarding && <div className="shrink-0 border-t border-app-border bg-app-card/95 px-4 pb-4 pt-3 backdrop-blur sm:px-7"><div className="mx-auto max-w-3xl"><div className="mb-2 flex max-w-3xl flex-wrap gap-2">{QUICK_PROMPTS.map((prompt) => <button key={prompt} onClick={() => send(prompt)} disabled={busy || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs text-app-gray hover:border-zinc-400 hover:text-app-text disabled:opacity-40"><span className="line-clamp-1">{prompt}</span><ChevronRight className="h-3.5 w-3.5 shrink-0" /></button>)}</div><div className="rounded-[24px] border border-app-border bg-zinc-100 p-2 shadow-sm dark:bg-zinc-800"><div className="flex items-end gap-2"><textarea value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }} rows={2} placeholder="Dis-moi ce que tu recherches…" className="min-h-[56px] flex-1 resize-none bg-transparent px-3 py-2 text-sm text-app-text outline-none placeholder:text-app-gray" /><button onClick={() => send()} disabled={!query.trim() || busy || isQuotaExhausted(quota)} aria-label="Envoyer" title="Envoyer" className="mb-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-zinc-900 text-white disabled:opacity-40 dark:bg-zinc-100 dark:text-zinc-900"><Send className="h-5 w-5" /></button></div></div><p className="mt-2 text-center text-[11px] text-app-gray">Entrée pour envoyer · Maj+Entrée pour aller à la ligne · consentement et blocages toujours respectés</p></div></div>}
         </div>
         {/* Rail droit — historique rétractable */}
         {historyOpen && (
