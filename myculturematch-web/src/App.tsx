@@ -43,6 +43,8 @@ export default function App() {
   const { theme, isAuthenticated, isOnboarded, authChecked } = useAppStore();
   const { activeTab, openAuthModal } = useUIStore();
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
+  // Onglets publics (rendus sans session) ; tout le reste est réservé aux membres.
+  const isPublicTab = isFeedTab || ['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab);
 
   useEffect(() => {
     // Page publique : ni session, ni routeur applicatif — aucun appel hors le GET du lien.
@@ -60,10 +62,10 @@ export default function App() {
   useEffect(() => {
     if (shareToken !== null) return; // la page publique ne déclenche aucune redirection
     if (!authChecked) return;
-    if (!isAuthenticated && !isFeedTab && !['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab)) {
+    if (!isAuthenticated && !isPublicTab) {
       navigate('Home');
     }
-  }, [authChecked, isAuthenticated, isFeedTab, activeTab, shareToken]);
+  }, [authChecked, isAuthenticated, isPublicTab, shareToken]);
 
   useEffect(() => {
     if (theme === 'dark') {
@@ -82,11 +84,25 @@ export default function App() {
     );
   }
 
+  // Session en cours de restauration sur une page membre (lien direct Love/Maps/
+  // Settings…) : on attend la relecture plutôt que de rendre le contenu membre —
+  // l'URL est conservée, le membre atterrit sur son onglet une fois la session
+  // confirmée, le visiteur est ramené à l'accueil par la garde ci-dessus.
+  if (!authChecked && !isPublicTab) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <div role="status" className="flex h-screen w-full items-center justify-center bg-[#FEFEFE] dark:bg-zinc-950">
+          <p className="text-sm font-semibold text-zinc-600 dark:text-zinc-300">Chargement de ta session…</p>
+        </div>
+      </QueryClientProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       {/* L'onboarding est rendu hors d'AnimatePresence : en mode « wait », la sortie de l'app
           ne se terminait jamais après une inscription et l'écran restait blanc. */}
-      {isAuthenticated && !isOnboarded ? (
+      {authChecked && isAuthenticated && !isOnboarded ? (
         <motion.div key="onboarding" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="w-full h-full">
           <OnboardingPage />
         </motion.div>

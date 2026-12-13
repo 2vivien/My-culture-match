@@ -44,6 +44,8 @@ export interface CurrentUser {
   followersCount?: number;
   followingCount?: number;
   role?: string;
+  /** Valeur serveur : profil complété à l'onboarding (users.profileCompleted). */
+  profileCompleted?: boolean;
 }
 
 export type ProfileTitle = 'Explorateur' | 'Voyageur' | 'Gardien' | 'Sage' | 'Ancêtre';
