@@ -17,7 +17,7 @@ export interface PlayerMe {
 }
 
 export interface StockState { available: number; max: number; nextRechargeAt: number; }
-export interface DailyState { distinctHours: number[]; chestClaimed: boolean; }
+export interface DailyState { distinctHours: number[]; chestClaimed: boolean; dayKey: string; }
 
 export interface Inventory {
   flashPacks: number; grandFlags: number; grandPurchasedThisHour: number;
