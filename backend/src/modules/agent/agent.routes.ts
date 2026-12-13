@@ -15,6 +15,7 @@ import { agentTurnSchema } from './agent.turn';
 import { runOnboardingTurn, toProposal } from './onboarding-turn';
 import { MAX_AUDIO_BYTES, speakMessage, transcribeForUser } from './agent.speech';
 import { AppError } from '../../shared/utils/AppError';
+import { messagingTurnSchema, runMessagingTurn } from './messaging-turn';
 
 const surfaceSchema = z.enum(AGENT_SURFACES);
 const createSchema = z.object({ surface: surfaceSchema, title: z.string().trim().min(1).max(120).optional() }).strict();
@@ -105,6 +106,15 @@ agentRoutes.post('/agent/messages/:id/speech', async (c) => {
   const { userId } = c.get('auth');
   const { audio, mime } = await speakMessage(userId, c.req.param('id'));
   return c.body(new Uint8Array(audio), 200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
+});
+
+/**
+ * #349-d — Assistant privé de messagerie (flag AGENT_MESSAGING_ENABLED, désactivé par défaut).
+ * Reformuler, traduire, résumer ce que la personne peut déjà lire ; jamais d'envoi en son nom.
+ */
+agentRoutes.post('/agent/messaging/turns', zValidator('json', messagingTurnSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await runMessagingTurn(userId, c.req.valid('json')), 200);
 });
 
 export { agentRoutes };

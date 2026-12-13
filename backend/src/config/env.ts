@@ -108,6 +108,8 @@ const envSchema = z.object({
   TTS_VOICE: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
   TTS_BASE_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
   TTS_API_KEY: z.preprocess(emptyToUndefined, z.string().min(1).optional()),
+  // #349-d : assistant privé de messagerie. Désactivé par défaut : à ouvrir après validation produit.
+  AGENT_MESSAGING_ENABLED: booleanFlag.default(false),
   // Transcriptions par utilisateur et par jour (UTC).
   AGENT_STT_DAILY_LIMIT: z.coerce.number().int().min(0).default(30),
 
