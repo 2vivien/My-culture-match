@@ -4,6 +4,8 @@ import { ArrowUp, Check, Heart, Loader2, MapPin, MessageCircle, Mic, MicOff, Squ
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAgentConversation, type AgentAudioMeta } from '@/src/hooks/useAgentConversation';
 import { useVoiceInput } from '@/src/hooks/useVoiceInput';
+import { useCardImpression } from '@/src/hooks/useCardImpression';
+import { trackLoveImpression } from '@/src/lib/loveImpressions';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { chatService } from '@/src/services/chat.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -29,9 +31,12 @@ const QUICK_PROMPTS = [
   'oui 30 ans',
 ];
 
-const MatchCard: React.FC<{ match: LoveSearchResult; liked: boolean; onLike: () => void; onPass: () => void; onProfile: () => void }> = ({ match, liked, onLike, onPass, onProfile }) => {
+const MatchCard: React.FC<{ match: LoveSearchResult; snapshotId?: string; liked: boolean; onLike: () => void; onPass: () => void; onProfile: () => void }> = ({ match, snapshotId, liked, onLike, onPass, onProfile: openProfile }) => {
+  // #350-b : rendu au montage, vue à 50 % pendant 1 s, ouverture de fiche ; le rang est revérifié côté serveur.
+  const impressionRef = useCardImpression<HTMLElement>(snapshotId, match.id, match.rank);
+  const onProfile = () => { if (snapshotId) trackLoveImpression(snapshotId, match.id, 'profile_open', match.rank); openProfile(); };
   return (
-    <motion.article layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[28px] border border-app-border bg-app-card shadow-sm">
+    <motion.article ref={impressionRef} data-testid="love-match-card" layout initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} className="overflow-hidden rounded-[28px] border border-app-border bg-app-card shadow-sm">
       <div role="button" tabIndex={0} aria-label={`Voir le profil de ${match.name}`} onClick={onProfile} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') onProfile(); }} className="relative aspect-[4/4.8] cursor-pointer overflow-hidden bg-app-muted">
         {match.avatar ? <img src={match.avatar} alt={match.name} className="h-full w-full object-cover transition duration-500 hover:scale-[1.03]" /> : <div className="flex h-full items-center justify-center text-5xl font-semibold text-app-gray">{match.name?.charAt(0)}</div>}
         <div className="absolute inset-x-3 top-3 flex justify-between gap-2"><span className="rounded-full bg-black/70 px-3 py-1.5 text-sm font-bold text-white backdrop-blur">{match.matchScore}%</span>{match.online && <span className="rounded-full bg-white/90 px-2.5 py-1.5 text-xs font-semibold text-gray-800"><span className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />En ligne</span>}</div>
@@ -253,7 +258,7 @@ export const LoveColumn: React.FC = () => {
     return (
       <div className="pl-2 pt-1">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
-          {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(message.snapshotId, match.id)} onPass={() => pass(message.snapshotId, match.id)} onProfile={() => openProfile(match.id)} />)}
+          {cards.map((match) => <MatchCard key={match.id} match={match} snapshotId={message.snapshotId} liked={Boolean(liked[match.id])} onLike={() => like(message.snapshotId, match.id)} onPass={() => pass(message.snapshotId, match.id)} onProfile={() => openProfile(match.id)} />)}
         </div>
         {visibleResults.length > 0 && (
           <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={busy || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>
