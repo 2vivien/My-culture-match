@@ -39,17 +39,22 @@ export const turnAlreadyAnswered = (conversationId: string) =>
  * Retrouve ou crée la conversation, enregistre le message de l'utilisateur. Un rejeu déjà
  * répondu lève 409 (ni second appel au modèle, ni second quota) ; après un échec, le tour est retenté.
  */
-export async function beginAgentTurn(userId: string, surface: Surface, input: Pick<AgentTurnInput, 'conversationId' | 'clientMessageId' | 'message' | 'channel' | 'audio'>): Promise<{ conversationId: string; message: AgentMessage }> {
+export async function beginAgentTurn(
+  userId: string, surface: Surface, input: Pick<AgentTurnInput, 'conversationId' | 'clientMessageId' | 'message' | 'channel' | 'audio'>,
+  options: { linkedConversationId?: string } = {},
+): Promise<{ conversationId: string; message: AgentMessage }> {
+  const linked = options.linkedConversationId;
   let conversationId = input.conversationId;
   if (conversationId) {
     const owned = await getOwnedConversation(userId, conversationId);
-    if (!owned || owned.surface !== surface) throw conversationNotFound();
+    // Une conversation rattachée ne sert que pour la conversation de messagerie à laquelle elle est liée.
+    if (!owned || owned.surface !== surface || (owned.linkedConversationId ?? undefined) !== linked) throw conversationNotFound();
   } else {
     // Premier message rejoué (réponse perdue) : on retrouve sa conversation au lieu d'en ouvrir une seconde.
-    conversationId = (await findConversationByClientMessage(userId, surface, input.clientMessageId)) ?? undefined;
+    conversationId = (await findConversationByClientMessage(userId, surface, input.clientMessageId, linked)) ?? undefined;
   }
   // Titre = début du premier message, pour l'historique ; supprimé avec la conversation.
-  if (!conversationId) conversationId = (await createAgentConversation(userId, surface, input.message.slice(0, 48))).id;
+  if (!conversationId) conversationId = (await createAgentConversation(userId, surface, input.message.slice(0, 48), linked)).id;
 
   const { message, replayed } = await appendAgentMessage(userId, conversationId, {
     role: 'user', content: input.message, channel: input.channel, clientMessageId: input.clientMessageId,

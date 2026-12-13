@@ -12,8 +12,8 @@ type Surface = (typeof AGENT_SURFACES)[number];
 
 export const conversationNotFound = () => AppError.notFound('Conversation introuvable', 'AGENT_CONVERSATION_NOT_FOUND');
 
-export async function createAgentConversation(userId: string, surface: Surface, title?: string): Promise<AgentConversation> {
-  const [row] = await db.insert(schema.agentConversations).values({ userId, surface, title: title ?? null }).returning();
+export async function createAgentConversation(userId: string, surface: Surface, title?: string, linkedConversationId?: string): Promise<AgentConversation> {
+  const [row] = await db.insert(schema.agentConversations).values({ userId, surface, title: title ?? null, linkedConversationId: linkedConversationId ?? null }).returning();
   return row!;
 }
 
@@ -33,7 +33,7 @@ export async function listAgentConversations(userId: string, surface: Surface, l
  * Conversation d'une surface qui contient déjà ce `clientMessageId` : un premier message rejoué
  * sans `conversationId` (réponse perdue en route) retrouve sa conversation au lieu d'en créer une.
  */
-export async function findConversationByClientMessage(userId: string, surface: Surface, clientMessageId: string): Promise<string | null> {
+export async function findConversationByClientMessage(userId: string, surface: Surface, clientMessageId: string, linkedConversationId?: string): Promise<string | null> {
   const [row] = await db.select({ id: schema.agentConversations.id }).from(schema.agentMessages)
     .innerJoin(schema.agentConversations, eq(schema.agentConversations.id, schema.agentMessages.conversationId))
     .where(and(
@@ -41,6 +41,7 @@ export async function findConversationByClientMessage(userId: string, surface: S
       eq(schema.agentMessages.clientMessageId, clientMessageId),
       eq(schema.agentConversations.userId, userId),
       eq(schema.agentConversations.surface, surface),
+      ...(linkedConversationId ? [eq(schema.agentConversations.linkedConversationId, linkedConversationId)] : []),
     )).limit(1);
   return row?.id ?? null;
 }
