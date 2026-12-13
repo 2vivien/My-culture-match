@@ -218,6 +218,10 @@ describe('followUser', () => {
       .mockReturnValueOnce(chain([{ id: 'u2', isPrivate: false }])) // cible
       .mockReturnValueOnce(chain([])) // blocage
       .mockReturnValueOnce(chain([])) // relation existante
+      .mockReturnValueOnce(chain([{ requestVisibility: 'everyone' }])) // canRequestFollow (#376)
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([{ id: 'p1', createdAt: new Date(1000) }, { id: 'p2', createdAt: new Date(2000) }]));
     await expect(followUser('u1', 'u2')).resolves.toEqual({ status: 'ACCEPTED', following: true });
     expect(ins.calls).toContain('onConflictDoNothing');
@@ -233,6 +237,10 @@ describe('followUser', () => {
     h.insert.mockReturnValue(chain([{ followerId: 'u1' }]));
     h.select
       .mockReturnValueOnce(chain([{ id: 'u2', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ requestVisibility: 'everyone' }])) // canRequestFollow (#376)
+      .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]));
     await expect(followUser('u1', 'u2')).resolves.toEqual({ status: 'PENDING', following: false });

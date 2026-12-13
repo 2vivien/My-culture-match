@@ -3,7 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
-import { viewableFieldsFor } from '../consent/consent.service';
+import { canRequestFollow, viewableFieldsFor } from '../consent/consent.service';
 import { computeAge } from '../love/love.rules';
 import { isAdult, MIN_AGE } from '../../shared/utils/age';
 import { setLocationSharing } from '../location/location.sharing';
@@ -372,6 +372,13 @@ export async function followUser(followerId: string, targetId: string): Promise<
     const [existing] = await tx.select({ status: schema.follows.status }).from(schema.follows)
       .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId))).limit(1);
     if (existing) { created = existing.status as FollowStatus; return; }
+
+    // Préférence de réception de la cible (requestVisibility, #376) : même règle
+    // que le filtre des suggestions. Une relation existante ci-dessus reste
+    // idempotente ; seule une création est refusée ici.
+    if (!(await canRequestFollow(followerId, targetId))) {
+      throw AppError.forbidden('Cette personne n’accepte pas les demandes de suivi', 'FOLLOW_REQUESTS_CLOSED');
+    }
 
     const status: FollowStatus = target.isPrivate ? 'PENDING' : 'ACCEPTED';
     // .returning() distingue une insertion réelle d'un conflit concurrent
