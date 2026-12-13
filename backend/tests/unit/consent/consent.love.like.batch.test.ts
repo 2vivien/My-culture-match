@@ -59,6 +59,7 @@ vi.mock('../../../src/infrastructure/database', () => {
     let row: Row = {};
     return {
       values(values: Row) { row = values; fake.data.consentSettings.push(values); return this; },
+      onConflictDoNothing() { return this; },
       returning() { return Promise.resolve([row]); },
     };
   };
