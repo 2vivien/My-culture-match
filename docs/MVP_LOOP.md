@@ -7,7 +7,7 @@
 - [x] Onboarding complet (OnboardingPage, Steps).
 - [x] Profil culturel (totem profile, about/photos/posts).
 - [x] Feed/Explore alimentés (feed.service, explore).
-- [x] Matching friendship/love/discovery (connections, love, explore).
+- [x] Matching follow/love/discovery (follows, love, explore).
 - [x] Explication du match (match-score, love scoring).
 - [x] Action claire pour connecter/liker/refuser.
 - [x] Chat temps réel (messages, socket.io).
