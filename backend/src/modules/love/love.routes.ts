@@ -14,6 +14,7 @@ import { loveSearchConfirmSchema } from './love.conversation.shared';
 import { runConfirmedLoveSearch } from './love.search-confirm';
 import { getOwnedSnapshotWithItems, snapshotNotFound } from './love.snapshots';
 import { loveActionSchema, runLoveSnapshotAction } from './love.actions';
+import { loveImpressionsSchema, recordLoveImpressions } from './love.impressions';
 import { loveProfileSchema } from './love.profile';
 import { getLoveProfile, saveLoveProfile } from './love.profile.service';
 
@@ -66,6 +67,15 @@ loveRoutes.get('/love/snapshots/:id', async (c) => {
 loveRoutes.post('/love/snapshots/:id/actions', zValidator('json', loveActionSchema), async (c) => {
   const { userId } = c.get('auth');
   return c.json(await runLoveSnapshotAction(userId, c.req.param('id'), c.req.valid('json')), 200);
+});
+
+/**
+ * #350-b — Rendu, vue (50 % pendant 1 s) et ouverture de fiche, envoyés par lot. Le rang vient
+ * du snapshot ; un candidat hors sélection ou un rang falsifié est rejeté et compté.
+ */
+loveRoutes.post('/love/snapshots/:id/impressions', zValidator('json', loveImpressionsSchema), async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await recordLoveImpressions(userId, c.req.param('id'), c.req.valid('json')), 200);
 });
 
 loveRoutes.get('/love/search/quota', async (c) => {
