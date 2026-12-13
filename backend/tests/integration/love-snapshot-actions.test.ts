@@ -121,7 +121,7 @@ describe('#347-b : actions par snapshot', () => {
     const accepted = await act(carol, snapshotId, { candidateId: dan.userId, action: 'accept' });
     expect(await accepted.json()).toMatchObject({ state: 'request_sent' });
     const feedback = await db.select().from(schema.matchingFeedbackEvents).where(eq(schema.matchingFeedbackEvents.snapshotId, snapshotId));
-    expect(feedback.map((f) => f.event).sort()).toEqual(['accept', 'defer', 'pass']);
+    expect(feedback.map((f) => f.event).sort()).toEqual(['accept', 'defer', 'pass', 'request_sent']); // #350-a : l'accept crée une demande, rattachée au même snapshot
   });
 
   it('un blocage ou un consentement retiré après le snapshot est revérifié au moment de l\'action', async () => {
