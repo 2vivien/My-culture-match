@@ -687,6 +687,39 @@ export async function listTribeReports(
 }
 
 
+/** POST /api/tribes/:id/reports/:reportId/resolve — persiste la décision du modérateur (#243). */
+export async function resolveTribeReport(
+  tribeId: string,
+  userId: string,
+  reportId: string,
+  action: 'dismissed' | 'actioned',
+): Promise<{ id: string; status: 'dismissed' | 'actioned' }> {
+  await requireModerator(tribeId, userId);
+  const [report] = await db.select({ id: schema.reports.id, targetType: schema.reports.targetType, targetId: schema.reports.targetId, status: schema.reports.status })
+    .from(schema.reports).where(eq(schema.reports.id, reportId)).limit(1);
+  if (!report) throw AppError.notFound('Signalement introuvable', 'REPORT_NOT_FOUND');
+
+  // Même prédicat d'appartenance que la liste des signalements de la tribu.
+  let belongs = report.targetType === 'tribe' && report.targetId === tribeId;
+  if (!belongs && report.targetType === 'post') {
+    const [post] = await db.select({ tribeId: schema.posts.tribeId }).from(schema.posts).where(eq(schema.posts.id, report.targetId)).limit(1);
+    belongs = post?.tribeId === tribeId;
+  }
+  if (!belongs && report.targetType === 'comment') {
+    const [comment] = await db.select({ tribeId: schema.posts.tribeId }).from(schema.comments)
+      .innerJoin(schema.posts, eq(schema.posts.id, schema.comments.postId))
+      .where(eq(schema.comments.id, report.targetId)).limit(1);
+    belongs = comment?.tribeId === tribeId;
+  }
+  if (!belongs) throw AppError.notFound('Signalement introuvable', 'REPORT_NOT_FOUND');
+  if (report.status !== 'open') throw AppError.badRequest('Signalement déjà traité', 'REPORT_ALREADY_RESOLVED');
+
+  await db.update(schema.reports).set({ status: action })
+    .where(and(eq(schema.reports.id, reportId), eq(schema.reports.status, 'open')));
+  return { id: reportId, status: action };
+}
+
+
 // ── Tribus privées : demandes d'adhésion ───────────────────────
 
 async function hasPendingRequest(tribeId: string, userId: string): Promise<boolean> {
@@ -724,17 +757,25 @@ export async function listJoinRequests(tribeId: string, userId: string): Promise
 /** POST /api/tribes/:id/join-requests/:userId/approve|decline (modérateur+). */
 export async function resolveJoinRequest(tribeId: string, moderatorId: string, targetUserId: string, approve: boolean): Promise<{ approved: boolean; membersCount: number }> {
   await requireModerator(tribeId, moderatorId);
-  const removed = await db.delete(schema.tribeJoinRequests)
-    .where(and(eq(schema.tribeJoinRequests.tribeId, tribeId), eq(schema.tribeJoinRequests.userId, targetUserId)))
-    .returning({ userId: schema.tribeJoinRequests.userId });
-  if (removed.length === 0) throw AppError.notFound('Demande introuvable', 'JOIN_REQUEST_NOT_FOUND');
-
+  // Valider AVANT toute suppression : une approbation refusée ne doit pas perdre la demande (#245).
   if (approve) await assertCanJoinTribe(tribeId, targetUserId);
-  if (approve && !(await isMember(tribeId, targetUserId))) {
-    await db.insert(schema.tribeMembers).values({ tribeId, userId: targetUserId, role: 'member' });
-    await redis.sadd(tribeMembersKey(tribeId), targetUserId);
-    await db.update(schema.tribes).set({ memberCount: sql`member_count + 1` }).where(eq(schema.tribes.id, tribeId));
-  }
+  const alreadyMember = approve ? await isMember(tribeId, targetUserId) : false;
+
+  let inserted = false;
+  await db.transaction(async (tx) => {
+    const removed = await tx.delete(schema.tribeJoinRequests)
+      .where(and(eq(schema.tribeJoinRequests.tribeId, tribeId), eq(schema.tribeJoinRequests.userId, targetUserId)))
+      .returning({ userId: schema.tribeJoinRequests.userId });
+    if (removed.length === 0) throw AppError.notFound('Demande introuvable', 'JOIN_REQUEST_NOT_FOUND');
+
+    if (approve && !alreadyMember) {
+      await tx.insert(schema.tribeMembers).values({ tribeId, userId: targetUserId, role: 'member' });
+      await tx.update(schema.tribes).set({ memberCount: sql`member_count + 1` }).where(eq(schema.tribes.id, tribeId));
+      inserted = true;
+    }
+  });
+  // Cache Redis seulement après commit : un rollback ne doit pas laisser un membre fantôme.
+  if (inserted) await redis.sadd(tribeMembersKey(tribeId), targetUserId);
   return { approved: approve, membersCount: await memberCount(tribeId) };
 }
 
