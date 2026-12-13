@@ -4,7 +4,7 @@
  * par l'action de l'utilisateur, enregistre le profil et solde les propositions.
  */
 import { appendAgentMessage, listPendingSignals, recentUserTurns, recordAgentSignals } from './agent.repository';
-import { beginAgentTurn, type AgentTurnInput } from './agent.turn';
+import { beginAgentTurn, withTurnLock, type AgentTurnInput } from './agent.turn';
 import { extractOnboardingProposals, ONBOARDING_FIELDS, type OnboardingField } from './onboarding-extractor';
 
 export type OnboardingProposal = { signalId: string; field: OnboardingField; value: unknown; provenance: string; confidence: number };
@@ -22,7 +22,11 @@ export const ONBOARDING_DONE_REPLY = 'J’ai prérempli ce que tu m’as dit. V�
 export const toProposal = (s: { id: string; feature: string; value: unknown; provenance: string; confidence: string }): OnboardingProposal =>
   ({ signalId: s.id, field: s.feature as OnboardingField, value: s.value, provenance: s.provenance, confidence: Number(s.confidence) });
 
-export async function runOnboardingTurn(userId: string, input: AgentTurnInput): Promise<OnboardingTurnResult> {
+export function runOnboardingTurn(userId: string, input: AgentTurnInput): Promise<OnboardingTurnResult> {
+  return withTurnLock(userId, 'onboarding', input.clientMessageId, () => runTurn(userId, input));
+}
+
+async function runTurn(userId: string, input: AgentTurnInput): Promise<OnboardingTurnResult> {
   const { conversationId, message } = await beginAgentTurn(userId, 'onboarding', input);
   const turns = await recentUserTurns(userId, conversationId, 12);
   const extraction = await extractOnboardingProposals(turns);

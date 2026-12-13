@@ -4,7 +4,7 @@
  * proposition. La zone LLM ne reçoit que les derniers tours de l'utilisateur, relus en base.
  */
 import { appendAgentMessage, recentUserTurns, recordAgentSignals } from '../agent/agent.repository';
-import { beginAgentTurn } from '../agent/agent.turn';
+import { beginAgentTurn, withTurnLock } from '../agent/agent.turn';
 import { handleLoveConversation } from './love.conversation';
 import type { LoveConversationInput, LoveConversationResult } from './love.conversation.shared';
 import { proposeLoveSearch } from './love.search-confirm';
@@ -14,7 +14,11 @@ export { turnAlreadyAnswered } from '../agent/agent.turn';
 /** Nombre de tours utilisateur relus pour le parseur (même borne que l'ancien contrat client). */
 export const LOVE_TURN_WINDOW = 12;
 
-export async function runLoveConversationTurn(userId: string, input: LoveConversationInput): Promise<LoveConversationResult> {
+export function runLoveConversationTurn(userId: string, input: LoveConversationInput): Promise<LoveConversationResult> {
+  return withTurnLock(userId, 'love', input.clientMessageId, () => runTurn(userId, input));
+}
+
+async function runTurn(userId: string, input: LoveConversationInput): Promise<LoveConversationResult> {
   const { conversationId, message } = await beginAgentTurn(userId, 'love', input);
 
   const turns = await recentUserTurns(userId, conversationId, LOVE_TURN_WINDOW);

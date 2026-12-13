@@ -36,8 +36,11 @@ const fromDto = (m: AgentMessageDto): AgentChatMessage | null => (m.role === 'no
   id: m.id, role: m.role, content: m.content, createdAt: m.createdAt, ...(m.clientMessageId ? { clientMessageId: m.clientMessageId } : {}),
 });
 
-/** Coupure réseau, délai ou panne serveur : le même envoi peut être retenté sans risque. */
-export const isRetryable = (e: unknown) => !(e instanceof ApiError) || e.status >= 500 || e.status === 408;
+/**
+ * Coupure réseau, délai, panne serveur, ou tour encore en cours côté serveur (envoi précédent du
+ * même message) : le même envoi peut être retenté sans risque.
+ */
+export const isRetryable = (e: unknown) => !(e instanceof ApiError) || e.status >= 500 || e.status === 408 || e.code === 'AGENT_TURN_IN_PROGRESS';
 
 const replayedConversation = (e: unknown): string | null => {
   if (!(e instanceof ApiError) || e.code !== 'AGENT_MESSAGE_REPLAYED') return null;

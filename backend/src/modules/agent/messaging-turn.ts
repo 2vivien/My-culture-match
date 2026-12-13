@@ -9,7 +9,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { canAccessConversation } from '../messages/conversation-access';
 import { getMessages } from '../messages/messages.service';
 import { appendAgentMessage } from './agent.repository';
-import { beginAgentTurn } from './agent.turn';
+import { beginAgentTurn, withTurnLock } from './agent.turn';
 import { MESSAGING_ACTIONS, runMessagingAssistant, type MessagingAction } from './messaging-assistant';
 
 export const messagingTurnSchema = z.object({
@@ -35,6 +35,10 @@ export async function runMessagingTurn(userId: string, input: MessagingTurnInput
   if (!(await canAccessConversation(input.linkedConversationId, userId))) {
     throw AppError.notFound('Conversation introuvable', 'CONVERSATION_NOT_FOUND');
   }
+  return withTurnLock(userId, 'messaging', input.clientMessageId, () => runTurn(userId, input));
+}
+
+async function runTurn(userId: string, input: MessagingTurnInput): Promise<MessagingTurnResult> {
   const { conversationId } = await beginAgentTurn(userId, 'messaging', { ...input, channel: 'text' }, { linkedConversationId: input.linkedConversationId });
 
   let transcript: string | undefined;

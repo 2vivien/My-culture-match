@@ -3,7 +3,9 @@
  * appartenance, rejeu idempotent par `clientMessageId` et enregistrement du message utilisateur.
  * La suite du tour (extraction, réponse) reste propre à chaque surface.
  */
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import {
   appendAgentMessage, conversationNotFound, createAgentConversation, findConversationByClientMessage, getOwnedConversation, replyAfter,
@@ -34,6 +36,28 @@ export type AgentTurnInput = z.infer<typeof agentTurnSchema>;
 /** `conversationId` dans les détails : le client se resynchronise en relisant la conversation. */
 export const turnAlreadyAnswered = (conversationId: string) =>
   AppError.conflict('Ce message a déjà reçu une réponse', 'AGENT_MESSAGE_REPLAYED', { conversationId });
+
+/** Durée maximale d'un tour (appel LLM compris) pendant laquelle un même message ne peut pas repartir. */
+export const TURN_LOCK_TTL_SECONDS = 120;
+
+export const turnInProgress = () =>
+  AppError.conflict('Ce message est déjà en cours de traitement', 'AGENT_TURN_IN_PROGRESS');
+
+/**
+ * Un seul tour à la fois pour un même `clientMessageId` : deux envois simultanés (double clic,
+ * réessai réseau pendant l'appel au modèle) ne lancent pas deux tours. Verrou Redis plutôt
+ * qu'un verrou de transaction, pour ne pas garder une connexion Postgres pendant l'appel LLM.
+ */
+export async function withTurnLock<T>(userId: string, surface: Surface, clientMessageId: string, run: () => Promise<T>): Promise<T> {
+  const key = `agent:turn:${userId}:${surface}:${clientMessageId}`;
+  const token = randomUUID();
+  if ((await redis.set(key, token, 'EX', TURN_LOCK_TTL_SECONDS, 'NX')) !== 'OK') throw turnInProgress();
+  try {
+    return await run();
+  } finally {
+    if ((await redis.get(key).catch(() => null)) === token) await redis.del(key).catch(() => undefined);
+  }
+}
 
 /**
  * Retrouve ou crée la conversation, enregistre le message de l'utilisateur. Un rejeu déjà
