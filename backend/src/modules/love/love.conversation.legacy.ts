@@ -1,5 +1,5 @@
 /** Conversation legacy (flag off) : quota search consommé avant tout appel LLM ; moteur lancé seulement par POST /love/searches (#345). */
-import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
+import { analyzeLoveRequest, validateCriteria, type LoveSearchCriteria } from './love.ai';
 import { assertLoveAdultUser } from './love.admissibility';
 import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
@@ -13,7 +13,7 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
   const combined = messages.join('\n');
   const ignored = detectSensitiveCategories(combined);
   const notice = sensitiveNotice(ignored);
-  const parsed = await parseLoveQuery(combined);
+  const { criteria: parsed, extraction } = await analyzeLoveRequest(combined);
   const profile = await getLoveProfileAnswers(userId);
   const defaults = profile ? profileSearchDefaults(profile) : {};
   const criteria: LoveSearchCriteria = { ...defaults, ...Object.fromEntries(Object.entries(parsed).filter(([, v]) => v !== undefined)) };
@@ -23,12 +23,12 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     applied = validateCriteria(criteria);
   } catch {
     const missing = missingCriteria(criteria);
-    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored, extraction };
   }
   const missing = missingCriteria(applied);
   if (missing.length > 0) {
-    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored, extraction };
   }
   // #345 : même contrat que la V2, proposition signée ; le moteur n'est lancé que par POST /love/searches.
-  return { reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [], remainingSearches: quota.remaining ?? -1, ignored };
+  return { reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [], remainingSearches: quota.remaining ?? -1, ignored, extraction, userRequestedSearch: extraction.userRequestedSearch };
 }

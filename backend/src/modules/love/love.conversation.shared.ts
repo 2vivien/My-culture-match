@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
+import type { IntentExtraction } from '../agent/intent-extractor';
 
 /**
  * #346 — Un tour = un seul message. L'historique est relu côté serveur (agent_messages) :
@@ -34,6 +35,10 @@ export type LoveConversationResult = {
    * jamais par la conversation elle-même.
    */
   confirmation?: { snapshotId: string; criteriaHash: string; expiresAt: string };
+  /** #348-b : l'utilisateur a demandé la recherche ; met seulement la carte en avant, ne lance rien. */
+  userRequestedSearch?: boolean;
+  /** Détail interne de l'extraction (signaux) ; retiré avant la réponse HTTP. */
+  extraction?: IntentExtraction;
 };
 
 /** POST /love/searches : le client ne désigne que la proposition ; les critères viennent du snapshot. */

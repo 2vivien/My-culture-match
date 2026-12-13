@@ -8,7 +8,15 @@ const h = vi.hoisted(() => ({
   getLoveProfileAnswers: vi.fn(),
   assertLoveAdultUser: vi.fn(),
 }));
-vi.mock('../../../src/modules/love/love.ai', () => ({ parseLoveQuery: h.parseLoveQuery, validateCriteria: h.validateCriteria }));
+// #348-b : les conversations passent par analyzeLoveRequest ; même analyse que parseLoveQuery, plus l'extraction.
+vi.mock('../../../src/modules/love/love.ai', () => ({
+  parseLoveQuery: h.parseLoveQuery,
+  analyzeLoveRequest: async (text: string) => {
+    const criteria = await h.parseLoveQuery(text);
+    return { criteria, extraction: { criteria, fields: [], uncertainties: [], userRequestedSearch: false, meta: { provider: 'test', model: 'test', promptVersion: 'test', schemaVersion: 2, latencyMs: 0, degraded: false } } };
+  },
+  validateCriteria: h.validateCriteria,
+}));
 // Ce fichier couvre le chemin legacy : le défaut global est désormais V2 ('on').
 vi.mock('../../../src/config/env', () => ({ env: { LOVE_RANKER_V2: 'off' } }));
 vi.mock('../../../src/modules/love/love.service', () => ({ searchLoveWithCriteria: h.searchLove }));
