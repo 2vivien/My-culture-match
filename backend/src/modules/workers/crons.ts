@@ -1,7 +1,7 @@
 import { Queue, Worker } from 'bullmq';
 import { eq, lt, sql } from 'drizzle-orm';
 import { env } from '../../config/env';
-import { EVENT_RETENTION_DAYS } from '../love/love.config';
+import { EVENT_RETENTION_DAYS, LOVE_REQUEST_TTL_DAYS } from '../love/love.config';
 import { purgeProductEvents } from '../analytics/product-events.service';
 import { drainBatches } from '../temporal-messages/temporal.drain';
 import { db, schema } from '../../infrastructure/database';
@@ -14,6 +14,7 @@ import { cleanupExpiredMapCheckins } from '../location/map-checkins.purge';
 import { cleanupExpiredMapShareLinks } from '../location/map-share-links.purge';
 import { purgeAgentMemory } from '../agent/agent.retention';
 import { purgeMatchingSnapshots } from '../love/love.snapshots.retention';
+import { recordExpiredLoveRequests } from '../love/love.feedback';
 
 // ── presence.cleanup (toutes les 5 min) ────────────────────
 export const PRESENCE_CLEANUP_QUEUE_NAME = 'presence.cleanup';
@@ -143,6 +144,13 @@ const loveSnapshotsRetentionQueue = new Queue(LOVE_SNAPSHOTS_RETENTION_QUEUE_NAM
   defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
 });
 
+// ── love-requests.expired-feedback (quotidien, #350) ─
+export const LOVE_REQUESTS_EXPIRED_QUEUE_NAME = 'love-requests.expired-feedback';
+const loveRequestsExpiredQueue = new Queue(LOVE_REQUESTS_EXPIRED_QUEUE_NAME, {
+  connection: { url: env.REDIS_URL },
+  defaultJobOptions: { removeOnComplete: 100, removeOnFail: 100 },
+});
+
 // ── Scheduler global ───────────────────────────────────────
 const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unknown>; name: string }> = [
   { queue: presenceCleanupQueue, cron: '*/5 * * * *', process: cleanupPresenceKeys, name: PRESENCE_CLEANUP_QUEUE_NAME },
@@ -156,6 +164,7 @@ const SCHEDULERS: Array<{ queue: Queue; cron: string; process: () => Promise<unk
   { queue: mapShareLinksCleanupQueue, cron: '0 * * * *', process: () => cleanupExpiredMapShareLinks(), name: MAP_SHARE_LINKS_CLEANUP_QUEUE_NAME },
   { queue: agentMemoryRetentionQueue, cron: '30 4 * * *', process: () => purgeAgentMemory(), name: AGENT_MEMORY_RETENTION_QUEUE_NAME },
   { queue: loveSnapshotsRetentionQueue, cron: '45 4 * * *', process: () => purgeMatchingSnapshots(), name: LOVE_SNAPSHOTS_RETENTION_QUEUE_NAME },
+  { queue: loveRequestsExpiredQueue, cron: '15 5 * * *', process: () => recordExpiredLoveRequests(new Date(), LOVE_REQUEST_TTL_DAYS), name: LOVE_REQUESTS_EXPIRED_QUEUE_NAME },
 ];
 
 const workers: Worker[] = [];
