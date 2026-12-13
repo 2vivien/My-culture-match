@@ -1,0 +1,230 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`deterministicParse : 40 phrases de référence > sortie figée 1`] = `
+{
+  "aventure et voyage": {
+    "keywords": [
+      "voyage",
+      "aventure",
+    ],
+  },
+  "de façon spontanée": {
+    "communication": "spontaneous",
+    "keywords": [],
+  },
+  "des femmes": {
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+  },
+  "des hommes": {
+    "genders": [
+      "male",
+    ],
+    "keywords": [],
+  },
+  "en continu, tout le temps": {
+    "communication": "frequent",
+    "keywords": [],
+  },
+  "engagement": {
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "entre 12 et 15 ans": {
+    "keywords": [],
+  },
+  "entre 25 - 35": {
+    "ageMax": 35,
+    "ageMin": 25,
+    "keywords": [],
+  },
+  "entre 40 et 30 ans": {
+    "keywords": [],
+  },
+  "je cherche une relation sérieuse": {
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "je ne sais pas encore": {
+    "keywords": [],
+  },
+  "je prends du recul": {
+    "conflictStyle": "distance",
+    "keywords": [],
+  },
+  "je préfère réfléchir avant": {
+    "conflictStyle": "reflect",
+    "keywords": [],
+  },
+  "je règle les conflits immédiatement": {
+    "conflictStyle": "immediate",
+    "keywords": [],
+  },
+  "ma région, une femme, musique": {
+    "distanceKm": 50,
+    "genders": [
+      "female",
+    ],
+    "keywords": [
+      "musique",
+    ],
+  },
+  "on se parle tous les jours": {
+    "communication": "daily",
+    "keywords": [],
+  },
+  "par écrit d’abord": {
+    "conflictStyle": "written",
+    "keywords": [],
+  },
+  "quelques fois par semaine": {
+    "communication": "weekly",
+    "keywords": [],
+  },
+  "quelqu’un": {
+    "keywords": [],
+  },
+  "quelqu’un de mon village, voisin": {
+    "distanceKm": 50,
+    "keywords": [],
+  },
+  "quelqu’un de proche de ma région": {
+    "distanceKm": 50,
+    "keywords": [],
+  },
+  "quelqu’un qui aime la famille et la cuisine": {
+    "keywords": [
+      "cuisine",
+      "famille",
+    ],
+  },
+  "quelqu’un qui aime la musique et la cuisine": {
+    "keywords": [
+      "musique",
+      "cuisine",
+    ],
+  },
+  "salut": {
+    "keywords": [],
+  },
+  "sans engagement": {
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "un homme entre 30 et 40 ans pour le mariage": {
+    "ageMax": 40,
+    "ageMin": 30,
+    "genders": [
+      "male",
+    ],
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "un homme qui aime le sport": {
+    "genders": [
+      "male",
+    ],
+    "keywords": [
+      "sport",
+    ],
+  },
+  "un homme qui parle chaque jour": {
+    "communication": "daily",
+    "genders": [
+      "male",
+    ],
+    "keywords": [],
+  },
+  "un homme sérieux": {
+    "genders": [
+      "male",
+    ],
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "un homme, long terme, famille": {
+    "genders": [
+      "male",
+    ],
+    "keywords": [
+      "famille",
+    ],
+    "relationshipGoal": "serious",
+  },
+  "une femme de 18 à 99 ans": {
+    "ageMax": 99,
+    "ageMin": 18,
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+  },
+  "une femme de 28 à 32 ans": {
+    "ageMax": 32,
+    "ageMin": 28,
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+  },
+  "une femme entre 25 et 35 ans": {
+    "ageMax": 35,
+    "ageMin": 25,
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+  },
+  "une femme ouverte, culture et lecture": {
+    "genders": [
+      "female",
+    ],
+    "keywords": [
+      "culture",
+      "lecture",
+      "ouvert",
+      "ouverte",
+    ],
+  },
+  "une femme qui aime voyager": {
+    "genders": [
+      "female",
+    ],
+    "keywords": [
+      "voyage",
+      "voyager",
+    ],
+  },
+  "une femme sérieuse entre 25 et 30 ans, proche": {
+    "ageMax": 30,
+    "ageMin": 25,
+    "distanceKm": 50,
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+    "relationshipGoal": "serious",
+  },
+  "une femme, réfléchie": {
+    "conflictStyle": "reflect",
+    "genders": [
+      "female",
+    ],
+    "keywords": [],
+  },
+  "une personne spirituelle": {
+    "keywords": [
+      "spirituel",
+    ],
+  },
+  "une relation légère": {
+    "keywords": [],
+    "relationshipGoal": "casual",
+  },
+  "vas y donne moi juste la personne": {
+    "keywords": [],
+  },
+}
+`;
