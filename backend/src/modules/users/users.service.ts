@@ -3,7 +3,7 @@ import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
 import { requiresConsent } from '../location/location.policy';
-import { viewableFieldsFor } from '../consent/consent.service';
+import { canRequestFollow, viewableFieldsFor } from '../consent/consent.service';
 import { computeAge } from '../love/love.rules';
 import { isAdult, MIN_AGE } from '../../shared/utils/age';
 import { setLocationSharing } from '../location/location.sharing';
@@ -373,8 +373,25 @@ export async function followUser(followerId: string, targetId: string): Promise<
       .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId))).limit(1);
     if (existing) { created = existing.status as FollowStatus; return; }
 
+    // Préférence de réception de la cible (requestVisibility, #376) : même règle
+    // que le filtre des suggestions. Une relation existante ci-dessus reste
+    // idempotente ; seule une création est refusée ici.
+    if (!(await canRequestFollow(followerId, targetId))) {
+      throw AppError.forbidden('Cette personne n’accepte pas les demandes de suivi', 'FOLLOW_REQUESTS_CLOSED');
+    }
+
     const status: FollowStatus = target.isPrivate ? 'PENDING' : 'ACCEPTED';
-    await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() }).onConflictDoNothing();
+    // .returning() distingue une insertion réelle d'un conflit concurrent
+    // (onConflictDoNothing sans returning ne le permet pas) : sans confirmation,
+    // ni compteurs ni effets de bord ne doivent partir (#357).
+    const insertedRows = await tx.insert(schema.follows).values({ followerId, followingId: targetId, status, updatedAt: new Date() })
+      .onConflictDoNothing().returning({ followerId: schema.follows.followerId });
+    if (insertedRows.length === 0) {
+      const [concurrent] = await tx.select({ status: schema.follows.status }).from(schema.follows)
+        .where(and(eq(schema.follows.followerId, followerId), eq(schema.follows.followingId, targetId))).limit(1);
+      if (concurrent) created = concurrent.status as FollowStatus;
+      return;
+    }
     inserted = true;
     if (status === 'ACCEPTED') await moveCounters(tx, followerId, targetId, 1);
     created = status;
@@ -382,8 +399,9 @@ export async function followUser(followerId: string, targetId: string): Promise<
 
   // Un seul événement par suivi réellement créé (pas de doublon sur un clic répété).
   if (inserted && created) await recordProductEvent(followerId, 'follow_sent', { status: created });
-  if (created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
-  if (created === 'PENDING') {
+  // Les effets (fanout, notification) ne partent que si cette requête a créé la relation (#357).
+  if (inserted && created === 'ACCEPTED') await afterAccepted(followerId, targetId, true);
+  if (inserted && created === 'PENDING') {
     await createNotification({ userId: targetId, actorId: followerId, type: 'request', action: 'follow_request', target: followerId });
     emitToUser(targetId, 'follow:request', { userId: followerId });
     await invalidateUserProfileCache(followerId);
@@ -507,16 +525,20 @@ export async function getFollowRequests(currentUserId: string): Promise<{ reques
   const requests = profiles.map((p) => {
     const mutual = mutuals.get(p.id);
     const visible = access.get(p.id);
+    // Profil masqué ⇒ demande neutralisée entièrement (#372) : pays et relations
+    // communes ne doivent pas fuiter alors que le profil est invisible, même si
+    // countryVisibility vaut « everyone ». L'avatar relève en plus de photos.
+    const canSeeProfile = visible?.profile ?? false;
     return {
       id: p.id,
-      name: visible?.profile ? p.name : 'Utilisateur',
-      username: visible?.profile ? p.username : 'user',
-      avatar: visible?.profile ? p.avatar : null,
+      name: canSeeProfile ? p.name : 'Utilisateur',
+      username: canSeeProfile ? p.username : 'user',
+      avatar: canSeeProfile && visible?.photos ? p.avatar : null,
       isPrivate: p.isPrivate,
       myFollowStatus: (myFollows.find((f) => f.followingId === p.id)?.status ?? 'NONE') as FollowStatus,
-      mutualCount: mutual?.count ?? 0,
-      mutualUsername: mutual?.username || null,
-      country: visible?.country ? p.country : null,
+      mutualCount: canSeeProfile ? (mutual?.count ?? 0) : 0,
+      mutualUsername: canSeeProfile ? (mutual?.username || null) : null,
+      country: canSeeProfile && visible?.country ? p.country : null,
       createdAt: pending.find((r) => r.requesterId === p.id)!.createdAt.toISOString(),
     };
   });

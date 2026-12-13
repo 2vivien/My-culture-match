@@ -113,23 +113,14 @@ export function useProfile() {
 
   // La réponse dépend des droits du lecteur : le cache doit être propre au
   // couple (viewer, profil consulté), jamais seulement à la cible.
-  const profileCacheKey = `profile:${currentUser.id}:${targetId}`;
   const { data: apiUser, isLoading: isUserLoading, refetch: refetchUser } = useQuery<Partial<CurrentUser>>({
     queryKey: ['user', currentUser.id, targetId],
-    queryFn: async () => {
-      const data = await userService.fetchUserById(targetId);
-      try { localStorage.setItem(profileCacheKey, JSON.stringify(data)); } catch { /* cache indisponible */ }
-      return data;
-    },
-    // Affichage immédiat au retour sur un profil déjà visité, sans données d'un autre membre.
-    placeholderData: () => {
-      try {
-        const cached = localStorage.getItem(profileCacheKey);
-        return cached ? (JSON.parse(cached) as Partial<CurrentUser>) : undefined;
-      } catch {
-        return undefined;
-      }
-    },
+    // Le DTO profil ne transite plus par localStorage (#360) : le cache
+    // mémoire React Query suffit, et le profil est relu au serveur à
+    // l'initialisation / au changement de compte (clés purgées par
+    // clearPersonalCaches). Les anciennes clés `profile:*` restantes sont
+    // supprimées à la restauration de session et à la déconnexion.
+    queryFn: () => userService.fetchUserById(targetId),
     // 'user-current' est un placeholder local, jamais un id serveur : ne pas
     // émettre de requête (403) tant que le vrai utilisateur n'est pas connu.
     enabled: !!targetId && targetId !== 'user-current',

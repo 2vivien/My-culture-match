@@ -7,7 +7,7 @@ export const listFeedQuerySchema = z
     limit: z.coerce.number().int().min(1).max(50).default(30),
     cursor: z
       .string()
-      .regex(/^\d+$/, 'cursor invalide')
+      .regex(/^[A-Za-z0-9_-]+$/, 'cursor invalide')
       .optional(),
   })
   .strict();

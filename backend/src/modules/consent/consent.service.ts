@@ -17,7 +17,18 @@ const DEFAULTS: Omit<ConsentSettings, 'id' | 'userId' | 'createdAt' | 'updatedAt
 const VISIBILITIES = ['nobody', 'friends', 'friends_of_friends', 'nearby', 'everyone'] as const;
 function validVisibility(value: unknown): boolean { return typeof value === 'string' && VISIBILITIES.includes(value as typeof VISIBILITIES[number]); }
 
-export async function getConsentSettings(userId: string): Promise<ConsentSettings> { const [row] = await db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, userId)).limit(1); if (row) return row; const [created] = await db.insert(schema.consentSettings).values({ userId, ...DEFAULTS }).returning(); if (!created) throw AppError.badRequest('Impossible de créer les préférences de consentement', 'CONSENT_CREATE_FAILED'); return created; }
+export async function getConsentSettings(userId: string): Promise<ConsentSettings> {
+  const [row] = await db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, userId)).limit(1);
+  if (row) return row;
+  // Lectures concurrentes pour un même utilisateur sans ligne : l'insertion
+  // perdante doit relire la ligne créée par l'autre requête, pas violer l'unique.
+  const [created] = await db.insert(schema.consentSettings).values({ userId, ...DEFAULTS })
+    .onConflictDoNothing({ target: schema.consentSettings.userId }).returning();
+  if (created) return created;
+  const [existing] = await db.select().from(schema.consentSettings).where(eq(schema.consentSettings.userId, userId)).limit(1);
+  if (!existing) throw AppError.badRequest('Impossible de créer les préférences de consentement', 'CONSENT_CREATE_FAILED');
+  return existing;
+}
 export async function updateConsentSettings(userId: string, patch: Partial<Omit<typeof DEFAULTS, never>>): Promise<ConsentSettings> { const current = await getConsentSettings(userId); const keys = ['discoveryVisibility','requestVisibility','loveLikeVisibility','contactVisibility','profileVisibility','photosVisibility','countryVisibility','relationshipStatusVisibility'] as const; for (const key of keys) if (patch[key] !== undefined && !validVisibility(patch[key])) throw AppError.badRequest(`Valeur invalide pour ${key}`, 'INVALID_CONSENT_VISIBILITY'); if (patch.loveEnabled === true) { const [u] = await db.select({ birthdate: schema.users.birthdate }).from(schema.users).where(eq(schema.users.id, userId)).limit(1); if (!isAdultForLove(u?.birthdate)) throw AppError.forbidden('Love est réservé aux personnes majeures : renseigne ta date de naissance (18 ans minimum)', 'LOVE_ADULT_REQUIRED'); } if (patch.loveEnabled === false) patch.loveProposalEnabled = false; const [updated] = await db.update(schema.consentSettings).set({ ...patch, updatedAt: new Date() }).where(eq(schema.consentSettings.userId, userId)).returning(); if (!updated) throw AppError.notFound('Préférences introuvables', 'CONSENT_NOT_FOUND');
   // Import différé : évite un cycle consent.service → follows.cache → follows.service → consent.
   const { invalidateFollowSuggestionsCache } = await import('../follows/follow-suggestion.cache');

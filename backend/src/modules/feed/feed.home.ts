@@ -7,13 +7,15 @@ export function hotRank(score: number, createdAt: Date | string): number {
   return sign * Math.log10(Math.max(Math.abs(score), 1)) + seconds / 45000;
 }
 
-/** Trie du plus « hot » au moins « hot ». À rang égal, le plus récent d'abord. Ne modifie pas l'entrée. */
-export function sortHot<T extends { score: number; createdAt: Date | string }>(posts: T[]): T[] {
-  return [...posts].sort(
-    (a, b) =>
-      hotRank(b.score, b.createdAt) - hotRank(a.score, a.createdAt) ||
-      new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-  );
+/** Trie du plus « hot » au moins « hot ». À rang égal, le plus récent d'abord, puis id décroissant (#351 : ordre total déterministe). Ne modifie pas l'entrée. */
+export function sortHot<T extends { score: number; createdAt: Date | string; id?: string }>(posts: T[]): T[] {
+  return [...posts].sort((a, b) => {
+    const byRank = hotRank(b.score, b.createdAt) - hotRank(a.score, a.createdAt);
+    if (byRank !== 0) return byRank;
+    const byDate = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (byDate !== 0) return byDate;
+    return a.id !== undefined && b.id !== undefined && a.id !== b.id ? (a.id < b.id ? 1 : -1) : 0;
+  });
 }
 
 /** Fenêtre de candidats du fil d'accueil. */

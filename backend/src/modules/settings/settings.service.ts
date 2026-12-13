@@ -58,10 +58,22 @@ async function getSettingsRow(userId: string): Promise<schema.UserSettingsRow> {
   return reRead;
 }
 
-/** GET /api/settings. */
+/** GET /api/settings.
+ * Les flags googleConnected/appleConnected des préférences ne sont alimentés par
+ * aucun parcours : l'état réel des comptes liés vient des lignes
+ * userOAuthAccounts créées à la connexion OAuth. On les dérive ici pour que
+ * l'UI affiche l'état confirmé par le serveur, jamais un booléen figé. */
 export async function getSettings(userId: string): Promise<UserSettingsResult> {
   const row = await getSettingsRow(userId);
-  return toResult(row);
+  const providers = await db
+    .select({ provider: schema.userOAuthAccounts.provider })
+    .from(schema.userOAuthAccounts)
+    .where(eq(schema.userOAuthAccounts.userId, userId));
+  return {
+    ...toResult(row),
+    googleConnected: providers.some((p) => p.provider === 'google'),
+    appleConnected: providers.some((p) => p.provider === 'apple'),
+  };
 }
 
 /** PUT /api/settings — rate limit 5/heure/utilisateur. */
@@ -79,8 +91,7 @@ export async function updateSettings(
     .values({ userId, ...patch, updatedAt: new Date() })
     .onConflictDoUpdate({ target: schema.userSettings.userId, set: { ...patch, updatedAt: new Date() } });
 
-  const row = await getSettingsRow(userId);
-  return toResult(row);
+  return getSettings(userId);
 }
 
 // ── 2FA TOTP ───────────────────────────────────────────────

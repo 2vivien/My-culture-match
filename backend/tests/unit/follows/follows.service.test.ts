@@ -154,16 +154,66 @@ describe('getFollowRequests', () => {
   it('renvoie une liste vide sans requête supplementaire', async () => {
     await expect(getFollowRequests('me')).resolves.toEqual({ requests: [], count: 0, avatars: [] });
   });
+
+  // Séquence de selects : pending, profils, mes suivis directs, mes abonnements,
+  // réglages du demandeur (relationContext), ses relations entrantes/sortantes, positions.
+  const queueRequester = (profileVisibility: string) => {
+    h.select
+      .mockReturnValueOnce(chain([{ requesterId: 'r1', createdAt: new Date('2026-01-01T00:00:00Z') }]))
+      .mockReturnValueOnce(chain([{ id: 'r1', name: 'Bob', username: 'bob', avatar: 'a.png', isPrivate: true, country: 'France' }]))
+      .mockReturnValueOnce(chain([])) // mes follows vers r1
+      .mockReturnValueOnce(chain([{ followingId: 'm1' }])) // je suis m1
+      .mockReturnValueOnce(chain([{
+        userId: 'r1', profileVisibility, photosVisibility: 'everyone',
+        countryVisibility: 'everyone', relationshipStatusVisibility: 'everyone',
+      }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ followerId: 'm1', followingId: 'r1' }])) // m1 a suivi r1
+      .mockReturnValueOnce(chain([{ id: 'm1', username: 'mut' }]));
+  };
+
+  it('neutralise entièrement un profil masqué (pays et mutuals inclus) (#372)', async () => {
+    queueRequester('nobody');
+    const out = await getFollowRequests('me');
+    expect(out.requests).toHaveLength(1);
+    expect(out.requests[0]).toMatchObject({
+      id: 'r1', name: 'Utilisateur', username: 'user', avatar: null, country: null,
+      mutualCount: 0, mutualUsername: null,
+    });
+    expect(out.avatars).toEqual(['']);
+  });
+
+  it('expose les champs d’un profil visible', async () => {
+    queueRequester('everyone');
+    const out = await getFollowRequests('me');
+    expect(out.requests[0]).toMatchObject({
+      id: 'r1', name: 'Bob', username: 'bob', avatar: 'a.png', country: 'France',
+      mutualCount: 1, mutualUsername: 'mut',
+    });
+    expect(out.avatars).toEqual(['a.png']);
+  });
 });
 
 describe('followUser — unique source de vérité sociale', () => {
+  // canRequestFollow (#376) consomme : réglages de la cible, sortants, entrants, positions.
+  const queueRequestPolicy = (requestVisibility: string) => {
+    h.select
+      .mockReturnValueOnce(chain([{ requestVisibility }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+  };
+
   it('suit directement un profil public (ACCEPTED)', async () => {
     h.select
       .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
       .mockReturnValueOnce(chain([]))
-      .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]));
-    const ins = chain(undefined);
+    queueRequestPolicy('everyone');
+    h.select.mockReturnValueOnce(chain([]));
+    const ins = chain([{ followerId: 'me' }]);
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
@@ -179,7 +229,8 @@ describe('followUser — unique source de vérité sociale', () => {
       .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
       .mockReturnValueOnce(chain([]))
       .mockReturnValueOnce(chain([]));
-    const ins = chain(undefined);
+    queueRequestPolicy('everyone');
+    const ins = chain([{ followerId: 'me' }]);
     h.insert.mockReturnValue(ins);
 
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
@@ -200,6 +251,65 @@ describe('followUser — unique source de vérité sociale', () => {
     await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
     expect(h.insert).not.toHaveBeenCalled();
     expect(h.recordProductEvent).not.toHaveBeenCalled();
+    // #357 : un clic répété ne doit ni recompter ni renotifier/backfiller.
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.addFollower).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+  });
+
+  it('ne renotifie pas une demande PENDING déjà existante (#357)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([{ status: 'PENDING' }]));
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'PENDING', following: false });
+    expect(h.insert).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.emitToUser).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
+  });
+
+  it('ne compte pas un insert en conflit concurrent (#357)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([])); // aucune relation visible avant l'insert
+    queueRequestPolicy('everyone');
+    h.select.mockReturnValueOnce(chain([{ status: 'ACCEPTED' }])); // gagnant de la course, relu après conflit
+    h.insert.mockReturnValue(chain([])); // onConflictDoNothing : aucune ligne insérée
+
+    await expect(followUser('me', 'other')).resolves.toEqual({ status: 'ACCEPTED', following: true });
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.addFollower).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuse une création quand la cible n’accepte aucune demande (#376)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: false }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+    queueRequestPolicy('nobody');
+
+    await expect(followUser('me', 'other')).rejects.toMatchObject({ status: 403, code: 'FOLLOW_REQUESTS_CLOSED' });
+    expect(h.insert).not.toHaveBeenCalled();
+    expect(h.update).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
+    expect(h.recordProductEvent).not.toHaveBeenCalled();
+  });
+
+  it('refuse une demande privée hors du cercle autorisé (#376)', async () => {
+    h.select
+      .mockReturnValueOnce(chain([{ id: 'other', isPrivate: true }]))
+      .mockReturnValueOnce(chain([]))
+      .mockReturnValueOnce(chain([]));
+    queueRequestPolicy('friends'); // ni ami, ni ami d’ami, ni proche dans les flags ci-dessous
+
+    await expect(followUser('me', 'other')).rejects.toMatchObject({ status: 403, code: 'FOLLOW_REQUESTS_CLOSED' });
+    expect(h.insert).not.toHaveBeenCalled();
+    expect(h.createNotification).not.toHaveBeenCalled();
   });
 
   it('refuse de se suivre soi-même et les profils bloqués', async () => {

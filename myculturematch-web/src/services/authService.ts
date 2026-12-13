@@ -38,7 +38,7 @@ export const authService = {
   restoreSession(): boolean {
     // Le cookie HttpOnly authentifie la requête : aucun token persistant requis.
     this.getSession()
-      .then((session) => {
+      .then(async (session) => {
         // L'identité peut avoir changé depuis la dernière session : on ne
         // réutilise jamais un cache produit sous un autre compte.
         clearPersonalCaches();
@@ -51,25 +51,31 @@ export const authService = {
           avatar: session.user.avatar ?? undefined,
           role: session.user.role,
         });
-        // Le profil complet (username à jour, pays, tribus…) vient de /api/users/me
-        userService
-          .fetchCurrentUser()
-          .then((me) =>
-            store.loginUser({
-              name: me.name,
-              username: me.username,
-              avatar: me.avatar ?? undefined,
-              location: me.location ?? '',
-              country: me.country ?? '',
-              level: me.level,
-              tribes: me.tribes ?? [],
-              // Ne jamais écraser le rôle de la session par une valeur absente.
-              ...(me.role ? { role: me.role } : {}),
-            }),
-          )
-          .catch(() => undefined);
         store.setAuthenticated(true);
-        store.setOnboarded(true);
+        // Le profil complet (username à jour, pays, tribus…) vient de /api/users/me.
+        // L'onboarding repart de la valeur serveur (profileCompleted) : jamais forcée
+        // à « terminé » — un membre au profil incomplet doit retrouver l'onboarding.
+        // La relecture est attendue par la chaîne : authChecked ne passe à true
+        // qu'après, donc ni la garde ni le rendu ne tranchent avant la réponse.
+        try {
+          const me = await userService.fetchCurrentUser();
+          store.loginUser({
+            name: me.name,
+            username: me.username,
+            avatar: me.avatar ?? undefined,
+            location: me.location ?? '',
+            country: me.country ?? '',
+            level: me.level,
+            tribes: me.tribes ?? [],
+            // Ne jamais écraser le rôle de la session par une valeur absente.
+            ...(me.role ? { role: me.role } : {}),
+          });
+          // Absent (ancienne réponse) = on conserve l'ancien comportement ; seul un
+          // `false` explicite du serveur rouvre l'onboarding.
+          store.setOnboarded(me.profileCompleted !== false);
+        } catch {
+          store.setOnboarded(true);
+        }
       })
       .catch(() => {
         clearAuthToken();

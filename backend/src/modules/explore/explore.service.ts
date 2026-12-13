@@ -163,7 +163,8 @@ export async function getExploreData(userId: string) {
       tags: schema.posts.tags,
     })
     .from(schema.posts)
-    .where(and(sql`${schema.posts.type} in ('video', 'Video', 'reel', 'Reels')`, eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
+    // L'enum post_type ne connaît pas de type vidéo : une vidéo est un média joint au post.
+    .where(and(sql`exists (select 1 from jsonb_array_elements_text(${schema.posts.mediaUrls}) as u where lower(u) like '%.mp4%' or lower(u) like '%.webm%' or lower(u) like '%.mov%' or lower(u) like '%.m3u8%')`, eq(schema.posts.status, 'published'), isNull(schema.posts.deletedAt), readablePostCondition(userId)))
     .orderBy(desc(schema.posts.views))
     .limit(4);
 

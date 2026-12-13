@@ -142,7 +142,7 @@ export const SidebarNav = () => {
                   <span className="min-w-0">
                     <span className="block text-sm font-black text-zinc-900 dark:text-white">Flag Wars</span>
                     <span className="block text-[11px] font-semibold text-zinc-600 dark:text-zinc-300">Capturez les drapeaux !</span>
-                    <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">100K joueurs</span>
+                    <span className="block text-[10px] text-zinc-500 dark:text-zinc-400">Prototype · simulation locale</span>
                   </span>
                 </button>
               </div>

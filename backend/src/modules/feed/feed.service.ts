@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, gte, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, gt, gte, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { redis } from '../../infrastructure/redis';
 import { AppError } from '../../shared/utils/AppError';
@@ -8,7 +8,8 @@ import { CELEBRITY_FOLLOWER_THRESHOLD, followingKey } from './fanout';
 import { mergeFollowingCandidates, pairsFromWithScores } from './following.merge';
 import { getPostsByIds, type HydratedPost } from '../posts/posts.service';
 import { readablePostCondition } from '../tribes/tribes.access';
-import { sortHot, HOME_WINDOW_MS } from './feed.home';
+import { sortHot, hotRank, HOME_WINDOW_MS } from './feed.home';
+import { compareIdDesc, decodeFeedCursor, encodeFeedCursor, isAfterCursor } from './feed.cursor';
 import { scoreFeed, type FeedContext, type PostFeatures, type UserFeatures } from '../culture-engine/scoring';
 import { DEFAULT_COMMUNITY_CONFIG as C } from '../recommendation/config/community.config';
 import { applyCommunitySignal, applyFormatQuota } from '../recommendation/community/feed-community-signal';
@@ -49,27 +50,44 @@ function toFeatures(post: HydratedPost): PostFeatures {
 export type FeedFilter = 'following' | 'for-you' | 'popular' | 'new' | 'tribes';
 
 /** Fil d'accueil : posts publiés des tribus rejointes, classés « Hot ». Posts bloqués exclus. */
-async function getTribesHome(userId: string, limit: number, offset: number): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null } | null> {
+async function getTribesHome(userId: string, limit: number, cursorRaw?: string): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null } | null> {
   const memberships = await db.select({ tribeId: schema.tribeMembers.tribeId }).from(schema.tribeMembers).where(eq(schema.tribeMembers.userId, userId));
   if (memberships.length === 0) return null;
 
+  // Curseur keyset (#351) : l'ordre SQL (hot, created_at, id) est le même tuple
+  // que sortHot en mémoire — aucune répétition/omission entre pages.
+  const cursor = decodeFeedCursor(cursorRaw);
+  const hot = sql<number>`(SIGN(${schema.posts.score})::float * LOG(GREATEST(ABS(${schema.posts.score}), 1)) + EXTRACT(EPOCH FROM ${schema.posts.createdAt}) / 45000)`;
+  const conditions = [
+    inArray(schema.posts.tribeId, memberships.map((m) => m.tribeId)),
+    eq(schema.posts.status, 'published'),
+    gt(schema.posts.createdAt, new Date(Date.now() - HOME_WINDOW_MS)),
+  ];
+  if (cursor && cursor.t !== undefined) {
+    conditions.push(sql`(${hot}, ${schema.posts.createdAt}, ${schema.posts.id}) < (${cursor.k}, ${new Date(cursor.t)}, ${cursor.id})`);
+  }
   const rows = await db
-    .select({ id: schema.posts.id })
+    .select({ id: schema.posts.id, score: schema.posts.score, createdAt: schema.posts.createdAt })
     .from(schema.posts)
-    .where(and(
-      inArray(schema.posts.tribeId, memberships.map((m) => m.tribeId)),
-      eq(schema.posts.status, 'published'),
-      gt(schema.posts.createdAt, new Date(Date.now() - HOME_WINDOW_MS)),
-    ))
-    .orderBy(desc(schema.posts.createdAt))
+    .where(and(...conditions))
+    .orderBy(desc(hot), desc(schema.posts.createdAt), desc(schema.posts.id))
     .limit(FEED_CANDIDATES);
   if (rows.length === 0) return { posts: [], total: 0, nextCursor: null };
 
   const blocked = await blockedIds(userId);
   const hydrated = (await getPostsByIds(rows.map((r) => r.id), userId)).filter((p) => !blocked.has(p.author.id));
   const ordered = sortHot(hydrated);
-  const page = ordered.slice(offset, offset + limit);
-  return { posts: page, total: ordered.length, nextCursor: offset + page.length < ordered.length ? String(offset + page.length) : null };
+  const page = ordered.slice(0, limit);
+  const lastPage = page[page.length - 1];
+  const lastRow = rows[rows.length - 1] as (typeof rows)[number];
+  const boundary = lastPage ?? ordered[ordered.length - 1];
+  const hasMore = ordered.length > limit || rows.length === FEED_CANDIDATES;
+  const nextCursor = hasMore
+    ? encodeFeedCursor(boundary
+      ? { k: hotRank(boundary.score, boundary.createdAt), t: new Date(boundary.createdAt).getTime(), id: boundary.id }
+      : { k: hotRank(lastRow.score, lastRow.createdAt), t: new Date(lastRow.createdAt).getTime(), id: lastRow.id })
+    : null;
+  return { posts: page, total: ordered.length, nextCursor };
 }
 
 /**
@@ -81,17 +99,26 @@ export async function getGuestFeed(
   limit = 30,
   cursor?: string,
 ): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null }> {
-  const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
+  // Curseur keyset (#351) appliqué dans la requête : la fenêtre de candidats
+  // suit le curseur, les anciens posts restent atteignables.
+  const decoded = decodeFeedCursor(cursor);
+  const byNew = filter === 'new';
+  const keyset = decoded
+    ? byNew
+      ? or(lt(schema.posts.createdAt, new Date(decoded.k)), and(eq(schema.posts.createdAt, new Date(decoded.k)), lt(schema.posts.id, decoded.id)))
+      : or(lt(schema.posts.score, decoded.k), and(eq(schema.posts.score, decoded.k), lt(schema.posts.id, decoded.id)))
+    : undefined;
   const rows = await db
-    .select({ id: schema.posts.id })
+    .select({ id: schema.posts.id, score: schema.posts.score, createdAt: schema.posts.createdAt })
     .from(schema.posts)
     .where(and(
       eq(schema.posts.status, 'published'),
       isNull(schema.posts.deletedAt),
       readablePostCondition(''),
       gt(schema.posts.createdAt, new Date(Date.now() - FOR_YOU_WINDOW_MS)),
+      keyset,
     ))
-    .orderBy(filter === 'new' ? desc(schema.posts.createdAt) : desc(schema.posts.score))
+    .orderBy(byNew ? desc(schema.posts.createdAt) : desc(schema.posts.score), desc(schema.posts.id))
     .limit(FEED_CANDIDATES);
   const postIds = rows.map((r) => r.id);
   if (postIds.length === 0) return { posts: [], total: 0, nextCursor: null };
@@ -99,8 +126,14 @@ export async function getGuestFeed(
   // viewerId vide : aucun like/save/vote personnel ne peut correspondre.
   const hydrated = await getPostsByIds(postIds, '');
   const visible = hydrated.filter((p) => p.status === 'published');
-  const page = visible.slice(offset, offset + limit);
-  const nextCursor = offset + page.length < visible.length ? String(offset + page.length) : null;
+  const page = visible.slice(0, limit);
+  const hasMore = visible.length > limit || rows.length === FEED_CANDIDATES;
+  const lastVisible = page[page.length - 1] ?? visible[visible.length - 1];
+  const lastRow = rows[rows.length - 1] as (typeof rows)[number];
+  const boundary = lastVisible
+    ? { k: byNew ? new Date(lastVisible.createdAt).getTime() : lastVisible.score, id: lastVisible.id }
+    : { k: byNew ? new Date(lastRow.createdAt).getTime() : lastRow.score, id: lastRow.id };
+  const nextCursor = hasMore ? encodeFeedCursor(boundary) : null;
   return { posts: page, total: visible.length, nextCursor };
 }
 
@@ -159,10 +192,10 @@ export async function getFeed(
   limit = 30,
   cursor?: string,
 ): Promise<{ posts: HydratedPost[]; total: number; nextCursor: string | null }> {
-  const offset = cursor ? parseInt(cursor, 10) || 0 : 0;
+  const decoded = decodeFeedCursor(cursor);
   let filter: Exclude<FeedFilter, 'tribes'>;
   if (requested === 'tribes') {
-    const home = await getTribesHome(userId, limit, offset);
+    const home = await getTribesHome(userId, limit, cursor);
     if (home) return withImpression(home, userId);
     filter = 'for-you';
   } else {
@@ -188,7 +221,7 @@ export async function getFeed(
       .select({ id: schema.posts.id, authorId: schema.posts.authorId })
       .from(schema.posts)
       .where(and(eq(schema.posts.status, 'published'), readablePostCondition(userId), gt(schema.posts.createdAt, new Date(Date.now() - FOR_YOU_WINDOW_MS))))
-      .orderBy(desc(schema.posts.createdAt))
+      .orderBy(desc(schema.posts.createdAt), desc(schema.posts.id))
       .limit(FEED_CANDIDATES);
     postIds = rows.map((r) => r.id);
   }
@@ -249,23 +282,28 @@ export async function getFeed(
     return { post, score: applyCommunitySignal(scoreFeed(toFeatures(post), user, ctx), cPost, C, enabled) };
   });
 
-  // Le départage par id est un ajout V2 : main conserve l'ordre instable des scores égaux.
-  const tieBreak = (a: typeof scored[number], b: typeof scored[number]) => (v2 ? a.post.id.localeCompare(b.post.id) : 0);
-  scored.sort((a, b) => (filter === 'new'
-    ? new Date(b.post.createdAt).getTime() - new Date(a.post.createdAt).getTime() || tieBreak(a, b)
-    : b.score - a.score || tieBreak(a, b)));
+  // Ordre total déterministe (#351) : clé de classement desc, puis id desc
+  // (points de code). Le curseur keyset remplace l'offset : les items après
+  // le curseur sont sélectionnés sur la liste déjà triée/filtrée (bloqués,
+  // vus V2), donc insertion concurrente ne répète ni n'omet rien.
+  const keyOf = (s: typeof scored[number]) => (filter === 'new' ? new Date(s.post.createdAt).getTime() : s.score);
+  scored.sort((a, b) => keyOf(b) - keyOf(a) || compareIdDesc(a.post.id, b.post.id));
+  const filtered = decoded ? scored.filter((s) => isAfterCursor(keyOf(s), s.post.id, decoded)) : scored;
 
   const k = resolveFeedPageLimit(limit, v2);
   let consumed: number;
   let page: HydratedPost[];
   if (enabled) {
-    const quota = applyFormatQuota(scored.slice(offset).map((s) => s.post), k, C);
-    page = quota.items; consumed = offset + quota.consumed;
+    const quota = applyFormatQuota(filtered.map((s) => s.post), k, C);
+    page = quota.items; consumed = quota.consumed;
   } else {
-    const paged = paginateFeed<HydratedPost>(scored.map((s) => s.post), offset, limit, v2);
+    const paged = paginateFeed<HydratedPost>(filtered.map((s) => s.post), 0, limit, v2);
     page = paged.items; consumed = paged.consumed;
   }
-  const nextCursor = consumed < scored.length ? String(consumed) : null;
+  const boundary = consumed > 0 ? filtered[consumed - 1] : undefined;
+  const nextCursor = boundary && consumed < filtered.length
+    ? encodeFeedCursor({ k: keyOf(boundary), id: boundary.post.id })
+    : null;
   if (v2 && page.length > 0) { await redis.sadd(seenKey, ...page.map((p) => p.id)); await redis.expire(seenKey, C.ttl.seen * 60); }
   return withImpression({ posts: page, total: scored.length, nextCursor }, userId);
 }
