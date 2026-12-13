@@ -2,23 +2,33 @@
 import { z } from 'zod';
 import type { LoveSearchCriteria } from './love.ai';
 import type { SensitiveCategory } from './love.guardrails';
-import type { LoveSearchResult } from './love.types';
 
 export const loveConversationSchema = z.object({
   messages: z.array(z.string().trim().min(1).max(1000)).min(1).max(12),
 });
 
+/**
+ * Sortie d'un tour de conversation (#345) : jamais de profils. Au mieux une proposition de
+ * recherche signée, que seule une action explicite de l'utilisateur exécute (POST /love/searches).
+ */
 export type LoveConversationResult = {
   reply: string;
-  phase: 'clarifying' | 'results';
+  phase: 'clarifying' | 'proposal';
   criteria: LoveSearchCriteria;
   missing: string[];
   remainingSearches: number;
   ignored: SensitiveCategory[];
-  results?: LoveSearchResult[];
-  /** Question optionnelle (préférence de communication) : l'utilisateur peut la passer/cacher. */
-  followUp?: string;
+  /** Présente uniquement en phase `proposal`. */
+  confirmation?: { token: string; criteriaHash: string; expiresAt: string };
 };
+
+/** POST /love/searches : critères proposés renvoyés tels quels + jeton de confirmation. */
+export const loveSearchConfirmSchema = z.object({
+  criteria: z.record(z.unknown()),
+  confirmationToken: z.string().min(20).max(2048),
+}).strict();
+
+export const PROPOSAL_REPLY = 'J’ai ce qu’il me faut. Vérifie les critères ci-dessous, puis lance la recherche quand tu veux : je ne la lance pas sans ton accord.';
 
 /**
  * Question de suivi sur la préférence de communication, seulement quand ni le profil
@@ -40,10 +50,23 @@ export function missingCriteria(criteria: LoveSearchCriteria): string[] {
   return missing;
 }
 
-export function replyFor(missing: string[], hasResults: boolean): string {
-  if (hasResults) return 'Voilà ma sélection. J’ai gardé seulement les 4 profils les plus pertinents selon tes critères et les règles de consentement.';
+/** Question de clarification sur le premier critère obligatoire manquant (aucun appel moteur). */
+export function replyForClarify(missing: string[]): string {
   if (missing[0] === 'gender') return 'D’accord. Tu recherches plutôt une femme, un homme, ou tu es ouvert aux deux ?';
   if (missing[0] === 'age') return 'Très bien. Tu as une tranche d’âge en tête, ou tu préfères que je laisse ce critère ouvert ?';
   if (missing[0] === 'goal') return 'Et côté relation, tu recherches plutôt quelque chose de sérieux, sans engagement, ou tu préfères voir où ça mène ?';
-  return 'J’ai compris. Je prépare une sélection qui correspond au mieux à ta recherche.';
+  return 'J’ai compris. Peux-tu préciser un peu ta recherche ?';
+}
+
+export const EMPTY_RESULTS_REPLY =
+  'Je n’ai trouvé aucun profil qui respecte à la fois tes critères et les règles de consentement pour le moment. Tu peux élargir la tranche d’âge, la distance ou l’objectif, puis relancer.';
+
+/**
+ * Texte de la phase résultats, dérivé uniquement du nombre de profils renvoyés par le moteur (#345) :
+ * zéro résultat produit un état vide explicite, jamais un message de succès.
+ */
+export function replyForOutcome(count: number): string {
+  if (count <= 0) return EMPTY_RESULTS_REPLY;
+  if (count === 1) return 'Voilà le seul profil qui correspond à tes critères et aux règles de consentement.';
+  return `Voilà ${count} profils qui correspondent à tes critères et aux règles de consentement, dans l’ordre calculé par le moteur.`;
 }

@@ -43,3 +43,27 @@ export async function consumeLoveQuota(kind: LoveQuotaKind, userId: string, now 
   if (state.exceeded) throw AppError.tooMany(quotaExceededMessage(kind, limit), quotaErrorCode(kind));
   return state;
 }
+
+/**
+ * #345 : consommation du quota search remboursable. Si le moteur est en panne, l'utilisateur
+ * n'a reçu aucune sélection : l'unité consommée est rendue (retrait du membre exact du ZSET).
+ */
+export async function consumeLoveSearchQuotaRefundable(
+  userId: string, now = new Date(),
+): Promise<{ state: LoveQuotaState; refund: () => Promise<void> }> {
+  const limit = loveQuotaLimit('search');
+  if (limit === 0) return { state: evaluateQuota(0, 0), refund: async () => undefined };
+  const key = loveQuotaKey('search', userId, now);
+  const member = quotaMember(now);
+  const cutoff = slidingWindowCutoff(now, env.LOVE_SEARCH_WINDOW_DAYS);
+  await redis.zremrangebyscore(key, '-inf', cutoff);
+  await redis.zadd(key, now.getTime(), member);
+  await redis.expire(key, env.LOVE_SEARCH_WINDOW_DAYS * 86400 + 60);
+  const state = evaluateQuota(await redis.zcard(key), limit);
+  const refund = async () => { await redis.zrem(key, member); };
+  if (state.exceeded) {
+    // Comportement identique à consumeLoveQuota : la tentative refusée reste comptée.
+    throw AppError.tooMany(quotaExceededMessage('search', limit), quotaErrorCode('search'));
+  }
+  return { state, refund };
+}

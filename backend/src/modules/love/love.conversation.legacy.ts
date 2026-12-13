@@ -1,11 +1,12 @@
-/** Conversation legacy (flag off) : quota search consommé avant tout appel LLM, inchangé. */
+/** Conversation legacy (flag off) : quota search consommé avant tout appel LLM ; moteur lancé seulement par POST /love/searches (#345). */
 import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
-import { searchLoveWithCriteria, assertLoveAdultUser } from './love.service';
+import { assertLoveAdultUser } from './love.admissibility';
+import { issueSearchConfirmation } from './love.search-confirmation';
 import { consumeLoveQuota } from './love.quota.service';
 import { profileSearchDefaults } from './love.profile';
 import { detectSensitiveCategories, sensitiveNotice } from './love.guardrails';
 import { getLoveProfileAnswers } from './love.profile.service';
-import { missingCriteria, preferencesFollowUp, replyFor, type LoveConversationResult } from './love.conversation.shared';
+import { missingCriteria, PROPOSAL_REPLY, replyForClarify, type LoveConversationResult } from './love.conversation.shared';
 
 export async function handleLoveConversationLegacy(userId: string, messages: string[]): Promise<LoveConversationResult> {
   await assertLoveAdultUser(userId);
@@ -23,19 +24,12 @@ export async function handleLoveConversationLegacy(userId: string, messages: str
     applied = validateCriteria(criteria);
   } catch {
     const missing = missingCriteria(criteria);
-    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
   const missing = missingCriteria(applied);
   if (missing.length > 0) {
-    return { reply: replyFor(missing, false) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
+    return { reply: replyForClarify(missing) + notice, phase: 'clarifying', criteria: applied, missing, remainingSearches: quota.remaining ?? -1, ignored };
   }
-  const result = await searchLoveWithCriteria(userId, applied, { skipQuota: true });
-  const returnedCriteria: LoveSearchCriteria = {
-    ...applied, ...result.criteria,
-    ...(applied.distanceKm !== undefined ? { distanceKm: applied.distanceKm } : {}),
-    ...(applied.relationshipGoal !== undefined ? { relationshipGoal: applied.relationshipGoal } : {}),
-    ...(applied.communication !== undefined ? { communication: applied.communication } : {}),
-    ...(applied.conflictStyle !== undefined ? { conflictStyle: applied.conflictStyle } : {}),
-  };
-  return { reply: replyFor([], true) + notice, phase: 'results', criteria: returnedCriteria, missing: [], remainingSearches: quota.remaining ?? -1, results: result.results, ignored, followUp: preferencesFollowUp(Boolean(applied.communication ?? profile?.communication)) };
+  // #345 : même contrat que la V2, proposition signée ; le moteur n'est lancé que par POST /love/searches.
+  return { reply: PROPOSAL_REPLY + notice, phase: 'proposal', criteria: applied, missing: [], remainingSearches: quota.remaining ?? -1, ignored, confirmation: issueSearchConfirmation(userId, applied) };
 }

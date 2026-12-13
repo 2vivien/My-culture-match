@@ -8,6 +8,8 @@ export interface LoveChatMessage {
   content: string;
   criteria?: string[];
   results?: LoveSearchResult[];
+  /** Proposition de recherche en attente du clic de l'utilisateur (#345). */
+  proposal?: { criteria: Record<string, unknown>; token: string; used?: boolean };
 }
 
 export interface LoveConversation {

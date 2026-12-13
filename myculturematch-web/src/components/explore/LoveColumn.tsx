@@ -18,7 +18,7 @@ import { isQuotaExhausted } from '@/src/lib/loveQuota';
 const WELCOME = 'Salut. Je vais t’aider à trouver des personnes qui correspondent vraiment à ce que tu recherches. Dis-moi simplement le type de personne que tu aimerais rencontrer.';
 
 type Role = 'user' | 'assistant';
-type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[] };
+type ChatMessage = { id: string; role: Role; content: string; criteria?: string[]; results?: LoveSearchResult[]; proposal?: { criteria: Record<string, unknown>; token: string; used?: boolean } };
 
 const QUICK_PROMPTS = [
   'Une personne proche de ma région qui aime voyager',
@@ -105,11 +105,35 @@ export const LoveColumn: React.FC = () => {
       const data = await loveService.conversation(history);
       const chips = data.criteria ? chipLabels(data.criteria) : [];
       setCriteriaChips(chips);
-      if (data.results?.length) setResults(data.results);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.followUp ? `${data.reply}\n${data.followUp}` : data.reply, criteria: chips, results: data.results }]);
+      // #345 : un tour ne lance jamais le moteur ; une proposition attend le clic de l'utilisateur.
+      const proposal = data.phase === 'proposal' && data.confirmation ? { criteria: data.criteria, token: data.confirmation.token } : undefined;
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: data.reply, criteria: chips, proposal }]);
     } catch (e) {
-      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.' }]);
+      // Échec : aucune ancienne carte ne reste affichée comme si elle répondait à cette demande.
+      setResults([]);
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.', results: [] }]);
+    } finally { setTyping(false); setLoading(false); }
+  };
+
+  /** Action explicite de l'utilisateur : seule voie qui lance le moteur Love (#345). */
+  const runSearch = async (messageId: string, proposal: NonNullable<ChatMessage['proposal']>) => {
+    if (loading || proposal.used || isQuotaExhausted(quota)) return;
+    setLoading(true); setTyping(true);
+    setMessages((m) => m.map((x) => (x.id === messageId && x.proposal ? { ...x, proposal: { ...x.proposal, used: true } } : x)));
+    try {
+      const out = await loveService.confirmSearch(proposal.criteria, proposal.token);
+      // Chaque réponse du moteur remplace la sélection, y compris par une liste vide.
+      setResults(out.results);
+      setPassed({});
+      setQuota((q) => (out.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - out.remainingSearches, remaining: out.remainingSearches }));
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: out.followUp ? `${out.reply}\n${out.followUp}` : out.reply, results: out.results }]);
+    } catch (e) {
+      setResults([]);
+      // Panne moteur : le serveur a libéré la proposition, l'utilisateur peut réessayer.
+      const retryable = e instanceof ApiError && e.code === 'LOVE_ENGINE_UNAVAILABLE';
+      if (retryable) setMessages((m) => m.map((x) => (x.id === messageId && x.proposal ? { ...x, proposal: { ...x.proposal, used: false } } : x)));
+      setMessages((m) => [...m, { id: crypto.randomUUID(), role: 'assistant', content: e instanceof Error ? e.message : 'Je n’arrive pas à lancer cette recherche pour le moment.', results: [] }]);
     } finally { setTyping(false); setLoading(false); }
   };
 
@@ -141,22 +165,42 @@ export const LoveColumn: React.FC = () => {
     setLiked({});
   };
   const visibleResults = useMemo(() => results.filter((r) => !passed[r.id]), [results, passed]);
-  const lastResultsId = useMemo(() => [...messages].reverse().find((m) => m.results?.length)?.id, [messages]);
+  /** Dernière réponse issue du moteur, vide comprise : seules ses cartes restent affichées (#345). */
+  const lastResultsId = useMemo(() => [...messages].reverse().find((m) => m.role === 'assistant' && m.results !== undefined)?.id, [messages]);
 
   /** Ouvre le profil complet de la personne proposée (pas de conversation sans acceptation). */
   const openProfile = (id: string) => { setSelectedProfileUserId(id); setActiveTab('Totem'); };
 
   /** Sélection de profils rendue comme faisant partie de la conversation avec l'IA. */
+  const lastProposalId = useMemo(() => [...messages].reverse().find((m) => m.role === 'assistant' && (m.proposal || m.results !== undefined))?.id, [messages]);
+
+  /** Bouton de confirmation : affiché sous la dernière proposition non utilisée (#345). */
+  const renderProposal = (message: ChatMessage) => {
+    const proposal = message.proposal;
+    if (!proposal || proposal.used || message.id !== lastProposalId) return null;
+    return (
+      <div className="pl-2 pt-1">
+        <button type="button" data-testid="love-run-search" onClick={() => runSearch(message.id, proposal)} disabled={loading || isQuotaExhausted(quota)} className="flex items-center gap-1.5 rounded-full bg-[#e77259] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-40">
+          <Search className="h-3.5 w-3.5" />Lancer la recherche
+        </button>
+      </div>
+    );
+  };
+
   const renderCards = (message: ChatMessage) => {
-    const cards = (message.results ?? []).filter((r) => !passed[r.id]);
+    // Une sélection remplacée par une recherche plus récente (vide ou échouée) n'est plus affichée.
+    if (message.results === undefined || message.id !== lastResultsId) return null;
+    if (message.results.length === 0) {
+      return <p className="pl-2 pt-1 text-xs text-app-gray" data-testid="love-empty-results">Aucun profil à afficher pour cette recherche.</p>;
+    }
+    const cards = message.results.filter((r) => !passed[r.id]);
     if (!cards.length) return null;
-    const isLast = message.id === lastResultsId;
     return (
       <div className="pl-2 pt-1">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {cards.map((match) => <MatchCard key={match.id} match={match} liked={Boolean(liked[match.id])} onLike={() => like(match.id)} onPass={() => pass(match.id)} onProfile={() => openProfile(match.id)} />)}
         </div>
-        {isLast && visibleResults.length > 0 && (
+        {visibleResults.length > 0 && (
           <button onClick={() => send('Propose-moi 4 autres personnes avec les mêmes critères')} disabled={loading || isQuotaExhausted(quota)} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" />Autres profils</button>
         )}
       </div>
@@ -190,7 +234,7 @@ export const LoveColumn: React.FC = () => {
           {inOnboarding ? (
             <LoveOnboarding embedded onDone={onProfileSaved} initialAnswers={editingProfile ? profileQuery.data?.answers ?? null : null} suggestions={profileQuery.data?.suggestions ?? null} onCancel={() => setEditingProfile(false)} />
           ) : <div className="mx-auto max-w-3xl space-y-4">
-          {messages.map((message) => <React.Fragment key={message.id}><motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[88%] rounded-[24px] px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-[#e77259] text-white' : 'rounded-bl-md bg-app-muted text-app-text'}`}><p>{message.content}</p>{message.criteria && message.criteria.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.criteria.map((c) => <span key={c} className="rounded-full border border-current/10 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-app-text dark:bg-black/10">{c}</span>)}</div>}</div></motion.div>{renderCards(message)}</React.Fragment>)}
+          {messages.map((message) => <React.Fragment key={message.id}><motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[88%] rounded-[24px] px-4 py-3 text-sm leading-6 ${message.role === 'user' ? 'rounded-br-md bg-[#e77259] text-white' : 'rounded-bl-md bg-app-muted text-app-text'}`}><p>{message.content}</p>{message.criteria && message.criteria.length > 0 && <div className="mt-3 flex flex-wrap gap-1.5">{message.criteria.map((c) => <span key={c} className="rounded-full border border-current/10 bg-white/60 px-2.5 py-1 text-[11px] font-semibold text-app-text dark:bg-black/10">{c}</span>)}</div>}</div></motion.div>{renderProposal(message)}{renderCards(message)}</React.Fragment>)}
           {typing && <div className="flex justify-start"><div className="rounded-[24px] rounded-bl-md bg-app-muted px-4 py-3"><span className="inline-flex gap-1"><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:120ms]" /><i className="h-1.5 w-1.5 animate-bounce rounded-full bg-app-gray [animation-delay:240ms]" /></span></div></div>}
           {criteriaChips.length > 0 && <div className="flex flex-wrap gap-2 pl-2">{criteriaChips.map((c) => <span key={c} className="rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs font-medium text-app-gray">{c}</span>)}</div>}
           <div ref={endRef} />

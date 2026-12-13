@@ -11,7 +11,11 @@ export const criteriaSchema = z.object({
   distanceKm: z.number().min(1).max(5000).optional(),
   communication: z.enum(['frequent', 'daily', 'weekly', 'spontaneous', 'none']).optional(),
   conflictStyle: z.enum(['immediate', 'distance', 'reflect', 'written', 'depends']).optional(),
-}).superRefine((v, ctx) => {
+})
+  // #345 : sortie fermée. Toute propriété inconnue (identifiant de profil, score, rang…) invalide
+  // la sortie du modèle, qui retombe alors sur l'analyse déterministe ; rien n'est retiré en silence.
+  .strict()
+  .superRefine((v, ctx) => {
   if (v.ageMin !== undefined && v.ageMax !== undefined && v.ageMin > v.ageMax) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['ageMin'], message: 'ageMin must be <= ageMax' });
   }
