@@ -100,10 +100,23 @@ export const useUIStore = create<UIState>()(
     }),
     {
       name: 'ui-store',
-      // Toujours fermée au rechargement, même si le store est persisté.
+      // Seules les préférences d'interface sont persistées (#360). Les données
+      // métier (likedPosts, notificationsCount, références de conversations…)
+      // ne le sont plus : elles sont relues au serveur (réconciliation du feed,
+      // compteurs de notifications) et ne doivent jamais fuiter d'un compte
+      // à l'autre au rechargement.
+      version: 1,
+      partialize: (state) => ({ isSidebarCollapsed: state.isSidebarCollapsed }),
+      // v0 → v1 : l'ancien blob contenait tout l'état, champs métier inclus.
+      // On n'en garde que la préférence d'interface ; le reste est purgé dès
+      // la prochaine écriture du store.
+      migrate: (persisted) => {
+        const previous = persisted as Partial<UIState> | undefined;
+        return { isSidebarCollapsed: previous?.isSidebarCollapsed ?? false };
+      },
       merge: (persisted, current) => ({
         ...current,
-        ...(persisted as Partial<UIState>),
+        isSidebarCollapsed: (persisted as { isSidebarCollapsed?: boolean } | undefined)?.isSidebarCollapsed ?? current.isSidebarCollapsed,
         isAuthModalOpen: false,
         chatScope: 'friends',
       }),
