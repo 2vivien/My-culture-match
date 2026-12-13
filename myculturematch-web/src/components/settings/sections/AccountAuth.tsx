@@ -1,24 +1,25 @@
 import React from 'react';
 import { Chrome, Apple } from 'lucide-react';
+import type { TwoFactorStartResult } from '@/src/services/settingsService';
 import { ConnectionRow } from '../rows/ConnectionRow';
 import { TwoFactorRow } from '../rows/TwoFactorRow';
 
 interface AccountAuthProps {
   googleConnected: boolean;
-  setGoogleConnected: (val: boolean) => void;
   appleConnected: boolean;
-  setAppleConnected: (val: boolean) => void;
   twoFactor: boolean;
-  setTwoFactor: (val: boolean) => void;
+  onStartTwoFactor: () => Promise<TwoFactorStartResult>;
+  onVerifyTwoFactor: (code: string) => Promise<unknown>;
+  onDisableTwoFactor: (code: string) => Promise<unknown>;
 }
 
 export const AccountAuth: React.FC<AccountAuthProps> = ({
   googleConnected,
-  setGoogleConnected,
   appleConnected,
-  setAppleConnected,
   twoFactor,
-  setTwoFactor,
+  onStartTwoFactor,
+  onVerifyTwoFactor,
+  onDisableTwoFactor,
 }) => {
   return (
     <div>
@@ -29,18 +30,21 @@ export const AccountAuth: React.FC<AccountAuthProps> = ({
         <ConnectionRow
           icon={<Chrome className="w-5 h-5 text-app-gray dark:text-zinc-400" />}
           title="Google"
-          description="Connect to log in to MyCultureMatch with your Google account"
+          description="Linking happens when you sign in with Google using this account's e-mail; the status below is the server record."
           isConnected={googleConnected}
-          onToggle={() => setGoogleConnected(!googleConnected)}
         />
         <ConnectionRow
           icon={<Apple className="w-5 h-5 text-app-gray dark:text-zinc-400" />}
           title="Apple"
-          description="Connect to log in to MyCultureMatch with your Apple account"
+          description="Apple sign-in is not available in the web app yet; the status below is the server record."
           isConnected={appleConnected}
-          onToggle={() => setAppleConnected(!appleConnected)}
         />
-        <TwoFactorRow twoFactor={twoFactor} setTwoFactor={setTwoFactor} />
+        <TwoFactorRow
+          twoFactor={twoFactor}
+          onStartTwoFactor={onStartTwoFactor}
+          onVerifyTwoFactor={onVerifyTwoFactor}
+          onDisableTwoFactor={onDisableTwoFactor}
+        />
       </div>
     </div>
   );

@@ -6,7 +6,8 @@ interface ConnectionRowProps {
   title: string;
   description: string;
   isConnected: boolean;
-  onToggle: () => void;
+  /** Absent = aucun lien/déliaison possible ici : on affiche l'état serveur en lecture seule. */
+  onToggle?: () => void;
 }
 
 export const ConnectionRow: React.FC<ConnectionRowProps> = ({
@@ -32,17 +33,23 @@ export const ConnectionRow: React.FC<ConnectionRowProps> = ({
         </div>
       </div>
       
-      <button
-        onClick={onToggle}
-        className={cn(
-          "px-5 py-2 rounded-full text-sm font-black transition-all cursor-pointer",
-          isConnected 
-            ? "border border-app-border hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900 text-app-black dark:text-zinc-200" 
-            : "bg-zinc-800 dark:bg-zinc-700 hover:bg-zinc-700 text-white"
-        )}
-      >
-        {isConnected ? 'Disconnect' : 'Connect'}
-      </button>
+      {onToggle ? (
+        <button
+          onClick={onToggle}
+          className={cn(
+            "px-5 py-2 rounded-full text-sm font-black transition-all cursor-pointer",
+            isConnected
+              ? "border border-app-border hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900 text-app-black dark:text-zinc-200"
+              : "bg-zinc-800 dark:bg-zinc-700 hover:bg-zinc-700 text-white"
+          )}
+        >
+          {isConnected ? 'Disconnect' : 'Connect'}
+        </button>
+      ) : (
+        <span className="shrink-0 rounded-md border border-app-border dark:border-zinc-800 px-3 py-1.5 text-xs font-bold text-app-gray dark:text-zinc-300">
+          {isConnected ? 'Connected' : 'Not linked'}
+        </span>
+      )}
     </div>
   );
 };

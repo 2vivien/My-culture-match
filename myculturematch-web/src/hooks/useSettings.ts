@@ -1,20 +1,37 @@
 import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsService } from '@/src/services/settingsService';
+import type { UserSettings } from '@/src/types/settings';
 
 export type SettingsTab = 'Account' | 'Profile' | 'Privacy' | 'Trust & Safety' | 'Preferences' | 'Notifications' | 'Email';
 
 export function useSettings() {
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<SettingsTab>('Account');
   const [email, setEmailState] = useState('');
   const [gender, setGenderState] = useState('');
   const [isEditingGender, setIsEditingGender] = useState(false);
   const [isEditingLocation, setIsEditingLocation] = useState(false);
   const { data: settings, isLoading, error } = useQuery({ queryKey: ['settings'], queryFn: settingsService.getSettings, staleTime: 1000 * 60 * 5 });
-  const setGender = async (val: string) => { setGenderState(val); await settingsService.updateSettings({ gender: val }); };
-  const setLocationType = async (val: string) => { await settingsService.updateSettings({ locationType: val }); };
-  const setGoogleConnected = async (val: boolean) => { await settingsService.updateSettings({ googleConnected: val }); };
-  const setAppleConnected = async (val: boolean) => { await settingsService.updateSettings({ appleConnected: val }); };
-  const setTwoFactor = async (val: boolean) => { await settingsService.updateSettings({ twoFactor: val }); };
-  return { activeTab, setActiveTab, email, onEmailChanged: setEmailState, gender, setGender, isEditingGender, setIsEditingGender, locationType: settings?.locationType ?? '', setLocationType, isEditingLocation, setIsEditingLocation, googleConnected: settings?.googleConnected ?? false, setGoogleConnected, appleConnected: settings?.appleConnected ?? false, setAppleConnected, twoFactor: settings?.twoFactor ?? false, setTwoFactor, isLoading, error };
+
+  /** État confirmé par le serveur : on remplace le cache par la réponse du PUT/2FA. */
+  const applyConfirmed = (saved: UserSettings) => queryClient.setQueryData<UserSettings>(['settings'], saved);
+
+  const setGender = async (val: string) => { setGenderState(val); applyConfirmed(await settingsService.updateSettings({ gender: val })); };
+  const setLocationType = async (val: string) => { applyConfirmed(await settingsService.updateSettings({ locationType: val })); };
+
+  // 2FA : parcours TOTP dédié — jamais le PUT settings (le schéma strict le rejette).
+  const startTwoFactor = () => settingsService.startTwoFactor();
+  const verifyTwoFactor = async (code: string) => {
+    const saved = await settingsService.verifyTwoFactor(code);
+    applyConfirmed(saved);
+    return saved;
+  };
+  const disableTwoFactor = async (code: string) => {
+    const saved = await settingsService.disableTwoFactor(code);
+    applyConfirmed(saved);
+    return saved;
+  };
+
+  return { activeTab, setActiveTab, email, onEmailChanged: setEmailState, gender, setGender, isEditingGender, setIsEditingGender, locationType: settings?.locationType ?? '', setLocationType, isEditingLocation, setIsEditingLocation, googleConnected: settings?.googleConnected ?? false, appleConnected: settings?.appleConnected ?? false, twoFactor: settings?.twoFactor ?? false, onStartTwoFactor: startTwoFactor, onVerifyTwoFactor: verifyTwoFactor, onDisableTwoFactor: disableTwoFactor, isLoading, error };
 }
