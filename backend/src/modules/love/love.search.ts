@@ -4,7 +4,6 @@ import { AppError } from '../../shared/utils/AppError';
 import { parseLoveQuery, validateCriteria, type LoveSearchCriteria } from './love.ai';
 import { admissibleCandidates } from './love.admissibility';
 import { LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, TOP_K } from './love.config';
-import { recordLoveEvent } from './love.events';
 import { withSearchGoal, withSearchPreferences, withSearchRadius } from './love.features';
 import { mapKeywordsToLifestyle } from './love.keywords';
 import { loadPairContexts } from './love.interactions';
@@ -62,6 +61,5 @@ export async function searchLoveV2WithCriteria(
     unavailable: entry.score.unavailable,
   }));
   loveCardsDisplayedTotal.inc(results.length);
-  await Promise.all(ranked.map((entry, index) => recordLoveEvent(userId, entry.row.id, 'impression', index + 1, entry.score.raw, entry.score.confidence)));
   return { query, criteria, results, remainingSearches: quota.remaining ?? -1 };
 }
