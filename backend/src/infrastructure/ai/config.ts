@@ -8,6 +8,7 @@
  */
 import { z } from 'zod';
 import { logger } from '../../middleware/logger';
+import { createAnthropicLlm } from './anthropic';
 import { createFakeLlm } from './fake';
 import { createOpenAiCompatibleLlm } from './openai-compatible';
 import type { StructuredLlm } from './structured-llm';
@@ -62,7 +63,6 @@ export function createStructuredLlm(config: AiConfig | null = resolveAiConfig())
   switch (config.provider) {
     case 'fake': return createFakeLlm(undefined, config.model);
     case 'openai_compatible': return createOpenAiCompatibleLlm({ model: config.model, apiKey: config.apiKey!, baseUrl: config.baseUrl });
-    // Second adaptateur : #348-c. D'ici là, pas de LLM plutôt qu'un appel au mauvais format.
-    case 'anthropic': return null;
+    case 'anthropic': return createAnthropicLlm({ model: config.model, apiKey: config.apiKey!, baseUrl: config.baseUrl });
   }
 }
