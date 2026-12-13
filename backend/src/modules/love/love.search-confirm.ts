@@ -10,6 +10,7 @@
  */
 import { env } from '../../config/env';
 import { AppError } from '../../shared/utils/AppError';
+import { loveSearchOutcomesTotal, loveSnapshotItemsTotal, rankBucket } from '../../infrastructure/monitoring/metrics';
 import { validateCriteria, type LoveSearchCriteria } from './love.ai';
 import { assertLoveAdultUser } from './love.admissibility';
 import { LAMBDA_MMR_TOP4, MAX_PER_COUNTRY_TOP4, MAX_PER_GOAL_TOP4, TOP_K } from './love.config';
@@ -86,9 +87,11 @@ export async function runConfirmedLoveSearch(userId: string, input: { snapshotId
   } catch (error) {
     if (error instanceof AppError && error.code === LOVE_ENGINE_UNAVAILABLE) {
       // Aucune sélection produite : quota rendu, proposition de nouveau utilisable.
+      loveSearchOutcomesTotal.inc({ outcome: 'engine_unavailable' });
       await quota?.refund();
       await releaseSnapshotClaim(userId, claimed.id);
     } else {
+      loveSearchOutcomesTotal.inc({ outcome: 'failed' });
       await failSnapshot(userId, claimed.id, error instanceof AppError ? error.code : 'LOVE_SEARCH_FAILED');
     }
     throw error;
@@ -103,6 +106,10 @@ export async function runConfirmedLoveSearch(userId: string, input: { snapshotId
       reasons: r.reasons ?? [], breakdown: r.breakdown ?? null, unavailable: r.unavailable ?? null,
     })),
   });
+
+  // #350-c : dénominateurs des taux de rendu, de vue et d'acceptation par rang.
+  loveSearchOutcomesTotal.inc({ outcome: result.results.length > 0 ? 'results' : 'empty' });
+  result.results.forEach((_, index) => loveSnapshotItemsTotal.inc({ rank: rankBucket(index + 1) }));
 
   const returnedCriteria: LoveSearchCriteria = {
     ...criteria, ...result.criteria,
