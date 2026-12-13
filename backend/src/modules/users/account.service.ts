@@ -1,5 +1,6 @@
 import { and, eq, inArray, ne, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
+import { TOP_K } from '../love/love.config';
 import { redis } from '../../infrastructure/redis';
 import { meilisearch } from '../../infrastructure/meilisearch';
 import { logger } from '../../middleware/logger';
@@ -58,6 +59,9 @@ export async function exportUserData(userId: string): Promise<Record<string, unk
  * #346 — Mémoire de l'agent et sélections Love : conversations, messages, signaux (avec leur
  * provenance et leur statut), snapshots avec leurs éléments, feedback. L'audio n'est jamais stocké.
  */
+/** Une sélection compte au plus TOP_K profils : le plafond couvre ROW_LIMIT sélections complètes. */
+const SNAPSHOT_ITEMS_LIMIT = ROW_LIMIT * TOP_K;
+
 async function exportAgentMemory(userId: string) {
   const [agentConversations, agentMessages, agentSignals, matchingSnapshots, matchingFeedback, loveActions] = await Promise.all([
     db.select().from(schema.agentConversations).where(eq(schema.agentConversations.userId, userId)).limit(ROW_LIMIT),
@@ -72,11 +76,13 @@ async function exportAgentMemory(userId: string) {
     ? await db.select({
       snapshotId: schema.matchingSnapshotItems.snapshotId, rank: schema.matchingSnapshotItems.rank, candidateId: schema.matchingSnapshotItems.candidateId,
       scoreDisplay: schema.matchingSnapshotItems.scoreDisplay, reasons: schema.matchingSnapshotItems.reasons,
-    }).from(schema.matchingSnapshotItems).where(inArray(schema.matchingSnapshotItems.snapshotId, snapshotIds)).limit(ROW_LIMIT)
+    }).from(schema.matchingSnapshotItems).where(inArray(schema.matchingSnapshotItems.snapshotId, snapshotIds)).limit(SNAPSHOT_ITEMS_LIMIT)
     : [];
   return {
     agentConversations, agentMessages, agentSignals,
     matchingSnapshots: matchingSnapshots.map((s) => ({ ...s, items: items.filter((i) => i.snapshotId === s.id) })),
+    // Plafond atteint : l'export le dit au lieu de tronquer en silence.
+    ...(items.length >= SNAPSHOT_ITEMS_LIMIT ? { matchingSnapshotItemsTruncated: true } : {}),
     matchingFeedback, loveActions,
   };
 }
