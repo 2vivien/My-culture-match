@@ -210,6 +210,45 @@ Quality =
 + satisfaction
 ```
 
+## Jeu de données d'entraînement et biais d'exposition (#350)
+
+Le jeu de données s'exporte en lecture seule :
+
+```bash
+LOVE_DATASET_SECRET=... npm run dataset:love -- --version 1 --from 2027-01-01 --to 2027-03-31
+```
+
+La commande produit un CSV et un `manifest.json` (lignes, colonnes, exclusions par motif, sha256 du CSV). Mêmes données et même version donnent exactement le même fichier. Elle n'appelle ni le provider LLM ni le moteur.
+
+**Une ligne par profil renvoyé dans une sélection exécutée** (`matching_snapshot_items`), avec :
+
+- le rang d'origine ;
+- les scores du moteur (`score_display`, `breakdown_*`) ;
+- la version d'algorithme ;
+- `rendered`, `seen` (carte visible à 50 % pendant 1 s) et `profile_open` ;
+- un `label` tiré des seuls événements serveur. Du plus fort au plus faible : `report` > `block` > `matched` > `request_sent` > `accept` > `pass`, sinon `none`.
+
+**Biais d'exposition.** Le moteur décide de ce que la personne voit, et elle ne réagit qu'à ce qu'elle a vu. Trois règles en découlent :
+
+- **La position et la vue sont des colonnes, pas des labels.** Un profil au rang 4 jamais vu n'est pas un refus. `seen = 0` avec `label = none` signifie « pas d'information », pas « négatif ».
+- **Un profil renvoyé mais jamais affiché est exclu** (motif `not_rendered`) au lieu d'être compté comme négatif.
+- **Pour comparer des rangs, rapporter les actions aux profils vus**, pas aux profils renvoyés (panneau admin Love, colonne « Acceptation / vus »). Pour l'apprentissage, pondérer par l'inverse de la propension d'exposition par rang (IPS) ou entraîner en pairwise entre profils vus d'une même sélection.
+
+**Exclusions, comptées par motif dans le manifeste :**
+
+| Motif | Cas exclu |
+|---|---|
+| `failed_snapshot` | Sélection en échec. |
+| `not_rendered` | Profil jamais affiché. |
+| `rank_mismatch` | Événement dont le rang diffère de l'item. |
+| `action_before_render` | Action enregistrée avant l'affichage. |
+| `duplicate_event` | Doublon d'un même événement ; le premier fait foi. |
+| `deleted_user` | Profil d'un compte effacé, déduit de l'écart entre `result_count` et les items restants. Une personne effacée emporte ses sélections, qui ne sont donc pas comptées. |
+
+**Jamais exportés :** texte des messages, transcriptions, audio, signaux d'inférence, critères de recherche (genre, religion…), horodatage fin (seul le jour d'exécution figure).
+
+Les identifiants sont des HMAC-SHA256 dont le sel dérive de `LOVE_DATASET_SECRET` et de la version. Deux versions ne sont donc pas reliables entre elles.
+
 ## Références
 
 1. Ban et al., *Neural Exploitation and Exploration of Contextual Bandits*, JMLR, 2026. https://www.jmlr.org/beta/papers/v27/23-0582.html
