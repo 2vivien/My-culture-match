@@ -8,7 +8,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { haversineKm } from '../users/users.service';
 import { evaluateNearbyCandidate, NEARBY_RADIUS_KM, type NearbyCandidate, type NearbyRelations } from './location.nearby.filter';
 import { computeVisibleMatchScore } from '../users/match-score';
-import { viewableFieldsFor } from '../consent/consent.service';
+import { discoverableFieldsFor } from '../consent/consent.service';
 import { jitterSecret, obfuscatePosition } from './location.privacy';
 import { env } from '../../config/env';
 import { invalidateLocationCaches, enableLocationSharing, disableLocationSharing } from './location.sharing';
@@ -212,21 +212,24 @@ export async function getPeopleNearby(userId: string, exploration?: { latitude: 
     : [];
   const listedBy = new Set(listedRows.map((r) => r.ownerId));
 
-  // Le score n'inclut la dimension pays que si la personne autorise à voir son pays.
-  const access = await viewableFieldsFor(userId, candidates.map((c) => c.id));
+  // Accès par champ batché (découvrabilité + profil/photos/pays) : la projection
+  // nearby masque avatar et pays selon les préférences, comme le profil.
+  const access = await discoverableFieldsFor(userId, candidates.map((c) => c.id));
   const people: Array<Record<string, unknown>> = [];
   for (const c of candidates) {
     // Filtrage du rayon : distance exacte, côté serveur uniquement (jamais renvoyée).
     const distance = c.latitude !== null && c.longitude !== null ? haversineKm(origin.latitude, origin.longitude, c.latitude, c.longitude) : null;
     const decision = evaluateNearbyCandidate(userId, c, { friendIds: friends, friendOfFriendIds: fof, blockedIds: blocked, listedByIds: listedBy }, distance);
     if (!decision.visible || distance === null || c.latitude === null || c.longitude === null) continue;
+    const disc = access.get(c.id);
+    if (!disc?.discoverable || !disc.profile) continue;
     const precision = validPrecision(c.precision) ? c.precision : 'approximate';
     // Distance affichable : calculée depuis la position PUBLIQUE (obfusquée), puis regroupée en paliers.
     const position = obfuscatePosition(c.latitude, c.longitude, c.id, precision, jitterSecret(env));
     const publicDistance = haversineKm(origin.latitude, origin.longitude, position.latitude, position.longitude);
     const distanceKm = c.showDistance ? coarseDistanceKm(publicDistance) : null;
     people.push({
-      id: c.id, name: c.name, username: c.username, avatar: c.avatar, bio: c.bio, country: c.country, location: c.location,
+      id: c.id, name: c.name, username: c.username, avatar: disc.photos ? c.avatar : null, bio: c.bio, country: disc.country ? c.country : null, location: disc.country ? c.location : null,
       languages: c.languages, values: c.values, intention: c.intention, matchScore: computeVisibleMatchScore(viewer, c, access.get(c.id)?.country ?? false), ...position, distanceKm,
       distanceLabel: distanceKm === null ? null : distanceKm < 1 ? 'Nearby' : `~${distanceKm} km away`,
       isMutualFollow: friends.has(c.id), isFriendOfFriend: fof.has(c.id),
