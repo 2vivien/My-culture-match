@@ -11,6 +11,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['tests/unit/**/*.test.ts', 'tests/integration/**/*.test.ts'],
+    // Voir vitest.integration.config.ts (#373) : infra réelle vérifiée avant
+    // les tests d'intégration ; sans infra locale, lancer via test:unit.
+    globalSetup: ['./tests/integration/setup.ts'],
+    env: { TRUSTED_PROXIES: '127.0.0.1' },
     testTimeout: 30_000,
     hookTimeout: 60_000,
     // Voir vitest.integration.config.ts : les suites d'intégration partagent Redis et la base.

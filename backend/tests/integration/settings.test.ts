@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { generateTotpCode } from '../../src/shared/utils/totp';
 import { db, schema } from '../../src/infrastructure/database';
@@ -24,13 +25,13 @@ interface Session {
 async function login(prefix = 'set'): Promise<Session> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -56,7 +57,7 @@ afterAll(async () => {
 describe('GET /api/settings', () => {
   it('renvoie les paramètres par défaut', async () => {
     const { token } = await login();
-    const res = await app.request('/api/settings', {
+    const res = await testRequest(app, '/api/settings', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(200);
@@ -67,7 +68,7 @@ describe('GET /api/settings', () => {
   });
 
   it('refuse sans token (401)', async () => {
-    const res = await app.request('/api/settings');
+    const res = await testRequest(app, '/api/settings');
     expect(res.status).toBe(401);
   });
 });
@@ -75,7 +76,7 @@ describe('GET /api/settings', () => {
 describe('PUT /api/settings', () => {
   it('met à jour le thème et la langue', async () => {
     const { token } = await login();
-    const res = await app.request('/api/settings', {
+    const res = await testRequest(app, '/api/settings', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ theme: 'dark', language: 'en' }),
@@ -89,14 +90,14 @@ describe('PUT /api/settings', () => {
   it('rate limit à 5 modifications/heure (429)', async () => {
     const { token } = await login();
     for (let i = 0; i < 5; i++) {
-      const ok = await app.request('/api/settings', {
+      const ok = await testRequest(app, '/api/settings', {
         method: 'PUT',
         headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ theme: i % 2 ? 'dark' : 'light' }),
       });
       expect(ok.status).toBe(200);
     }
-    const blocked = await app.request('/api/settings', {
+    const blocked = await testRequest(app, '/api/settings', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ theme: 'system' }),
@@ -106,7 +107,7 @@ describe('PUT /api/settings', () => {
 
   it('rejette un champ inconnu (400 strict)', async () => {
     const { token } = await login();
-    const res = await app.request('/api/settings', {
+    const res = await testRequest(app, '/api/settings', {
       method: 'PUT',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ hacker: true }),
@@ -119,7 +120,7 @@ describe('2FA TOTP', () => {
   it('génère un secret + QR code, puis active la 2FA', async () => {
     const { token, email, userId } = await login();
 
-    const start = await app.request('/api/settings/2fa/start', {
+    const start = await testRequest(app, '/api/settings/2fa/start', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
@@ -131,7 +132,7 @@ describe('2FA TOTP', () => {
     expect(startBody.qrCodeDataUrl.startsWith('data:image/png;base64,')).toBe(true);
 
     const code = generateTotpCode(startBody.secret);
-    const verify = await app.request('/api/settings/2fa/verify', {
+    const verify = await testRequest(app, '/api/settings/2fa/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ code }),
@@ -145,11 +146,11 @@ describe('2FA TOTP', () => {
 
   it('refuse un code TOTP invalide (400)', async () => {
     const { token } = await login();
-    await app.request('/api/settings/2fa/start', {
+    await testRequest(app, '/api/settings/2fa/start', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
-    const res = await app.request('/api/settings/2fa/verify', {
+    const res = await testRequest(app, '/api/settings/2fa/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ code: '000000' }),
@@ -159,19 +160,19 @@ describe('2FA TOTP', () => {
 
   it('désactive la 2FA après vérification (audit)', async () => {
     const { token, userId } = await login();
-    const start = await app.request('/api/settings/2fa/start', {
+    const start = await testRequest(app, '/api/settings/2fa/start', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
     const { secret } = (await start.json()) as { secret: string };
     const code = generateTotpCode(secret);
-    await app.request('/api/settings/2fa/verify', {
+    await testRequest(app, '/api/settings/2fa/verify', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ code }),
     });
 
-    const disable = await app.request('/api/settings/2fa/disable', {
+    const disable = await testRequest(app, '/api/settings/2fa/disable', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ code }),
@@ -190,7 +191,7 @@ describe('Changement d’email', () => {
     const { token, userId } = await login();
     const newEmail = `new-${unique()}@example.com`;
 
-    const request = await app.request('/api/settings/email/request', {
+    const request = await testRequest(app, '/api/settings/email/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ newEmail }),
@@ -198,7 +199,7 @@ describe('Changement d’email', () => {
     expect(request.status).toBe(200);
 
     const code = await getOtpCode(newEmail);
-    const change = await app.request('/api/settings/email/change', {
+    const change = await testRequest(app, '/api/settings/email/change', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ newEmail, code }),
@@ -214,12 +215,12 @@ describe('Changement d’email', () => {
   it('refuse un code erroné (400)', async () => {
     const { token } = await login();
     const newEmail = `bad-${unique()}@example.com`;
-    await app.request('/api/settings/email/request', {
+    await testRequest(app, '/api/settings/email/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ newEmail }),
     });
-    const res = await app.request('/api/settings/email/change', {
+    const res = await testRequest(app, '/api/settings/email/change', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ newEmail, code: '000000' }),
@@ -230,7 +231,7 @@ describe('Changement d’email', () => {
   it('refuse un email déjà utilisé (409)', async () => {
     const { token } = await login('existing');
     const { email: takenEmail } = await login('holder');
-    const res = await app.request('/api/settings/email/request', {
+    const res = await testRequest(app, '/api/settings/email/request', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ newEmail: takenEmail }),

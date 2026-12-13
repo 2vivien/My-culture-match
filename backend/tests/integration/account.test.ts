@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -24,13 +25,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string; email: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -50,13 +51,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id, email };
 }
@@ -68,10 +69,10 @@ const authed = (token: string, method = 'GET') => ({
 
 /** Ré-authentification exigée par DELETE /api/users/me : demande un code OTP puis supprime le compte avec ce code. */
 async function deleteWithOtp(user: { token: string; email: string }): Promise<Response> {
-  const sent = await app.request('/api/users/me/delete-otp', authed(user.token, 'POST'));
+  const sent = await testRequest(app, '/api/users/me/delete-otp', authed(user.token, 'POST'));
   expect(sent.status).toBe(200);
   const otp = await getOtpCode(user.email);
-  return app.request('/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
+  return testRequest(app, '/api/users/me', { ...authed(user.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp }) });
 }
 const authedJson = (token: string, body: unknown) => ({ ...authed(token, 'POST'), body: JSON.stringify(body) });
 
@@ -95,7 +96,7 @@ afterAll(async () => {
 describe('D1 — Export et suppression de compte', () => {
   it('exporte les données de l’utilisateur sans secret', async () => {
     const a = await onboardUser('acct');
-    const res = await app.request('/api/users/me/export', authed(a.token));
+    const res = await testRequest(app, '/api/users/me/export', authed(a.token));
     expect(res.status).toBe(200);
     const data = (await res.json()) as { format: string; profile: { id: string } };
     expect(data.format).toBe('mcm-export/1');
@@ -107,55 +108,55 @@ describe('D1 — Export et suppression de compte', () => {
     const a = await onboardUser('acct');
     const b = await onboardUser('acct');
     const answers = { goals: ['serious'], relationship: 'slow', values: ['respect', 'honesty', 'family'], lifestyle: ['travel', 'music', 'art', 'cinema', 'nature'], distance: 'km50', understood: 'MARQUEUR-A' };
-    const put = (token: string, body: unknown) => app.request('/api/love/profile', { ...authed(token, 'PUT'), body: JSON.stringify(body) });
+    const put = (token: string, body: unknown) => testRequest(app, '/api/love/profile', { ...authed(token, 'PUT'), body: JSON.stringify(body) });
     expect((await put(a.token, answers)).status).toBe(200);
     expect((await put(b.token, { ...answers, understood: 'MARQUEUR-B-PRIVE' })).status).toBe(200);
 
-    const res = await app.request('/api/users/me/export', authed(a.token));
+    const res = await testRequest(app, '/api/users/me/export', authed(a.token));
     const data = (await res.json()) as { loveProfile: { answers: { understood: string; goals: string[] } } | null };
     expect(data.loveProfile?.answers.understood).toBe('MARQUEUR-A');
     expect(data.loveProfile?.answers.goals).toEqual(['serious']);
     expect(JSON.stringify(data)).not.toContain('MARQUEUR-B-PRIVE');
 
     const empty = await onboardUser('acct');
-    const none = (await (await app.request('/api/users/me/export', authed(empty.token))).json()) as { loveProfile: unknown };
+    const none = (await (await testRequest(app, '/api/users/me/export', authed(empty.token))).json()) as { loveProfile: unknown };
     expect(none.loveProfile).toBeNull();
   });
 
   it('refuse la suppression sans phrase de confirmation (400)', async () => {
     const a = await onboardUser('acct');
-    const res = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'oui' }) });
+    const res = await testRequest(app, '/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'oui' }) });
     expect(res.status).toBe(400);
-    const still = await app.request('/api/users/me', authed(a.token));
+    const still = await testRequest(app, '/api/users/me', authed(a.token));
     expect(still.status).toBe(200);
   });
 
   it('refuse la suppression sans code OTP (400) ou avec un code faux (401)', async () => {
     const a = await onboardUser('acct');
-    const noOtp = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
+    const noOtp = await testRequest(app, '/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE' }) });
     expect(noOtp.status).toBe(400);
     expect(((await noOtp.json()) as { error: { code: string } }).error.code).toBe('OTP_REQUIRED');
 
-    expect((await app.request('/api/users/me/delete-otp', authed(a.token, 'POST'))).status).toBe(200);
+    expect((await testRequest(app, '/api/users/me/delete-otp', authed(a.token, 'POST'))).status).toBe(200);
     const real = await getOtpCode(a.email);
     const wrong = real === '000000' ? '111111' : '000000';
-    const bad = await app.request('/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp: wrong }) });
+    const bad = await testRequest(app, '/api/users/me', { ...authed(a.token, 'DELETE'), body: JSON.stringify({ confirm: 'SUPPRIMER MON COMPTE', otp: wrong }) });
     expect(bad.status).toBe(401);
-    expect((await app.request('/api/users/me', authed(a.token))).status).toBe(200);
+    expect((await testRequest(app, '/api/users/me', authed(a.token))).status).toBe(200);
   });
 
   it('supprime le compte : session révoquée, profil introuvable, contenu supprimé', async () => {
     const a = await onboardUser('acct');
     const b = await onboardUser('acct');
-    const post = await app.request('/api/posts', authedJson(a.token, { type: 'Text', title: 'À effacer', body: 'Contenu' }));
+    const post = await testRequest(app, '/api/posts', authedJson(a.token, { type: 'Text', title: 'À effacer', body: 'Contenu' }));
     expect([200, 201]).toContain(post.status);
 
     const del = await deleteWithOtp(a);
     expect(del.status).toBe(200);
 
-    expect((await app.request('/api/users/me', authed(a.token))).status).toBe(401);
+    expect((await testRequest(app, '/api/users/me', authed(a.token))).status).toBe(401);
     // Un compte supprimé répond comme un profil masqué (403) : aucun oracle d'existence.
-    expect((await app.request(`/api/users/${a.userId}`, authed(b.token))).status).toBe(403);
+    expect((await testRequest(app, `/api/users/${a.userId}`, authed(b.token))).status).toBe(403);
   });
 
   it('planifie puis exécute la suppression des fichiers MinIO de la personne, sans toucher aux autres', async () => {
@@ -175,7 +176,7 @@ describe('D1 — Export et suppression de compte', () => {
 
     const base = `http://${process.env.MINIO_ENDPOINT ?? 'localhost'}:${process.env.MINIO_PORT ?? '9000'}/${mediaBucket}`;
     await db.update(schema.users).set({ avatar: `${base}/${avatarKey}` }).where(eq(schema.users.id, a.userId));
-    const post = await app.request('/api/posts', authedJson(a.token, { type: 'Images', title: 'Photo', body: 'x', mediaUrls: [`${base}/${postKey}`, 'https://externe.example/photo.png'] }));
+    const post = await testRequest(app, '/api/posts', authedJson(a.token, { type: 'Images', title: 'Photo', body: 'x', mediaUrls: [`${base}/${postKey}`, 'https://externe.example/photo.png'] }));
     expect([200, 201]).toContain(post.status);
 
     const del = await deleteWithOtp(a);

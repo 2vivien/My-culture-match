@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string, name = 'Awa'): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.33.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -33,7 +34,7 @@ async function onboardUser(prefix: string, name = 'Awa'): Promise<{ token: strin
   const { token } = (await verify.json()) as { token: string };
 
   const username = `${name.toLowerCase().replace(/\s/g, '')}${unique()}`;
-  await app.request('/api/onboarding', {
+  await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -51,7 +52,7 @@ async function onboardUser(prefix: string, name = 'Awa'): Promise<{ token: strin
     }),
   });
 
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -84,11 +85,11 @@ describe('MP13 — Recherche globale', () => {
     const a = await onboardUser('search');
     const b = await onboardUser('search');
 
-    const created = await app.request('/api/posts', authedJson(b.token, { type: 'Text', title: 'Yamato Imperial Festival', body: 'grand festival au Japon' }));
+    const created = await testRequest(app, '/api/posts', authedJson(b.token, { type: 'Text', title: 'Yamato Imperial Festival', body: 'grand festival au Japon' }));
     expect(created.status).toBe(201);
     const post = (await created.json()) as { id: string };
 
-    const res = await app.request('/api/search?q=yamato&type=posts', authed(a.token));
+    const res = await testRequest(app, '/api/search?q=yamato&type=posts', authed(a.token));
     expect(res.status).toBe(200);
     const { posts } = (await res.json()) as { posts: { id: string; title: string }[] };
     expect(posts.some((p) => p.id === post.id)).toBe(true);
@@ -98,7 +99,7 @@ describe('MP13 — Recherche globale', () => {
     const searcher = await onboardUser('search', 'Autre');
     const yamato = await onboardUser('search', 'Yamato');
 
-    const res = await app.request('/api/search?q=yamato&type=users', authed(searcher.token));
+    const res = await testRequest(app, '/api/search?q=yamato&type=users', authed(searcher.token));
     const { users } = (await res.json()) as { users: { id: string; name: string }[] };
     expect(users.some((u) => u.id === yamato.userId && u.name === 'Yamato')).toBe(true);
   });
@@ -106,13 +107,13 @@ describe('MP13 — Recherche globale', () => {
   it('exclut un profil non consultable des résultats', async () => {
     const searcher = await onboardUser('search', 'Chercheur');
     const hidden = await onboardUser('search', 'Invisible');
-    const patch = await app.request('/api/consent/settings', {
+    const patch = await testRequest(app, '/api/consent/settings', {
       ...authed(hidden.token, 'PATCH'),
       body: JSON.stringify({ profileVisibility: 'nobody' }),
     });
     expect(patch.status).toBe(200);
 
-    const res = await app.request('/api/search?q=invisible&type=users', authed(searcher.token));
+    const res = await testRequest(app, '/api/search?q=invisible&type=users', authed(searcher.token));
     const { users } = (await res.json()) as { users: { id: string }[] };
     expect(users.some((u) => u.id === hidden.userId)).toBe(false);
   });
@@ -120,12 +121,12 @@ describe('MP13 — Recherche globale', () => {
   it('masque le pays quand countryVisibility le refuse', async () => {
     const searcher = await onboardUser('search', 'Chercheur');
     const target = await onboardUser('search', 'Discret');
-    await app.request('/api/consent/settings', {
+    await testRequest(app, '/api/consent/settings', {
       ...authed(target.token, 'PATCH'),
       body: JSON.stringify({ countryVisibility: 'nobody' }),
     });
 
-    const res = await app.request('/api/search?q=discret&type=users', authed(searcher.token));
+    const res = await testRequest(app, '/api/search?q=discret&type=users', authed(searcher.token));
     const { users } = (await res.json()) as { users: Array<{ id: string; country: string | null }> };
     const found = users.find((u) => u.id === target.userId);
     expect(found).toBeDefined();
@@ -134,7 +135,7 @@ describe('MP13 — Recherche globale', () => {
 
   it('n’expose aux visiteurs anonymes que les profils publics', async () => {
     const target = await onboardUser('search', 'Public');
-    const res = await app.request('/api/search?q=public&type=users');
+    const res = await testRequest(app, '/api/search?q=public&type=users');
     expect(res.status).toBe(200);
     const { users } = (await res.json()) as { users: Array<{ id: string }> };
     expect(users.some((u) => u.id === target.userId)).toBe(true);
@@ -145,20 +146,20 @@ describe('MP13 — Recherche globale', () => {
     const tribeTag = `sakura${unique()}`;
     const tribeName = `Sakura Clan ${tribeTag}`;
 
-    const created = await app.request(
+    const created = await testRequest(app, 
       '/api/tribes',
       authedJson(a.token, { name: tribeName, tag: tribeTag, description: 'Culture japonaise', topic: 'posts' }),
     );
     expect(created.status).toBe(201);
 
-    const res = await app.request(`/api/search?q=${tribeTag}&type=tribes`, authed(a.token));
+    const res = await testRequest(app, `/api/search?q=${tribeTag}&type=tribes`, authed(a.token));
     const { tribes } = (await res.json()) as { tribes: { name: string }[] };
     expect(tribes.some((t) => t.name === tribeName)).toBe(true);
   });
 
   it('rejette une requête de moins de 2 caractères (400)', async () => {
     const a = await onboardUser('search');
-    const res = await app.request('/api/search?q=a', authed(a.token));
+    const res = await testRequest(app, '/api/search?q=a', authed(a.token));
     expect(res.status).toBe(400);
   });
 
@@ -166,7 +167,7 @@ describe('MP13 — Recherche globale', () => {
     const a = await onboardUser('search');
     await redis.set(`rl:search:${a.userId}`, '30');
 
-    const res = await app.request('/api/search?q=yamato', authed(a.token));
+    const res = await testRequest(app, '/api/search?q=yamato', authed(a.token));
     expect(res.status).toBe(429);
   });
 });

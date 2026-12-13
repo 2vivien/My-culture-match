@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -18,13 +19,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'cv2'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -33,7 +34,7 @@ async function login(prefix = 'cv2'): Promise<string> {
 }
 
 async function createTribe(token: string): Promise<string> {
-  const res = await app.request('/api/tribes', {
+  const res = await testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -63,7 +64,7 @@ afterAll(async () => {
 describe('Community V2 — création de publications structurées', () => {
   it('crée un sondage valide (201)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -80,7 +81,7 @@ describe('Community V2 — création de publications structurées', () => {
 
   it('refuse un sondage avec moins de 2 options (400)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({
@@ -94,7 +95,7 @@ describe('Community V2 — création de publications structurées', () => {
 
   it('crée une question (201)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'question', title: 'Question', body: 'Pourquoi ?' }),
@@ -104,7 +105,7 @@ describe('Community V2 — création de publications structurées', () => {
 
   it('crée une annonce (201)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'announcement', title: 'Annonce importante' }),
@@ -114,7 +115,7 @@ describe('Community V2 — création de publications structurées', () => {
 
   it('crée une ressource avec URL (201)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'resource', title: 'Ressource', linkUrl: 'https://example.com' }),
@@ -126,7 +127,7 @@ describe('Community V2 — création de publications structurées', () => {
     const owner = await login('owner');
     const tribeId = await createTribe(owner);
     const outsider = await login('outsider');
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${outsider}` },
       body: JSON.stringify({ type: 'poll', title: 'Poll test', pollQuestion: 'Q ?', pollOptions: ['A', 'B'], tribeId }),
@@ -138,7 +139,7 @@ describe('Community V2 — création de publications structurées', () => {
 describe('Community V2 — non-régression types historiques', () => {
   it('crée toujours un post Text (201)', async () => {
     const token = await login();
-    const res = await app.request('/api/posts', {
+    const res = await testRequest(app, '/api/posts', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({ type: 'Text', title: 'Titre', body: 'corps' }),

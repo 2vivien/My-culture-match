@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'sto'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -51,12 +52,12 @@ const json = async <T>(res: Response) => (await res.json()) as T;
 
 const exact = { latitude: 6.371234, longitude: 2.391178 };
 const patchSettings = (token: string, body: Record<string, unknown>) =>
-  app.request('/api/location/settings', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
+  testRequest(app, '/api/location/settings', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
 const createStory = (token: string, extra: Record<string, unknown> = {}) =>
-  app.request('/api/stories', { method: 'POST', headers: auth(token), body: JSON.stringify({ mediaUrl: 'https://example.com/story.jpg', type: 'image', ...extra }) });
+  testRequest(app, '/api/stories', { method: 'POST', headers: auth(token), body: JSON.stringify({ mediaUrl: 'https://example.com/story.jpg', type: 'image', ...extra }) });
 const mapStories = async (token: string) =>
   (await json<{ stories: Array<{ id: string; latitude: number; longitude: number; placeLabel: string | null }> }>(
-    await app.request(`/api/location/stories?lat=${exact.latitude}&lon=${exact.longitude}`, { headers: auth(token) }),
+    await testRequest(app, `/api/location/stories?lat=${exact.latitude}&lon=${exact.longitude}`, { headers: auth(token) }),
   )).stories;
 
 async function sharingAuthor(visibility: string): Promise<string> {
@@ -126,21 +127,21 @@ describe('stories géolocalisées', () => {
     expect((await mapStories(stranger)).map((s) => s.id)).not.toContain(storyId);
     await patchSettings(author, { sharingEnabled: true, consent: true });
     expect((await mapStories(stranger)).map((s) => s.id)).not.toContain(storyId);
-    const mine = await json<Array<{ id: string; place: unknown }>>(await app.request('/api/stories', { headers: auth(author) }));
+    const mine = await json<Array<{ id: string; place: unknown }>>(await testRequest(app, '/api/stories', { headers: auth(author) }));
     expect(mine.find((s) => s.id === storyId)?.place).toBeNull();
   });
 
   it('GET /stories ne révèle le lieu d’une story qu’à son auteur', async () => {
     const author = await sharingAuthor('everyone');
     await createStory(author, { place: exact });
-    const mine = await json<Array<{ isMine: boolean; place: unknown }>>(await app.request('/api/stories', { headers: auth(author) }));
+    const mine = await json<Array<{ isMine: boolean; place: unknown }>>(await testRequest(app, '/api/stories', { headers: auth(author) }));
     expect(mine.find((s) => s.isMine)?.place).not.toBeNull();
   });
 
   it('sans origine ni position partagée, aucun marqueur ; sans authentification, 401', async () => {
     const t = await login();
-    const none = await json<{ stories: unknown[] }>(await app.request('/api/location/stories', { headers: auth(t) }));
+    const none = await json<{ stories: unknown[] }>(await testRequest(app, '/api/location/stories', { headers: auth(t) }));
     expect(none.stories).toEqual([]);
-    expect((await app.request('/api/location/stories')).status).toBe(401);
+    expect((await testRequest(app, '/api/location/stories')).status).toBe(401);
   });
 });

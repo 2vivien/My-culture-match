@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -33,13 +34,13 @@ describe('analytics — hooks de cycle de vie', () => {
   it('émet signup_completed à la création du compte et onboarding_completed à la fin de l onboarding', async () => {
     const email = `analytics-${unique()}@example.com`;
     const ip = `10.90.${Math.floor(Math.random() * 200)}.1`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
     });
     const code = await getOtpCode(email);
-    const verify = await app.request('/api/auth/verify-otp', {
+    const verify = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code }),
@@ -51,7 +52,7 @@ describe('analytics — hooks de cycle de vie', () => {
     expect(isNewUser).toBe(true);
     expect(await eventsFor(user.id, 'signup_completed')).toHaveLength(1);
 
-    const onboarding = await app.request('/api/onboarding', {
+    const onboarding = await testRequest(app, '/api/onboarding', {
       method: 'POST',
       headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
       body: JSON.stringify({

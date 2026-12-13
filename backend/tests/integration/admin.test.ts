@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -23,20 +24,20 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string; email: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.40.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
   });
   const { token } = (await verify.json()) as { token: string };
 
-  await app.request('/api/onboarding', {
+  await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -54,7 +55,7 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     }),
   });
 
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id, email };
 }
@@ -92,7 +93,7 @@ afterAll(async () => {
 describe('Admin & modération (L12)', () => {
   it('refuse l’accès admin à un utilisateur non-admin', async () => {
     const user = await onboardUser('usr');
-    const res = await app.request('/api/admin/stats', authed(user.token));
+    const res = await testRequest(app, '/api/admin/stats', authed(user.token));
     expect(res.status).toBe(403);
     const body = (await res.json()) as { error?: { code?: string } };
     expect(body.error?.code).toBe('ADMIN_REQUIRED');
@@ -103,7 +104,7 @@ describe('Admin & modération (L12)', () => {
     const target = await onboardUser('tgt');
     await makeAdmin(admin.userId);
 
-    const created = await app.request(
+    const created = await testRequest(app, 
       '/api/reports',
       authedJson(target.token, {
         targetType: 'user',
@@ -115,12 +116,12 @@ describe('Admin & modération (L12)', () => {
     expect(created.status).toBe(201);
     const { id } = (await created.json()) as { id: string };
 
-    const list = await app.request('/api/admin/reports', authed(admin.token));
+    const list = await testRequest(app, '/api/admin/reports', authed(admin.token));
     expect(list.status).toBe(200);
     const body = (await list.json()) as { reports: { id: string; status: string }[] };
     expect(body.reports.map((r) => r.id)).toContain(id);
 
-    const acted = await app.request(`/api/admin/reports/${id}/action`, authedJson(admin.token, { action: 'dismiss', reason: 'Aucune preuve' }));
+    const acted = await testRequest(app, `/api/admin/reports/${id}/action`, authedJson(admin.token, { action: 'dismiss', reason: 'Aucune preuve' }));
     expect(acted.status).toBe(200);
 
     const [row] = await db.select({ status: schema.reports.status }).from(schema.reports).where(eq(schema.reports.id, id)).limit(1);
@@ -135,25 +136,25 @@ describe('Admin & modération (L12)', () => {
     const target = await onboardUser('tg2');
     await makeAdmin(admin.userId);
 
-    const banned = await app.request(`/api/admin/users/${target.userId}/ban`, authedJson(admin.token, { reason: 'Spam massif', durationDays: 30 }));
+    const banned = await testRequest(app, `/api/admin/users/${target.userId}/ban`, authedJson(admin.token, { reason: 'Spam massif', durationDays: 30 }));
     expect(banned.status).toBe(200);
     const { banned: isBanned } = (await banned.json()) as { banned: boolean };
     expect(isBanned).toBe(true);
 
     // Session existante : révoquée au ban (401) — la révocation marche
-    const me = await app.request('/api/users/me', authed(target.token));
+    const me = await testRequest(app, '/api/users/me', authed(target.token));
     expect(me.status).toBe(401);
     const body = (await me.json()) as { error?: { code?: string } };
     expect(body.error?.code).toBe('UNAUTHORIZED');
 
     // Nouvelle tentative de connexion : refusée
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: target.email }),
     });
     const code = await getOtpCode(target.email);
-    const login = await app.request('/api/auth/verify-otp', {
+    const login = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: target.email, code }),
@@ -161,16 +162,16 @@ describe('Admin & modération (L12)', () => {
     expect(login.status).toBe(403);
 
     // Déban : le compte se reconnecte
-    const unbanned = await app.request(`/api/admin/users/${target.userId}/unban`, authedJson(admin.token, { reason: 'Recours accepté' }));
+    const unbanned = await testRequest(app, `/api/admin/users/${target.userId}/unban`, authedJson(admin.token, { reason: 'Recours accepté' }));
     expect(unbanned.status).toBe(200);
 
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: target.email }),
     });
     const code2 = await getOtpCode(target.email);
-    const relogin = await app.request('/api/auth/verify-otp', {
+    const relogin = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: target.email, code: code2 }),
@@ -181,7 +182,7 @@ describe('Admin & modération (L12)', () => {
   it('renvoie les stats globales admin', async () => {
     const admin = await onboardUser('ad3');
     await makeAdmin(admin.userId);
-    const res = await app.request('/api/admin/stats', authed(admin.token));
+    const res = await testRequest(app, '/api/admin/stats', authed(admin.token));
     expect(res.status).toBe(200);
     const body = (await res.json()) as Record<string, number>;
     expect(body.totalUsers).toBeGreaterThanOrEqual(1);

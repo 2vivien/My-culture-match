@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,11 +20,11 @@ async function onboardUser(): Promise<{ token: string; userId: string }> {
   const email = `cba-${unique()}@example.com`;
   const ip = `10.40.${Math.floor(Math.random() * 200)}.1`;
   const headers = { 'content-type': 'application/json', 'x-forwarded-for': ip };
-  await app.request('/api/auth/send-otp', { method: 'POST', headers, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers, body: JSON.stringify({ email }) });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers, body: JSON.stringify({ email, code }) });
+  const verify = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers, body: JSON.stringify({ email, code }) });
   const { token } = (await verify.json()) as { token: string };
-  await app.request('/api/onboarding', {
+  await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -40,7 +41,7 @@ async function onboardUser(): Promise<{ token: string; userId: string }> {
       acceptedTermsAt: new Date().toISOString(),
     }),
   });
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const { id } = (await me.json()) as { id: string };
   return { token, userId: id };
 }
@@ -52,13 +53,13 @@ const authed = (token: string, method = 'GET') => ({
 const authedPost = (token: string, body: unknown) => ({ ...authed(token, 'POST'), body: JSON.stringify(body) });
 
 async function createPost(token: string, title: string): Promise<string> {
-  const res = await app.request('/api/posts', authedPost(token, { type: 'Text', title, body: 'Contenu' }));
+  const res = await testRequest(app, '/api/posts', authedPost(token, { type: 'Text', title, body: 'Contenu' }));
   expect(res.status).toBe(201);
   return ((await res.json()) as { id: string }).id;
 }
 
 async function comment(token: string, postId: string, text: string): Promise<void> {
-  const res = await app.request(`/api/posts/${postId}/comments`, authedPost(token, { text }));
+  const res = await testRequest(app, `/api/posts/${postId}/comments`, authedPost(token, { text }));
   expect(res.status).toBe(201);
 }
 
@@ -82,7 +83,7 @@ describe('GET /api/posts/comments/by-author/:userId', () => {
     await comment(commenter.token, ownPost, 'Sur mon propre post');
     await comment(commenter.token, otherPost, 'Sur le post d’un autre');
 
-    const res = await app.request(
+    const res = await testRequest(app, 
       `/api/posts/comments/by-author/${commenter.userId}?limit=20`,
       authed(viewer.token),
     );
@@ -105,7 +106,7 @@ describe('GET /api/posts/comments/by-author/:userId', () => {
     await comment(commenter.token, post, 'Le sien');
     await comment(other.token, post, 'Pas le sien');
 
-    const res = await app.request(
+    const res = await testRequest(app, 
       `/api/posts/comments/by-author/${commenter.userId}?limit=20`,
       authed(other.token),
     );

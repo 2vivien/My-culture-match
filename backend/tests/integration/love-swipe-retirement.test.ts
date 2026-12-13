@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { and, eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { env } from '../../src/config/env';
 import { loveLegacySwipeCallsTotal } from '../../src/infrastructure/monitoring/metrics';
 import { db, schema } from '../../src/infrastructure/database';
@@ -16,19 +17,19 @@ import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.
 const app = createApp();
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const headers = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
-const post = (token: string, path: string, body: unknown) => app.request(path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
+const post = (token: string, path: string, body: unknown) => testRequest(app, path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
 
 async function onboardLoveUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.46.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 1}`;
-  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
   const code = (JSON.parse((await redis.get(`otp:${email}`)) ?? '{}') as { code: string }).code;
-  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  const verify = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
   const { token } = (await verify.json()) as { token: string };
   const onboarded = await post(token, '/api/onboarding', { email, name: 'Awa', username: `awa${unique()}`, avatarSeed: 'seed', gender: 'female', seeking: 'love', birthdate: '1995-06-15', roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' }, languages: ['fr', 'fon'], intention: 'dating', acceptedTermsAt: new Date().toISOString() });
   expect(onboarded.status, await onboarded.clone().text()).toBe(201);
-  await app.request('/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   return { token, userId: ((await me.json()) as { id: string }).id };
 }
 

@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 
 const app = createApp();
@@ -24,7 +25,7 @@ afterAll(async () => {
 describe('POST /api/auth/send-otp', () => {
   it('envoie un OTP et retourne success + cooldown', async () => {
     const email = `test-${unique()}@example.com`;
-    const res = await app.request('/api/auth/send-otp', {
+    const res = await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.1' },
       body: JSON.stringify({ email }),
@@ -37,7 +38,7 @@ describe('POST /api/auth/send-otp', () => {
 
   it('retourne la même réponse pour un email inconnu (anti-énumération)', async () => {
     const email = `ghost-${unique()}@example.com`;
-    const res = await app.request('/api/auth/send-otp', {
+    const res = await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': '10.0.0.2' },
       body: JSON.stringify({ email }),
@@ -48,7 +49,7 @@ describe('POST /api/auth/send-otp', () => {
   });
 
   it('rejette un email invalide (400)', async () => {
-    const res = await app.request('/api/auth/send-otp', {
+    const res = await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ email: 'pas-un-email' }),
@@ -60,14 +61,14 @@ describe('POST /api/auth/send-otp', () => {
     const email = `spam-${unique()}@example.com`;
     const ip = `10.0.0.${Math.floor(Math.random() * 200) + 10}`;
     for (let i = 0; i < 3; i++) {
-      const ok = await app.request('/api/auth/send-otp', {
+      const ok = await testRequest(app, '/api/auth/send-otp', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
         body: JSON.stringify({ email }),
       });
       expect(ok.status).toBe(200);
     }
-    const blocked = await app.request('/api/auth/send-otp', {
+    const blocked = await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
@@ -80,14 +81,14 @@ describe('POST /api/auth/verify-otp', () => {
   it('connecte un utilisateur avec un code valide (création de compte)', async () => {
     const email = `new-${unique()}@example.com`;
     const ip = `10.0.1.${Math.floor(Math.random() * 200) + 10}`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
     });
     const code = await getOtpCode(email);
 
-    const res = await app.request('/api/auth/verify-otp', {
+    const res = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code }),
@@ -103,7 +104,7 @@ describe('POST /api/auth/verify-otp', () => {
   it('rejette un code invalide et invalide après 3 tentatives', async () => {
     const email = `fail-${unique()}@example.com`;
     const ip = `10.0.2.${Math.floor(Math.random() * 200) + 10}`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
@@ -111,7 +112,7 @@ describe('POST /api/auth/verify-otp', () => {
     void (await getOtpCode(email)); // s'assure que l'OTP existe
 
     for (let i = 0; i < 3; i++) {
-      const res = await app.request('/api/auth/verify-otp', {
+      const res = await testRequest(app, '/api/auth/verify-otp', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
         body: JSON.stringify({ email, code: '000000' }),
@@ -119,7 +120,7 @@ describe('POST /api/auth/verify-otp', () => {
       expect(res.status).toBe(400);
     }
     // Le 4e essai échoue aussi, mais le code a été invalidé
-    const res4 = await app.request('/api/auth/verify-otp', {
+    const res4 = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code: '000000' }),
@@ -130,7 +131,7 @@ describe('POST /api/auth/verify-otp', () => {
   it('refuse un code expiré', async () => {
     const email = `expired-${unique()}@example.com`;
     const ip = `10.0.3.${Math.floor(Math.random() * 200) + 10}`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
@@ -138,7 +139,7 @@ describe('POST /api/auth/verify-otp', () => {
     const code = await getOtpCode(email);
     await redis.del(`otp:${email}`); // expiration simulée
 
-    const res = await app.request('/api/auth/verify-otp', {
+    const res = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code }),
@@ -151,13 +152,13 @@ describe('Sessions', () => {
   async function login(): Promise<string> {
     const email = `sess-${unique()}@example.com`;
     const ip = `10.0.4.${Math.floor(Math.random() * 200) + 10}`;
-    await app.request('/api/auth/send-otp', {
+    await testRequest(app, '/api/auth/send-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email }),
     });
     const code = await getOtpCode(email);
-    const res = await app.request('/api/auth/verify-otp', {
+    const res = await testRequest(app, '/api/auth/verify-otp', {
       method: 'POST',
       headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
       body: JSON.stringify({ email, code }),
@@ -167,7 +168,7 @@ describe('Sessions', () => {
 
   it('GET /session renvoie l’utilisateur connecté', async () => {
     const token = await login();
-    const res = await app.request('/api/auth/session', {
+    const res = await testRequest(app, '/api/auth/session', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(res.status).toBe(200);
@@ -176,7 +177,7 @@ describe('Sessions', () => {
   });
 
   it('GET /session renvoie null sans token', async () => {
-    const res = await app.request('/api/auth/session');
+    const res = await testRequest(app, '/api/auth/session');
     expect(res.status).toBe(200);
     const body = (await res.json()) as { user: unknown };
     expect(body.user).toBeNull();
@@ -185,19 +186,19 @@ describe('Sessions', () => {
   it('POST /logout révoque immédiatement la session', async () => {
     const token = await login();
 
-    const before = await app.request('/api/auth/session', {
+    const before = await testRequest(app, '/api/auth/session', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(((await before.json()) as { user: unknown }).user).toBeTruthy();
 
-    const logout = await app.request('/api/auth/logout', {
+    const logout = await testRequest(app, '/api/auth/logout', {
       method: 'POST',
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(logout.status).toBe(200);
 
     // La session révoquée ne doit plus être valide (même avec le même JWT)
-    const after = await app.request('/api/auth/session', {
+    const after = await testRequest(app, '/api/auth/session', {
       headers: { Authorization: `Bearer ${token}` },
     });
     expect(((await after.json()) as { user: unknown }).user).toBeNull();
@@ -206,7 +207,7 @@ describe('Sessions', () => {
 
 describe('OAuth', () => {
   it('rejette un idToken falsifié', async () => {
-    const res = await app.request('/api/auth/google', {
+    const res = await testRequest(app, '/api/auth/google', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ idToken: 'eyJhbGciOiJIUzI1NiJ9.fake.payload.signature' }),
@@ -216,7 +217,7 @@ describe('OAuth', () => {
   });
 
   it('rejette un idToken non signé (garbage)', async () => {
-    const res = await app.request('/api/auth/apple', {
+    const res = await testRequest(app, '/api/auth/apple', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ idToken: 'not-a-real-token' }),

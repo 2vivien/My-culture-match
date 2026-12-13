@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -14,7 +15,7 @@ import { closeCountersFlushQueue } from '../../src/modules/feed/counters.queue';
 const app = createApp();
 const tag = `sh${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const patch = (token: string, path: string, body: unknown) =>
-  app.request(path, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  testRequest(app, path, { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
 const state = async (id: string) => {
   const [u] = await db.select().from(schema.users).where(eq(schema.users.id, id));
   return { enabled: u!.locationSharingEnabled, lat: u!.latitude, lon: u!.longitude, updatedAt: u!.locationUpdatedAt };

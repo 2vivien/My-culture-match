@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { db, schema } from '../../src/infrastructure/database';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -19,10 +20,10 @@ const unique = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
 async function createPost(): Promise<string> {
   const email = `counters-${unique()}@example.com`;
   const ip = `10.71.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
   const raw = await redis.get(`otp:${email}`);
   const { code } = JSON.parse(raw ?? '{}') as { code: string };
-  await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
   const [user] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
   const [post] = await db.insert(schema.posts).values({ authorId: user!.id, type: 'Text', title: 'Compteurs' }).returning({ id: schema.posts.id });
   return post!.id;

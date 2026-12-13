@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -19,13 +20,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'prv'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -35,7 +36,7 @@ async function login(prefix = 'prv'): Promise<string> {
 
 async function createTribe(token: string, overrides: Record<string, unknown> = {}) {
   const tag = `trb-${unique()}`;
-  return app.request('/api/tribes', {
+  return testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify({
@@ -75,12 +76,12 @@ async function privateTribe(owner: string): Promise<string> {
 }
 
 async function postIn(token: string, tribeId: string, title: string): Promise<string> {
-  const res = await app.request('/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu privé', tribeId }) });
+  const res = await testRequest(app, '/api/posts', { method: 'POST', headers: auth(token), body: JSON.stringify({ type: 'Text', title, body: 'Contenu privé', tribeId }) });
   expect(res.status).toBe(201);
   return (await json<{ id: string }>(res)).id;
 }
 
-const meId = async (token: string) => (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+const meId = async (token: string) => (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 describe('tribus privées', () => {
   it('rejoindre une tribu privée dépose une demande et ne donne pas accès', async () => {
@@ -88,14 +89,14 @@ describe('tribus privées', () => {
     const visitor = await login();
     const id = await privateTribe(owner);
 
-    const res = await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) });
+    const res = await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) });
     expect(res.status).toBe(200);
     expect(await json<{ joined: boolean; requested: boolean }>(res)).toMatchObject({ joined: false, requested: true });
 
-    const detail = await json<{ visibility: string; joined: boolean; requestPending: boolean }>(await app.request(`/api/tribes/${id}`, { headers: auth(visitor) }));
+    const detail = await json<{ visibility: string; joined: boolean; requestPending: boolean }>(await testRequest(app, `/api/tribes/${id}`, { headers: auth(visitor) }));
     expect(detail).toMatchObject({ visibility: 'private', joined: false, requestPending: true });
 
-    expect((await app.request(`/api/tribes/${id}/posts`, { headers: auth(visitor) })).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/posts`, { headers: auth(visitor) })).status).toBe(403);
   });
 
   it('la prévisualisation privée expose uniquement les champs autorisés', async () => {
@@ -103,7 +104,7 @@ describe('tribus privées', () => {
     const visitor = await login();
     const id = await privateTribe(owner);
 
-    const detail = await json<Record<string, unknown>>(await app.request(`/api/tribes/${id}`, { headers: auth(visitor) }));
+    const detail = await json<Record<string, unknown>>(await testRequest(app, `/api/tribes/${id}`, { headers: auth(visitor) }));
     expect(Object.keys(detail).sort()).toEqual([
       'avatar', 'banner', 'createdAt', 'description', 'glow', 'id', 'joined', 'membersCount',
       'moderators', 'name', 'postsCount', 'requestPending', 'role', 'rules', 'socialLinks',
@@ -111,8 +112,8 @@ describe('tribus privées', () => {
     ].sort());
     expect(detail).toMatchObject({ visibility: 'private', joined: false, role: null, description: null, socialLinks: {}, rules: [], moderators: [] });
 
-    const rules = await json<{ rules: unknown[] }>(await app.request(`/api/tribes/${id}/rules`, { headers: auth(visitor) }));
-    const mods = await json<{ moderators: unknown[] }>(await app.request(`/api/tribes/${id}/moderators`, { headers: auth(visitor) }));
+    const rules = await json<{ rules: unknown[] }>(await testRequest(app, `/api/tribes/${id}/rules`, { headers: auth(visitor) }));
+    const mods = await json<{ moderators: unknown[] }>(await testRequest(app, `/api/tribes/${id}/moderators`, { headers: auth(visitor) }));
     expect(rules.rules).toEqual([]);
     expect(mods.moderators).toEqual([]);
   });
@@ -124,17 +125,17 @@ describe('tribus privées', () => {
     const title = `Secret-${unique()}`;
     const postId = await postIn(owner, id, title);
 
-    expect((await app.request(`/api/posts/${postId}`, { headers: auth(outsider) })).status).toBe(404);
-    expect((await app.request(`/api/posts/${postId}/comments`, { headers: auth(outsider) })).status).toBe(404);
-    expect((await app.request(`/api/posts/${postId}/like`, { method: 'POST', headers: auth(outsider) })).status).toBe(404);
+    expect((await testRequest(app, `/api/posts/${postId}`, { headers: auth(outsider) })).status).toBe(404);
+    expect((await testRequest(app, `/api/posts/${postId}/comments`, { headers: auth(outsider) })).status).toBe(404);
+    expect((await testRequest(app, `/api/posts/${postId}/like`, { method: 'POST', headers: auth(outsider) })).status).toBe(404);
 
-    const search = await json<{ posts: Array<{ id: string }> }>(await app.request(`/api/search?q=${title}&type=posts`, { headers: auth(outsider) }));
+    const search = await json<{ posts: Array<{ id: string }> }>(await testRequest(app, `/api/search?q=${title}&type=posts`, { headers: auth(outsider) }));
     expect(search.posts.map((p) => p.id)).not.toContain(postId);
 
-    const feed = await json<{ posts: Array<{ id: string }> }>(await app.request('/api/feed?filter=for-you', { headers: auth(outsider) }));
+    const feed = await json<{ posts: Array<{ id: string }> }>(await testRequest(app, '/api/feed?filter=for-you', { headers: auth(outsider) }));
     expect(feed.posts.map((p) => p.id)).not.toContain(postId);
 
-    expect((await app.request(`/api/posts/${postId}`, { headers: auth(owner) })).status).toBe(200);
+    expect((await testRequest(app, `/api/posts/${postId}`, { headers: auth(owner) })).status).toBe(200);
   });
 
   it('une tribu privée n’est pas listée pour un non-membre', async () => {
@@ -142,9 +143,9 @@ describe('tribus privées', () => {
     const outsider = await login();
     const id = await privateTribe(owner);
 
-    const asOutsider = await json<{ tribes: Array<{ id: string }> }>(await app.request('/api/tribes?limit=50', { headers: auth(outsider) }));
+    const asOutsider = await json<{ tribes: Array<{ id: string }> }>(await testRequest(app, '/api/tribes?limit=50', { headers: auth(outsider) }));
     expect(asOutsider.tribes.map((t) => t.id)).not.toContain(id);
-    const asOwner = await json<{ tribes: Array<{ id: string }> }>(await app.request('/api/tribes?limit=50', { headers: auth(owner) }));
+    const asOwner = await json<{ tribes: Array<{ id: string }> }>(await testRequest(app, '/api/tribes?limit=50', { headers: auth(owner) }));
     expect(asOwner.tribes.map((t) => t.id)).toContain(id);
   });
 
@@ -153,17 +154,17 @@ describe('tribus privées', () => {
     const visitor = await login();
     const id = await privateTribe(owner);
     const postId = await postIn(owner, id, 'Bienvenue');
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) });
     const visitorId = await meId(visitor);
 
-    const pending = await json<{ requests: Array<{ userId: string }> }>(await app.request(`/api/tribes/${id}/join-requests`, { headers: auth(owner) }));
+    const pending = await json<{ requests: Array<{ userId: string }> }>(await testRequest(app, `/api/tribes/${id}/join-requests`, { headers: auth(owner) }));
     expect(pending.requests.map((r) => r.userId)).toContain(visitorId);
 
-    expect((await app.request(`/api/tribes/${id}/join-requests/${visitorId}/approve`, { method: 'POST', headers: auth(visitor) })).status).toBe(403);
-    expect((await app.request(`/api/tribes/${id}/join-requests/${visitorId}/approve`, { method: 'POST', headers: auth(owner) })).status).toBe(200);
+    expect((await testRequest(app, `/api/tribes/${id}/join-requests/${visitorId}/approve`, { method: 'POST', headers: auth(visitor) })).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/join-requests/${visitorId}/approve`, { method: 'POST', headers: auth(owner) })).status).toBe(200);
 
-    expect((await app.request(`/api/tribes/${id}/posts`, { headers: auth(visitor) })).status).toBe(200);
-    expect((await app.request(`/api/posts/${postId}`, { headers: auth(visitor) })).status).toBe(200);
+    expect((await testRequest(app, `/api/tribes/${id}/posts`, { headers: auth(visitor) })).status).toBe(200);
+    expect((await testRequest(app, `/api/posts/${postId}`, { headers: auth(visitor) })).status).toBe(200);
   });
 
   it('un refus supprime la demande sans donner accès, et la demande est annulable', async () => {
@@ -171,14 +172,14 @@ describe('tribus privées', () => {
     const a = await login();
     const b = await login();
     const id = await privateTribe(owner);
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(a) });
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(b) });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(a) });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(b) });
 
-    expect((await app.request(`/api/tribes/${id}/join-requests/${await meId(a)}/decline`, { method: 'POST', headers: auth(owner) })).status).toBe(200);
-    expect((await app.request(`/api/tribes/${id}/posts`, { headers: auth(a) })).status).toBe(403);
-    expect((await app.request(`/api/tribes/${id}/join-requests/${await meId(a)}/decline`, { method: 'POST', headers: auth(owner) })).status).toBe(404);
+    expect((await testRequest(app, `/api/tribes/${id}/join-requests/${await meId(a)}/decline`, { method: 'POST', headers: auth(owner) })).status).toBe(200);
+    expect((await testRequest(app, `/api/tribes/${id}/posts`, { headers: auth(a) })).status).toBe(403);
+    expect((await testRequest(app, `/api/tribes/${id}/join-requests/${await meId(a)}/decline`, { method: 'POST', headers: auth(owner) })).status).toBe(404);
 
-    const cancel = await json<{ cancelled: boolean }>(await app.request(`/api/tribes/${id}/join-request`, { method: 'DELETE', headers: auth(b) }));
+    const cancel = await json<{ cancelled: boolean }>(await testRequest(app, `/api/tribes/${id}/join-request`, { method: 'DELETE', headers: auth(b) }));
     expect(cancel.cancelled).toBe(true);
   });
 
@@ -186,7 +187,7 @@ describe('tribus privées', () => {
     const owner = await login();
     const visitor = await login();
     const id = (await json<{ id: string }>(await createTribe(owner))).id;
-    const res = await json<{ joined: boolean }>(await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) }));
+    const res = await json<{ joined: boolean }>(await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(visitor) }));
     expect(res.joined).toBe(true);
   });
 
@@ -196,9 +197,9 @@ describe('tribus privées', () => {
     const name = `Secrete ${unique()}`;
     const res = await createTribe(owner, { visibility: 'private', name });
     const id = (await json<{ id: string }>(res)).id;
-    await app.request('/api/posts', { method: 'POST', headers: auth(owner), body: JSON.stringify({ type: 'Images', title: 'Image privée', mediaUrls: ['https://example.com/prive.jpg'], tribeId: id }) });
+    await testRequest(app, '/api/posts', { method: 'POST', headers: auth(owner), body: JSON.stringify({ type: 'Images', title: 'Image privée', mediaUrls: ['https://example.com/prive.jpg'], tribeId: id }) });
 
-    const asOutsider = JSON.stringify(await json<unknown>(await app.request('/api/explore', { headers: auth(outsider) })));
+    const asOutsider = JSON.stringify(await json<unknown>(await testRequest(app, '/api/explore', { headers: auth(outsider) })));
     expect(asOutsider).not.toContain(name);
     expect(asOutsider).not.toContain('prive.jpg');
   });
@@ -208,11 +209,11 @@ describe('tribus privées', () => {
     const member = await login();
     const id = await privateTribe(owner);
     const postId = await postIn(owner, id, 'À ne pas diffuser');
-    await app.request(`/api/tribes/${id}/join`, { method: 'POST', headers: auth(member) });
-    await app.request(`/api/tribes/${id}/join-requests/${await meId(member)}/approve`, { method: 'POST', headers: auth(owner) });
+    await testRequest(app, `/api/tribes/${id}/join`, { method: 'POST', headers: auth(member) });
+    await testRequest(app, `/api/tribes/${id}/join-requests/${await meId(member)}/approve`, { method: 'POST', headers: auth(owner) });
 
     const publicTribe = (await json<{ id: string }>(await createTribe(member))).id;
-    const repost = await app.request('/api/posts', { method: 'POST', headers: auth(member), body: JSON.stringify({ type: 'Repost', title: 'Repost', tribeId: publicTribe, originalPostId: postId }) });
+    const repost = await testRequest(app, '/api/posts', { method: 'POST', headers: auth(member), body: JSON.stringify({ type: 'Repost', title: 'Repost', tribeId: publicTribe, originalPostId: postId }) });
     expect(repost.status).toBe(403);
   });
 
@@ -222,9 +223,9 @@ describe('tribus privées', () => {
     const id = await privateTribe(owner);
     const postId = await postIn(owner, id, 'Contenu privé');
 
-    expect((await app.request(`/api/tribes/${id}`, { method: 'DELETE', headers: auth(owner) })).status).toBe(200);
-    expect((await app.request(`/api/posts/${postId}`, { headers: auth(outsider) })).status).toBe(404);
-    const feed = await json<{ posts: Array<{ id: string }> }>(await app.request('/api/feed?filter=for-you', { headers: auth(outsider) }));
+    expect((await testRequest(app, `/api/tribes/${id}`, { method: 'DELETE', headers: auth(owner) })).status).toBe(200);
+    expect((await testRequest(app, `/api/posts/${postId}`, { headers: auth(outsider) })).status).toBe(404);
+    const feed = await json<{ posts: Array<{ id: string }> }>(await testRequest(app, '/api/feed?filter=for-you', { headers: auth(outsider) }));
     expect(feed.posts.map((p) => p.id)).not.toContain(postId);
   });
 });

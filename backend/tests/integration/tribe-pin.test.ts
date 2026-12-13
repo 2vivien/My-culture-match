@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -25,13 +26,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'pin'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.80.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -40,10 +41,10 @@ async function login(prefix = 'pin'): Promise<string> {
 }
 
 const meId = async (token: string) =>
-  (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+  (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 async function createTribe(token: string): Promise<string> {
-  const res = await app.request('/api/tribes', {
+  const res = await testRequest(app, '/api/tribes', {
     method: 'POST',
     headers: auth(token),
     body: JSON.stringify({
@@ -62,7 +63,7 @@ async function createTribe(token: string): Promise<string> {
 }
 
 async function createTribePost(token: string, tribeId: string, type: string, title: string): Promise<string> {
-  const res = await app.request(`/api/tribes/${tribeId}/posts`, {
+  const res = await testRequest(app, `/api/tribes/${tribeId}/posts`, {
     method: 'POST',
     headers: auth(token),
     body: JSON.stringify({ type, title, body: `Contenu ${title}` }),
@@ -72,11 +73,11 @@ async function createTribePost(token: string, tribeId: string, type: string, tit
 }
 
 const pin = (token: string, tribeId: string, postId: string, pinned: boolean) =>
-  app.request(`/api/tribes/${tribeId}/posts/${postId}/pin`, { method: pinned ? 'POST' : 'DELETE', headers: auth(token) });
+  testRequest(app, `/api/tribes/${tribeId}/posts/${postId}/pin`, { method: pinned ? 'POST' : 'DELETE', headers: auth(token) });
 
 const listPosts = async (token: string, tribeId: string) =>
   json<{ posts: Array<{ id: string; pinned?: boolean }> }>(
-    await app.request(`/api/tribes/${tribeId}/posts?sort=new`, { headers: auth(token) }),
+    await testRequest(app, `/api/tribes/${tribeId}/posts?sort=new`, { headers: auth(token) }),
   );
 
 beforeAll(async () => {
@@ -119,8 +120,8 @@ describe('Community V2 — épinglage d’annonce', () => {
     const owner = await login('pin-own');
     const member = await login('pin-mem');
     const tribeId = await createTribe(owner);
-    await app.request(`/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(member) });
-    await app.request(`/api/tribes/${tribeId}/join-requests/${await meId(member)}/approve`, {
+    await testRequest(app, `/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(member) });
+    await testRequest(app, `/api/tribes/${tribeId}/join-requests/${await meId(member)}/approve`, {
       method: 'POST',
       headers: auth(owner),
     });

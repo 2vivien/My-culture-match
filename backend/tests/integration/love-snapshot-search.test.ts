@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
@@ -14,19 +15,19 @@ import { closeCultureEngineQueue } from '../../src/modules/culture-engine/batch.
 const app = createApp();
 const unique = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const headers = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
-const post = (token: string, path: string, body: unknown) => app.request(path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
+const post = (token: string, path: string, body: unknown) => testRequest(app, path, { method: 'POST', headers: headers(token), body: JSON.stringify(body) });
 
 async function onboardLoveUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.46.${Math.floor(Math.random() * 200)}.${Math.floor(Math.random() * 200) + 1}`;
-  await app.request('/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
+  await testRequest(app, '/api/auth/send-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email }) });
   const code = (JSON.parse((await redis.get(`otp:${email}`)) ?? '{}') as { code: string }).code;
-  const verify = await app.request('/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
+  const verify = await testRequest(app, '/api/auth/verify-otp', { method: 'POST', headers: { 'content-type': 'application/json', 'x-forwarded-for': ip }, body: JSON.stringify({ email, code }) });
   const { token } = (await verify.json()) as { token: string };
   const onboarded = await post(token, '/api/onboarding', { email, name: 'Awa', username: `awa${unique()}`, avatarSeed: 'seed', gender: 'female', seeking: 'love', birthdate: '1995-06-15', roots: { country: 'Bénin', region: 'Atlantique', ethnicity: 'Fon', village: 'Abomey' }, languages: ['fr', 'fon'], intention: 'dating', acceptedTermsAt: new Date().toISOString() });
   expect(onboarded.status, await onboarded.clone().text()).toBe(201);
-  await app.request('/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: headers(token), body: JSON.stringify({ loveEnabled: true }) });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   return { token, userId: ((await me.json()) as { id: string }).id };
 }
 
@@ -68,7 +69,7 @@ describe('#345/#346 : recherche Love explicite adossée aux snapshots', () => {
     const out = (await res.json()) as { kind: string; snapshotId: string; results: Array<{ id: string; reasons: string[] }> };
     expect(out.snapshotId).toBe(snapshotId);
     expect(out.kind).toBe(out.results.length ? 'results' : 'empty');
-    const read = await app.request(`/api/love/snapshots/${snapshotId}`, { headers: headers(alice.token) });
+    const read = await testRequest(app, `/api/love/snapshots/${snapshotId}`, { headers: headers(alice.token) });
     const snap = (await read.json()) as { status: string; resultCount: number; algorithmVersion: string; items: Array<{ rank: number; candidateId: string; reasons: string[] }> };
     expect(snap).toMatchObject({ status: 'executed', resultCount: out.results.length, algorithmVersion: 'love-v2' });
     expect(snap.items.map((i) => i.candidateId)).toEqual(out.results.map((r) => r.id));
@@ -84,7 +85,7 @@ describe('#345/#346 : recherche Love explicite adossée aux snapshots', () => {
   it('un autre utilisateur ne peut ni lancer ni relire le snapshot (404)', async () => {
     const snapshotId = await propose(alice.token);
     expect((await post(bob.token, '/api/love/searches', { snapshotId })).status).toBe(404);
-    expect((await app.request(`/api/love/snapshots/${snapshotId}`, { headers: headers(bob.token) })).status).toBe(404);
+    expect((await testRequest(app, `/api/love/snapshots/${snapshotId}`, { headers: headers(bob.token) })).status).toBe(404);
     const [row] = await db.select().from(schema.matchingSnapshots).where(eq(schema.matchingSnapshots.id, snapshotId));
     expect(row?.status).toBe('proposed');
   });

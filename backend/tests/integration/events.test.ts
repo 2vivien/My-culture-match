@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'evt'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -50,7 +51,7 @@ afterAll(async () => {
 
 const auth = (token: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${token}` });
 const json = async <T>(res: Response) => (await res.json()) as T;
-const meId = async (token: string) => (await json<{ id: string }>(await app.request('/api/users/me', { headers: auth(token) }))).id;
+const meId = async (token: string) => (await json<{ id: string }>(await testRequest(app, '/api/users/me', { headers: auth(token) }))).id;
 
 const here = { latitude: 6.3703, longitude: 2.4325 };
 const inHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString();
@@ -65,18 +66,18 @@ async function adminToken(): Promise<string> {
 
 /** Lieu culturel publié (proposé puis approuvé). */
 async function publishedPlace(admin: string, proposer: string): Promise<string> {
-  const res = await app.request('/api/places', { method: 'POST', headers: auth(proposer), body: JSON.stringify({ name: `Salle ${unique()}`, category: 'centre_culturel', ...here }) });
+  const res = await testRequest(app, '/api/places', { method: 'POST', headers: auth(proposer), body: JSON.stringify({ name: `Salle ${unique()}`, category: 'centre_culturel', ...here }) });
   expect(res.status).toBe(201);
   const { id } = await json<{ id: string }>(res);
-  expect((await app.request(`/api/admin/places/${id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
+  expect((await testRequest(app, `/api/admin/places/${id}/approve`, { method: 'POST', headers: auth(admin), body: '{}' })).status).toBe(200);
   return id;
 }
 
 const createEvent = (token: string, over: Record<string, unknown>) =>
-  app.request('/api/events', { method: 'POST', headers: auth(token), body: JSON.stringify({ title: `Soirée ${unique()}`, startsAt: inHours(24), ...over }) });
+  testRequest(app, '/api/events', { method: 'POST', headers: auth(token), body: JSON.stringify({ title: `Soirée ${unique()}`, startsAt: inHours(24), ...over }) });
 const listEvents = async (token: string) =>
   (await json<{ events: Array<{ id: string; going: number; interested: number; myRsvp: string | null }> }>(
-    await app.request(`/api/events?lat=${here.latitude}&lon=${here.longitude}&radiusKm=10`, { headers: auth(token) }),
+    await testRequest(app, `/api/events?lat=${here.latitude}&lon=${here.longitude}&radiusKm=10`, { headers: auth(token) }),
   )).events;
 
 describe('événements — création', () => {
@@ -87,7 +88,7 @@ describe('événements — création', () => {
     expect((await json<{ error: { code: string } }>(free)).error.code).toBe('EVENT_PUBLIC_REQUIRES_PUBLISHED_PLACE');
 
     // Un lieu simplement proposé (en attente) ne suffit pas.
-    const pending = await json<{ id: string }>(await app.request('/api/places', { method: 'POST', headers: auth(t), body: JSON.stringify({ name: `Attente ${unique()}`, category: 'marche', ...here, latitude: here.latitude + 0.2 }) }));
+    const pending = await json<{ id: string }>(await testRequest(app, '/api/places', { method: 'POST', headers: auth(t), body: JSON.stringify({ name: `Attente ${unique()}`, category: 'marche', ...here, latitude: here.latitude + 0.2 }) }));
     expect((await createEvent(t, { visibility: 'public', placeId: pending.id })).status).toBe(403);
   });
 
@@ -107,7 +108,7 @@ describe('événements — création', () => {
     const stranger = await login();
     const { id } = await json<{ id: string }>(await createEvent(organizer, { visibility: 'friends', point: { ...here, label: 'Chez moi' } }));
     expect((await listEvents(stranger)).map((e) => e.id)).not.toContain(id);
-    expect((await app.request(`/api/events/${id}`, { headers: auth(stranger) })).status).toBe(404);
+    expect((await testRequest(app, `/api/events/${id}`, { headers: auth(stranger) })).status).toBe(404);
     expect((await listEvents(organizer)).map((e) => e.id)).toContain(id);
   });
 
@@ -121,9 +122,9 @@ describe('événements — création', () => {
   it('un événement de tribu exige d’en être modérateur ; un simple membre est refusé', async () => {
     const owner = await login();
     const member = await login();
-    const tribe = await app.request('/api/tribes', { method: 'POST', headers: auth(owner), body: JSON.stringify({ name: `Tribu ${unique()}`, tag: `evt-${unique()}`, topic: 'danse', description: 'Tribu de test pour les événements.', rules: [{ title: 'Respect', description: 'Pas d’insultes' }, { title: 'Authenticité', description: 'Contenus vérifiés' }] }) });
+    const tribe = await testRequest(app, '/api/tribes', { method: 'POST', headers: auth(owner), body: JSON.stringify({ name: `Tribu ${unique()}`, tag: `evt-${unique()}`, topic: 'danse', description: 'Tribu de test pour les événements.', rules: [{ title: 'Respect', description: 'Pas d’insultes' }, { title: 'Authenticité', description: 'Contenus vérifiés' }] }) });
     const tribeId = (await json<{ id: string }>(tribe)).id;
-    await app.request(`/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(member) });
+    await testRequest(app, `/api/tribes/${tribeId}/join`, { method: 'POST', headers: auth(member) });
 
     expect((await createEvent(member, { visibility: 'tribe', tribeId, point: here })).status).toBe(403);
     const ok = await createEvent(owner, { visibility: 'tribe', tribeId, point: here });
@@ -143,7 +144,7 @@ describe('événements — réponses et annulation', () => {
     const guest = await login();
     const placeId = await publishedPlace(admin, organizer);
     const { id } = await json<{ id: string }>(await createEvent(organizer, { visibility: 'public', placeId }));
-    const rsvp = (status: string | null) => app.request(`/api/events/${id}/rsvp`, { method: 'POST', headers: auth(guest), body: JSON.stringify({ status }) });
+    const rsvp = (status: string | null) => testRequest(app, `/api/events/${id}/rsvp`, { method: 'POST', headers: auth(guest), body: JSON.stringify({ status }) });
 
     expect(await json<{ going: number; myRsvp: string }>(await rsvp('going'))).toMatchObject({ going: 1, myRsvp: 'going' });
     expect(await json<{ going: number; interested: number; myRsvp: string }>(await rsvp('interested'))).toMatchObject({ going: 0, interested: 1, myRsvp: 'interested' });
@@ -155,7 +156,7 @@ describe('événements — réponses et annulation', () => {
     const organizer = await login();
     const stranger = await login();
     const { id } = await json<{ id: string }>(await createEvent(organizer, { visibility: 'friends', point: here }));
-    const res = await app.request(`/api/events/${id}/rsvp`, { method: 'POST', headers: auth(stranger), body: JSON.stringify({ status: 'going' }) });
+    const res = await testRequest(app, `/api/events/${id}/rsvp`, { method: 'POST', headers: auth(stranger), body: JSON.stringify({ status: 'going' }) });
     expect(res.status).toBe(404);
   });
 
@@ -166,10 +167,10 @@ describe('événements — réponses et annulation', () => {
     const placeId = await publishedPlace(admin, organizer);
     const { id } = await json<{ id: string }>(await createEvent(organizer, { visibility: 'public', placeId }));
 
-    expect((await app.request(`/api/events/${id}`, { method: 'DELETE', headers: auth(guest) })).status).toBe(404);
-    expect((await app.request(`/api/events/${id}`, { method: 'DELETE', headers: auth(organizer) })).status).toBe(200);
+    expect((await testRequest(app, `/api/events/${id}`, { method: 'DELETE', headers: auth(guest) })).status).toBe(404);
+    expect((await testRequest(app, `/api/events/${id}`, { method: 'DELETE', headers: auth(organizer) })).status).toBe(200);
     expect((await listEvents(guest)).map((e) => e.id)).not.toContain(id);
-    const res = await app.request(`/api/events/${id}/rsvp`, { method: 'POST', headers: auth(guest), body: JSON.stringify({ status: 'going' }) });
+    const res = await testRequest(app, `/api/events/${id}/rsvp`, { method: 'POST', headers: auth(guest), body: JSON.stringify({ status: 'going' }) });
     expect(res.status).toBe(400);
   });
 
@@ -181,12 +182,12 @@ describe('événements — réponses et annulation', () => {
     const { id } = await json<{ id: string }>(await createEvent(organizer, { visibility: 'public', placeId }));
     expect((await listEvents(stranger)).map((e) => e.id)).toContain(id);
 
-    await app.request(`/api/admin/places/${placeId}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) });
+    await testRequest(app, `/api/admin/places/${placeId}/reject`, { method: 'POST', headers: auth(admin), body: JSON.stringify({ reason: 'Adresse privée' }) });
     expect((await listEvents(stranger)).map((e) => e.id)).not.toContain(id);
-    expect((await app.request(`/api/events/${id}`, { headers: auth(stranger) })).status).toBe(404);
+    expect((await testRequest(app, `/api/events/${id}`, { headers: auth(stranger) })).status).toBe(404);
   });
 
   it('exige une authentification', async () => {
-    expect((await app.request(`/api/events?lat=${here.latitude}&lon=${here.longitude}`)).status).toBe(401);
+    expect((await testRequest(app, `/api/events?lat=${here.latitude}&lon=${here.longitude}`)).status).toBe(401);
   });
 });

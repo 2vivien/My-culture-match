@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { and, eq, lt } from 'drizzle-orm';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { db, schema } from '../../src/infrastructure/database';
 import { redis } from '../../src/infrastructure/redis';
 import { createSession } from '../../src/modules/auth/session.service';
@@ -14,7 +15,7 @@ const app = createApp();
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 100000)}`;
 const auth = (t: string) => ({ 'content-type': 'application/json', Authorization: `Bearer ${t}` });
 const call = (t: string, method: string, path: string, body?: unknown) =>
-  app.request(path, { method, headers: auth(t), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+  testRequest(app, path, { method, headers: auth(t), ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 async function makeUser(prefix: string) {
   const tag = `${prefix}${uniq()}`;
   const [u] = await db.insert(schema.users).values({ email: `${tag}@example.com`, name: tag, username: tag }).returning({ id: schema.users.id });

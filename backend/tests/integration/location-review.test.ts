@@ -2,6 +2,7 @@ import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { closeFeedFanoutQueue } from '../../src/modules/feed/feed.queue';
 import { closeSearchQueue } from '../../src/modules/search/search.queue';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function login(prefix = 'lrev'): Promise<string> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.60.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const res = await app.request('/api/auth/verify-otp', {
+  const res = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -53,16 +54,16 @@ const json = async <T>(res: Response) => (await res.json()) as T;
 
 const coords = { latitude: 6.37, longitude: 2.39 };
 const patchLocation = (token: string, body: Record<string, unknown>) =>
-  app.request('/api/users/me/location', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
+  testRequest(app, '/api/users/me/location', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
 const patchSettings = (token: string, body: Record<string, unknown>) =>
-  app.request('/api/location/settings', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
+  testRequest(app, '/api/location/settings', { method: 'PATCH', headers: auth(token), body: JSON.stringify(body) });
 const getSettings = async (token: string) =>
-  (await json<{ settings: Record<string, unknown> }>(await app.request('/api/location/settings', { headers: auth(token) }))).settings;
+  (await json<{ settings: Record<string, unknown> }>(await testRequest(app, '/api/location/settings', { headers: auth(token) }))).settings;
 
 describe('C1 - GET /api/connections/nearby supprimée', () => {
   it('ne renvoie plus de coordonnées brutes d’inconnus : la route n’existe plus', async () => {
     const token = await login();
-    const res = await app.request('/api/connections/nearby', { headers: auth(token) });
+    const res = await testRequest(app, '/api/connections/nearby', { headers: auth(token) });
     expect(res.status).toBe(404);
   });
 });
@@ -88,13 +89,13 @@ describe('M1 - couper le partage purge tout, et réactiver n’invente pas de po
     // Réactivation par les réglages : aucune ancienne coordonnée ne revient.
     const on = await patchSettings(token, { sharingEnabled: true, consent: true });
     expect(on.status).toBe(200);
-    const nearby = await json<{ people: unknown[] }>(await app.request('/api/location/nearby', { headers: auth(token) }));
+    const nearby = await json<{ people: unknown[] }>(await testRequest(app, '/api/location/nearby', { headers: auth(token) }));
     expect(nearby.people).toEqual([]);
   });
   it('PATCH /location/settings {sharingEnabled:false} efface aussi le lieu des stories et les coordonnées en base', async () => {
     const token = await login();
     await patchLocation(token, { ...coords, enabled: true, consent: true });
-    const created = await app.request('/api/stories', { method: 'POST', headers: auth(token), body: JSON.stringify({ mediaUrl: 'https://example.com/a.jpg', type: 'image', place: { ...coords, label: 'Cotonou' } }) });
+    const created = await testRequest(app, '/api/stories', { method: 'POST', headers: auth(token), body: JSON.stringify({ mediaUrl: 'https://example.com/a.jpg', type: 'image', place: { ...coords, label: 'Cotonou' } }) });
     expect(created.status).toBe(201);
     const { id } = await json<{ id: string }>(created);
     const [before] = await db.select({ lat: schema.stories.placeLat }).from(schema.stories).where(eq(schema.stories.id, id));

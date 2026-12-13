@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
 import { createApp } from '../../src/app';
+import { testRequest } from './helpers/request';
 import { redis } from '../../src/infrastructure/redis';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '../../src/infrastructure/database';
@@ -21,13 +22,13 @@ async function getOtpCode(email: string): Promise<string> {
 async function onboardUser(prefix: string): Promise<{ token: string; userId: string }> {
   const email = `${prefix}-${unique()}@example.com`;
   const ip = `10.30.${Math.floor(Math.random() * 200)}.1`;
-  await app.request('/api/auth/send-otp', {
+  await testRequest(app, '/api/auth/send-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email }),
   });
   const code = await getOtpCode(email);
-  const verify = await app.request('/api/auth/verify-otp', {
+  const verify = await testRequest(app, '/api/auth/verify-otp', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-forwarded-for': ip },
     body: JSON.stringify({ email, code }),
@@ -47,13 +48,13 @@ async function onboardUser(prefix: string): Promise<{ token: string; userId: str
     intention: 'dating',
     acceptedTermsAt: new Date().toISOString(),
   };
-  const res = await app.request('/api/onboarding', {
+  const res = await testRequest(app, '/api/onboarding', {
     method: 'POST',
     headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` },
     body: JSON.stringify(payload),
   });
   expect(res.status).toBe(201);
-  const me = await app.request('/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
+  const me = await testRequest(app, '/api/users/me', { headers: { Authorization: `Bearer ${token}` } });
   const body = (await me.json()) as { id: string };
   return { token, userId: body.id };
 }
@@ -83,7 +84,7 @@ afterAll(async () => {
 /** Love est désactivé par défaut (consentement) : les fixtures s'y inscrivent explicitement. */
 async function loveUser(prefix: string): Promise<{ token: string; userId: string }> {
   const user = await onboardUser(prefix);
-  const res = await app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
+  const res = await testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${user.token}` }, body: JSON.stringify({ loveEnabled: true }) });
   expect(res.status).toBe(200);
   return user;
 }
@@ -91,16 +92,16 @@ async function loveUser(prefix: string): Promise<{ token: string; userId: string
 
 
 
-const patchConsent = (token: string, body: unknown) => app.request('/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-const ids = async (token: string, path: string) => ((await (await app.request(path, authed(token))).json()) as Array<{ id: string }>).map((c) => c.id);
+const patchConsent = (token: string, body: unknown) => testRequest(app, '/api/consent/settings', { method: 'PATCH', headers: { 'content-type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+const ids = async (token: string, path: string) => ((await (await testRequest(app, path, authed(token))).json()) as Array<{ id: string }>).map((c) => c.id);
 
 describe('Visibilité des profils dans Love', () => {
   it('un compte banni n’apparaît ni dans les suggestions, ni dans la recherche, ni dans les matchs actifs', async () => {
     const a = await loveUser('lvis');
     const b = await loveUser('lvis');
     // Match actif d'abord (A et B), puis B est banni.
-    await app.request('/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
-    await app.request(`/api/love/requests/${a.userId}/accept`, authed(b.token, 'POST'));
+    await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: b.userId, action: 'like' }));
+    await testRequest(app, `/api/love/requests/${a.userId}/accept`, authed(b.token, 'POST'));
     expect(await ids(a.token, '/api/love/active')).toContain(b.userId);
     const c = await loveUser('lvis');
     await db.update(schema.users).set({ bannedAt: new Date() }).where(eq(schema.users.id, c.userId));
@@ -108,11 +109,11 @@ describe('Visibilité des profils dans Love', () => {
     await redis.del(`love:candidates:${a.userId}`);
 
     expect(await ids(a.token, '/api/love/matches')).not.toContain(c.userId);
-    const search = await app.request('/api/love/search', authedJson(a.token, { query: 'une personne ouverte qui aime voyager' }));
+    const search = await testRequest(app, '/api/love/search', authedJson(a.token, { query: 'une personne ouverte qui aime voyager' }));
     expect(search.status).toBe(200);
     expect(((await search.json()) as { results: Array<{ id: string }> }).results.map((r) => r.id)).not.toContain(c.userId);
     expect(await ids(a.token, '/api/love/active')).not.toContain(b.userId);
-    const like = await app.request('/api/love/swipe', authedJson(a.token, { userId: c.userId, action: 'like' }));
+    const like = await testRequest(app, '/api/love/swipe', authedJson(a.token, { userId: c.userId, action: 'like' }));
     expect(like.status).toBe(403);
   });
 
@@ -124,12 +125,12 @@ describe('Visibilité des profils dans Love', () => {
     expect(res.status).toBe(200);
     await redis.del(`love:candidates:${a.userId}`);
 
-    const list = (await (await app.request('/api/love/matches', authed(a.token))).json()) as Array<{ id: string; avatar: string | null; bio: string | null; country: string | null; location: string | null }>;
+    const list = (await (await testRequest(app, '/api/love/matches', authed(a.token))).json()) as Array<{ id: string; avatar: string | null; bio: string | null; country: string | null; location: string | null }>;
     const card = list.find((c) => c.id === b.userId);
     expect(card).toBeDefined();
     expect(card).toMatchObject({ avatar: null, bio: null, country: null, location: null });
 
-    const search = (await (await app.request('/api/love/search', authedJson(a.token, { query: 'une personne ouverte qui aime voyager' }))).json()) as { results: Array<{ id: string; avatar: string | null; country: string | null }> };
+    const search = (await (await testRequest(app, '/api/love/search', authedJson(a.token, { query: 'une personne ouverte qui aime voyager' }))).json()) as { results: Array<{ id: string; avatar: string | null; country: string | null }> };
     const hit = search.results.find((r) => r.id === b.userId);
     if (hit) expect(hit).toMatchObject({ avatar: null, country: null });
   });
