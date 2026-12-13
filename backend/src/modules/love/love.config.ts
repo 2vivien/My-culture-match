@@ -43,6 +43,8 @@ export const VALUES_HARD_ENABLED = true;
 
 export const RETRIEVAL_SQL_LIMIT = 200;
 export const RETRIEVAL_OVERFETCH = 100; // A6 : SQL LIMIT 300 avant exclusions
+/** Fenêtre bornée lue par index PK avant tri md5 en mémoire (#363) : coût indépendant de la taille de la base. */
+export const RETRIEVAL_WINDOW = (RETRIEVAL_SQL_LIMIT + RETRIEVAL_OVERFETCH) * 3;
 export const SCORING_POOL_LIMIT = 200;
 export const MAX_CANDIDATES = 50;
 export const TOP_K = 4;

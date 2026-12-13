@@ -1,5 +1,5 @@
 import { pgEnum, pgTable, text, timestamp, boolean, integer, real, numeric, jsonb, uniqueIndex, index, primaryKey, doublePrecision, type AnyPgColumn } from 'drizzle-orm/pg-core';
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import { generateId } from '../../shared/utils/ids';
 import type { SituationDetails } from '../../shared/utils/situation';
 
@@ -87,6 +87,7 @@ export const users = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    index('love_pool_idx').on(t.id).where(sql`${t.profileCompleted} AND ${t.bannedAt} IS NULL`),
     uniqueIndex('users_email_idx').on(t.email),
     uniqueIndex('users_username_idx').on(t.username),
     index('users_location_idx').on(t.location),
