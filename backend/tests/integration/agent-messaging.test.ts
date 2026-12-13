@@ -1,6 +1,6 @@
 /** #349-d — Assistant privé de messagerie : jamais visible des autres, jamais hors de ses conversations. */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { createApp } from '../../src/app';
 import { env } from '../../src/config/env';
 import { createConversationForUsers, sendMessage } from '../../src/modules/messages/messages.service';
@@ -95,6 +95,17 @@ describe('#349-d : assistant de messagerie', () => {
     const first = (await (await turn(alice, { linkedConversationId: direct })).json()) as { conversationId: string };
     const res = await turn(alice, { linkedConversationId: group, conversationId: first.conversationId });
     expect(res.status).toBe(404);
+  });
+
+  it('après une sortie du groupe, la conversation de l’assistant ne se relit plus', async () => {
+    env.AGENT_MESSAGING_ENABLED = true;
+    process.env.AI_PROVIDER = 'fake';
+    const out = (await (await turn(carol, { linkedConversationId: group, action: 'summarize', message: 'Résume' })).json()) as { conversationId: string };
+    const read = () => app.request(`/api/agent/conversations/${out.conversationId}/messages`, { headers: headers(carol.token) });
+    expect((await read()).status).toBe(200);
+    await db.delete(schema.conversationParticipants).where(and(eq(schema.conversationParticipants.conversationId, group), eq(schema.conversationParticipants.userId, carol.userId)));
+    expect((await read()).status).toBe(404);
+    await db.insert(schema.conversationParticipants).values({ conversationId: group, userId: carol.userId });
   });
 
   it('groupe : aucune recherche ni carte depuis cette surface, aucun message posté', async () => {

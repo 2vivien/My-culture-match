@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { requireAuth } from '../auth/require-auth';
 import { AGENT_SURFACES } from './agent.schema';
 import {
-  conversationNotFound, createAgentConversation, deleteAgentConversation, getOwnedConversation, listAgentConversations, listAgentMessages,
+  conversationNotFound, createAgentConversation, deleteAgentConversation, getOwnedConversation, getOwnedMessage, listAgentConversations, listAgentMessages,
   listPendingSignals, rejectAgentSignal,
 } from './agent.repository';
 import { agentTurnSchema } from './agent.turn';
@@ -16,6 +16,19 @@ import { runOnboardingTurn, toProposal } from './onboarding-turn';
 import { MAX_AUDIO_BYTES, speakMessage, transcribeForUser } from './agent.speech';
 import { AppError } from '../../shared/utils/AppError';
 import { messagingTurnSchema, runMessagingTurn } from './messaging-turn';
+import { canAccessConversation } from '../messages/conversation-access';
+import type { AgentConversation } from './agent.schema';
+
+/**
+ * Une conversation agent rattachée à une conversation de messagerie (#349-d) ne se relit que tant
+ * que la personne y a encore accès (sortie du groupe, blocage) : sinon 404, comme une absence.
+ */
+async function readableConversation(userId: string, conversationId: string): Promise<AgentConversation> {
+  const found = await getOwnedConversation(userId, conversationId);
+  if (!found) throw conversationNotFound();
+  if (found.linkedConversationId && !(await canAccessConversation(found.linkedConversationId, userId))) throw conversationNotFound();
+  return found;
+}
 
 const surfaceSchema = z.enum(AGENT_SURFACES);
 const createSchema = z.object({ surface: surfaceSchema, title: z.string().trim().min(1).max(120).optional() }).strict();
@@ -42,13 +55,12 @@ agentRoutes.get('/agent/conversations', zValidator('query', listSchema), async (
 
 agentRoutes.get('/agent/conversations/:id', async (c) => {
   const { userId } = c.get('auth');
-  const found = await getOwnedConversation(userId, c.req.param('id'));
-  if (!found) throw conversationNotFound();
-  return c.json(conversationDto(found), 200);
+  return c.json(conversationDto(await readableConversation(userId, c.req.param('id'))), 200);
 });
 
 agentRoutes.get('/agent/conversations/:id/messages', zValidator('query', messagesSchema), async (c) => {
   const { userId } = c.get('auth');
+  await readableConversation(userId, c.req.param('id'));
   const rows = await listAgentMessages(userId, c.req.param('id'), c.req.valid('query'));
   return c.json({
     messages: rows.map((m) => ({ id: m.id, role: m.role, content: m.content, channel: m.channel, clientMessageId: m.clientMessageId, createdAt: m.createdAt })),
@@ -104,6 +116,8 @@ agentRoutes.post('/agent/transcriptions', async (c) => {
 /** Lecture à voix haute d'un message de l'agent (optionnelle). Flux non stocké. */
 agentRoutes.post('/agent/messages/:id/speech', async (c) => {
   const { userId } = c.get('auth');
+  const message = await getOwnedMessage(userId, c.req.param('id'));
+  if (message) await readableConversation(userId, message.conversationId);
   const { audio, mime } = await speakMessage(userId, c.req.param('id'));
   return c.body(new Uint8Array(audio), 200, { 'Content-Type': mime, 'Cache-Control': 'no-store' });
 });
