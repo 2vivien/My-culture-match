@@ -1,6 +1,8 @@
 # Monétisation & plan premium (issue 16)
 
 > Statut : options étudiées, à valider.
+> Cadrage détaillé des features M8 (#225–#228 : premium, awards, promoted posts, app platform) :
+> voir `docs/M8_CADRAGE_FEATURES.md` (état réel vérifié, tranches, décisions requises).
 
 ## Options à étudier
 
