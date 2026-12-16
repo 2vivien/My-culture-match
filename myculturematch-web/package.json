@@ -33,6 +33,7 @@
     "react-country-state-city": "^1.1.13",
     "react-dom": "^19.0.1",
     "react-hook-form": "^7.79.0",
+    "react-markdown": "^10.1.0",
     "recharts": "^3.10.1",
     "socket.io-client": "^4.8.3",
     "supercluster": "^9.1.0",

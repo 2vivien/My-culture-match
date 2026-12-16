@@ -33,6 +33,7 @@ import { PeopleNearbyMapV2 } from './components/map/PeopleNearbyMapV2';
 import { AdminPage } from './pages/AdminPage';
 import FlagWarPage from './pages/FlagWarPage';
 import { AboutPage } from './pages/AboutPage';
+import { DocsPage } from './pages/DocsPage';
 import { ShareLinkPage } from './pages/ShareLinkPage';
 import { usePublicShareRoute } from './hooks/usePublicShareRoute';
 import { navigate } from './lib/router';
@@ -44,7 +45,7 @@ export default function App() {
   const { activeTab, openAuthModal } = useUIStore();
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
   // Onglets publics (rendus sans session) ; tout le reste est réservé aux membres.
-  const isPublicTab = isFeedTab || ['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab);
+  const isPublicTab = isFeedTab || ['About', 'Docs', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab);
 
   useEffect(() => {
     // Page publique : ni session, ni routeur applicatif — aucun appel hors le GET du lien.
@@ -175,6 +176,16 @@ export default function App() {
                   <SettingsPage />
                 ) : activeTab === 'Admin' ? (
                   <AdminPage />
+                ) : activeTab === 'Docs' ? (
+                  <motion.div
+                    key="docs"
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    className="flex-1 flex flex-col overflow-hidden"
+                  >
+                    <DocsPage />
+                  </motion.div>
                 ) : (
                   <motion.div
                     initial={{ opacity: 0, scale: 0.98 }}

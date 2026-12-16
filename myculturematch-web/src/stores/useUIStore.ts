@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { PublicDocSection } from '@/src/lib/router';
 
 interface UIState {
   isSidebarOpen: boolean;
@@ -37,6 +38,9 @@ interface UIState {
   isAuthModalOpen: boolean;
   openAuthModal: () => void;
   closeAuthModal: () => void;
+  /** Section documentaire affichée dans l'onglet Docs (non persistée). */
+  docsSection: PublicDocSection;
+  setDocsSection: (section: PublicDocSection) => void;
 }
 
 export const useUIStore = create<UIState>()(
@@ -97,6 +101,8 @@ export const useUIStore = create<UIState>()(
       isAuthModalOpen: false,
       openAuthModal: () => set({ isAuthModalOpen: true }),
       closeAuthModal: () => set({ isAuthModalOpen: false }),
+      docsSection: 'confidentialite',
+      setDocsSection: (docsSection) => set({ docsSection }),
     }),
     {
       name: 'ui-store',

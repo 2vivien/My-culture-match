@@ -23,6 +23,11 @@ declare module '*?url' {
   export default url;
 }
 
+declare module '*?raw' {
+  const content: string;
+  export default content;
+}
+
 interface ImportMetaEnv {
   readonly DEV: boolean;
   readonly BASE_URL: string;
