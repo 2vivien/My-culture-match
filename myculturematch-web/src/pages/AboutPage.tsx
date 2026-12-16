@@ -484,12 +484,12 @@ export const AboutPage = () => {
               { title: 'Découvrir', links: ['Traditions', 'Tribus', 'Cartes'] },
               { title: 'Rencontrer', links: ['Amour', 'Amis', 'Chat'] },
               { title: 'Entreprise', links: ['À propos', 'Nouveautés', 'Presse'] },
-              { title: 'Assistance', links: ['Aide', 'Confidentialité', 'Conditions'] },
+              { title: 'Assistance', links: ['Confidentialité', 'Conditions'] },
             ].map((col) => (
               <div key={col.title}>
                 <h3 className="font-semibold text-[#202124] mb-4">{col.title}</h3>
                 <ul className="space-y-2">{col.links.map((l) => {
-                  const href = l === 'Aide' ? '/aide' : l === 'Confidentialité' ? '/confidentialite' : l === 'Conditions' ? '/conditions' : null;
+                  const href = l === 'Confidentialité' ? '/confidentialite' : l === 'Conditions' ? '/conditions' : null;
                   return <li key={l}>{href ? <a href={href} onClick={(e) => { e.preventDefault(); openDocsSection(href.slice(1) as PublicDocSection); }} className="hover:underline">{l} ↗</a> : `${l} ↗`}</li>;
                 })}</ul>
               </div>

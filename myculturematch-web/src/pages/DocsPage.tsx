@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Database, FileText, HelpCircle, Scale, ShieldCheck, UserCheck, type LucideIcon } from 'lucide-react';
+import { FileText, Scale, ShieldCheck, type LucideIcon } from 'lucide-react';
 import { PUBLIC_DOC_SEGMENTS, getPublicDocsSection, navigate, type PublicDocSection } from '@/src/lib/router';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { DOCS_MARKDOWN_SOURCES, DOCS_SECTIONS, DOCS_TITLES, DOCS_VERSION_LINE } from '@/src/components/docs/DocsSections';
@@ -25,18 +25,6 @@ const DOCS_META: Record<PublicDocSection, { icon: LucideIcon; tagline: string }>
   regles: {
     icon: Scale,
     tagline: 'Les règles de conduite de la communauté interculturelle MyCultureMatch.',
-  },
-  donnees: {
-    icon: Database,
-    tagline: 'Vos données personnelles, expliquées simplement.',
-  },
-  consentement: {
-    icon: UserCheck,
-    tagline: 'Vos choix de visibilité et de consentement, réglage par réglage.',
-  },
-  aide: {
-    icon: HelpCircle,
-    tagline: 'Réponses aux questions fréquentes.',
   },
 };
 
@@ -156,7 +144,7 @@ export const DocsPage: React.FC = () => {
             <section className="rounded-2xl border border-app-border dark:border-zinc-800 bg-white dark:bg-zinc-950 shadow-soft p-5">
               <h2 className="text-sm font-black uppercase tracking-wider text-app-gray mb-3">Autres documents</h2>
               <ul className="flex flex-wrap gap-2 text-sm">
-                {PUBLIC_DOC_SEGMENTS.filter((seg) => seg !== section && seg !== 'donnees' && seg !== 'consentement' && seg !== 'aide').map((seg) => (
+                {PUBLIC_DOC_SEGMENTS.filter((seg) => seg !== section).map((seg) => (
                   <li key={seg}>
                     <button
                       type="button"

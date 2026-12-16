@@ -7,9 +7,7 @@ const DOCS: Array<{ path: string; heading: string }> = [
   { path: '/confidentialite', heading: 'Politique de confidentialité' },
   { path: '/conditions', heading: 'Conditions générales d’utilisation' },
   { path: '/regles', heading: 'Règles de la communauté' },
-  { path: '/donnees', heading: 'Vos données personnelles' },
-  { path: '/consentement', heading: 'Consentement et confidentialité' },
-  { path: '/aide', heading: 'Aide' },
+
 ];
 
 test.describe('Documentation publique (DOC-002)', () => {
@@ -71,9 +69,9 @@ test.describe('Documentation publique (DOC-002)', () => {
     await page.goto('/confidentialite');
     await expect(page.getByRole('heading', { name: 'Politique de confidentialité', level: 1 })).toBeVisible();
     await page.evaluate(() => { (window as unknown as Record<string, unknown>).__docsNoReload = 'present'; });
-    await page.getByRole('button', { name: 'Aide', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Aide', level: 1 })).toBeVisible({ timeout: 20_000 });
-    expect(new URL(page.url()).pathname).toBe('/aide');
+    await page.getByRole('button', { name: 'Conditions générales d’utilisation', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Conditions générales d’utilisation', level: 1 })).toBeVisible({ timeout: 20_000 });
+    expect(new URL(page.url()).pathname).toBe('/conditions');
     const marker = await page.evaluate(() => (window as unknown as Record<string, unknown>).__docsNoReload);
     expect(marker).toBe('present');
   });

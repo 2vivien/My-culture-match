@@ -31,6 +31,7 @@ const TAB_SEGMENTS: Record<string, string> = {
   Notifications: 'notifications',
   Follows: 'follows',
   About: 'about',
+  Docs: 'docs',
   Admin: 'admin',
 };
 
@@ -47,6 +48,22 @@ const PUBLIC_SHARE_SEGMENT = 'partage';
 export function isPublicSharePath(pathname: string = window.location.pathname): boolean {
   const first = pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
   return first === PUBLIC_SHARE_SEGMENT;
+}
+
+/**
+ * DOC-002 — pages documentaires publiques autonomes (/confidentialite, /conditions…),
+ * même statut que /partage : consultables sans compte, jamais synchronisées avec les stores.
+ */
+export const PUBLIC_DOC_SEGMENTS = ['confidentialite', 'conditions', 'regles'] as const;
+export type PublicDocSection = (typeof PUBLIC_DOC_SEGMENTS)[number];
+
+export function getPublicDocsSection(pathname: string = window.location.pathname): PublicDocSection | null {
+  const first = pathname.replace(/^\/+|\/+$/g, '').split('/')[0];
+  return (PUBLIC_DOC_SEGMENTS as readonly string[]).includes(first) ? (first as PublicDocSection) : null;
+}
+
+export function isPublicDocsPath(pathname?: string): boolean {
+  return getPublicDocsSection(pathname) !== null;
 }
 
 /** Extrait le token brut de l'URL (le seul endroit, avec le GET public, où il apparaît). */
@@ -75,7 +92,7 @@ export const buildHash = buildPath;
 
 /** Applique l'état courant des stores à l'URL (sans boucle ni nouvel entrée). */
 function syncFromStores() {
-  if (isPublicSharePath()) return; // ne pas écraser l'URL du lien public
+  if (isPublicSharePath() || isPublicDocsPath()) return; // ne pas écraser l'URL publique
   const { activeTab } = useUIStore.getState();
   const { selectedProfileUserId, selectedTribeId, selectedPostId } = useAppStore.getState();
   let id: string | null | undefined;
@@ -86,6 +103,13 @@ function syncFromStores() {
   if (window.location.pathname !== target) {
     window.history.replaceState(null, '', target);
   }
+}
+
+/** DOC-002 : ouvre une section documentaire dans l'onglet Docs (sans rechargement), URL sur le segment de la section. */
+export function openDocsSection(section: PublicDocSection): void {
+  useUIStore.getState().setDocsSection(section);
+  navigate('Docs');
+  if (window.location.pathname !== `/${section}`) window.history.replaceState(null, '', `/${section}`);
 }
 
 /** Navigation explicite (lien cliqué) : pousse une entrée dans l'historique. */
@@ -100,6 +124,12 @@ export function navigate(tab: string, id?: string | null): void {
 /** Lit l'URL courante et pousse l'état correspondant dans les stores. */
 export function applyRoute() {
   if (isPublicSharePath()) return; // route publique gérée par un composant standalone
+  const docSection = getPublicDocsSection();
+  if (docSection) {
+    useUIStore.getState().setDocsSection(docSection);
+    useUIStore.getState().setActiveTab('Docs');
+    return;
+  }
   const raw = window.location.pathname.replace(/^\/+|\/+$/g, '');
   const [seg, id] = raw.split('/');
   // Les routes à deux segments (communities/manage, community/manage, …) sont

@@ -44,7 +44,7 @@ MyCultureMatch met à disposition les outils techniques du service ; les contenu
 
 ## 10. Confidentialité
 
-Le traitement de vos données personnelles est décrit dans la [Politique de confidentialité](/confidentialite) et résumé dans [Vos données personnelles](/donnees). Vos informations servent à fournir le service et à personnaliser vos suggestions ; elles ne sont jamais vendues.
+Le traitement de vos données personnelles est décrit dans la [Politique de confidentialité](/confidentialite). Vos informations servent à fournir le service et à personnaliser vos suggestions ; elles ne sont jamais vendues.
 
 ## 11. Modifications des présentes conditions
 
