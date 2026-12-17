@@ -1,4 +1,4 @@
-import { execFileSync, execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page } from '@playwright/test';
@@ -8,7 +8,9 @@ const ROOT = path.resolve(path.dirname(HERE), '..', '..');
 const BACKEND_DIR = process.env.PLAYWRIGHT_BACKEND_DIR ?? path.join(ROOT, 'backend');
 
 function nodeScript(cwd: string, script: string): string {
-  return execSync(`node -e "${script}"`, { cwd, encoding: 'utf8', timeout: 15_000 }).trim();
+  // execFileSync sans shell : le script contient des guillemets (URL Redis JSON-stringifiée)
+  // que `node -e "..."` perdrait dans le quoting du shell (SyntaxError CI).
+  return execFileSync('node', ['-e', script], { cwd, encoding: 'utf8', timeout: 15_000 }).trim();
 }
 
 /**
