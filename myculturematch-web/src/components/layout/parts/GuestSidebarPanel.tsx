@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Mail } from 'lucide-react';
 import logoMyCultureMatch from '@/assets/logo-myculturematch.png';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { openDocsSection } from '@/src/lib/router';
 import slide1 from '@/assets/screensplash/img-u7532529069045057930-1-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
 import slide2 from '@/assets/screensplash/img-u7532529069045057930-2-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
 import slide3 from '@/assets/screensplash/img-u7532529069045057930-3-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
@@ -148,9 +149,11 @@ export const GuestSidebarPanel = () => {
 
       <p className="mt-3 text-[9px] leading-snug text-center" style={{ color: slide.brand }}>
         En continuant, tu acceptes notre{" "}
-        <button type="button" onClick={openAuthModal} className="underline cursor-pointer">Contrat d&apos;utilisation</button>{" "}
+        <a href="/conditions" onClick={(e) => { e.preventDefault(); openDocsSection('conditions'); }} className="underline cursor-pointer">Contrat d&apos;utilisation</a>{" "}
         et reconnais que tu comprends notre{" "}
-        <button type="button" onClick={openAuthModal} className="underline cursor-pointer">Politique de confidentialité</button>.
+        <a href="/confidentialite" onClick={(e) => { e.preventDefault(); openDocsSection('confidentialite'); }} className="underline cursor-pointer">Politique de confidentialité</a>{" "}
+        et nos{" "}
+        <a href="/regles" onClick={(e) => { e.preventDefault(); openDocsSection('regles'); }} className="underline cursor-pointer">Règles de la communauté</a>.
       </p>
 
       <div className="mt-4 h-px bg-white/30" />

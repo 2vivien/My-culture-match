@@ -12,6 +12,7 @@ import resultTwo from '@/assets/about-result-2.jpg';
 import storeImg from '@/assets/about-store.jpg';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { openDocsSection, type PublicDocSection } from '@/src/lib/router';
 import './about.css';
 
 const TABS = [
@@ -483,18 +484,21 @@ export const AboutPage = () => {
               { title: 'Découvrir', links: ['Traditions', 'Tribus', 'Cartes'] },
               { title: 'Rencontrer', links: ['Amour', 'Amis', 'Chat'] },
               { title: 'Entreprise', links: ['À propos', 'Nouveautés', 'Presse'] },
-              { title: 'Assistance', links: ['Aide', 'Confidentialité', 'Conditions'] },
+              { title: 'Assistance', links: ['Confidentialité', 'Conditions'] },
             ].map((col) => (
               <div key={col.title}>
                 <h3 className="font-semibold text-[#202124] mb-4">{col.title}</h3>
-                <ul className="space-y-2">{col.links.map((l) => <li key={l}>{l} ↗</li>)}</ul>
+                <ul className="space-y-2">{col.links.map((l) => {
+                  const href = l === 'Confidentialité' ? '/confidentialite' : l === 'Conditions' ? '/conditions' : null;
+                  return <li key={l}>{href ? <a href={href} onClick={(e) => { e.preventDefault(); openDocsSection(href.slice(1) as PublicDocSection); }} className="hover:underline">{l} ↗</a> : `${l} ↗`}</li>;
+                })}</ul>
               </div>
             ))}
           </div>
         </div>
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-5 border-t border-gray-200 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2"><img src={logoMyCultureMatch} alt="" className="w-6 h-6 object-contain" /><span className="font-medium text-[#202124]">MyCultureMatch</span></div>
-          <div className="flex gap-5"><span>Confidentialité et conditions d’utilisation</span><span>À propos</span><span>France · Français</span></div>
+          <div className="flex gap-5 flex-wrap"><a href="/confidentialite" onClick={(e) => { e.preventDefault(); openDocsSection('confidentialite'); }} className="hover:underline">Confidentialité et conditions d’utilisation</a><a href="/regles" onClick={(e) => { e.preventDefault(); openDocsSection('regles'); }} className="hover:underline">Règles de la communauté</a><span>À propos</span><span>France · Français</span></div>
         </div>
       </footer>
     </div>

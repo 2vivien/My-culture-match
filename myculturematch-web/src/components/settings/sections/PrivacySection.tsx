@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ShieldCheck, Heart, Users, MessageCircle, Eye, Image, Globe2, UserRoundCheck } from 'lucide-react';
 import { ToggleRow } from '../rows/ToggleRow';
 import { api } from '@/src/services/api';
+import { openDocsSection } from '@/src/lib/router';
 
 type Visibility = 'nobody' | 'friends' | 'friends_of_friends' | 'nearby' | 'everyone';
 type ConsentSettings = {
@@ -69,7 +70,7 @@ export const PrivacySection: React.FC = () => {
       <div className="rounded-2xl border border-app-border/50 dark:border-zinc-800 p-5 bg-zinc-50/70 dark:bg-zinc-900/40">
         <div className="flex gap-3 items-start">
           <ShieldCheck className="w-5 h-5 text-zinc-700 dark:text-zinc-200 mt-0.5" />
-          <div><h2 className="font-black text-app-black dark:text-zinc-100">Consentement et contrôle</h2><p className="text-sm text-app-gray mt-1">Chaque interaction sociale et Love possède maintenant sa propre autorisation. Un blocage ou une préférence restrictive est toujours prioritaire.</p></div>
+          <div><h2 className="font-black text-app-black dark:text-zinc-100">Consentement et contrôle</h2><p className="text-sm text-app-gray mt-1">Chaque interaction sociale et Love possède maintenant sa propre autorisation. Un blocage ou une préférence restrictive est toujours prioritaire. <a href="/confidentialite" onClick={(e) => { e.preventDefault(); openDocsSection('confidentialite'); }} className="underline font-semibold">Lire la politique de confidentialité</a></p></div>
         </div>
       </div>
 
