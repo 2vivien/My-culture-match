@@ -16,12 +16,26 @@ const TRENDING = [
 export const SearchBar = () => {
   const { searchQuery, setSearchQuery, setActiveTab, openAuthModal } = useUIStore();
   const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const isAuthModalOpen = useUIStore((s) => s.isAuthModalOpen);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  // Quand le popup se ferme, il redonne le focus au champ qui avait le focus :
+  // sans cette garde, ce focus relancerait le popup en boucle.
+  const wasAuthModalOpen = useRef(isAuthModalOpen);
+  const suppressRefocus = useRef(false);
+  if (wasAuthModalOpen.current && !isAuthModalOpen) suppressRefocus.current = true;
+  wasAuthModalOpen.current = isAuthModalOpen;
+  useEffect(() => {
+    if (!suppressRefocus.current) return;
+    const timer = window.setTimeout(() => { suppressRefocus.current = false; }, 0);
+    return () => window.clearTimeout(timer);
+  }, [isAuthModalOpen]);
 
   // Sans compte, la recherche ne s'ouvre jamais : renvoi direct vers la connexion.
   const requireLogin = () => {
     if (isAuthenticated) return false;
+    inputRef.current?.blur();
     openAuthModal();
     return true;
   };
@@ -54,10 +68,11 @@ export const SearchBar = () => {
         <Search className="w-5.5 h-5.5 text-app-gray group-focus-within:text-app-black dark:group-focus-within:text-white transition-colors" />
       </div>
       <input
+        ref={inputRef}
         type="text"
         value={searchQuery}
         onChange={(e) => { if (requireLogin()) return; setSearchQuery(e.target.value); setOpen(true); }}
-        onFocus={() => { if (!requireLogin()) setOpen(true); }}
+        onFocus={() => { if (suppressRefocus.current) return; if (!requireLogin()) setOpen(true); }}
         onKeyDown={(e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') setOpen(false); }}
         placeholder="Search..."
         className="w-full bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white placeholder-app-gray border border-app-border dark:border-zinc-800 rounded-full py-3 pl-12 pr-28 shadow-sm focus:border-app-gray dark:focus:border-zinc-600 focus:ring-1 focus:ring-app-gray/40 dark:focus:ring-zinc-600 transition-all outline-none text-base font-medium"
