@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { Mail } from 'lucide-react';
 import logoMyCultureMatch from '@/assets/logo-myculturematch.png';
 import { useUIStore } from '@/src/stores/useUIStore';
-import slide1 from '@/assets/screensplash/img-u7532529069045057930-1-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide2 from '@/assets/screensplash/img-u7532529069045057930-2-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide3 from '@/assets/screensplash/img-u7532529069045057930-3-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide4 from '@/assets/screensplash/img-u7532529069045057930-4-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide5 from '@/assets/screensplash/img-u7532529069045057930-5-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide6 from '@/assets/screensplash/img-u7532529069045057930-6-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide7 from '@/assets/screensplash/img-u7532529069045057930-7-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
-import slide8 from '@/assets/screensplash/img-u7532529069045057930-8-non-916-oui-mais-je-veux-n-fond-comme-sa-stp-pas-trop-biza.jpg';
+import slide1 from '@/assets/screensplash/WHERECULTUREMEETSCONNECTION.jpg';
+import slide2 from '@/assets/screensplash/DIFFERENTCULTURESONECONNECTION.jpg';
+import slide3 from '@/assets/screensplash/SAMECULTUREREALSTORIES.jpg';
+import slide4 from '@/assets/screensplash/FRIENDSHIPLOVEEVERYTHINGIN BETWEEN.jpg';
+import slide5 from '@/assets/screensplash/YOURCULTUREYOURMATCH.jpg';
+import slide6 from '@/assets/screensplash/UNITEDBYRESPECTCONNECTEDBYHEART.jpg';
+import slide7 from '@/assets/screensplash/FROMFRIENDSHIPTOFOREVER.jpg';
+import slide8 from '@/assets/screensplash/ONEWORLDMANYCULTURESENDLESSPOSSIBILITIES.jpg';
 
 type Line = { text: string; color: string };
 
