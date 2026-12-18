@@ -133,12 +133,9 @@ describe('MP13 — Recherche globale', () => {
     expect(found?.country).toBeNull();
   });
 
-  it('n’expose aux visiteurs anonymes que les profils publics', async () => {
-    const target = await onboardUser('search', 'Public');
+  it('refuse la recherche aux visiteurs anonymes', async () => {
     const res = await testRequest(app, '/api/search?q=public&type=users');
-    expect(res.status).toBe(200);
-    const { users } = (await res.json()) as { users: Array<{ id: string }> };
-    expect(users.some((u) => u.id === target.userId)).toBe(true);
+    expect(res.status).toBe(401);
   });
 
   it('retrouve une tribu par son nom', async () => {

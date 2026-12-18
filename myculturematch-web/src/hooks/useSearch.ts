@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { searchService } from '@/src/services/searchService';
+import { useAppStore } from '@/src/stores/useAppStore';
 import type { SearchResults, SearchType } from '@/src/types/search';
 
 const MIN_QUERY_LENGTH = 2;
@@ -38,7 +39,8 @@ export function useSearch(query: string, type: SearchType = 'all') {
     return () => clearTimeout(timer);
   }, [query]);
 
-  const enabled = debouncedQuery.length >= MIN_QUERY_LENGTH;
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
+  const enabled = isAuthenticated && debouncedQuery.length >= MIN_QUERY_LENGTH;
 
   const result = useInfiniteQuery<SearchResults>({
     queryKey: ['search', debouncedQuery, type],
