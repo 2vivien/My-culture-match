@@ -10,6 +10,17 @@ interface OtpFormProps {
   onResend: () => void;
 }
 
+/** Masque le milieu de la partie locale d'un email (2 premiers + points + 2 derniers), domaine conservé. */
+const maskEmail = (value: string): string => {
+  const at = value.lastIndexOf('@');
+  if (at <= 0) return value;
+  const local = value.slice(0, at);
+  const domain = value.slice(at + 1);
+  if (local.length <= 2) return `••@${domain}`;
+  if (local.length <= 4) return `${local.charAt(0)}••••${local.slice(-1)}@${domain}`;
+  return `${local.slice(0, 2)}••••••${local.slice(-2)}@${domain}`;
+};
+
 export const OtpForm: React.FC<OtpFormProps> = ({
   email,
   isLoading = false,
@@ -29,7 +40,7 @@ export const OtpForm: React.FC<OtpFormProps> = ({
       <div className="flex items-center gap-3 p-3 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800">
         <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
         <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-          Un code à 6 chiffres a été envoyé à <span className="font-bold text-zinc-800 dark:text-zinc-200">{email}</span>.
+          Un code à 6 chiffres a été envoyé à <span className="font-bold text-zinc-800 dark:text-zinc-200">{maskEmail(email)}</span>.
           Vérifiez votre boîte mail pour continuer.
         </p>
       </div>
@@ -49,7 +60,7 @@ export const OtpForm: React.FC<OtpFormProps> = ({
           maxLength={6}
           value={code}
           onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          placeholder="000000"
+          placeholder="xxxxxx"
           aria-invalid={!!error}
           className={cn(
             'w-full px-4 py-4 bg-zinc-50 dark:bg-zinc-900 border rounded-2xl outline-none text-zinc-900 dark:text-white text-center text-2xl font-black tracking-[0.5em] transition-colors placeholder:text-zinc-300 dark:placeholder:text-zinc-600',
