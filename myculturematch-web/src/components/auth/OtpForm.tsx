@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { cn } from '@/src/lib/utils';
 
 interface OtpFormProps {
@@ -37,8 +37,7 @@ export const OtpForm: React.FC<OtpFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <div className="flex items-center gap-3 p-3 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800">
-        <ShieldCheck className="w-5 h-5 text-primary shrink-0" />
+      <div className="p-3 bg-zinc-50 dark:bg-zinc-900 rounded-2xl border border-zinc-200 dark:border-zinc-800">
         <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
           Un code à 6 chiffres a été envoyé à <span className="font-bold text-zinc-800 dark:text-zinc-200">{maskEmail(email)}</span>.
           Vérifiez votre boîte mail pour continuer.
