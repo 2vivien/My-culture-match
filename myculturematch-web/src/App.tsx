@@ -44,7 +44,8 @@ export default function App() {
   const { activeTab, openAuthModal } = useUIStore();
   const isFeedTab = activeTab === 'Feed' || activeTab === 'Home' || activeTab === 'Popular' || activeTab === 'New';
   // Onglets publics (rendus sans session) ; tout le reste est réservé aux membres.
-  const isPublicTab = isFeedTab || ['About', 'Search', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab);
+  // Search n'y figure jamais : un visiteur qui cherche part vers la connexion, sans rien voir.
+  const isPublicTab = isFeedTab || ['About', 'Profil', 'PostDetail', 'Tribu', 'FlagWars'].includes(activeTab);
 
   useEffect(() => {
     // Page publique : ni session, ni routeur applicatif — aucun appel hors le GET du lien.
@@ -63,6 +64,7 @@ export default function App() {
     if (shareToken !== null) return; // la page publique ne déclenche aucune redirection
     if (!authChecked) return;
     if (!isAuthenticated && !isPublicTab) {
+      if (activeTab === 'Search') openAuthModal();
       navigate('Home');
     }
   }, [authChecked, isAuthenticated, isPublicTab, shareToken]);

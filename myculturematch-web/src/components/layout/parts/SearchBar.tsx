@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Search, TrendingUp } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
+import { useAppStore } from '@/src/stores/useAppStore';
 import { useTribeOptions } from '@/src/hooks/useTribeOptions';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 
@@ -13,9 +14,17 @@ const TRENDING = [
 ];
 
 export const SearchBar = () => {
-  const { searchQuery, setSearchQuery, setActiveTab } = useUIStore();
+  const { searchQuery, setSearchQuery, setActiveTab, openAuthModal } = useUIStore();
+  const isAuthenticated = useAppStore((s) => s.isAuthenticated);
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+
+  // Sans compte, la recherche ne s'ouvre jamais : renvoi direct vers la connexion.
+  const requireLogin = () => {
+    if (isAuthenticated) return false;
+    openAuthModal();
+    return true;
+  };
 
   const { data: tribes = [] } = useTribeOptions();
 
@@ -28,11 +37,13 @@ export const SearchBar = () => {
   }, []);
 
   const go = () => {
+    if (requireLogin()) return;
     setActiveTab('Search');
     setOpen(false);
   };
 
   const pick = (value: string) => {
+    if (requireLogin()) return;
     setSearchQuery(value);
     go();
   };
@@ -45,8 +56,8 @@ export const SearchBar = () => {
       <input
         type="text"
         value={searchQuery}
-        onChange={(e) => { setSearchQuery(e.target.value); setOpen(true); }}
-        onFocus={() => setOpen(true)}
+        onChange={(e) => { if (requireLogin()) return; setSearchQuery(e.target.value); setOpen(true); }}
+        onFocus={() => { if (!requireLogin()) setOpen(true); }}
         onKeyDown={(e) => { if (e.key === 'Enter') go(); if (e.key === 'Escape') setOpen(false); }}
         placeholder="Search..."
         className="w-full bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-white placeholder-app-gray border border-app-border dark:border-zinc-800 rounded-full py-3 pl-12 pr-28 shadow-sm focus:border-app-gray dark:focus:border-zinc-600 focus:ring-1 focus:ring-app-gray/40 dark:focus:ring-zinc-600 transition-all outline-none text-base font-medium"

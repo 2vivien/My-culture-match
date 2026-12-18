@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -20,6 +20,12 @@ export const SearchPage: React.FC = () => {
     data, hasQuery, isLoading, error, refetch,
     hasNextPage, fetchNextPage, isFetchingNextPage,
   } = useSearch(searchQuery, 'all');
+
+  // Sans compte : rien ne s'affiche, seul le renvoi vers la connexion se produit.
+  useEffect(() => {
+    if (!isAuthenticated) openAuthModal();
+  }, [isAuthenticated, openAuthModal]);
+  if (!isAuthenticated) return null;
 
   const join = async (id: string) => {
     if (!isAuthenticated) { openAuthModal(); return; }
