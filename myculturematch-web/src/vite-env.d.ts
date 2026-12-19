@@ -28,6 +28,8 @@ interface ImportMetaEnv {
   readonly BASE_URL: string;
   readonly VITE_API_URL?: string;
   readonly VITE_MEDIA_URL?: string;
+  /** URL de la documentation publique Docusaurus (défaut : /docs/). */
+  readonly VITE_DOCS_URL?: string;
   readonly VITE_GOOGLE_CLIENT_ID?: string;
   /** Style MapLibre (https://…/style.json) ou modèle de tuiles raster (https://…/{z}/{x}/{y}.png). */
   readonly VITE_MAP_TILES_URL?: string;

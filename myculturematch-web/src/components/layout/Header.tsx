@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Menu, Search } from 'lucide-react';
+import { BookOpen, Menu, Search } from 'lucide-react';
 import { IconBellFilled, IconBrandSignalFilled, IconLibraryPlusFilled } from '@tabler/icons-react';
 import { SearchBar } from './parts/SearchBar';
 import { useUIStore } from '@/src/stores/useUIStore';
@@ -10,6 +10,9 @@ import { CreateChoiceModal } from './parts/CreateChoiceModal';
 import { useUnreadMessagesCount } from '@/src/hooks/useUnreadMessagesCount';
 
 import { AnimatePresence } from 'framer-motion';
+
+/** Documentation publique (Docusaurus) : VITE_DOCS_URL si définie, sinon /docs/ sur le même domaine. */
+const DOCS_URL = (import.meta.env.VITE_DOCS_URL as string | undefined)?.trim() || '/docs/';
 
 export const Header = () => {
   const { toggleSidebar, notificationsCount, setActiveTab, openChat, openAuthModal, setShowCreateTribeModal } = useUIStore();
@@ -82,9 +85,21 @@ export const Header = () => {
           </>
         )}
 
-        {/* Visiteur : un bouton About gris doux, puis Connexion sans icône. */}
+        {/* Visiteur : Documentation (nouvel onglet), About gris doux, puis Connexion sans icône. */}
         {!isAuthenticated && (
           <>
+            <a
+              href={DOCS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title="Documentation"
+              aria-label="Documentation"
+              className="h-10 flex items-center gap-2 px-3 sm:px-4 rounded-md bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100 font-bold text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
+            >
+              <BookOpen className="w-5 h-5" />
+              <span className="hidden sm:inline">Documentation</span>
+            </a>
+
             <button
               type="button"
               onClick={() => setActiveTab('About')}
