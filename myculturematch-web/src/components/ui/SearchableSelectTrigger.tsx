@@ -31,10 +31,18 @@ export const SearchableSelectTrigger: React.FC<SearchableSelectTriggerProps> = (
   onRemove,
 }) => {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
+    <div
+      role="button"
+      tabIndex={disabled ? -1 : 0}
+      aria-disabled={disabled}
+      onClick={disabled ? undefined : onClick}
+      onKeyDown={(e) => {
+        if (disabled) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      }}
       className={cn(
         'w-full flex items-center justify-between gap-2 text-left bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl outline-none text-zinc-900 dark:text-white text-base transition-colors cursor-pointer px-4 py-4',
         !open && 'hover:border-zinc-300 dark:hover:border-zinc-700',
@@ -86,6 +94,6 @@ export const SearchableSelectTrigger: React.FC<SearchableSelectTriggerProps> = (
           className={cn('w-4 h-4 shrink-0 text-zinc-400 transition-transform', open && 'rotate-180')}
         />
       )}
-    </button>
+    </div>
   );
 };
