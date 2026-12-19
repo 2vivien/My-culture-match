@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{ChevronLeft,LocateFixed,Navigation,Search,Settings,SlidersHorizontal,Trash2,X}from'lucide-react';
+import{ChevronLeft,LocateFixed,Navigation,Search,Settings,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
@@ -149,8 +149,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {/* Barre supérieure façon Instagram */}
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-4">
      <TopIconButton label="Retour" onClick={() => setActiveTab('Home')}><ChevronLeft className="h-6 w-6" /></TopIconButton>
+     <form onSubmit={(e) => { e.preventDefault(); void searchPlace(); }} className="pointer-events-auto mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-white/95 px-4 py-2.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950/95"><Search className="h-4 w-4 shrink-0 text-zinc-500" /><input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher une personne ou un lieu..." aria-label="Rechercher une personne ou un lieu" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />{searching && <span className="shrink-0 text-[11px] font-bold text-zinc-400">...</span>}</form>
      <div className="pointer-events-auto flex gap-2">
-      <TopIconButton label="Rechercher" onClick={() => { setSheetOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Confidentialité de la présence" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Me localiser" onClick={locateMe} disabled={locating}><LocateFixed className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} /></TopIconButton>
      </div>
@@ -164,16 +164,10 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {!sheetOpen && !loading && (presenceFilter==='friends' ? friendCheckinsCount : visibleCheckins.length) > 0 && <MapPresenceAvatarStack checkins={visibleCheckins} onOpen={() => setSheetOpen(true)} />}
 
     {/* Feuille inférieure façon Instagram */}
-    {sheetOpen && <div className="pointer-events-none absolute inset-x-0 bottom-0 z-30 w-full">
-     <div className="pointer-events-auto mx-auto max-w-3xl max-h-[46%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white px-4 pb-5 pt-2 shadow-[0_-8px_30px_rgba(0,0,0,0.12)] dark:bg-zinc-950">
-      <div className="relative mb-3 flex h-3 items-center justify-center">
-       <button type="button" onClick={() => setSheetOpen(false)} aria-label="Masquer la liste" className="absolute right-0 grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"><X className="h-4 w-4" /></button>
-       <span className="h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-      </div>
-      <div className="flex items-center gap-2 rounded-full bg-zinc-100 px-4 py-2.5 dark:bg-zinc-900">
-       <Search className="h-4 w-4 shrink-0 text-zinc-500" />
-       <input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void searchPlace(); } }} placeholder="Search for friends..." className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />
-       <button type="button" onClick={() => setOpen(true)} aria-label="Position et confidentialité" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white text-app-black shadow-sm dark:bg-zinc-800 dark:text-white"><SlidersHorizontal className="h-4 w-4" /></button>
+    {sheetOpen && <div onClick={() => setSheetOpen(false)} className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
+     <div onClick={(e) => e.stopPropagation()} className="pointer-events-auto max-h-[85vh] w-full max-w-3xl overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 shadow-2xl dark:bg-zinc-950">
+      <div className="mb-3 flex items-center justify-end">
+       <button type="button" onClick={() => setSheetOpen(false)} aria-label="Masquer la liste" className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"><X className="h-4 w-4" /></button>
       </div>
 
       <MapPresenceFilter value={presenceFilter} onChange={setPresenceFilter} allCount={checkins.length} friendsCount={friendCheckinsCount} />
@@ -196,8 +190,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
 
     <AnimatePresence>{viewing && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 p-4" label={`Story de ${viewing.name}`}><div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-zinc-950 text-white shadow-2xl"><button onClick={() => setViewing(null)} aria-label="Fermer la story" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/50"><X className="h-4 w-4" /></button>{viewing.type === 'video' ? <video src={viewing.img} controls autoPlay={autoplayVideos} playsInline className="max-h-[70vh] w-full bg-black object-contain" /> : <img src={viewing.img} alt={viewing.caption ?? `Story de ${viewing.name}`} className="max-h-[70vh] w-full bg-black object-contain" />}<div className="p-4"><div className="font-black">{viewing.name}</div>{viewing.placeLabel && <div className="mt-0.5 text-xs text-white/60">{viewing.placeLabel} · zone approximative</div>}{viewing.caption && <p className="mt-2 text-sm text-white/85">{viewing.caption}</p>}</div></div></Dialog>}</AnimatePresence>
 
-    <AnimatePresence>{placeSel && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 max-h-[70%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={placeSel.name}>
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+    <AnimatePresence>{placeSel && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-4" label={placeSel.name}><motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="max-h-[85vh] w-full max-w-sm overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950">
      <div className="flex items-start gap-3">
       <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-zinc-100 text-2xl dark:bg-zinc-900">{placeCategory(placeSel.category).icon}</span>
       <div className="min-w-0 flex-1">
@@ -219,10 +212,9 @@ export const PeopleNearbyMapV2:React.FC=()=>{
      </div>
      <p className="mt-3 text-[11px] text-zinc-400">Lieu proposé par la communauté et validé par la modération.</p>
      <PlaceReportButton placeId={placeSel.id} />
-    </Dialog>}</AnimatePresence>
+     </motion.div></Dialog>}</AnimatePresence>
 
-    <AnimatePresence>{selected && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={`Présence de ${selected.name}`}>
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+    <AnimatePresence>{selected && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-50 flex items-center justify-center bg-black/50 p-4" label={`Présence de ${selected.name}`}><motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="max-h-[85vh] w-full max-w-sm overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950">
      {selected.userId===currentUser.id ? (<>
      <div className="flex items-start gap-4">
       <MapAvatar name={selected.name} avatar={selected.avatar} className="h-16 w-16 text-xl" />
@@ -242,12 +234,11 @@ export const PeopleNearbyMapV2:React.FC=()=>{
      </>) : (
       <MapPersonCard checkin={selected} isFriend={friendIds.has(selected.userId)} onOpen={() => openProfile(selected.userId)} onClose={() => setSelected(null)} />
      )}
-    </Dialog>}</AnimatePresence>
+     </motion.div></Dialog>}</AnimatePresence>
 
-    <AnimatePresence>{open && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[60] flex items-end justify-center bg-black/50 md:items-center" labelledBy="loc-privacy-title"><motion.div initial={{ y: 40 }} animate={{ y: 0 }} className="max-h-[90%] w-full overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 shadow-2xl dark:bg-zinc-950 md:max-w-xl md:rounded-[30px]"><div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" /><div className="flex justify-between"><div><h2 id="loc-privacy-title" className="text-xl font-black">Position & confidentialité</h2><p className="mt-1 text-xs text-zinc-500">Le partage est volontaire : rien n’est publié sans confirmation.</p></div><button onClick={() => setOpen(false)} aria-label="Fermer"><X /></button></div><LocationAudienceSection mode={settings?.audienceMode ?? 'default'} onSaved={() => refresh()} /></motion.div></Dialog>}</AnimatePresence>
+    <AnimatePresence>{open && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[60] flex items-center justify-center bg-black/50 p-4" labelledBy="loc-privacy-title"><motion.div initial={{ y: 40 }} animate={{ y: 0 }} className="max-h-[90%] w-full overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 shadow-2xl dark:bg-zinc-950 md:max-w-xl"><div className="flex justify-between"><div><h2 id="loc-privacy-title" className="text-xl font-black">Position & confidentialité</h2><p className="mt-1 text-xs text-zinc-500">Le partage est volontaire : rien n’est publié sans confirmation.</p></div><button onClick={() => setOpen(false)} aria-label="Fermer"><X /></button></div><LocationAudienceSection mode={settings?.audienceMode ?? 'default'} onSaved={() => refresh()} /></motion.div></Dialog>}</AnimatePresence>
 
-    <AnimatePresence>{composer && <Dialog onClose={() => { setComposer(null); resetDraft(); }} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[58] max-h-[80%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Partager ma position">
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+    <AnimatePresence>{composer && <Dialog onClose={() => { setComposer(null); resetDraft(); }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[58] flex items-center justify-center bg-black/50 p-4" label="Partager ma position"><motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="max-h-[85vh] w-full max-w-sm overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950">
      <div className="flex items-start justify-between gap-2"><div><h2 className="text-base font-black">{composer==='intro'?'Partager ta présence':composer==='source'?'Choisir la source':'Aperçu de ta présence'}</h2><p className="mt-1 text-xs text-zinc-500">{composer==='intro'?'Étape 1 sur 3':composer==='source'?'Étape 2 sur 3':'Étape 3 sur 3'}</p></div><button onClick={() => { setComposer(null); resetDraft(); }} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
      {composer==='intro' && <>
       <p className="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Tu choisis de partager ta présence. Ton point et ton mot seront visibles selon ton audience et disparaîtront après 24 heures. Rien n'est partagé tant que tu ne confirmes pas la publication.</p>
@@ -279,7 +270,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       {errors.checkin && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.checkin}</p>}
       <p className="mt-2 text-[11px] text-zinc-400">Rien n’est envoyé tant que tu ne confirmes pas. Le point expire 24 h après publication.</p>
      </>}
-    </Dialog>}</AnimatePresence>
+     </motion.div></Dialog>}</AnimatePresence>
 
    {hoverCapable&&bubble&&bubble.checkin.userId!==currentUser.id&&<MapPersonBubble checkin={bubble.checkin} isFriend={friendIds.has(bubble.checkin.userId)} x={bubble.x} y={bubble.y} placement={bubble.placement} onOpen={()=>{closeBubble();openProfile(bubble.checkin.userId)}} onClose={closeBubble} onEnter={cancelBubbleClose} onLeave={scheduleBubbleClose} />}
    </div>
