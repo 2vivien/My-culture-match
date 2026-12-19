@@ -163,7 +163,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
 
       {draftMode === 'selected' ? (
         <CloseFriendsList />
-      ) : usesList && (
+      ) : (
+        <>
+          {usesList && (
         <div className="mt-3">
           {loading ? (
             <div className="flex items-center gap-2 text-xs text-zinc-500"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</div>
@@ -202,6 +204,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
             <p className="mt-2 text-xs text-amber-600" role="status">Aucune personne cochée : personne ne verra ta position.</p>
           )}
         </div>
+          )}
+          <CloseFriendsList />
+        </>
       )}
 
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
