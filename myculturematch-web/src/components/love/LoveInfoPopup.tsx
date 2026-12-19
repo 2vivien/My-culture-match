@@ -12,11 +12,11 @@ const DIMENSIONS: { label: string; key: 'values' | 'goals' | 'language' | 'cultu
   { label: 'Valeurs', key: 'values' }, { label: 'Objectifs', key: 'goals' }, { label: 'Langue', key: 'language' }, { label: 'Culture', key: 'culture' }, { label: 'Intérêts', key: 'interests' },
 ];
 
-/** Popup « pourquoi cette suggestion » : points en commun toujours affichés (chaque langue et chaque valeur sur sa propre ligne, sans icône), déroulant sur le détail valeurs et culture. */
+/** Popup « pourquoi cette suggestion » : langues et valeurs en commun déroulables (chaque élément sur sa propre ligne, sans icône), pourcentages d'affinité toujours affichés. */
 export const LoveInfoPopup: React.FC<LoveInfoPopupProps> = ({ match, onClose }) => {
   const reasons = (match.reasons ?? []).filter((r) => !['Valeurs proches', 'Valeurs compatibles', 'Langue commune', 'Langues compatibles'].includes(r));
   const commonLanguages = match.sharedLanguages && match.sharedLanguages.length > 0 ? match.sharedLanguages : match.languages ?? [];
-  const [dimsOpen, setDimsOpen] = useState(false);
+  const [languagesOpen, setLanguagesOpen] = useState(false); const [valuesOpen, setValuesOpen] = useState(false);
   return createPortal(
     <Dialog onClose={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" label="Pourquoi cette suggestion">
       <motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="max-h-[85vh] w-full max-w-sm overflow-y-auto rounded-[10px] border border-zinc-200 bg-white p-5 text-zinc-900 shadow-xl">
@@ -30,14 +30,11 @@ export const LoveInfoPopup: React.FC<LoveInfoPopupProps> = ({ match, onClose }) 
         </div>
         {match.about && <p className="mt-3 text-sm text-zinc-500">{match.about}</p>}
         <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-zinc-500">En commun avec toi</p>
-        {commonLanguages.length > 0 && <><p className="mt-3 text-xs font-semibold text-zinc-700">Langues en commun</p><ul className="mt-1.5 space-y-1.5">{commonLanguages.map((lang) => <li key={lang} className="rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900">{lang}</li>)}</ul></>}
-        {match.tribes && match.tribes.length > 0 && <><p className="mt-3 text-xs font-semibold text-zinc-700">Valeurs en commun</p><ul className="mt-1.5 space-y-1.5">{match.tribes.map((value) => <li key={value} className="rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900">{value}</li>)}</ul></>}
+        {commonLanguages.length > 0 && <><button type="button" onClick={() => setLanguagesOpen((open) => !open)} aria-expanded={languagesOpen} className="mt-3 flex w-full items-center justify-between text-left"><span className="text-xs font-semibold text-zinc-700">Langues en commun</span><ChevronDown className={`h-4 w-4 shrink-0 text-zinc-700 transition-transform ${languagesOpen ? 'rotate-180' : ''}`} /></button>{languagesOpen && <ul className="mt-1.5 space-y-1.5">{commonLanguages.map((lang) => <li key={lang} className="rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900">{lang}</li>)}</ul>}</>}
+        {match.tribes && match.tribes.length > 0 && <><button type="button" onClick={() => setValuesOpen((open) => !open)} aria-expanded={valuesOpen} className="mt-3 flex w-full items-center justify-between text-left"><span className="text-xs font-semibold text-zinc-700">Valeurs en commun</span><ChevronDown className={`h-4 w-4 shrink-0 text-zinc-700 transition-transform ${valuesOpen ? 'rotate-180' : ''}`} /></button>{valuesOpen && <ul className="mt-1.5 space-y-1.5">{match.tribes.map((value) => <li key={value} className="rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900">{value}</li>)}</ul>}</>}
         {reasons.length > 0 && <ul className="mt-3 space-y-1.5">{reasons.map((reason) => <li key={reason} className="rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900">{reason}</li>)}</ul>}
-        <button type="button" onClick={() => setDimsOpen((open) => !open)} aria-expanded={dimsOpen} className="mt-4 flex w-full items-center justify-between rounded-[8px] bg-zinc-100 px-3 py-2 text-left">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-500">Valeurs et culture</span>
-          <ChevronDown className={`h-4 w-4 shrink-0 text-zinc-700 transition-transform ${dimsOpen ? 'rotate-180' : ''}`} />
-        </button>
-        {dimsOpen && <div className="mt-3 space-y-1.5">{DIMENSIONS.map(({ label, key }) => <div key={key} className="flex items-center gap-2 text-xs"><span className="w-16 shrink-0 text-zinc-500">{label}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100"><span className="block h-full rounded-full bg-[#e77259]" style={{ width: `${match.breakdown[key]}%` }} /></span><span className="w-9 shrink-0 text-right font-semibold text-zinc-900">{match.breakdown[key]}%</span></div>)}</div>}
+        <p className="mt-4 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Pourcentages d'affinité culturelle et morale</p>
+        <div className="mt-3 space-y-1.5">{DIMENSIONS.map(({ label, key }) => <div key={key} className="flex items-center gap-2 text-xs"><span className="w-16 shrink-0 text-zinc-500">{label}</span><span className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100"><span className="block h-full rounded-full bg-[#e77259]" style={{ width: `${match.breakdown[key]}%` }} /></span><span className="w-9 shrink-0 text-right font-semibold text-zinc-900">{match.breakdown[key]}%</span></div>)}</div>
       </motion.div>
     </Dialog>,
     document.body,
