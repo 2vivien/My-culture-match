@@ -27,6 +27,8 @@ export interface LocationCheckin {
   isCloseFriendsOnly?: boolean;
 }
 
+export interface CloseFriendEntry { userId: string; name: string; username: string; avatar: string | null; isCloseFriend: boolean; }
+
 export interface CheckinPublishInput {
   latitude: number;
   longitude: number;
@@ -60,5 +62,17 @@ export const locationCheckinsService = {
   async remove(): Promise<boolean> {
     const { deleted } = await api.delete<{ deleted: boolean }>('/api/location/checkins/me');
     return Boolean(deleted);
+  },
+
+  async listCloseFriends(): Promise<CloseFriendEntry[]> {
+    return api.get<CloseFriendEntry[]>('/api/location/close-friends');
+  },
+
+  async addCloseFriend(memberId: string): Promise<{ memberId: string; isCloseFriend: boolean }> {
+    return api.put<{ memberId: string; isCloseFriend: boolean }>(`/api/location/close-friends/${memberId}`, {});
+  },
+
+  async removeCloseFriend(memberId: string): Promise<{ memberId: string; isCloseFriend: boolean }> {
+    return api.delete<{ memberId: string; isCloseFriend: boolean }>(`/api/location/close-friends/${memberId}`);
   },
 };

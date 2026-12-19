@@ -4,6 +4,7 @@ import { api } from '@/src/services/api';
 import { apiErrorMessage } from '@/src/lib/apiErrors';
 import { followService } from '@/src/services/followService';
 import { useAppStore } from '@/src/stores/useAppStore';
+import { CloseFriendsList } from './CloseFriendsList';
 
 export type AudienceMode = 'default' | 'selected' | 'except';
 
@@ -164,7 +165,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         ))}
       </div>
 
-      {usesList && (
+      {draftMode === 'selected' ? (
+        <CloseFriendsList />
+      ) : usesList && (
         <div className="mt-3">
           {loading ? (
             <div className="flex items-center gap-2 text-xs text-zinc-500"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</div>
