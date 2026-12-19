@@ -11,9 +11,6 @@ export type OnboardingTurnResponse = { conversationId: string; reply: string; pr
 export type TranscriptionResponse = { text: string; lang: string | null; durationMs: number; sttStatus: 'ok' | 'partial' | 'failed'; provider: string };
 
 export const agentService = {
-  async onboardingTurn(input: { conversationId?: string; clientMessageId: string; message: string }): Promise<OnboardingTurnResponse> {
-    return api.post<OnboardingTurnResponse>('/api/agent/onboarding/turns', input);
-  },
   async pendingProposals(surface = 'onboarding'): Promise<AgentProposal[]> {
     const out = await api.get<{ proposals: AgentProposal[] }>(`/api/agent/signals?surface=${encodeURIComponent(surface)}`);
     return out?.proposals ?? [];
