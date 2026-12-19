@@ -26,10 +26,10 @@ test('Love : demandes reçues avec pastille et ouverture du profil', async ({ pa
   await page.goto('/love');
   await page.getByRole('button', { name: /Demande reçue/ }).click();
   await expect(page.getByText('Exemples (dev)')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pourquoi ce match avec Amina Diallo ?' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pourquoi cette suggestion pour Amina Diallo' }).first()).toBeVisible();
   await expect(page.getByText('Amina Diallo, 26').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Pourquoi ce match avec Amina Diallo ?' }).first().click();
-  await expect(page.getByText('Pourquoi ce match ?')).toBeVisible();
+  await page.getByRole('button', { name: 'Pourquoi cette suggestion pour Amina Diallo' }).first().click();
+  await expect(page.getByText('Pourquoi cette suggestion')).toBeVisible();
   await page.getByRole('button', { name: 'Fermer' }).click();
   await page.getByRole('button', { name: 'Accepter Amina Diallo' }).last().click();
 });

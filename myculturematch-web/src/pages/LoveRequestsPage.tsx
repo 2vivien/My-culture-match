@@ -2,9 +2,9 @@ import type { FC } from 'react';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, ChevronLeft, Info, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence } from 'framer-motion';
 import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
-import { Dialog } from '@/src/components/ui/Dialog';
+import { LoveRequestInfoPopup } from '@/src/components/love/LoveRequestInfoPopup';
 import { loveService, LOVE_REQUEST_PREFIX } from '@/src/services/loveService';
 import type { LoveGlow } from '@/src/types/love';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -20,15 +20,17 @@ type SampleRequest = {
   score: number;
   receivedAt: string;
   glow: LoveGlow;
-  reasons: string[];
+  languages: string[];
+  values: string[];
+  origin?: { country?: string; region?: string; city?: string; ethnicity?: string };
 };
 
 /** Demandes de démonstration (dev uniquement), affichées à part avec scores illustratifs. */
 const SAMPLES: SampleRequest[] = [
-  { id: 'sample-amina', name: 'Amina Diallo', age: 26, country: 'Sénégal', bio: 'Danse et poésie', score: 88, receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), glow: 'violet', reasons: ['Valeurs et langues communes', 'Intérêt pour la culture et la danse', 'Dans une région proche de la vôtre'] },
-  { id: 'sample-kofi', name: 'Kofi Mensah', age: 29, country: 'Ghana', bio: 'Tisserand, conteur', score: 91, receivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), glow: 'turquoise', reasons: ['Relation sérieuse recherchée', 'Langues et traditions partagées', 'Actif récemment près de vous'] },
-  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as LoveGlow, reasons: ['Goals et valeurs proches', 'Mêmes langues parlées', 'Intérêts culturels communs'] },
-  { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', reasons: ['Affinité culturelle forte', 'Valeurs communes', 'Langues en commun'] },
+  { id: 'sample-amina', name: 'Amina Diallo', age: 26, country: 'Sénégal', bio: 'Danse et poésie', score: 88, receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), glow: 'violet', languages: ['Français', 'Wolof'], values: ['Famille', 'Danse', 'Partage'], origin: { country: 'Sénégal', region: 'Dakar', city: 'Dakar', ethnicity: 'Wolof' } },
+  { id: 'sample-kofi', name: 'Kofi Mensah', age: 29, country: 'Ghana', bio: 'Tisserand, conteur', score: 91, receivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), glow: 'turquoise', languages: ['Français', 'Anglais'], values: ['Famille', 'Musique', 'Travail'], origin: { country: 'Ghana' } },
+  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as LoveGlow, languages: ['Français', 'Anglais'], values: ['Voyage', 'Lecture', 'Famille'], origin: { country: 'France' } },
+  { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', languages: ['Anglais', 'Japonais'], values: ['Musique', 'Cérémonie'], origin: { country: 'Japon' } },
 ];
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -74,7 +76,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   const queryClient = useQueryClient();
   const { setSelectedProfileUserId } = useAppStore();
   const { setActiveTab } = useUIStore();
-  const [why, setWhy] = useState<(SampleRequest & { sample: boolean }) | null>(null);
+  const [why, setWhy] = useState<RowProps | null>(null);
   const [declined, setDeclined] = useState<string[]>([]);
   const { data: requests = [], isLoading } = useQuery({
     queryKey: ['love', 'requests'],
@@ -127,7 +129,8 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
   type RowProps = {
     id: string; name: string; age?: number; subtitle: string; score: number;
-    avatar: string | null; country?: string | null; glow: LoveGlow | undefined; receivedAt?: string; reasons: string[]; sample: boolean;
+    avatar: string | null; country?: string | null; glow: LoveGlow | undefined; receivedAt?: string;
+    languages: string[]; values: string[]; origin?: { country?: string; region?: string; city?: string; ethnicity?: string }; sample: boolean;
   };
   const Card: FC<{ item: RowProps }> = ({ item }) => {
     const color = item.glow ?? 'none';
@@ -137,11 +140,11 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
           <button type="button" onClick={() => openProfile(item.id)} className="shrink-0 cursor-pointer"><ProfileAvatar src={item.avatar ?? undefined} alt={item.name} size="md" glow={color} shape="cloud" countryCode={flagCode(item.country) ?? undefined} countryFlag={resolveCountryFlag(item.country)} /></button>
           <div className="min-w-0 flex-1 text-left">
             <button type="button" onClick={() => openProfile(item.id)} className="block max-w-full truncate text-sm font-bold text-zinc-900 hover:underline dark:text-zinc-100">{item.name}{item.age ? `, ${item.age}` : ''}</button>
-            <p className="truncate text-xs text-zinc-500">{item.sample ? 'Score illustratif (exemple dev)' : item.score ? `${item.score}% d’affinité` : ''}</p>
+            <p className="truncate text-xs text-zinc-500">{item.score ? `${item.score}% d’affinité` : ''}</p>
             <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Reçue {timeAgo(item.receivedAt)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" onClick={() => setWhy({ id: item.id, name: item.name, age: item.age ?? 0, country: '', bio: item.subtitle, score: item.score, receivedAt: item.receivedAt ?? '', glow: color, reasons: item.reasons, sample: item.sample })} aria-label={`Pourquoi ce match avec ${item.name} ?`} title="Pourquoi ce match ?" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setWhy(item)} aria-label={`Pourquoi cette suggestion pour ${item.name}`} title="Pourquoi cette suggestion" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"><X className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#1877F2]"><Check className="h-4 w-4" /></button>
           </div>
@@ -167,17 +170,17 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   const realRows: RowProps[] = requests.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
     score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow, receivedAt: p.receivedAt,
-    reasons: ['Valeurs et langues communes', 'Profil culturel proche du vôtre', 'Intérêt réciproque récent'], sample: false,
+    languages: p.sharedLanguages ?? [], values: p.sharedValues ?? [], origin: p.sharedOrigin, sample: false,
   }));
   const sampleRows: RowProps[] = import.meta.env.DEV ? SAMPLES.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: `${p.bio} · ${p.country}`, score: p.score,
-    avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, reasons: p.reasons, sample: true,
+    avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, languages: p.languages, values: p.values, origin: p.origin, sample: true,
   })) : [];
 
   const outgoingRows: RowProps[] = outgoing.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
     score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow ?? 'none', receivedAt: p.sentAt ?? p.receivedAt,
-    reasons: [], sample: false,
+    languages: p.sharedLanguages ?? [], values: p.sharedValues ?? [], origin: p.sharedOrigin, sample: false,
   }));
 
   return (
@@ -201,7 +204,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
             )}
             {sampleRows.length > 0 && (
               <>
-                <p className="mb-2 mt-4 text-xs font-semibold text-zinc-500">Exemples (dev) — scores illustratifs, non issus du moteur</p>
+                <p className="mb-2 mt-4 text-xs font-semibold text-zinc-500">Exemples (dev) - scores illustratifs, non issus du moteur</p>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {sampleRows.filter((row) => !declined.includes(row.id)).map((row) => <Card key={row.id} item={row} />)}
                 </div>
@@ -213,7 +216,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
 
       <section className="mt-8">
         <h2 className="mb-1 text-lg font-black tracking-tight text-zinc-500 dark:text-zinc-400">Demandes envoyées</h2>
-        <p className="mb-3 text-xs text-zinc-500">En attente de réponse — vous pouvez annuler une demande tant qu’elle n’a pas été acceptée.</p>
+        <p className="mb-3 text-xs text-zinc-500">En attente de réponse - vous pouvez annuler une demande tant qu’elle n’a pas été acceptée.</p>
         {outgoingRows.filter((row) => !cancelled.includes(row.id)).length > 0 ? (
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {outgoingRows.filter((row) => !cancelled.includes(row.id)).map((row) => <OutgoingCard key={row.id} item={row} />)}
@@ -223,13 +226,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
         )}
       </section>
 
-      <AnimatePresence>{why && <Dialog onClose={() => setWhy(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" label={`Pourquoi ce match avec ${why.name}`}>
-        <motion.div initial={{ y: 20 }} animate={{ y: 0 }} className="max-h-[80%] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-zinc-950">
-          <div className="flex items-start justify-between"><div><p className="text-xs font-bold uppercase tracking-wider text-zinc-500">Pourquoi ce match ?</p><h2 className="mt-1 text-lg font-black text-zinc-900 dark:text-white">{why.name}{why.age ? `, ${why.age}` : ''}</h2></div><button type="button" onClick={() => setWhy(null)} aria-label="Fermer" className="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800">×</button></div>
-          <p className="mt-2 text-xs text-zinc-500">{why.sample ? 'Score illustratif (exemple dev)' : `${why.score}% d’affinité`}</p>
-          <ul className="mt-4 space-y-2">{why.reasons.map((reason) => <li key={reason} className="flex items-start gap-2 rounded-xl bg-zinc-100 px-3 py-2 text-sm text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0095F6]" />{reason}</li>)}</ul>
-        </motion.div>
-      </Dialog>}</AnimatePresence>
+      <AnimatePresence>{why && <LoveRequestInfoPopup name={why.name} age={why.age} country={why.country} bio={why.subtitle} score={why.score} languages={why.languages} values={why.values} origin={why.origin} onClose={() => setWhy(null)} />}</AnimatePresence>
     </div>
   );
 };

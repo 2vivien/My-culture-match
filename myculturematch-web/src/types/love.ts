@@ -15,6 +15,12 @@ export interface LoveRequestUser {
   countryCode?: string;
   interests?: string[];
   age?: number;
+  /** Valeurs réellement en commun avec la personne connectée. */
+  sharedValues?: string[];
+  /** Langues réellement en commun avec la personne connectée. */
+  sharedLanguages?: string[];
+  /** Origines réellement en commun ; chaque champ présent seulement si les deux déclarations sont égales. */
+  sharedOrigin?: { country?: string; region?: string; city?: string; ethnicity?: string };
 }
 
 export interface LoveMatch {
