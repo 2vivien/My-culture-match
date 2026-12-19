@@ -16,7 +16,9 @@ interface OnboardingAssistantProps {
   onReject: (signalId: string) => Promise<void>;
 }
 
-/** #349-b — Assistant d'onboarding : propose des valeurs pour le formulaire, ne les enregistre jamais. */
+/** #349-b — Assistant d'onboarding : propose des valeurs pour le formulaire, ne les enregistre jamais.
+ *  Le bloc n'a pas de titre visible : il entre directement dans la conversation.
+ *  L'assistant de conversation vit dans l'onboarding Love (LoveColumn), pas ici. */
 export const OnboardingAssistant: React.FC<OnboardingAssistantProps> = ({ proposals, onProposals, onReject }) => {
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
@@ -44,10 +46,9 @@ export const OnboardingAssistant: React.FC<OnboardingAssistantProps> = ({ propos
     );
   }
   return (
-    <section aria-label="Assistant d’inscription" className="z-20 mx-auto mb-4 w-full max-w-xl rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-      <div className="mb-3 flex items-center gap-2">
-        <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Assistant d’inscription</h2>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Fermer l’assistant" className="ml-auto flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
+    <section aria-label="Remplir en discutant" className="z-20 mx-auto mb-4 w-full max-w-xl rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="mb-3 flex items-center justify-end">
+        <button type="button" onClick={() => setOpen(false)} aria-label="Fermer l’assistant" className="flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
       </div>
       <div className="max-h-56 space-y-2 overflow-y-auto">
         {conv.messages.map((m) => (

@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle, Check } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import type { UpdateField } from '@/src/lib/onboarding.schemas';
 
 interface StepBirthdateProps {
@@ -41,21 +41,10 @@ export const StepBirthdate: React.FC<StepBirthdateProps> = ({
           />
         </div>
 
-        {birthdate && (
-          <div className="text-center p-6 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200/50 dark:border-zinc-800/50 rounded-2xl">
-            <span className="text-zinc-400 font-bold block text-xs uppercase tracking-wider">Votre âge calculé</span>
-            <span className="text-4xl font-black text-primary mt-1 block">{age} ans</span>
-            {age < 16 ? (
-              <div className="flex items-center justify-center gap-1.5 text-red-500 font-bold text-xs mt-2">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Vous devez avoir au moins 16 ans.</span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-center gap-1.5 text-green-600 dark:text-green-400 font-bold text-xs mt-2">
-                <Check className="w-4 h-4 shrink-0" />
-                <span>Âge requis validé</span>
-              </div>
-            )}
+        {birthdate && age < 16 && (
+          <div className="flex items-center justify-center gap-1.5 text-red-500 font-bold text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>Vous devez avoir au moins 16 ans.</span>
           </div>
         )}
       </div>
