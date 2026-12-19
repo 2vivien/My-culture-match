@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { RotateCcw, Send, Sparkles, X } from 'lucide-react';
+import { RotateCcw, Send, X } from 'lucide-react';
 import { useAgentConversation } from '@/src/hooks/useAgentConversation';
 import { agentService, type AgentProposal, type OnboardingTurnResponse } from '@/src/services/agentService';
 import { PROPOSAL_LABELS } from '@/src/lib/onboardingProposals';
@@ -37,14 +37,13 @@ export const OnboardingAssistant: React.FC<OnboardingAssistantProps> = ({ propos
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)} className="mx-auto mb-4 flex items-center gap-2 rounded-full border border-zinc-200 bg-white px-4 py-2 text-sm font-semibold text-zinc-700 shadow-sm hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
-        <Sparkles className="h-4 w-4 text-primary" />Remplir en discutant
+        Remplir en discutant
       </button>
     );
   }
   return (
     <section aria-label="Assistant d’inscription" className="z-20 mx-auto mb-4 w-full max-w-xl rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
       <div className="mb-3 flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-primary" />
         <h2 className="text-sm font-bold text-zinc-900 dark:text-white">Assistant d’inscription</h2>
         <button type="button" onClick={() => setOpen(false)} aria-label="Fermer l’assistant" className="ml-auto flex h-7 w-7 items-center justify-center rounded-full text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"><X className="h-4 w-4" /></button>
       </div>
