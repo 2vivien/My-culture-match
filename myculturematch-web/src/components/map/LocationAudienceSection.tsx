@@ -22,8 +22,8 @@ interface Props {
 }
 
 const MODES: Array<{ value: AudienceMode; label: string; hint: string }> = [
-  { value: 'selected', label: 'Ces personnes seulement', hint: 'Seules les personnes cochées voient ta position.' },
-  { value: 'except', label: 'Tous mes amis sauf…', hint: 'Les amis autorisés voient ta présence, sauf les personnes cochées.' },
+  { value: 'selected', label: 'Ces personnes seulement', hint: 'Seuls tes amis mutuels cochés (tes amis proches) voient ta position.' },
+  { value: 'except', label: 'Tous mes amis sauf…', hint: 'Tes amis mutuels voient ta présence, sauf les personnes cochées.' },
 ];
 
 const initials = (name: string) => name.split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();

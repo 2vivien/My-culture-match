@@ -35,8 +35,8 @@ export const CloseFriendsList: React.FC = () => {
           {filtered.map((p) => (
             <li key={p.userId}>
               <button type="button" role="checkbox" aria-checked={p.isCloseFriend} onClick={() => toggle(p)} className="flex w-full items-center gap-3 px-3 py-2.5 text-left">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900 text-[11px] font-black">{p.avatar ? <img src={p.avatar} alt="" className="h-full w-full object-cover" /> : initials(p.name)}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{p.name}</span><span className="block truncate text-xs text-zinc-500">@{p.username}</span></span>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-900 text-[11px] font-black${p.isCloseFriend ? ' ring-2 ring-emerald-400' : ''}`}>{p.avatar ? <img src={p.avatar} alt="" className="h-full w-full object-cover" /> : initials(p.name)}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{p.name}</span><span className="block truncate text-xs text-zinc-500">@{p.username} · {p.isCloseFriend ? 'Ami proche' : 'Ami mutuel'}</span></span>
                 <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border ${p.isCloseFriend ? 'border-zinc-950 bg-zinc-950 text-white dark:border-white dark:bg-white dark:text-black' : 'border-zinc-300 dark:border-zinc-700'}`}>{p.isCloseFriend && <Check className="h-3.5 w-3.5" />}</span>
               </button>
             </li>
