@@ -26,6 +26,18 @@ const sidebars: SidebarsConfig = {
     },
     {
       type: 'category',
+      label: 'La communauté en profondeur',
+      collapsed: false,
+      items: [
+        'communaute/roles',
+        'communaute/creer-gerer',
+        'communaute/regles-moderation',
+        'communaute/signaler-contester',
+        'communaute/qualite-securite',
+      ],
+    },
+    {
+      type: 'category',
       label: 'Mon compte',
       collapsed: false,
       items: [
@@ -51,13 +63,18 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'algorithmes/presentation',
+        'algorithmes/fil-abonnements',
         'algorithmes/fil',
+        'algorithmes/vecteurs-culturels',
         'algorithmes/recommandations',
+        'algorithmes/suggestions-personnes',
         'algorithmes/love',
+        'algorithmes/love-reglages',
         'algorithmes/recherche',
         'algorithmes/personnes-a-proximite',
         'algorithmes/notifications',
         'algorithmes/moderation',
+        'algorithmes/stories',
       ],
     },
     {

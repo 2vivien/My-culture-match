@@ -34,3 +34,11 @@ Si la communauté qui vous intéresse n'existe pas encore, créez-la : choisisse
 :::warning Restez bienveillant
 Les tribus vivent de la bienveillance de leurs membres. Respectez les règles affichées, signalez les contenus problématiques aux modérateurs de la tribu, et profitez des échanges.
 :::
+
+## Aller plus loin
+
+- [Les rôles dans une tribu](./../communaute/roles.md) : créateur, modérateurs, membres, visiteurs.
+- [Créer et gérer sa tribu](./../communaute/creer-gerer.md) : les bons réflexes au quotidien.
+- [Règles et modération dans la tribu](./../communaute/regles-moderation.md) : sanctions et différence avec la plateforme.
+- [Signaler et contester, pas à pas](./../communaute/signaler-contester.md).
+- [Qualité et sécurité des communautés](./../communaute/qualite-securite.md).

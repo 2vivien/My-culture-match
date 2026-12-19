@@ -1,34 +1,53 @@
 ---
 title: Nos algorithmes, en clair
-description: Comment My Culture Match choisit ce que vous voyez, sans jargon.
+description: La carte de tous les algorithmes de My Culture Match, expliqués simplement.
 sidebar_position: 1
 ---
 
 # Nos algorithmes, en clair
 
-My Culture Match utilise des programmes qui choisissent l'ordre des publications, les suggestions et les rencontres que nous vous proposons. Cette section explique, en langage simple, comment ils fonctionnent et comment vous gardez la main.
+My Culture Match utilise plusieurs programmes de choix automatique, que nous appelons des algorithmes. Chacun répond à une question précise : dans quel ordre montrer le fil, quelles personnes suggérer, quelles rencontres proposer dans Love, quels résultats afficher quand vous cherchez. Cette section présente chacun d'eux, un par un, en langage simple et avec leurs principes mathématiques expliqués.
 
-## Le principe en une phrase
+## La carte des algorithmes
 
-Nous essayons de vous montrer d'abord ce qui ressemble à vos centres d'intérêt, ce que vos tribus et les personnes que vous suivez publient, et ce qui suscite de vraies réactions dans la communauté.
+| Algorithme | Sa question | Page dédiée |
+|---|---|---|
+| Le fil « Abonnements » | Quelles publications de mes proches montrer en premier ? | [Fil Abonnements](./fil-abonnements.md) |
+| Le classement du fil | Dans quel ordre présenter les publications selon le tri choisi ? | [Classement du fil](./fil.md) |
+| Les vecteurs culturels | Comment comparer des profils et des contenus entre eux ? | [Vecteurs culturels](./vecteurs-culturels.md) |
+| Explorer et recommandations | Quelles tribus et quels contenus découvrir ? | [Recommandations](./recommandations.md) |
+| Suggestions de personnes | Quelles personnes suivre en premier ? | [Suggestions de personnes](./suggestions-personnes.md) |
+| Love | Quelles rencontres proposer, des deux côtés ? | [Comment Love propose des profils](./love.md) |
+| Réglages Love | Que pouvez-vous ajuster vous-même ? | [Ce que vous pouvez régler dans Love](./love-reglages.md) |
+| Recherche | Quels résultats correspondent le mieux à ma recherche ? | [Classement de la recherche](./recherche.md) |
+| Personnes à proximité | Qui peut apparaître près de moi, selon nos accords ? | [Personnes à proximité](./personnes-a-proximite.md) |
+| Notifications | Quelles alertes méritent votre attention ? | [Choix des notifications](./notifications.md) |
+| Modération automatique | Quels contenus doivent être examinés avant diffusion large ? | [Modération automatique](./moderation.md) |
+| Stories | Quelle story voir en premier ? | [Stories](./stories.md) |
 
-## Ce que ces programmes regardent
+## Les quatre principes mathématiques qui reviennent partout
 
-- **Vos choix** : les tribus que vous rejoignez, les personnes que vous suivez, vos centres d'intérêt culturels.
-- **Vos gestes** : les publications que vous aimez, commentez, partagez ou enregistrez.
-- **La communauté** : les réactions que reçoivent les publications, et leur récence.
-- **Vos réglages** : vos préférences de notifications, de confidentialité et de partage de position, toujours respectées.
+Vous les retrouverez dans presque toutes les pages. Les voici en une phrase chacun.
 
-## Ce que vous pouvez faire
+**La note pondérée.** Chaque algorithme calcule plusieurs petites notes, par exemple la récence, les réactions ou la proximité de vos centres d'intérêt, puis les additionne en donnant plus d'importance aux unes qu'aux autres. Le total décide de l'ordre d'affichage. Nous ne publions jamais le détail de ces importances : ce sont des réglages internes, question d'efficacité et de protection contre les manipulations.
 
-Vous influencez ce que vous voyez chaque jour : suivez ou arrêtez de suivre, rejoignez ou quittez une tribu, aimez ou commentez, masquez ou bloquez une personne, écartez une suggestion, réglez vos notifications. Chaque page de cette section détaille vos leviers.
+**La ramène à la même échelle.** Pour comparer des contenus différents, chaque note est ramenée entre zéro et un. Une publication très récente et une autre très réagie peuvent ainsi être comparées équitablement, comme deux élèves notés sur la même échelle de vingt.
 
-## Ce qu'ils ne font pas
+**Les rendements décroissants.** Doubler les réactions ne double pas la note. Le programme utilise des courbes qui croissent vite au début puis doucement ensuite : passer de très peu de réactions à quelques-unes change beaucoup, passer de beaucoup à encore plus change peu. C'est ce qui évite qu'un seul contenu géant écrase tout le fil.
 
-- Ils ne connaissent pas vos goûts au-delà de ce que vous faites et déclarez sur My Culture Match.
-- Ils ne montrent jamais une position exacte : seule une présence approximative, et uniquement avec votre accord.
-- Ils ne remplacent pas la modération : si un contenu vous gêne, signalez-le.
+**La décroissance avec le temps.** Plus une publication vieillit, moins son ancienneté joue en sa faveur. La fraîcheur baisse progressivement, jamais d'un coup : un contenu reste rattrapable par ses réactions, mais il doit de moins en moins sa fraîcheur à son seul âge.
 
-:::tip Le point commun de toutes ces pages
-Chaque algorithme est présenté avec la même structure : son rôle en une phrase, les signaux pris en compte, vos leviers, et ses limites honnêtes.
+## À côté des notes : les filtres et la diversité
+
+Deux mécanismes complètent les calculs partout où c'est utile.
+
+- **Les filtres durs** : avant tout calcul, certaines personnes ou contenus sont écartés : profils bloqués, comptes qui ne souhaitent pas être découverts, contenus masqués par la modération, personnes déjà suivies. Un filtre ne se contourne pas avec une bonne note.
+- **La diversité** : après le calcul, la sélection évite de vous montrer dix fois la même chose. Si les meilleures suggestions se ressemblent trop (même ville, même tribu, même sujet), l'algorithme équilibre la liste pour laisser une place à la découverte.
+
+## Ce que vous gardez en main
+
+Aucun algorithme ne décide à votre place. Vous suivez ou cessez de suivre, vous aimez ou vous passez, vous masquez, bloquez, réglez vos notifications et votre confidentialité. Chaque page de cette section indique vos leviers concrets.
+
+:::info Notre règle de transparence
+Nous expliquons la nature des calculs, les signaux utilisés et leurs effets pour vous. Nous ne publions jamais les pondérations exactes, les seuils internes ni les constantes : les dévoiler rendrait les systèmes manipulables et moins justes pour tout le monde.
 :::

@@ -1,26 +1,32 @@
 ---
 title: Le classement de la recherche
-description: Pourquoi tel résultat arrive avant tel autre quand vous cherchez.
-sidebar_position: 5
+description: Comment vos mots deviennent des résultats classés.
+sidebar_position: 9
 ---
 
 # Le classement de la recherche
 
 ## En une phrase
 
-La recherche classe les résultats selon la proximité entre ce que vous tapez et les noms, textes et descriptions des personnes, publications et tribus.
+Quand vous tapez quelques mots, la recherche retrouve les personnes, publications et tribus dont les mots ressemblent le plus aux vôtres, tolère les fautes de frappe, puis ne montre que ce que chaque auteur accepte de rendre visible.
 
-## Ce qui est pris en compte
+## Comment elle fonctionne, étape par étape
 
-- **La correspondance des mots** : un nom ou un titre qui contient exactement ce que vous cherchez arrive avant un résultat approximatif.
-- **La tolérance aux fautes** : une petite faute de frappe ne bloque pas la recherche, vous retrouvez quand même ce que vous cherchiez.
-- **Le type choisi** : personnes, publications ou tribus, selon l'onglet que vous utilisez. Sans choix précis, les résultats sont mélangés par pertinence.
-- **Les mots du contenu** : pour une publication, le classement tient compte de son texte et de ses hashtags.
+1. **Nettoyage de vos mots** : votre recherche est passée en minuscules, les accents sont retirés pour comparer équitablement, les mots vides sont écartés, et seuls les mots significatifs sont gardés.
+2. **Candidats tolérants** : un moteur spécialisé retrouve les contenus dont les mots ressemblent aux vôtres, même avec une faute de frappe. Il propose une liste de candidates, jamais la réponse finale.
+3. **Filtrage de visibilité** : avant l'affichage, chaque résultat est vérifié : la personne a-t-elle accepté d'être découverte ? Le contenu d'une tribu privée est-il lisible pour vous ? L'auteur est-il bloqué par vous ? Ce qui ne passe pas ces contrôles est retiré, même s'il correspond parfaitement à vos mots.
+4. **Classement par pertinence** : les résultats restants sont ordonnés selon la proximité entre votre recherche et leurs mots : une correspondance exacte dans un nom arrive avant une ressemblance lointaine dans un texte. À pertinence égale, un ordre stable départage les ex æquo, pour que la même recherche donne le même résultat d'une fois à l'autre.
+
+Si le moteur spécialisé est momentanément indisponible, une recherche simple par morceaux de mots prend le relais : vous retrouvez quand même vos contenus, avec un classement plus basique.
+
+## Le principe mathématique
+
+La tolérance aux fautes repose sur la **proximité entre chaînes de mots** : deux mots très proches l'un de l'autre sont traités comme le même sujet. Le classement final est une simple comparaison de proximités, triée de la plus forte à la plus faible, sans tenir compte de vos goûts : la recherche n'est pas personnalisée, elle répond à vos mots, pas à votre profil.
 
 ## Ce que vous pouvez faire
 
-Si un résultat n'est pas le bon, précisez votre recherche : ajoutez un mot du nom exact, le nom d'une tribu ou un hashtag. Vous pouvez aussi chercher depuis votre liste d'abonnements pour retrouver rapidement une personne déjà suivie.
+Précisez avec un mot du nom exact, un hashtag ou le nom d'une tribu si le premier résultat n'est pas le bon. Changez d'onglet (personnes, publications, tribus) pour restreindre la recherche à un seul type de contenu.
 
 ## Les limites
 
-La recherche ne retrouve que ce qui est publié et visible selon les réglages de chacun : un compte privé ou un membre qui a choisi de ne pas être découvert peut ne pas apparaître. Les publications très récentes peuvent mettre quelques instants à devenir retrouvables par la recherche.
+La recherche ne montre que ce qui est publié et rendu visible selon les réglages de chacun : un compte privé, un membre non découvrable ou une tribu privée hors de vos membres resteront invisibles. Une publication très récente peut mettre quelques instants à devenir retrouvable.

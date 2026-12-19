@@ -1,31 +1,34 @@
 ---
 title: Le choix de vos notifications
-description: D'où viennent vos alertes, et comment les régler.
-sidebar_position: 7
+description: Des événements dédupliqués, pas un classement.
+sidebar_position: 11
 ---
 
 # Le choix de vos notifications
 
 ## En une phrase
 
-Vous recevez une notification quand quelque chose vous concerne directement : une réaction à votre contenu, une demande à traiter, un message, ou un moment que vous avez préparé.
+Vos notifications ne sont pas classées par un algorithme : ce sont les événements qui vous concernent directement, dédupliqués pour ne jamais vous alerter deux fois pour la même chose.
 
-## Ce qui déclenche une alerte
+## Comment une alerte naît
 
-- **Les réactions à vos contenus** : likes, commentaires, partages de vos publications.
-- **Les demandes qui vous attendent** : nouveaux abonnés sur un compte privé, demandes Love reçues.
-- **La messagerie** : un nouveau message, ou la découverte d'un message temporel que vous aviez préparé.
-- **Vos tribus** : une publication dans une tribu dont vous avez activé les notifications.
-- **Les modérations qui vous concernent** : une décision ou un appel à traiter, pour que vous soyez informé.
+1. **Un événement vous concernant se produit** : quelqu'un aime votre publication, commente, vous suit, vous envoie une demande Love, un message est découvert, une décision de modération vous concerne.
+2. **La même alerte n'est pas créée deux fois** : si le même événement se répète (par exemple la même personne réagissant plusieurs fois rapprochées à la même publication), My Culture Match fusionne les alertes plutôt que de vous noyer sous les doublons.
+3. **Votre compteur se met à jour** : le badge de la barre latérale compte vos alertes non lues, et la page des notifications les présente de la plus récente à la plus ancienne.
+4. **Chaque alerte mène à sa destination** : un commentaire mène à la publication, une demande mène à la page qui permet d'y répondre, un message mène à la conversation. Certaines alertes permettent d'agir directement, comme accepter une demande sans quitter la page.
 
-## Ce qui ne déclenche pas d'alerte
+## Ce qui filtre avant l'alerte
 
-Les contenus populaires en général, les publications de personnes que vous ne suivez pas, ou l'activité d'une tribu dont vous avez coupé les notifications ne créent pas d'alerte chez vous.
+Vos préférences comptent avant l'envoi : une famille de notifications coupée dans vos paramètres ne génère pas d'alerte. Les personnes que vous avez bloquées ne génèrent plus d'alertes chez vous, leurs gestes ne vous parviennent pas. De même, les notifications d'une tribu ou d'une conversation que vous avez coupées restent silencieuses, sans être supprimées de votre historique.
+
+## Le principe général
+
+Là où d'autres parties du produit notent et classent, les notifications appliquent une logique d'**événements filtrés et dédupliqués** : est-ce que cet événement vous concerne, l'avez-vous déjà reçu, vos réglages l'autorisent-ils ? Trois questions, pas de note.
 
 ## Ce que vous pouvez faire
 
-Chaque famille de notifications se règle dans vos paramètres : coupez celles qui vous dérangent, gardez celles qui comptent. Vous pouvez aussi couper les notifications d'une conversation ou d'une tribu en particulier, sans renoncer aux autres.
+Réglez chaque famille dans vos paramètres, coupez les notifications d'une conversation ou d'une tribu précise, et marquez tout comme lu d'un coup depuis la page des notifications si le badge déborde.
 
 ## Les limites
 
-Une notification signale un événement réel et passé : si quelqu'un retire un commentaire juste après, l'alerte peut déjà être arrivée. Dans ce cas, marquez-la comme lue depuis la page des notifications, elle disparaîtra de vos non-lus.
+Une alerte signale un événement réel et passé : si un commentaire est retiré juste après, l'alerte peut être déjà arrivée. Elle disparaîtra de vos non-lus dès que vous la marquerez comme lue.

@@ -1,31 +1,38 @@
 ---
 title: La modération automatique
-description: Comment les contenus sont examinés pour protéger la communauté.
-sidebar_position: 8
+description: Le premier contrôle des contenus, ses signaux et vos recours.
+sidebar_position: 12
 ---
 
 # La modération automatique
 
 ## En une phrase
 
-Quand une publication, un commentaire ou une story est publié, un contrôle automatique examine le contenu pour repérer ce qui peut nuire à la communauté, avant qu'il ne soit largement vu.
+À la publication d'un post, d'un commentaire ou d'une story, un contrôle automatique examine le contenu pour repérer les propos toxiques et le spam ; s'il trouve quelque chose, le contenu est masqué et son auteur est prévenu, avec possibilité de contester.
 
-## Ce qui est examiné
+## Comment elle fonctionne, étape par étape
 
-- **Le texte** : propos haineux, harcèlement, appels à la violence ou contenu manifestement illégal.
-- **Les images et vidéos** : contenus choquants ou inappropriés repérables automatiquement.
-- **Les signaux de la communauté** : les signalements des membres, et l'historique des décisions, aident l'équipe à traiter les cas qui passent le premier contrôle.
+1. **À la publication**, le titre et le texte sont examinés par des règles déterministes : des familles de motifs couvrent les insultes et le langage haineux, les menaces envers les personnes, et les répétitions de liens caractéristiques du spam.
+2. **Si le contenu est propre**, il suit son cours normal : fil, tribu, conversations.
+3. **Si un motif est repéré**, le contenu est marqué et masqué : il n'est plus distribué dans le fil ni dans la tribu, et son auteur reçoit une notification expliquant la décision, avec le motif général.
+4. **Si l'analyse échoue** (par exemple une panne passagère), le contenu est mis de côté pour un réexamen par l'équipe, plutôt que laissé passer par défaut. Mieux vaut un retard qu'une passe libre.
 
-## Ce qui se passe ensuite
+## Le principe, en mots simples
 
-- Si le contenu est conforme, il suit son cours normal : fil, feed de la tribu, conversations.
-- Si le contrôle repère un problème, le contenu peut être masqué. Son auteur en est informé dans son historique de modération.
-- L'auteur peut contester la décision : l'appel est réexaminé, et la réponse est notifiée.
+Ce n'est ni un jugement sur vos intentions, ni une note de qualité : c'est une **correspondance de motifs**. Le programme cherche des familles de formulations connues pour être toxiques ou commerciales en masse, comme un gardien qui connaît les signes évidents. Il ne comprend pas l'ironie, le contexte culturel ni le second degré : d'où les limites ci-dessous, et d'où vos recours.
 
-## Ce que vous pouvez faire
+Dans les conversations, un contrôle analogue veille sur les messages sortants répétés de façon abusive, pour protéger vos correspondants au moment de l'envoi.
 
-Signalez tout contenu qui vous gêne, même après publication : le signalement complète le contrôle automatique. Dans une tribu, les modérateurs peuvent aussi intervenir directement. Et si une décision vous concerne, contestez-la depuis votre historique : c'est un droit, pas une faveur.
+:::info Ce que la modération automatique ne fait pas
+Elle ne sanctionne pas votre compte à elle seule : elle masque un contenu précis. Les sanctions de compte ou de tribu relèvent de décisions humaines ou de modérateurs, expliquées dans [La communauté en profondeur](./../communaute/regles-moderation.md).
+:::
+
+## Vos recours
+
+- **Contester** : depuis votre historique de modération, vous pouvez contester la décision qui vous concerne. Elle sera réexaminée, et la réponse vous sera notifiée.
+- **Signaler** : tout contenu qui vous gêne peut être signalé, même s'il a passé le premier contrôle. Les signalements complètent le programme, surtout pour les cas ambigus.
+- **Bloquer et masquer** : en parallèle de la modération, vos propres protections restent disponibles.
 
 ## Les limites
 
-Aucun contrôle automatique n'est parfait : il peut laisser passer un contenu limite, ou masquer par erreur un contenu innocent. C'est pour cela que les signalements des membres et les appels existent : l'humain garde le dernier mot.
+Un contrôle par motifs peut manquer un propos toxique reformulé, et peut aussi masquer par erreur un contenu innocent qui contient un mot signalé dans un contexte légitime (citation, éducation, discussion). C'est exactement pour cela que l'humain garde le dernier mot : signalements des membres, modérateurs de tribu, équipe, et votre droit de contester.

@@ -39,3 +39,7 @@ Certains contenus sont examinés automatiquement dès leur publication. Si un co
 :::warning En cas de danger
 Si une situation présente un danger immédiat, contactez d'abord les secours de votre pays. Lessignalements au sein de My Culture Match ne remplacent pas une aide d'urgence.
 :::
+
+## Dans les tribus
+
+Les sanctions propres à une tribu (mise au silence, bannissement par ses modérateurs) se contestent d'abord auprès de ses responsables. Le pas à pas complet est dans [Signaler et contester](./../communaute/signaler-contester.md), et le détail des rôles dans [Les rôles dans une tribu](./../communaute/roles.md).
