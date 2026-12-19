@@ -15,7 +15,7 @@ export function useOnboarding() {
   const { loginUser, email, setProfileDetails } = useAppStore();
   const [step, setStep] = useState(1);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
-  const [checkedTermsCheckbox, setCheckedTermsCheckbox] = useState(false);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
@@ -143,8 +143,6 @@ export function useOnboarding() {
     step,
     acceptedTerms,
     setAcceptedTerms,
-    checkedTermsCheckbox,
-    setCheckedTermsCheckbox,
     usernameSuggestions,
     formData,
     updateField,

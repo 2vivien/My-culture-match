@@ -16,8 +16,6 @@ export function OnboardingPage() {
     step,
     acceptedTerms,
     setAcceptedTerms,
-    checkedTermsCheckbox,
-    setCheckedTermsCheckbox,
     usernameSuggestions,
     formData,
     updateField,
@@ -31,7 +29,7 @@ export function OnboardingPage() {
 
   return (
     <div className="min-h-screen w-full flex flex-col justify-between bg-zinc-50 dark:bg-[#0d1117]/80 relative overflow-hidden py-12 px-4 sm:px-6">
-      <OnboardingStepTerms acceptedTerms={acceptedTerms} checkedTermsCheckbox={checkedTermsCheckbox} setCheckedTermsCheckbox={setCheckedTermsCheckbox} setAcceptedTerms={setAcceptedTerms} />
+      <OnboardingStepTerms acceptedTerms={acceptedTerms} setAcceptedTerms={setAcceptedTerms} />
 
       {/* Decorative Blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[100px] pointer-events-none" />
