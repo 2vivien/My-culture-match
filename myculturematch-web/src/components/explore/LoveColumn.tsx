@@ -92,7 +92,7 @@ export const LoveColumn: React.FC = () => {
                         </React.Fragment>
                       ))}
                       {chat.typing && <LoveTypingBubble />}
-                      {showExamples && <LoveExamples />}
+                      {showExamples && <LoveExamples busy={chat.busy} quotaExhausted={quotaExhausted} onSendText={(text) => { void chat.send(text); }} />}
                       {chat.criteriaChips.length > 0 && <div className="flex flex-wrap gap-2 pl-2">{chat.criteriaChips.map((c) => <span key={c} className="rounded-full border border-app-border bg-app-bg px-3 py-1.5 text-xs font-medium text-app-gray">{c}</span>)}</div>}
                       <div ref={chat.endRef} />
                     </div>
