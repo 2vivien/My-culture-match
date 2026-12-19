@@ -5,7 +5,7 @@ import { resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { fallbackAvatar } from '@/src/lib/media';
 import type { UserProfile } from '@/src/lib/compatibility/types';
 
-type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string; sentAt?: string; sharedValues?: string[]; sharedLanguages?: string[]; sharedOrigin?: LoveRequestUser['sharedOrigin'] };
+type LoveRequestPayload = { userId: string; name: string; avatar: string | null; avatarSeed?: string | null; glow?: string | null; bio: string | null; country: string | null; age: number | null; matchScore: number; receivedAt?: string; sentAt?: string; sharedValues?: string[]; sharedLanguages?: string[]; sharedOrigin?: LoveRequestUser['sharedOrigin']; distanceKm?: number; breakdown?: LoveRequestUser['breakdown'] };
 
 function mapLoveRequest(r: LoveRequestPayload): LoveRequestUser {
   return {
@@ -25,6 +25,8 @@ function mapLoveRequest(r: LoveRequestPayload): LoveRequestUser {
     sharedValues: r.sharedValues ?? undefined,
     sharedLanguages: r.sharedLanguages ?? undefined,
     sharedOrigin: r.sharedOrigin ?? undefined,
+    distanceKm: r.distanceKm ?? undefined,
+    breakdown: r.breakdown ?? undefined,
   };
 }
 

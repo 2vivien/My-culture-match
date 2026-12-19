@@ -21,6 +21,10 @@ export interface LoveRequestUser {
   sharedLanguages?: string[];
   /** Origines réellement en commun ; chaque champ présent seulement si les deux déclarations sont égales. */
   sharedOrigin?: { country?: string; region?: string; city?: string; ethnicity?: string };
+  /** Distance GPS en km si les deux positions sont partagées ; sinon absente (repli pays). */
+  distanceKm?: number;
+  /** Pourcentages d'affinité par dimension, calculés par le moteur pour cette demande reçue. */
+  breakdown?: LoveSearchBreakdown;
 }
 
 export interface LoveMatch {

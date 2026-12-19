@@ -6,7 +6,7 @@ import { AnimatePresence } from 'framer-motion';
 import { ProfileAvatar, resolveCountryFlag } from '@/src/components/ui/ProfileAvatar';
 import { LoveRequestInfoPopup } from '@/src/components/love/LoveRequestInfoPopup';
 import { loveService, LOVE_REQUEST_PREFIX } from '@/src/services/loveService';
-import type { LoveGlow } from '@/src/types/love';
+import type { LoveGlow, LoveSearchBreakdown } from '@/src/types/love';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { navigate } from '@/src/lib/router';
@@ -23,14 +23,16 @@ type SampleRequest = {
   languages: string[];
   values: string[];
   origin?: { country?: string; region?: string; city?: string; ethnicity?: string };
+  distanceKm?: number;
+  breakdown?: LoveSearchBreakdown;
 };
 
 /** Demandes de démonstration (dev uniquement), affichées à part avec scores illustratifs. */
 const SAMPLES: SampleRequest[] = [
-  { id: 'sample-amina', name: 'Amina Diallo', age: 26, country: 'Sénégal', bio: 'Danse et poésie', score: 88, receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), glow: 'violet', languages: ['Français', 'Wolof'], values: ['Famille', 'Danse', 'Partage'], origin: { country: 'Sénégal', region: 'Dakar', city: 'Dakar', ethnicity: 'Wolof' } },
-  { id: 'sample-kofi', name: 'Kofi Mensah', age: 29, country: 'Ghana', bio: 'Tisserand, conteur', score: 91, receivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), glow: 'turquoise', languages: ['Français', 'Anglais'], values: ['Famille', 'Musique', 'Travail'], origin: { country: 'Ghana' } },
-  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as LoveGlow, languages: ['Français', 'Anglais'], values: ['Voyage', 'Lecture', 'Famille'], origin: { country: 'France' } },
-  { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', languages: ['Anglais', 'Japonais'], values: ['Musique', 'Cérémonie'], origin: { country: 'Japon' } },
+  { id: 'sample-amina', name: 'Amina Diallo', age: 26, country: 'Sénégal', bio: 'Danse et poésie', score: 88, receivedAt: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(), glow: 'violet', languages: ['Français', 'Wolof'], values: ['Famille', 'Danse', 'Partage'], origin: { country: 'Sénégal', region: 'Dakar', city: 'Dakar', ethnicity: 'Wolof' }, distanceKm: 3850, breakdown: { values: 82, goals: 70, language: 100, culture: 74, interests: 68 } },
+  { id: 'sample-kofi', name: 'Kofi Mensah', age: 29, country: 'Ghana', bio: 'Tisserand, conteur', score: 91, receivedAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(), glow: 'turquoise', languages: ['Français', 'Anglais'], values: ['Famille', 'Musique', 'Travail'], origin: { country: 'Ghana' }, distanceKm: 5200, breakdown: { values: 80, goals: 75, language: 90, culture: 70, interests: 72 } },
+  { id: 'sample-lea', name: 'Léa Martin', age: 25, country: 'France', bio: 'Musique et cuisine du monde', score: 82, receivedAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(), glow: 'amber' as LoveGlow, languages: ['Français', 'Anglais'], values: ['Voyage', 'Lecture', 'Famille'], origin: { country: 'France' }, distanceKm: 120, breakdown: { values: 78, goals: 68, language: 95, culture: 80, interests: 85 } },
+  { id: 'sample-yuki', name: 'Stevian Yuki', age: 31, country: 'Japon', bio: 'Cérémonie du thé et synthés', score: 79, receivedAt: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString(), glow: 'blue', languages: ['Anglais', 'Japonais'], values: ['Musique', 'Cérémonie'], origin: { country: 'Japon' }, distanceKm: 2600, breakdown: { values: 85, goals: 60, language: 70, culture: 90, interests: 88 } },
 ];
 
 const COUNTRY_CODES: Record<string, string> = {
@@ -131,6 +133,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
     id: string; name: string; age?: number; subtitle: string; score: number;
     avatar: string | null; country?: string | null; glow: LoveGlow | undefined; receivedAt?: string;
     languages: string[]; values: string[]; origin?: { country?: string; region?: string; city?: string; ethnicity?: string }; sample: boolean;
+    distanceKm?: number; breakdown?: LoveSearchBreakdown;
   };
   const Card: FC<{ item: RowProps }> = ({ item }) => {
     const color = item.glow ?? 'none';
@@ -144,7 +147,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
             <p className="mt-0.5 text-[11px] font-semibold text-zinc-500">Reçue {timeAgo(item.receivedAt)}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <button type="button" onClick={() => setWhy(item)} aria-label={`Pourquoi cette suggestion pour ${item.name}`} title="Pourquoi cette suggestion" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
+            <button type="button" onClick={() => setWhy(item)} aria-label={`Pourquoi cette demande pour ${item.name}`} title="Pourquoi cette demande" className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-200"><Info className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleDecline(item)} aria-label={`Refuser ${item.name}`} title="Refuser" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200 dark:bg-red-950/40 dark:text-red-300 dark:hover:bg-red-950/70"><X className="h-4 w-4" /></button>
             <button type="button" onClick={() => handleAccept(item)} aria-label={`Accepter ${item.name}`} title="Accepter" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#1877F2]"><Check className="h-4 w-4" /></button>
           </div>
@@ -170,11 +173,11 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
   const realRows: RowProps[] = requests.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: p.interests?.[0] ?? p.country ?? 'Profil Love',
     score: p.matchScore, avatar: p.avatar, country: p.country, glow: p.glow, receivedAt: p.receivedAt,
-    languages: p.sharedLanguages ?? [], values: p.sharedValues ?? [], origin: p.sharedOrigin, sample: false,
+    languages: p.sharedLanguages ?? [], values: p.sharedValues ?? [], origin: p.sharedOrigin, sample: false, distanceKm: p.distanceKm, breakdown: p.breakdown,
   }));
   const sampleRows: RowProps[] = import.meta.env.DEV ? SAMPLES.map((p) => ({
     id: p.id, name: p.name, age: p.age, subtitle: `${p.bio} · ${p.country}`, score: p.score,
-    avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, languages: p.languages, values: p.values, origin: p.origin, sample: true,
+    avatar: null, country: p.country, glow: p.glow, receivedAt: p.receivedAt, languages: p.languages, values: p.values, origin: p.origin, sample: true, distanceKm: p.distanceKm, breakdown: p.breakdown,
   })) : [];
 
   const outgoingRows: RowProps[] = outgoing.map((p) => ({
@@ -226,7 +229,7 @@ export const LoveRequestsPage: FC<{ embedded?: boolean }> = ({ embedded = false 
         )}
       </section>
 
-      <AnimatePresence>{why && <LoveRequestInfoPopup name={why.name} age={why.age} country={why.country} bio={why.subtitle} score={why.score} languages={why.languages} values={why.values} origin={why.origin} onClose={() => setWhy(null)} />}</AnimatePresence>
+      <AnimatePresence>{why && <LoveRequestInfoPopup name={why.name} age={why.age} country={why.country} score={why.score} distanceKm={why.distanceKm} breakdown={why.breakdown} languages={why.languages} values={why.values} origin={why.origin} onClose={() => setWhy(null)} />}</AnimatePresence>
     </div>
   );
 };
