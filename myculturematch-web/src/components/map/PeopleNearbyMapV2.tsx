@@ -2,11 +2,10 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{Bookmark,ChevronLeft,LocateFixed,MoreHorizontal,Navigation,RefreshCw,Search,Settings,SlidersHorizontal,Trash2,X}from'lucide-react';
+import{ChevronLeft,LocateFixed,Navigation,Search,Settings,SlidersHorizontal,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
-import{savedPlacesService}from'@/src/services/savedPlacesService';
 import{userService}from'@/src/services/userService';
 import{searchPlaces}from'@/src/lib/placeSearch';
 import type{MapPlace}from'@/src/types/place';
@@ -25,7 +24,6 @@ import{MapPresenceAvatarStack}from'./friends/MapPresenceAvatarStack';
 import{MapPresenceFilter}from'./friends/MapPresenceFilter';
 import{useMapFriends,type MapPresenceFilterMode}from'./friends/useMapFriends';
 import{MapStateNotice}from'./MapStateNotice';
-import{PlaceProposalDialog}from'./PlaceProposalDialog';
 import{PlaceReportButton}from'./PlaceReportButton';
 import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
 import{MyShareLinks}from'./MyShareLinks';
@@ -67,7 +65,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
-  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),[proposing,setProposing]=useState(false),placesGuard=useRef(createLatestGuard()).current,[savedPlaces,setSavedPlaces]=useState<MapPlace[]>([]),[showSaved,setShowSaved]=useState(false),[showActions,setShowActions]=useState(false),[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all'),[showShareLinks,setShowShareLinks]=useState(false);
+  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),placesGuard=useRef(createLatestGuard()).current,[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all');
   const[bubble,setBubble]=useState<BubbleState|null>(null);
   const bubbleRef=useRef<BubbleState|null>(null);bubbleRef.current=bubble;
   const bubbleTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -93,8 +91,6 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const refreshRef=useRef(refresh);refreshRef.current=refresh;
   // Relecture sur changement de check-ins : aucun heartbeat, aucune écriture GPS déclenchée ici.
   useEffect(()=>connectCheckinsRealtime(()=>{void refreshRef.current()}),[]);
-  useEffect(()=>{let cancelled=false;savedPlacesService.list().then((list)=>{if(!cancelled)setSavedPlaces(list)}).catch((e)=>{if(!cancelled)setError('saved',apiErrorMessage(e,'Impossible de charger les lieux enregistrés.'))});return()=>{cancelled=true}},[setError]);
-  const toggleSaved=async(place:MapPlace)=>{const isSaved=savedPlaces.some(p=>p.id===place.id);await run('saved',async()=>{if(isSaved)await savedPlacesService.remove(place.id);else await savedPlacesService.add(place.id);setSavedPlaces(await savedPlacesService.list())},'La sauvegarde du lieu a échoué. Réessaie.')};
   useEffect(()=>{if(!el.current)return;const v=readMapViewport();const m=new maplibregl.Map({container:el.current,style:getMapStyle(),center:v?[v.lng,v.lat]:[DEFAULT_MAP_VIEWPORT.lng,DEFAULT_MAP_VIEWPORT.lat],zoom:v?v.zoom:DEFAULT_MAP_VIEWPORT.zoom,attributionControl:false,cooperativeGestures:false});m.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');m.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');map.current=m;return()=>m.remove()},[]);
   // Persistance du centre d'exploration uniquement : aucun write de position ni de check-in sur moveend.
   useEffect(()=>{const m=map.current;if(!m)return;let timer:ReturnType<typeof setTimeout>|undefined;const persist=()=>{clearTimeout(timer);timer=setTimeout(()=>{const c=m.getCenter();saveMapViewport({lng:c.lng,lat:c.lat,zoom:m.getZoom()})},400)};m.on('moveend',persist);return()=>{clearTimeout(timer);m.off('moveend',persist)}},[]);
@@ -153,18 +149,14 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {/* Barre supérieure façon Instagram */}
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-4">
      <TopIconButton label="Retour" onClick={() => setActiveTab('Home')}><ChevronLeft className="h-6 w-6" /></TopIconButton>
-     <button type="button" onClick={() => void refresh()} className="pointer-events-auto rounded-full bg-white/95 px-5 py-2.5 text-xs font-black text-app-black shadow-lg dark:bg-zinc-950/95 dark:text-white">Search this area</button>
      <div className="pointer-events-auto flex gap-2">
       <TopIconButton label="Rechercher" onClick={() => { setSheetOpen(true); window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Confidentialité de la présence" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
-      <TopIconButton label="Lieux enregistrés" onClick={() => setShowSaved(true)}><Bookmark className="h-5 w-5" /></TopIconButton>
-      <TopIconButton label="Plus d’actions sur la carte" onClick={() => setShowActions(true)}><MoreHorizontal className="h-5 w-5" /></TopIconButton>
-      <TopIconButton label="Actualiser la carte" onClick={() => void refresh()}><RefreshCw className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Me localiser" onClick={locateMe} disabled={locating}><LocateFixed className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} /></TopIconButton>
      </div>
     </div>
 
-    {(errors.places || errors.saved) && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{[errors.places, errors.saved].filter(Boolean).join(' ')}</div>}
+    {(errors.places) && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{[errors.places].filter(Boolean).join(' ')}</div>}
     {geoProblem && !composer && <div role="alert" className="absolute inset-x-4 top-[80px] z-30 mx-auto max-w-lg rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-100"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b> · {CHECKIN_GEO_MESSAGES[geoProblem].hint}<button type="button" onClick={() => setGeoProblem(null)} className="ml-2 underline">Fermer</button></div>}
     {status === 'error' && <MapStateNotice onRetry={retry} />}
     {loading && <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"><div className="rounded-full bg-white px-5 py-3 text-xs font-black shadow-xl dark:bg-zinc-950">Recherche des présences partagées…</div></div>}
@@ -219,10 +211,8 @@ export const PeopleNearbyMapV2:React.FC=()=>{
      {placeSel.description && <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">{placeSel.description}</p>}
      <div className="mt-4 flex gap-2">
       <a href={`https://www.openstreetmap.org/directions?to=${placeSel.latitude},${placeSel.longitude}`} target="_blank" rel="noreferrer" aria-label="Itinéraire" className="grid h-11 w-11 place-items-center rounded-full border border-zinc-200 dark:border-zinc-800"><Navigation className="h-5 w-5" /></a>
-      <button type="button" aria-label="Enregistrer ce lieu" disabled={busy.saved} onClick={() => void toggleSaved(placeSel)} className="grid h-11 w-11 place-items-center rounded-full border border-zinc-200 disabled:opacity-50 dark:border-zinc-800"><Bookmark className={`h-5 w-5 ${savedPlaces.some(p => p.id === placeSel.id) ? 'fill-amber-400 text-amber-500' : ''}`} /></button>
       <span className="ml-auto pt-3 text-xs font-bold text-zinc-500">Voir des informations</span>
      </div>
-     {errors.saved && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.saved}</p>}
      <div className="mt-5 flex gap-6 border-b border-zinc-200 dark:border-zinc-800"><button type="button" className="border-b-2 border-zinc-950 pb-2 text-sm font-black dark:border-white">Top</button><button type="button" className="pb-2 text-sm font-bold text-zinc-400">Recent</button></div>
      <div className="mt-3 grid grid-cols-3 gap-1">
       {(stories.length ? stories.slice(0, 6) : [0, 1, 2, 3, 4, 5]).map((item, i) => <div key={typeof item === 'object' ? item.id : i} className="aspect-square overflow-hidden rounded-md bg-gradient-to-br from-amber-100 via-rose-100 to-violet-100 dark:from-zinc-800 dark:via-zinc-900 dark:to-zinc-800">{typeof item === 'object' && item.img ? <img src={item.img} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full w-full place-items-center text-2xl">{placeCategory(placeSel.category).icon}</span>}</div>)}
@@ -230,8 +220,6 @@ export const PeopleNearbyMapV2:React.FC=()=>{
      <p className="mt-3 text-[11px] text-zinc-400">Lieu proposé par la communauté et validé par la modération.</p>
      <PlaceReportButton placeId={placeSel.id} />
     </Dialog>}</AnimatePresence>
-
-    {proposing && <PlaceProposalDialog onClose={() => setProposing(false)} />}
 
     <AnimatePresence>{selected && <Dialog onClose={closeSheet} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-50 rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={`Présence de ${selected.name}`}>
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
@@ -257,33 +245,6 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     </Dialog>}</AnimatePresence>
 
     <AnimatePresence>{open && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[60] flex items-end justify-center bg-black/50 md:items-center" labelledBy="loc-privacy-title"><motion.div initial={{ y: 40 }} animate={{ y: 0 }} className="max-h-[90%] w-full overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 shadow-2xl dark:bg-zinc-950 md:max-w-xl md:rounded-[30px]"><div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" /><div className="flex justify-between"><div><h2 id="loc-privacy-title" className="text-xl font-black">Position & confidentialité</h2><p className="mt-1 text-xs text-zinc-500">Le partage est volontaire : rien n’est publié sans confirmation.</p></div><button onClick={() => setOpen(false)} aria-label="Fermer"><X /></button></div><LocationAudienceSection mode={settings?.audienceMode ?? 'default'} onSaved={() => refresh()} /></motion.div></Dialog>}</AnimatePresence>
-
-    <AnimatePresence>{showActions && <Dialog onClose={() => { setShowActions(false); setShowShareLinks(false); }} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] max-h-[70%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label={showShareLinks ? 'Mes liens privés' : 'Actions de la carte'}>
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-     {showShareLinks ? (
-      <MyShareLinks onBack={() => setShowShareLinks(false)} />
-     ) : (
-      <>
-       <div className="flex items-center justify-between"><h2 className="text-base font-black">Explorer la carte</h2><button onClick={() => setShowActions(false)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
-       <p className="mt-5 text-[11px] font-black uppercase tracking-wide text-zinc-400">Afficher</p>
-       <div className="mt-2 grid grid-cols-2 gap-2">
-        <button type="button" aria-pressed={showPlaces} onClick={() => setShowPlaces((v) => !v)} className={`rounded-2xl border p-3 text-left text-sm font-bold ${showPlaces ? 'border-zinc-950 dark:border-white' : 'border-zinc-200 dark:border-zinc-800'}`}>📍 Lieux</button>
-        <button type="button" onClick={() => { setShowActions(false); setProposing(true); }} className="rounded-2xl border border-zinc-200 p-3 text-left text-sm font-bold dark:border-zinc-800">＋ Proposer un lieu</button>
-       </div>
-       <button type="button" onClick={() => setShowShareLinks(true)} className="mt-2 w-full rounded-lg border border-zinc-200 p-3 text-left text-sm font-bold dark:border-zinc-800">Mes liens privés</button>
-      </>
-     )}
-    </Dialog>}</AnimatePresence>
-
-    <AnimatePresence>{showSaved && <Dialog onClose={() => setShowSaved(false)} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[55] max-h-[60%] overflow-y-auto rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Lieux enregistrés">
-     <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
-     <div className="flex items-center justify-between"><h2 className="text-base font-black">Enregistrés</h2><button onClick={() => setShowSaved(false)} aria-label="Fermer" className="grid h-8 w-8 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
-     {savedPlaces.length === 0 ? (
-      <p className="py-10 text-center text-sm text-zinc-500">Aucun lieu enregistré. Ouvre un lieu sur la carte et touche 🔖 pour l’ajouter ici.</p>
-     ) : savedPlaces.map((p) => (
-      <button key={p.id} type="button" onClick={() => { setPlaceSel(p); setShowSaved(false); }} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-zinc-200 p-3 text-left dark:border-zinc-800"><span className="text-2xl">{placeCategory(p.category).icon}</span><span className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</span><Bookmark className="h-4 w-4 fill-amber-400 text-amber-500" /></button>
-     ))}
-    </Dialog>}</AnimatePresence>
 
     <AnimatePresence>{composer && <Dialog onClose={() => { setComposer(null); resetDraft(); }} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} className="absolute inset-x-0 bottom-0 z-[58] max-h-[80%] overflow-y-auto hide-scrollbar rounded-t-[28px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950" label="Partager ma position">
      <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
