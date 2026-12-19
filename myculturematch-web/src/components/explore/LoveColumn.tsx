@@ -47,7 +47,7 @@ export const LoveColumn: React.FC = () => {
   /** Ouvre le profil complet de la personne proposée (pas de conversation sans acceptation). */
   const openProfile = (id: string) => { setSelectedProfileUserId(id); setActiveTab('Totem'); };
   const quotaExhausted = isQuotaExhausted(chat.quota);
-  const showExamples = !chat.messages.some((m) => m.role === 'user');
+  const showExamples = !chat.messages.some((m) => m.role === 'user') && !chat.justStarted;
 
   // Première utilisation de Love : questionnaire en discussion avant toute recherche.
   // La discussion s'affiche tout de suite ; l'onboarding n'arrive que si
@@ -75,7 +75,7 @@ export const LoveColumn: React.FC = () => {
                   <div className="flex items-center justify-between gap-4">
                     <p className="text-xs font-bold uppercase tracking-[.16em] text-zinc-800 dark:text-zinc-200">Love AI</p>
                     <div className="flex items-center gap-1">
-                      <button type="button" onClick={() => chat.newChat()} aria-label="Nouvelle discussion" title="Nouvelle discussion" className="flex h-8 w-8 items-center justify-center rounded-lg border border-app-border text-zinc-700 hover:bg-app-muted"><Plus className="h-4 w-4" /></button>
+                      <button type="button" onClick={() => { chat.newChat(); setLoveView('chat'); requestAnimationFrame(() => document.getElementById('love-composer-input')?.focus()); }} aria-label="Nouvelle discussion" title="Nouvelle discussion" className="flex h-8 w-8 items-center justify-center rounded-lg border border-app-border text-zinc-700 hover:bg-app-muted"><Plus className="h-4 w-4" /></button>
                       {!historyOpen && <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Afficher l’historique" title="Afficher l’historique" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-muted"><PanelRightOpen className="h-4 w-4" /></button>}
                     </div>
                   </div>

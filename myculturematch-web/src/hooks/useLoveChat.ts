@@ -51,6 +51,7 @@ export const useLoveChat = () => {
   const [loading, setLoading] = useState(false);
   const busy = loading || conv.sending;
   const [typing, setTyping] = useState(false);
+  const [justStarted, setJustStarted] = useState(false);
   const [criteriaChips, setCriteriaChips] = useState<string[]>([]);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [passed, setPassed] = useState<Record<string, boolean>>({});
@@ -62,7 +63,7 @@ export const useLoveChat = () => {
   const send = async (text = query) => {
     if (!text.trim() || busy || isQuotaExhausted(quota)) return;
     const extra = dictation && text === query ? { channel: 'audio_transcript' as const, audio: dictation } : {};
-    setQuery(''); setDictation(null); setTyping(true);
+    setJustStarted(false); setQuery(''); setDictation(null); setTyping(true);
     // #346 : on n'envoie que le nouveau message ; le serveur relit la conversation.
     const out = await conv.send(text, extra);
     setTyping(false);
@@ -152,7 +153,7 @@ export const useLoveChat = () => {
     }
   };
   const resetView = () => { setResults([]); setCriteriaChips([]); setPassed({}); setLiked({}); };
-  const newChat = () => { conv.startNew(); resetView(); setQuery(''); setDictation(null); setTyping(false); };
+  const newChat = () => { conv.startNew(); resetView(); setQuery(''); setDictation(null); setTyping(false); setJustStarted(true); };
   /** Rouvre une conversation : les messages sont relus côté serveur (texte uniquement). */
   const selectConversation = async (id: string) => {
     if (id === conv.activeId) return;
@@ -178,7 +179,7 @@ export const useLoveChat = () => {
   return {
     messages, appendMessage, conversations: conv.conversations, activeId: conv.activeId,
     hasOlder: conv.hasOlder, loadingOlder: conv.loadingOlder, loadOlder: conv.loadOlder,
-    query, handleQueryChange, dictation, voice, quota, busy, typing, criteriaChips, liked, passed, showMore: visibleResults.length > 0,
+    query, handleQueryChange, dictation, voice, quota, busy, typing, justStarted, criteriaChips, liked, passed, showMore: visibleResults.length > 0,
     endRef, send, retrySend, runSearch, like, pass, openChatWith, newChat, selectConversation,
     removeConversation, lastResultsId, lastProposalId,
   };
