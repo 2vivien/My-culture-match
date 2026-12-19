@@ -4,7 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node ../scripts/ensure-docs-build.mjs",
     "dev": "vite --port=5173 --host=0.0.0.0",
+    "prebuild": "node ../scripts/ensure-docs-build.mjs",
     "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",

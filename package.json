@@ -12,7 +12,7 @@
     "lint": "npm run lint --prefix backend && npm run lint --prefix myculturematch-web",
     "test": "npm run test --prefix backend",
     "test:web:e2e": "npm run test:e2e --prefix myculturematch-web",
-    "install:all": "npm install && npm install --prefix backend && npm install --prefix myculturematch-web",
+    "install:all": "npm install && npm install --prefix backend && npm install --prefix myculturematch-web && npm install --prefix docs-public",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "audit:security": "npm audit --audit-level=high && npm audit --prefix backend --audit-level=high && npm audit --prefix myculturematch-web --audit-level=high",

@@ -2,12 +2,13 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
+import {serveDocsBuild} from './plugins/serveDocsBuild';
 
 export default defineConfig(() => {
   return {
     // Variables d'environnement partagées à la racine du monorepo.
     envDir: path.resolve(__dirname, '..'),
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), serveDocsBuild(path.resolve(__dirname, '../docs-public/build'))],
     // Seules les variables explicitement publiques sont exposées au navigateur.
     // Les clés d'IA restent côté backend (jamais dans le bundle).
     envPrefix: ['VITE_'],
@@ -31,11 +32,7 @@ export default defineConfig(() => {
           target: 'http://localhost:3000',
           changeOrigin: true,
         },
-        // Documentation publique Docusaurus (docs-public/, baseUrl /docs/, dev sur 3100).
-        '/docs': {
-          target: 'http://localhost:3100',
-          changeOrigin: true,
-        },
+        // /docs est servi depuis docs-public/build par le plugin serveDocsBuild.
       },
     },
   };

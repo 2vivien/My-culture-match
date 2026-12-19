@@ -10,13 +10,20 @@ Site Docusaurus 3 - source dans ce dossier `docs-public/`, autonome par rapport 
 
 ## Lancer en local
 
+Le serveur de développement du web (`npm run dev` a la racine, ou `npm run dev` dans `myculturematch-web/`) sert directement le build statique sous `http://localhost:5173/docs/` : aucun second serveur n'est necessaire. Si `build/` est absent, un script `predev` le genere automatiquement. Apres modification des sources de documentation, regenere avec :
+
+```bash
+npm run build --prefix docs-public
+```
+
+Le serveur autonome Docusaurus reste disponible pour travailler sur le site lui-meme :
+
 ```bash
 cd docs-public
-npm install
 npm run start
 ```
 
-Ouvre http://localhost:3100/docs/ dans le navigateur.
+Ouvre alors http://localhost:3100/docs/ dans le navigateur.
 
 ## Build de production
 
