@@ -5,6 +5,7 @@ import{AnimatePresence,motion}from'framer-motion';
 import{ChevronLeft,Navigation,Search,Settings,StickyNote,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime,startLocationHeartbeat}from'@/src/services/locationRealtime';
+import{BrandMarkIcon}from'@/src/components/ui/BrandMarkIcon';
 import{CHECKIN_NOTE_MAX,CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
 import{userService}from'@/src/services/userService';
 import{searchPlaces}from'@/src/lib/placeSearch';
@@ -157,7 +158,7 @@ useEffect(()=>{if(!myCheckin||myCheckin.visibility==='none')return;return startL
      {showSearch && <form onSubmit={(e) => { e.preventDefault(); void searchPlace(); }} className="pointer-events-auto relative mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-white/95 px-4 py-2.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950/95"><Search className="h-4 w-4 shrink-0 text-zinc-500" /><input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher une personne ou un lieu..." aria-label="Rechercher une personne ou un lieu" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />{searching && <span className="shrink-0 text-[11px] font-bold text-zinc-400">...</span>}<div className="absolute left-0 right-0 top-full z-40 mt-2 max-h-72 overflow-y-auto rounded-[16px] border border-zinc-200 bg-white p-1.5 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950">{searchPeople.length>0?searchPeople.map((c)=>(<button key={c.userId} type="button" onClick={()=>{map.current?.easeTo({center:[c.longitude,c.latitude],zoom:13,duration:700});setSelected(c);setShowSearch(false);setQuery('')}} className="flex w-full items-center gap-3 rounded-[12px] px-2.5 py-2 text-left hover:bg-zinc-100 dark:hover:bg-zinc-900"><MapAvatar name={c.name} avatar={c.avatar} className={c.isCloseFriendsOnly?'h-9 w-9 ring-2 ring-emerald-400':'h-9 w-9'} /><span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{c.name}</span>{c.note&&<span className="block truncate text-xs text-zinc-500">{c.note}</span>}</span><span className="shrink-0 text-[11px] font-bold text-zinc-400">{formatRelativeTime(c.updatedAt)}</span></button>)):<p className="px-3 py-2 text-xs text-zinc-500">Aucune personne</p>}</div></form>}
      <div className="pointer-events-auto flex gap-2">
       <TopIconButton label="Rechercher" onClick={() => { const next = !showSearch; setShowSearch(next); if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
-      <TopIconButton label="Ma note" onClick={openNoteEditor}><StickyNote className="h-5 w-5" /></TopIconButton>
+      <TopIconButton label="Ma note" onClick={openNoteEditor}><BrandMarkIcon className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Confidentialité de la présence" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
      </div>
     </div>
