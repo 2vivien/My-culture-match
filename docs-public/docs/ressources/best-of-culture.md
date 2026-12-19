@@ -1,6 +1,6 @@
 ---
 title: Le meilleur de la culture
-description: Traditions, cartes culturelles et tribus qui racontent le monde.
+description: Traditions, cartes culturelles et communautés qui racontent le monde.
 sidebar_position: 11
 ---
 
@@ -8,13 +8,13 @@ sidebar_position: 11
 
 ## En une phrase
 
-C'est la culture mise en avant par la communauté : les traditions racontées, les cartes culturelles et les tribus qui transmettent un savoir vivant.
+C'est la culture mise en avant par la communauté : les traditions racontées, les cartes culturelles et les communautés qui transmettent un savoir vivant.
 
 ## Où la trouver
 
 - **Les cartes culturelles**, dans Explorer : des récits courts sur une tradition, une fête, un rituel ou un artisanat.
-- **Les tribus culturelles** : les communautés qui publient, expliquent et transmettent leur culture au fil des jours.
-- **Le fil** : les publications de ces tribus et de leurs membres, réagies et partagées par la communauté.
+- **Les communautés culturelles** : les communautés qui publient, expliquent et transmettent leur culture au fil des jours.
+- **Le fil** : les publications de ces communautés et de leurs membres, réagies et partagées par la communauté.
 
 ## Ce qu'elle n'est pas
 

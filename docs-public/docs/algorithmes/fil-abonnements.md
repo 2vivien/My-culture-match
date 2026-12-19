@@ -8,7 +8,7 @@ sidebar_position: 2
 
 ## En une phrase
 
-Le fil Abonnements rassemble les publications les plus récentes des personnes que vous suivez et de vos tribus, sans autre classement que la date.
+Le fil Abonnements rassemble les publications les plus récentes des personnes que vous suivez et de vos communautés, sans autre classement que la date.
 
 ## Comment il fonctionne, étape par étape
 
@@ -27,8 +27,8 @@ Préparer le fil à l'avance pour tout le monde épuiserait les ressources dès 
 
 ## Ce que vous pouvez faire
 
-Suivez ou cessez de suivre une personne, rejoignez ou quittez une tribu : le fil Abonnements se met à jour en conséquence. C'est votre levier le plus direct sur ce que vous lisez.
+Suivez ou cessez de suivre une personne, rejoignez ou quittez une communauté : le fil Abonnements se met à jour en conséquence. C'est votre levier le plus direct sur ce que vous lisez.
 
 ## Les limites
 
-Ce fil ne montre rien que vous n'ayez choisi. Si vous ne suivez personne et n'avez rejoint aucune tribu, il est légitimement vide : les pages [Suggestions de personnes](./suggestions-personnes.md) et [Explorer](./recommandations.md) servent alors à faire vos premiers choix.
+Ce fil ne montre rien que vous n'ayez choisi. Si vous ne suivez personne et n'avez rejoint aucune communauté, il est légitimement vide : les pages [Suggestions de personnes](./suggestions-personnes.md) et [Explorer](./recommandations.md) servent alors à faire vos premiers choix.

@@ -13,7 +13,7 @@ My Culture Match est un réseau social consacré aux cultures, aux traditions et
 ## Les faits à retenir
 
 - Les membres racontent leurs traditions et leur quotidien, en texte, photos et vidéos.
-- Ils se retrouvent dans des tribus, les communautés formées autour d'une culture ou d'un centre d'intérêt commun.
+- Ils se retrouvent dans des communautés, les communautés formées autour d'une culture ou d'un centre d'intérêt commun.
 - Ils découvrent des cartes culturelles, des lieux et des événements, et suivent des personnes qui leur ressemblent.
 - Avec Love, ils peuvent faire des rencontres amoureuses, en gardant la main sur leurs demandes et leurs réglages.
 - La messagerie permet d'échanger, de garder des souvenirs partagés et de préparer des messages à découvrir plus tard.

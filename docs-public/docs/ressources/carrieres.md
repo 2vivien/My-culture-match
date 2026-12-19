@@ -21,4 +21,4 @@ Ils seront présentés ici, avec l'intitulé du poste, le lieu ou le mode de tra
 
 ## Découvrir l'équipe à travers le produit
 
-Le ton de My Culture Match, ses tribus, sa façon de raconter les cultures et de protéger sa communauté disent beaucoup de la manière dont nous travaillons. Commencez par la page [À propos](./apropos.md).
+Le ton de My Culture Match, ses communautés, sa façon de raconter les cultures et de protéger sa communauté disent beaucoup de la manière dont nous travaillons. Commencez par la page [À propos](./apropos.md).

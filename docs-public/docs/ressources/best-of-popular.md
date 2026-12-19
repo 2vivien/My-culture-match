@@ -18,6 +18,6 @@ C'est le côté « Populaire » du fil : les publications qui ont suscité le pl
 
 ## Ce que vous pouvez faire
 
-Ouvrez le tri « Populaire » pour découvrir ce qui fait réagir la communauté en ce moment, puis suivez les auteurs et les tribus qui vous plaisent. Votre fil personnel prendra ensuite le relais.
+Ouvrez le tri « Populaire » pour découvrir ce qui fait réagir la communauté en ce moment, puis suivez les auteurs et les communautés qui vous plaisent. Votre fil personnel prendra ensuite le relais.
 
 Pour le détail du classement, voir [le classement du fil](./../algorithmes/fil.md).

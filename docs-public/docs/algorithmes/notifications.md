@@ -19,7 +19,7 @@ Vos notifications ne sont pas classées par un algorithme : ce sont les événem
 
 ## Ce qui filtre avant l'alerte
 
-Vos préférences comptent avant l'envoi : une famille de notifications coupée dans vos paramètres ne génère pas d'alerte. Les personnes que vous avez bloquées ne génèrent plus d'alertes chez vous, leurs gestes ne vous parviennent pas. De même, les notifications d'une tribu ou d'une conversation que vous avez coupées restent silencieuses, sans être supprimées de votre historique.
+Vos préférences comptent avant l'envoi : une famille de notifications coupée dans vos paramètres ne génère pas d'alerte. Les personnes que vous avez bloquées ne génèrent plus d'alertes chez vous, leurs gestes ne vous parviennent pas. De même, les notifications d'une communauté ou d'une conversation que vous avez coupées restent silencieuses, sans être supprimées de votre historique.
 
 ## Le principe général
 
@@ -27,7 +27,7 @@ Là où d'autres parties du produit notent et classent, les notifications appliq
 
 ## Ce que vous pouvez faire
 
-Réglez chaque famille dans vos paramètres, coupez les notifications d'une conversation ou d'une tribu précise, et marquez tout comme lu d'un coup depuis la page des notifications si le badge déborde.
+Réglez chaque famille dans vos paramètres, coupez les notifications d'une conversation ou d'une communauté précise, et marquez tout comme lu d'un coup depuis la page des notifications si le badge déborde.
 
 ## Les limites
 

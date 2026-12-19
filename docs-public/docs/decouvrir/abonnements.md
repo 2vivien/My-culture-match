@@ -21,7 +21,7 @@ Touchez « Suivi » pour vous désabonner à tout moment, sans prévenir la pers
 
 ## Découvrir des personnes à suivre
 
-La page des abonnements vous propose des suggestions de personnes et de tribus, choisies selon vos centres d'intérêt. Vous pouvez écarter une suggestion si elle ne vous intéresse pas.
+La page des abonnements vous propose des suggestions de personnes et de communautés, choisies selon vos centres d'intérêt. Vous pouvez écarter une suggestion si elle ne vous intéresse pas.
 
 ## Voir qui suit qui
 

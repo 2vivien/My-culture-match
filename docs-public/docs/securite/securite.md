@@ -10,7 +10,7 @@ Votre tranquillité est prioritaire. Plusieurs outils vous protègent au quotidi
 
 ## Signaler un contenu ou une personne
 
-Si une publication, un commentaire ou un comportement vous gêne, signalez-le. Le signalement va à l'équipe de modération, qui l'examine. Dans une tribu, les modérateurs de la tribu peuvent aussi traiter les signalements internes.
+Si une publication, un commentaire ou un comportement vous gêne, signalez-le. Le signalement va à l'équipe de modération, qui l'examine. Dans une communauté, les modérateurs de la communauté peuvent aussi traiter les signalements internes.
 
 Vous pouvez aussi consulter l'historique des décisions qui vous concernent dans la section sécurité de vos paramètres.
 
@@ -40,6 +40,6 @@ Certains contenus sont examinés automatiquement dès leur publication. Si un co
 Si une situation présente un danger immédiat, contactez d'abord les secours de votre pays. Lessignalements au sein de My Culture Match ne remplacent pas une aide d'urgence.
 :::
 
-## Dans les tribus
+## Dans les communautés
 
-Les sanctions propres à une tribu (mise au silence, bannissement par ses modérateurs) se contestent d'abord auprès de ses responsables. Le pas à pas complet est dans [Signaler et contester](./../communaute/signaler-contester.md), et le détail des rôles dans [Les rôles dans une tribu](./../communaute/roles.md).
+Les sanctions propres à une communauté (mise au silence, bannissement par ses modérateurs) se contestent d'abord auprès de ses responsables. Le pas à pas complet est dans [Signaler et contester](./../communaute/signaler-contester.md), et le détail des rôles dans [Les rôles dans une communauté](./../communaute/roles.md).

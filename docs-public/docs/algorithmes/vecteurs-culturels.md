@@ -12,9 +12,9 @@ Pour comparer des cultures entre elles, chaque profil et chaque publication est 
 
 ## Comment on fabrique ces listes
 
-Pour une personne, la liste combine ce qu'elle déclare : ses valeurs, ses langues, ses centres d'intérêt, ses racines culturelles et les tribus qu'elle a rejointes. Pour une publication, la liste vient de son texte : les mots importants sont découpés, nettoyés (minuscules, accents retirés), puis transformés en nombres. Le même mot donne toujours le même nombre, pour que deux textes utilisant les mêmes mots produisent des listes proches.
+Pour une personne, la liste combine ce qu'elle déclare : ses valeurs, ses langues, ses centres d'intérêt, ses racines culturelles et les communautés qu'elle a rejointes. Pour une publication, la liste vient de son texte : les mots importants sont découpés, nettoyés (minuscules, accents retirés), puis transformés en nombres. Le même mot donne toujours le même nombre, pour que deux textes utilisant les mêmes mots produisent des listes proches.
 
-Ces listes sont **recalculées régulièrement** pour tout le monde, pas seulement au moment de votre connexion : votre portrait culturel évolue quand vous rejoignez une tribu ou changez vos centres d'intérêt.
+Ces listes sont **recalculées régulièrement** pour tout le monde, pas seulement au moment de votre connexion : votre portrait culturel évolue quand vous rejoignez une communauté ou changez vos centres d'intérêt.
 
 ## Le principe mathématique : la similarité par l'angle
 
@@ -30,7 +30,7 @@ Quand une information manque des deux côtés, la comparaison reste **neutre** p
 
 ## Ce que vous pouvez faire
 
-Votre portrait n'existe qu'à travers ce que vous déclarez : centres d'intérêt, langues, valeurs, tribus rejointes. Remplissez-les sincèrement, ou laissez-les incomplets : l'algorithme reste neutre quand l'information manque, il ne devine rien de plus.
+Votre portrait n'existe qu'à travers ce que vous déclarez : centres d'intérêt, langues, valeurs, communautés rejointes. Remplissez-les sincèrement, ou laissez-les incomplets : l'algorithme reste neutre quand l'information manque, il ne devine rien de plus.
 
 ## Les limites
 

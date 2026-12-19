@@ -10,7 +10,7 @@ Votre profil est votre carte de visite sur My Culture Match.
 
 ## Ce que les autres voient
 
-Selon vos réglages, les visiteurs voient votre nom, votre photo, votre présentation, vos cultures et centres d'intérêt, vos tribus et vos publications récentes. Une photo nette et une présentation sincère donnent envie aux autres de vous suivre et de vous écrire.
+Selon vos réglages, les visiteurs voient votre nom, votre photo, votre présentation, vos cultures et centres d'intérêt, vos communautés et vos publications récentes. Une photo nette et une présentation sincère donnent envie aux autres de vous suivre et de vous écrire.
 
 ## Modifier votre profil
 
@@ -24,7 +24,7 @@ Votre profil indique aussi une mesure de votre activité sur le réseau. Elle r�
 
 ## Partager votre profil
 
-Vous pouvez partager votre profil avec des amis, par exemple pour les inviter à vous suivre ou à rejoindre une tribu. Le lien mène à votre page publique.
+Vous pouvez partager votre profil avec des amis, par exemple pour les inviter à vous suivre ou à rejoindre une communauté. Le lien mène à votre page publique.
 
 ## Supprimer votre compte
 

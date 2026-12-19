@@ -17,7 +17,7 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         'decouvrir/fil-et-publications',
-        'decouvrir/tribus',
+        'decouvrir/communautes',
         'decouvrir/abonnements',
         'decouvrir/recherche-explorer',
         'decouvrir/stories',

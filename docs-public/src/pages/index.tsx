@@ -22,8 +22,8 @@ function HomepageHeader() {
 }
 
 const cards: {title: string; text: string; link: string; cta: string}[] = [
-  {title: 'Découvrir le fil', text: 'Lisez, aimez, commentez et partagez les publications des personnes que vous suivez et de vos tribus.', link: '/decouvrir/fil-et-publications', cta: 'Voir le fil'},
-  {title: 'Rejoindre une tribu', text: 'Une tribu rassemble les personnes autour d\'une culture ou d\'une tradition commune. Trouvez la vôtre, ou créez-la.', link: '/decouvrir/tribus', cta: 'Découvrir les tribus'},
+  {title: 'Découvrir le fil', text: 'Lisez, aimez, commentez et partagez les publications des personnes que vous suivez et de vos communautés.', link: '/decouvrir/fil-et-publications', cta: 'Voir le fil'},
+  {title: 'Rejoindre une communauté', text: 'Une communauté rassemble les personnes autour d\'une culture ou d\'une tradition commune. Trouvez la vôtre, ou créez-la.', link: '/decouvrir/communautes', cta: 'Découvrir les communautés'},
   {title: 'Créer un compte', text: 'Inscrivez-vous avec votre e-mail, Google ou Apple, puis complétez votre profil en quelques minutes.', link: '/compte/creer-compte', cta: 'Pas à pas'},
   {title: 'Love, les rencontres', text: 'Décrivez votre recherche, recevez des suggestions et répondez aux demandes, à votre rythme.', link: '/echanger/love', cta: 'Comprendre Love'},
   {title: 'Messagerie', text: 'Échangez des messages, réagissez, et préparez même un message à découvrir plus tard.', link: '/echanger/messagerie', cta: 'Voir la messagerie'},
@@ -35,7 +35,7 @@ const cards: {title: string; text: string; link: string; cta: string}[] = [
 export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
-    <Layout title={`${siteConfig.title} - Guide du visiteur`} description="Guide visiteur de My Culture Match : bienvenue, tribus, fil, Love, messagerie, sécurité et aide, en langage simple.">
+    <Layout title={`${siteConfig.title} - Guide du visiteur`} description="Guide visiteur de My Culture Match : bienvenue, communautés, fil, Love, messagerie, sécurité et aide, en langage simple.">
       <HomepageHeader />
       <main className="container margin-vert--lg">
         <div className="row">

@@ -27,4 +27,4 @@ Nous préférons le dire clairement plutôt que de promettre un produit qui n'ex
 
 ## Vous êtes une entreprise ou un créateur ?
 
-En attendant, le plus simple est de découvrir My Culture Match comme un visiteur : créez un compte, explorez les tribus et le fil, et voyez si votre communauté peut y trouver sa place.
+En attendant, le plus simple est de découvrir My Culture Match comme un visiteur : créez un compte, explorez les communautés et le fil, et voyez si votre communauté peut y trouver sa place.

@@ -15,7 +15,7 @@ My Culture Match utilise plusieurs programmes de choix automatique, que nous app
 | Le fil « Abonnements » | Quelles publications de mes proches montrer en premier ? | [Fil Abonnements](./fil-abonnements.md) |
 | Le classement du fil | Dans quel ordre présenter les publications selon le tri choisi ? | [Classement du fil](./fil.md) |
 | Les vecteurs culturels | Comment comparer des profils et des contenus entre eux ? | [Vecteurs culturels](./vecteurs-culturels.md) |
-| Explorer et recommandations | Quelles tribus et quels contenus découvrir ? | [Recommandations](./recommandations.md) |
+| Explorer et recommandations | Quelles communautés et quels contenus découvrir ? | [Recommandations](./recommandations.md) |
 | Suggestions de personnes | Quelles personnes suivre en premier ? | [Suggestions de personnes](./suggestions-personnes.md) |
 | Love | Quelles rencontres proposer, des deux côtés ? | [Comment Love propose des profils](./love.md) |
 | Réglages Love | Que pouvez-vous ajuster vous-même ? | [Ce que vous pouvez régler dans Love](./love-reglages.md) |
@@ -42,7 +42,7 @@ Vous les retrouverez dans presque toutes les pages. Les voici en une phrase chac
 Deux mécanismes complètent les calculs partout où c'est utile.
 
 - **Les filtres durs** : avant tout calcul, certaines personnes ou contenus sont écartés : profils bloqués, comptes qui ne souhaitent pas être découverts, contenus masqués par la modération, personnes déjà suivies. Un filtre ne se contourne pas avec une bonne note.
-- **La diversité** : après le calcul, la sélection évite de vous montrer dix fois la même chose. Si les meilleures suggestions se ressemblent trop (même ville, même tribu, même sujet), l'algorithme équilibre la liste pour laisser une place à la découverte.
+- **La diversité** : après le calcul, la sélection évite de vous montrer dix fois la même chose. Si les meilleures suggestions se ressemblent trop (même ville, même communauté, même sujet), l'algorithme équilibre la liste pour laisser une place à la découverte.
 
 ## Ce que vous gardez en main
 

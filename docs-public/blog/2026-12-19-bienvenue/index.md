@@ -16,7 +16,7 @@ Il explique, en langage simple, tout ce que vous pouvez faire sur My Culture Mat
 
 - créer votre compte et compléter votre profil,
 - lire le fil, publier et réagir,
-- rejoindre ou créer une tribu,
+- rejoindre ou créer une communauté,
 - découvrir des personnes avec Love,
 - échanger des messages, y compris des messages à découvrir plus tard,
 - régler votre confidentialité et rester en sécurité.

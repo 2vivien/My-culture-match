@@ -14,7 +14,7 @@ Votre nom, votre photo, votre présentation, vos cultures et centres d'intérêt
 
 ## Vos contenus
 
-Vos publications, commentaires, stories, photos et vidéos sont publiés pour les personnes que vous autorisez à les voir : vos abonnés, les membres d'une tribu, ou le public si votre compte est public.
+Vos publications, commentaires, stories, photos et vidéos sont publiés pour les personnes que vous autorisez à les voir : vos abonnés, les membres d'une communauté, ou le public si votre compte est public.
 
 ## Vos conversations
 
@@ -26,7 +26,7 @@ Votre position n'est utilisée que si vous choisissez de la partager. Elle est a
 
 ## Ce que vos gestes racontent au fil et aux recommandations
 
-Les tribus que vous rejoignez, les personnes que vous suivez et vos réactions servent à classer votre fil et à vous proposer des découvertes. Vous gardez la main : masquer, bloquer, quitter une tribu ou écarter une suggestion influence directement ce que vous voyez. Le détail est dans la section [Nos algorithmes](./../algorithmes/presentation.md).
+Les communautés que vous rejoignez, les personnes que vous suivez et vos réactions servent à classer votre fil et à vous proposer des découvertes. Vous gardez la main : masquer, bloquer, quitter une communauté ou écarter une suggestion influence directement ce que vous voyez. Le détail est dans la section [Nos algorithmes](./../algorithmes/presentation.md).
 
 ## Vos choix, au centre
 

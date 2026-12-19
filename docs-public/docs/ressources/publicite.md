@@ -12,7 +12,7 @@ Aucune publicité n'est affichée dans l'application My Culture Match à ce jour
 
 ## Ce que cela signifie pour vous
 
-- Votre fil, vos tribus et vos conversations ne contiennent pas d'annonces commerciales glissées entre les contenus de la communauté.
+- Votre fil, vos communautés et vos conversations ne contiennent pas d'annonces commerciales glissées entre les contenus de la communauté.
 - Les publications que vous voyez sont celles des membres, triées selon vos choix et vos abonnements, comme l'explique la section [Nos algorithmes](./../algorithmes/presentation.md).
 - Le mot « publicitaire » ou « sponsorisé » peut apparaître dans des contenus signalés par les membres (par exemple un contenu commercial déguisé) : ces contenus sont examinés par la modération, comme tout le reste.
 

@@ -14,7 +14,7 @@ sidebar_position: 1
 
 ## Je ne vois pas les nouvelles publications
 
-- Votre fil montre les personnes que vous suivez et vos tribus : suivez quelques comptes et rejoignez une tribu pour commencer.
+- Votre fil montre les personnes que vous suivez et vos communautés : suivez quelques comptes et rejoignez une communauté pour commencer.
 - Si le fil semble bloqué, rechargez la page.
 
 ## Mon message n'est pas envoyé

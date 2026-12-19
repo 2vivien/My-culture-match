@@ -88,7 +88,7 @@ const config: Config = {
             {label: 'Questions fréquentes', to: '/aide/faq'},
             {label: 'Aide et support', to: '/aide'},
             {label: 'Nos algorithmes', to: '/algorithmes/presentation'},
-            {label: 'La vie des tribus', to: '/communaute/roles'},
+            {label: 'La vie des communautés', to: '/communaute/roles'},
             {label: 'Comment ça marche', to: '/decouvrir/comment-ca-marche'},
           ],
         },

@@ -28,12 +28,12 @@ Ne publiez pas la photo, l'adresse, le numéro ou les conversations d'une autre 
 
 Présentez-vous honnêtement. Les faux profils, l'usurpation d'identité et les comptes créés pour tromper les autres membres ne sont pas tolérés.
 
-## Règle 6 : respectez les règles de chaque tribu
+## Règle 6 : respectez les règles de chaque communauté
 
-Chaque tribu peut afficher ses propres règles. Les modérateurs de la tribu veillent à leur application, et leurs décisions peuvent être contestées.
+Chaque communauté peut afficher ses propres règles. Les modérateurs de la communauté veillent à leur application, et leurs décisions peuvent être contestées.
 
 ## Ce qui se passe en cas de problème
 
-Le contenu peut être masqué, la personne peut recevoir une sanction dans sa tribu, être bloquée des autres membres ou voir son compte restreint selon la gravité. L'auteur est informé dans son historique de modération et peut contester chaque décision.
+Le contenu peut être masqué, la personne peut recevoir une sanction dans sa communauté, être bloquée des autres membres ou voir son compte restreint selon la gravité. L'auteur est informé dans son historique de modération et peut contester chaque décision.
 
 Voir aussi [sécurité](./../securite/securite.md) pour signaler, bloquer et contester, et [la modération automatique](./../algorithmes/moderation.md) pour comprendre le premier contrôle des contenus.

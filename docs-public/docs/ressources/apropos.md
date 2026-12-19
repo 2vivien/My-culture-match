@@ -15,7 +15,7 @@ Chaque personne porte une culture : une langue, des fêtes, des recettes, des r�
 ## Ce que vous pouvez y faire
 
 - Raconter vos traditions et votre quotidien, en texte, photos et vidéos.
-- Rejoindre des tribus, les communautés qui rassemblent les personnes autour d'une culture, d'une origine ou d'une passion commune.
+- Rejoindre des communautés, les communautés qui rassemblent les personnes autour d'une culture, d'une origine ou d'une passion commune.
 - Découvrir des cartes culturelles, des lieux et des événements près de chez vous ou au bout du monde.
 - Suivre des personnes qui vous ressemblent, et faire des rencontres amoureuses avec Love, si vous le souhaitez.
 - Échanger des messages, garder des souvenirs partagés, et préparer des messages à découvrir plus tard.

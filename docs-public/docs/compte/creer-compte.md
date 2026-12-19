@@ -26,7 +26,7 @@ Après votre première connexion, My Culture Match vous guide pour compléter vo
 - vos centres d'intérêt,
 - vos réglages de confidentialité.
 
-Prenez le temps de bien le remplir : il sert à vous présenter aux autres membres, à alimenter votre fil et à vous proposer des tribus et des rencontres pertinentes.
+Prenez le temps de bien le remplir : il sert à vous présenter aux autres membres, à alimenter votre fil et à vous proposer des communautés et des rencontres pertinentes.
 
 ## Vous avez oublié votre code ?
 

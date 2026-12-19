@@ -12,7 +12,7 @@ Les notifications vous préviennent des moments importants :
 - une personne souhaite vous suivre,
 - une demande Love attend votre réponse,
 - un nouveau message arrive,
-- une tribu que vous suivez publie quelque chose,
+- une communauté que vous suivez publie quelque chose,
 - un message temporel que vous avez préparé va être découvert.
 
 ## Lire et trier

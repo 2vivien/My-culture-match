@@ -8,7 +8,7 @@ sidebar_position: 2
 
 ## My Culture Match, c'est pour qui ?
 
-Pour toutes les personnes qui aiment les cultures, les traditions et les rencontres entre horizons différents : raconter sa culture, découvrir celles des autres, rejoindre des tribus et, si on le souhaite, faire des rencontres avec Love.
+Pour toutes les personnes qui aiment les cultures, les traditions et les rencontres entre horizons différents : raconter sa culture, découvrir celles des autres, rejoindre des communautés et, si on le souhaite, faire des rencontres avec Love.
 
 ## Faut-il payer pour utiliser My Culture Match ?
 
@@ -18,9 +18,9 @@ L'inscription et les fonctionnalités décrites dans ce guide sont accessibles g
 
 Avec votre e-mail (vous recevrez un code de connexion) ou avec Google ou Apple. Voir [créer un compte](./../compte/creer-compte.md).
 
-## C'est quoi, une tribu ?
+## C'est quoi, une communauté ?
 
-C'est une communauté autour d'une culture, d'une tradition ou d'un centre d'intérêt partagé. On peut la rejoindre ou la créer. Voir [tribus et communautés](./../decouvrir/tribus.md).
+C'est une communauté autour d'une culture, d'une tradition ou d'un centre d'intérêt partagé. On peut la rejoindre ou la créer. Voir [communautés](./../decouvrir/communautes.md).
 
 ## Love est-il différent du suivi ?
 
