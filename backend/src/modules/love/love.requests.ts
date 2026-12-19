@@ -13,11 +13,16 @@ import { recordPairFeedbackSafely } from './love.feedback';
 import { computeAge, maskForViewer } from './love.rules';
 import { isBlockedBetween, pairLock, swipe, swipedKey } from './love.swipe';
 import { recordProductEvent } from '../analytics/product-events.service';
+import { toLoveFeatures } from './love.features';
+import { loadViewer, sharedOriginOf } from './love.ranking';
+import type { LoveSharedOrigin } from './love.types';
 
 export interface LoveRequestDto {
   userId: string; name: string; username: string; avatar: string | null; avatarSeed: string | null;
   glow: string | null; bio: string | null; country: string | null; location: string | null;
   age: number | null; matchScore: number; receivedAt: string; sentAt?: string;
+  /** Points réellement en commun avec la personne connectée (pour le popup info). */
+  sharedValues: string[]; sharedLanguages: string[]; sharedOrigin?: LoveSharedOrigin;
 }
 
 export async function getIncomingLoveRequests(userId: string): Promise<{ requests: LoveRequestDto[] }> {
@@ -38,14 +43,23 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
   const rows = await db.select({
     id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
     avatarSeed: schema.users.avatarSeed, glow: schema.users.glow, bio: schema.users.bio,
-    country: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate,
+    country: schema.users.country, internalCountry: schema.users.country, location: schema.users.location, birthdate: schema.users.birthdate,
+    gender: schema.users.gender, latitude: schema.users.latitude, longitude: schema.users.longitude,
+    locationSharingEnabled: schema.users.locationSharingEnabled, values: schema.users.values, criteria: schema.users.criteria,
+    languages: schema.users.languages, ethnicity: schema.users.ethnicity, region: schema.users.region, village: schema.users.village,
+    residenceCountry: schema.users.residenceCountry, residenceRegion: schema.users.residenceRegion,
+    residenceCity: schema.users.residenceCity, residenceSource: schema.users.residenceSource, situation: schema.users.situation,
   }).from(schema.users).where(and(inArray(schema.users.id, pending.map((r) => r.fromId)), isNull(schema.users.bannedAt)));
   const access = await viewableFieldsFor(userId, rows.map((u) => u.id));
+  const viewer = await loadViewer(userId);
+  const rawById = new Map(rows.map((u) => [u.id, u]));
   const byId = new Map(rows.map((u) => [u.id, maskForViewer(u, access.get(u.id) ?? { profile: false, photos: false, country: false })]));
   const requests = pending.flatMap((r): LoveRequestDto[] => {
     const u = byId.get(r.fromId);
     if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
-    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString() }];
+    const raw = rawById.get(r.fromId)!;
+    const cand = toLoveFeatures(raw, null);
+    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString(), sharedValues: cand.values.filter((v) => viewer.features.values.includes(v)), sharedLanguages: cand.languages.filter((l) => viewer.features.languages.some((v) => v.toLowerCase() === l.toLowerCase())), sharedOrigin: sharedOriginOf(viewer.features, cand, { ...raw, country: u.country, region: u.region }) }];
   }).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
   return { requests };
 }
@@ -73,7 +87,7 @@ export async function getOutgoingLoveRequests(userId: string): Promise<{ request
     const u = byId.get(r.toId);
     if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
     const at = r.createdAt.toISOString();
-    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: at, sentAt: at }];
+    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: at, sentAt: at, sharedValues: [], sharedLanguages: [] }];
   }).sort((a, b) => b.sentAt!.localeCompare(a.sentAt!));
   return { requests };
 }

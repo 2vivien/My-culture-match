@@ -60,28 +60,33 @@ export function rankPool(
   return selected.flatMap((r) => { const entry = byId.get(r.id); return entry ? [entry] : []; });
 }
 
+/** Origines réellement en commun : égalité stricte des déclarations normalisées, affichage de la valeur originale du candidat (country déjà masqué si besoin). */
+export function sharedOriginOf(viewer: LoveFeatures, candidateFeatures: LoveFeatures, row: { country: string | null; region?: string | null; village?: string | null; ethnicity?: string | null }): LoveSharedOrigin | undefined {
+  const sameCtx = (a?: string | null, b?: string | null) => !!a && a === b;
+  const viewerCtx = viewer.declaredContext;
+  const candCtx = candidateFeatures.declaredContext;
+  const origin: LoveSharedOrigin = {};
+  if (candidateFeatures.country && viewer.country && candidateFeatures.country === viewer.country && row.country) origin.country = row.country;
+  if (sameCtx(candCtx?.region, viewerCtx?.region) && row.region?.trim()) origin.region = row.region.trim();
+  if (sameCtx(candCtx?.village, viewerCtx?.village) && row.village?.trim()) origin.city = row.village.trim();
+  if (sameCtx(candCtx?.ethnicity, viewerCtx?.ethnicity) && row.ethnicity?.trim()) origin.ethnicity = row.ethnicity.trim();
+  return Object.keys(origin).length ? origin : undefined;
+}
+
 export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures, candidateFeatures?: LoveFeatures): LoveCandidateDto {
   const candidateValues = candidateFeatures?.values ?? canonicalizeGeneralProfileValues(row.values, row.criteria);
   // Distance affichée seulement si les deux positions GPS partagées existent ; jamais déduite du pays.
   const distance = viewer.position && candidateFeatures?.position
     ? haversineKm(viewer.position.latitude, viewer.position.longitude, candidateFeatures.position.latitude, candidateFeatures.position.longitude)
     : null;
-  // Origines réellement en commun : égalité stricte des déclarations normalisées, affichage de la valeur originale du candidat.
-  const sameCtx = (a?: string | null, b?: string | null) => !!a && a === b;
-  const viewerCtx = viewer.declaredContext;
-  const candCtx = candidateFeatures?.declaredContext;
-  const origin: LoveSharedOrigin = {};
-  if (candidateFeatures?.country && viewer.country && candidateFeatures.country === viewer.country && row.country) origin.country = row.country;
-  if (sameCtx(candCtx?.region, viewerCtx?.region) && row.region?.trim()) origin.region = row.region.trim();
-  if (sameCtx(candCtx?.village, viewerCtx?.village) && row.village?.trim()) origin.city = row.village.trim();
-  if (sameCtx(candCtx?.ethnicity, viewerCtx?.ethnicity) && row.ethnicity?.trim()) origin.ethnicity = row.ethnicity.trim();
+  const origin = candidateFeatures ? sharedOriginOf(viewer, candidateFeatures, row) : undefined;
   return {
     id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
     location: row.location, country: row.country, gender: row.gender,
     age: computeAge(row.birthdate), matchScore: score.ui,
     sharedValues: candidateValues.filter((v) => viewer.values.includes(v)),
     sharedLanguages: (candidateFeatures?.languages ?? []).filter((l) => viewer.languages.some((v) => v.toLowerCase() === l.toLowerCase())),
-    ...(Object.keys(origin).length ? { sharedOrigin: origin } : {}),
+    ...(origin ? { sharedOrigin: origin } : {}),
     ...(score.astro ? { astro: score.astro } : {}),
     ...(distance != null ? { distanceKm: Math.round(distance * 10) / 10 } : {}),
   };
