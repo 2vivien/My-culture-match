@@ -1,3 +1,4 @@
+import { setDefaultAutoSelectFamily } from 'node:net';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { env } from '../../config/env';
@@ -8,6 +9,9 @@ import * as abuseSchema from '../../modules/safety/abuse.schema';
 import * as agentSchema from '../../modules/agent/agent.schema';
 import * as loveSnapshotsSchema from '../../modules/love/love.snapshots.schema';
 
+// Sur une machine sans route IPv6, les tentatives IPv6 du Happy Eyeballs font
+// échouer aussi les IPv4 en parallèle (AggregateError ETIMEDOUT au connect).
+setDefaultAutoSelectFamily(false);
 const client = postgres(env.DATABASE_URL, { max: env.DATABASE_POOL_SIZE, idle_timeout: 20, connect_timeout: 10, prepare: false });
 const schema = { ...schemaBase, ...consentSchema, ...safetySchema, ...abuseSchema, ...agentSchema, ...loveSnapshotsSchema };
 /** Types de lignes accessibles via `schema.User`, `schema.Post`… (le `schema` runtime est un objet fusionné). */

@@ -1,4 +1,5 @@
 import { fileURLToPath } from 'node:url';
+import { setDefaultAutoSelectFamily } from 'node:net';
 import postgres from 'postgres';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
@@ -12,6 +13,8 @@ import { env } from '../../config/env';
 const MIGRATIONS_DIR =
   process.env.MIGRATIONS_DIR ?? fileURLToPath(new URL('../drizzle', import.meta.url));
 
+// Même raison que dans index.ts : pas d'IPv6, pas de Happy Eyeballs.
+setDefaultAutoSelectFamily(false);
 const client = postgres(env.DATABASE_URL, { max: 1, prepare: false });
 const db = drizzle(client);
 
