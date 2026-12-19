@@ -6,6 +6,7 @@ import { AppError } from '../../shared/utils/AppError';
 import { assertLoveAdultUser } from './love.admissibility';
 import { loveTokens } from './love.breakdown';
 import { toLoveFeatures } from './love.features';
+import { haversineKm } from './love.math';
 import { EMPTY_PAIR_CONTEXT } from './love.pair-signals';
 import { canonicalizeGeneralProfileValues } from './love.profile-bridge';
 import { getLoveProfileAnswers } from './love.profile.service';
@@ -61,11 +62,16 @@ export function rankPool(
 
 export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: LoveFeatures, candidateFeatures?: LoveFeatures): LoveCandidateDto {
   const candidateValues = candidateFeatures?.values ?? canonicalizeGeneralProfileValues(row.values, row.criteria);
+  // Distance affichée seulement si les deux positions GPS partagées existent ; jamais déduite du pays.
+  const distance = viewer.position && candidateFeatures?.position
+    ? haversineKm(viewer.position.latitude, viewer.position.longitude, candidateFeatures.position.latitude, candidateFeatures.position.longitude)
+    : null;
   return {
     id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
     location: row.location, country: row.country, gender: row.gender,
     age: computeAge(row.birthdate), matchScore: score.ui,
     sharedValues: candidateValues.filter((v) => viewer.values.includes(v)),
     ...(score.astro ? { astro: score.astro } : {}),
+    ...(distance != null ? { distanceKm: Math.round(distance * 10) / 10 } : {}),
   };
 }

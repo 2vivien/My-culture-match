@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { Dialog } from '@/src/components/ui/Dialog';
+import { formatLoveDistance } from '@/src/lib/loveChips';
 import type { LoveSearchResult } from '@/src/types/love';
 
 interface LoveInfoPopupProps { match: LoveSearchResult; onClose: () => void }
@@ -29,7 +30,7 @@ export const LoveInfoPopup: React.FC<LoveInfoPopupProps> = ({ match, onClose }) 
           <div className="min-w-0">
             <p className="text-[11px] font-bold uppercase tracking-wider text-app-gray">Pourquoi je te propose {firstName}</p>
             <h2 className="mt-1 truncate text-lg font-bold text-app-text">{match.name}, {match.age}</h2>
-            <p className="mt-1 whitespace-nowrap text-xs text-app-gray">{match.matchScore} % d'affinité · {match.country || 'International'}{match.online ? ' · En ligne' : ''}</p>
+            <p className="mt-1 whitespace-nowrap text-xs text-app-gray">{match.matchScore} % d'affinité · {formatLoveDistance(match.distanceKm) ?? match.country ?? 'International'}{match.online ? ' · En ligne' : ''}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-muted text-app-text hover:bg-app-border">×</button>
         </div>

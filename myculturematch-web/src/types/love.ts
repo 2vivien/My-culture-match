@@ -35,6 +35,8 @@ export interface LoveMatch {
   about: string;
   tribes?: string[];
   languages?: string[];
+  /** Distance GPS en km si les deux positions sont partagées ; sinon absente (repli pays). */
+  distanceKm?: number;
 }
 
 export interface LoveFilters {

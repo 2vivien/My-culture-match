@@ -110,6 +110,8 @@ export interface LoveCandidateDto {
   sharedValues: string[];
   /** Affinité astrologique séparée (07) : présente seulement si les deux ont opt-in. */
   astro?: { score: number; label: string };
+  /** Distance GPS arrondie en km ; présente seulement si les deux ont partagé leur position. */
+  distanceKm?: number;
 }
 
 export interface LoveSearchResult extends LoveCandidateDto {

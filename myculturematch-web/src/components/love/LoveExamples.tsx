@@ -13,15 +13,15 @@ const assistantMessage: ChatMessage = {
   criteria: ['25 - 35 ans', 'Relation sérieuse', 'voyager'],
   proposal: { snapshotId: 'example' },
 };
-const sample = (id: string, name: string, age: number, gender: LoveSearchResult['gender'], country: string, flag: string, score: number, about: string): LoveSearchResult => ({
-  id, name, age, gender, country, flag, avatar: '', matchScore: score, online: false,
+const sample = (id: string, name: string, age: number, gender: LoveSearchResult['gender'], country: string, flag: string, score: number, about: string, distanceKm: number): LoveSearchResult => ({
+  id, name, age, gender, country, flag, avatar: '', matchScore: score, online: false, distanceKm,
   interest: '', about, rank: Number(id.slice(-1)), reasons: ['Valeurs proches', 'Langue commune'],
   breakdown: { values: 82, goals: 70, language: 100, culture: 74, interests: 68 },
 });
 const SAMPLE_TRIO: LoveSearchResult[] = [
-  sample('sample1', 'Awa Diallo', 28, 'female', 'Sénégal', '🇸🇳', 92, 'Clique sur le bouton info pour voir pourquoi je propose cette personne.'),
-  sample('sample2', 'Kofi Mensah', 29, 'male', 'Ghana', '🇬🇭', 88, 'Les boutons à droite servent à passer ou à aimer la personne.'),
-  sample('sample3', 'Léa Martin', 25, 'female', 'France', '🇫🇷', 85, 'Tu peux en aimer une, deux ou trois.'),
+  sample('sample1', 'Awa Diallo', 28, 'female', 'Sénégal', '🇸🇳', 92, 'Clique sur le bouton info pour voir pourquoi je propose cette personne.', 3850),
+  sample('sample2', 'Kofi Mensah', 29, 'male', 'Ghana', '🇬🇭', 88, 'Les boutons à droite servent à passer ou à aimer la personne.', 5200),
+  sample('sample3', 'Léa Martin', 25, 'female', 'France', '🇫🇷', 85, 'Tu peux en aimer une, deux ou trois.', 120),
 ];
 const noop = () => undefined;
 

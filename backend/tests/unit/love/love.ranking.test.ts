@@ -55,6 +55,20 @@ describe('candidateDto', () => {
     expect(tokens.has('family')).toBe(true);
   });
 
+  it('distance en km seulement si les deux positions GPS sont partagées', () => {
+    const viewerPos = toLoveFeatures({
+      id: 'v1', values: [], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'),
+      latitude: 48.85, longitude: 2.35, locationSharingEnabled: true, gender: 'male', country: 'FR',
+    }, null);
+    const candidatePos = toLoveFeatures({
+      ...row, latitude: 45.76, longitude: 4.83, locationSharingEnabled: true,
+    }, null);
+    const dto = candidateDto(row, score, viewerPos, candidatePos);
+    expect(dto.distanceKm).toBeGreaterThan(380);
+    expect(dto.distanceKm).toBeLessThan(400);
+    expect(candidateDto(row, score, viewer).distanceKm).toBeUndefined();
+  });
+
   it('aucun champ sensible dans le DTO sérialisé', () => {
     const json = JSON.stringify(candidateDto(row, score, viewer));
     for (const key of ['ethnicity', 'region', 'village', 'residenceCountry', 'situation', 'occupation', 'diaspora', 'preference']) {

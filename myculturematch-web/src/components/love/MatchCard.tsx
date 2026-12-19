@@ -4,6 +4,7 @@ import { Check, Info, X } from 'lucide-react';
 import { ProfileAvatar } from '@/src/components/ui/ProfileAvatar';
 import { useCardImpression } from '@/src/hooks/useCardImpression';
 import { trackLoveImpression } from '@/src/lib/loveImpressions';
+import { formatLoveDistance } from '@/src/lib/loveChips';
 import { flagCode } from '@/src/pages/LoveRequestsPage';
 import type { LoveSearchResult } from '@/src/types/love';
 import { LoveInfoPopup } from './LoveInfoPopup';
@@ -18,6 +19,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, snapshotId, liked, 
   const [showPopup, setShowPopup] = useState(false);
   const onProfile = () => { if (snapshotId) trackLoveImpression(snapshotId, match.id, 'profile_open', match.rank); openProfile(); };
   const firstName = match.name?.split(' ')[0] ?? match.name;
+  const place = formatLoveDistance(match.distanceKm) ?? (match.country || 'International');
   return (
     <>
       <motion.article ref={impressionRef} data-testid="love-match-card" layout initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="rounded-[10px] border border-app-border bg-app-card p-3 shadow-sm">
@@ -28,7 +30,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, snapshotId, liked, 
           <button type="button" onClick={onProfile} className="min-w-0 flex-1 cursor-pointer text-left">
             <span className="block truncate text-sm font-bold text-app-text">{match.name}, {match.age}</span>
             <span className="block whitespace-nowrap text-xs text-app-gray">{match.matchScore} % d'affinité{match.online ? ' · En ligne' : ''}</span>
-            <span className="mt-0.5 block truncate text-[11px] font-semibold text-app-gray">{match.country || 'International'}{match.languages && match.languages.length > 0 ? ` · ${match.languages.join(', ')}` : ''}</span>
+            <span className="mt-0.5 block truncate text-[11px] font-semibold text-app-gray">{place}{match.languages && match.languages.length > 0 ? ` · ${match.languages.join(', ')}` : ''}</span>
           </button>
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setShowPopup(true)} aria-label={`Pourquoi je propose ${firstName}`} title="Pourquoi cette personne" className="flex h-9 w-9 items-center justify-center rounded-full bg-app-muted text-app-text hover:bg-app-border"><Info className="h-4 w-4" /></button>
