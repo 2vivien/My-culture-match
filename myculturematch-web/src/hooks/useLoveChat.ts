@@ -152,7 +152,7 @@ export const useLoveChat = () => {
     }
   };
   const resetView = () => { setResults([]); setCriteriaChips([]); setPassed({}); setLiked({}); };
-  const newChat = () => { conv.startNew(); resetView(); };
+  const newChat = () => { conv.startNew(); resetView(); setQuery(''); setDictation(null); setTyping(false); };
   /** Rouvre une conversation : les messages sont relus côté serveur (texte uniquement). */
   const selectConversation = async (id: string) => {
     if (id === conv.activeId) return;

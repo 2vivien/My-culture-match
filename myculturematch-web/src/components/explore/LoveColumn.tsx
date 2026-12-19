@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { PanelRightOpen } from 'lucide-react';
+import { PanelRightOpen, Plus } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useUIStore } from '@/src/stores/useUIStore';
 import { useAppStore } from '@/src/stores/useAppStore';
@@ -74,7 +74,10 @@ export const LoveColumn: React.FC = () => {
                 <header className="shrink-0 border-b border-app-border px-5 py-4 sm:px-7">
                   <div className="flex items-center justify-between gap-4">
                     <p className="text-xs font-bold uppercase tracking-[.16em] text-zinc-800 dark:text-zinc-200">Love AI</p>
-                    {!historyOpen && <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Afficher l’historique" title="Afficher l’historique" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-muted"><PanelRightOpen className="h-4 w-4" /></button>}
+                    <div className="flex items-center gap-1">
+                      <button type="button" onClick={() => chat.newChat()} aria-label="Nouvelle discussion" title="Nouvelle discussion" className="flex h-8 w-8 items-center justify-center rounded-lg border border-app-border text-zinc-700 hover:bg-app-muted"><Plus className="h-4 w-4" /></button>
+                      {!historyOpen && <button type="button" onClick={() => setHistoryOpen(true)} aria-label="Afficher l’historique" title="Afficher l’historique" className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-muted"><PanelRightOpen className="h-4 w-4" /></button>}
+                    </div>
                   </div>
                 </header>
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-7">
@@ -100,7 +103,7 @@ export const LoveColumn: React.FC = () => {
                 </div>
                 {!inOnboarding && <LoveComposer query={chat.query} dictation={chat.dictation} voice={chat.voice} busy={chat.busy} quotaExhausted={quotaExhausted} onQueryChange={chat.handleQueryChange} onSend={() => { void chat.send(); }} />}
               </div>
-              {historyOpen && <LoveHistoryRail conversations={chat.conversations} onClose={() => setHistoryOpen(false)} onNew={chat.newChat} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
+              {historyOpen && <LoveHistoryRail conversations={chat.conversations} onClose={() => setHistoryOpen(false)} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
             </section>
             {activeMatches.length > 0 && <section className="mt-6"><div className="mb-3"><p className="text-xs font-bold uppercase tracking-wider text-[#e77259]">Tes connexions</p><h2 className="mt-1 text-xl font-semibold text-app-text">Matchs Love actifs</h2></div><LoveActiveMatches matches={activeMatches} setSelectedMatch={() => undefined} onOpenChat={(match) => { void chat.openChatWith(match.id, true); }} /></section>}
             {Object.keys(chat.liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ta demande de match a été envoyée. Si l’autre personne répond oui aussi, c’est un match et elle apparaîtra dans tes matchs actifs.</p>}

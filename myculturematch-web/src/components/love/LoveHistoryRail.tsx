@@ -1,5 +1,5 @@
 import React from 'react';
-import { PanelRightClose, Plus, Trash2 } from 'lucide-react';
+import { PanelRightClose, Trash2 } from 'lucide-react';
 
 export interface LoveHistoryItem {
   id: string;
@@ -10,21 +10,19 @@ export interface LoveHistoryItem {
 interface LoveHistoryRailProps {
   conversations: LoveHistoryItem[];
   onClose: () => void;
-  onNew: () => void;
   onSelect: (id: string) => void;
   onRemove: (id: string) => void;
 }
 
-export const LoveHistoryRail: React.FC<LoveHistoryRailProps> = ({ conversations, onClose, onNew, onSelect, onRemove }) => (
+export const LoveHistoryRail: React.FC<LoveHistoryRailProps> = ({ conversations, onClose, onSelect, onRemove }) => (
   <aside className="hidden w-72 shrink-0 flex-col border-l border-app-border bg-app-muted/40 p-4 xl:flex">
     <div className="flex items-center gap-2">
       <button type="button" onClick={onClose} aria-label="Masquer l’historique" title="Masquer l’historique" className="flex h-7 w-7 items-center justify-center rounded-lg text-zinc-700 hover:bg-app-card"><PanelRightClose className="h-4 w-4" /></button>
       <p className="text-xs font-bold uppercase tracking-wider text-app-gray">Historique</p>
-      <button type="button" onClick={onNew} aria-label="Nouvelle discussion" title="Nouvelle discussion" className="ml-auto flex h-7 w-7 items-center justify-center rounded-lg border border-app-border text-zinc-700 hover:bg-app-card"><Plus className="h-4 w-4" /></button>
     </div>
     <div className="hide-scrollbar mt-3 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto">
       {conversations.length === 0 ? (
-        <p className="text-[11px] text-app-gray">Aucune conversation pour l’instant. Lancez-en une avec +.</p>
+        <p className="text-[11px] text-app-gray">Aucune conversation pour l’instant. Lancez-en une avec le bouton + en haut.</p>
       ) : conversations.map((item) => (
         <div key={item.id} className="flex items-center gap-1 rounded-lg border border-app-border bg-app-card px-2 py-2">
           <button type="button" onClick={() => onSelect(item.id)} className="min-w-0 flex-1 text-left hover:text-app-text">
