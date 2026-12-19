@@ -117,7 +117,7 @@ export const TribuSettingsView: React.FC = () => {
       {/* Settings Header */}
       <div className="flex items-center justify-between px-1">
         <div>
-          <h2 className="font-extrabold text-2xl text-app-black dark:text-white">Tribe Settings</h2>
+          <h2 className="font-extrabold text-2xl text-app-black dark:text-white">Community Settings</h2>
           <p className="text-xs text-app-gray dark:text-zinc-400 font-semibold mt-1">
             {tribeName} — {tribeInfo?.membersCount ?? 0} membres
           </p>
@@ -148,26 +148,26 @@ export const TribuSettingsView: React.FC = () => {
         {/* Left: Tribe Profile Card */}
         <div className="md:col-span-2 flex flex-col gap-6">
           <div className="bg-white dark:bg-zinc-900 rounded-[28px] border border-app-border dark:border-zinc-800 p-6 shadow-soft flex flex-col gap-5">
-            <h3 className="font-extrabold text-sm text-app-black dark:text-white uppercase tracking-wider border-b border-app-border dark:border-zinc-800 pb-2">Tribe Profile</h3>
+            <h3 className="font-extrabold text-sm text-app-black dark:text-white uppercase tracking-wider border-b border-app-border dark:border-zinc-800 pb-2">Community Profile</h3>
 
             {/* Logo */}
             <div className="flex items-center gap-5">
               <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-app-border dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-950 flex items-center justify-center">
                 {tribeInfo ? (
-                  <ProfileAvatar alt={`${tribeInfo.name} Tribe Logo`} size="lg" glow="turquoise" shape="hexagon" />
+                  <ProfileAvatar alt={`${tribeInfo.name} Community Logo`} size="lg" glow="turquoise" shape="hexagon" />
                 ) : (
                   <ImageIcon className="w-6 h-6 text-app-gray" />
                 )}
               </div>
               <div>
-                <h4 className="font-bold text-sm text-app-black dark:text-white">Tribe Emblem</h4>
+                <h4 className="font-bold text-sm text-app-black dark:text-white">Community Emblem</h4>
                 <p className="text-[10px] text-app-gray dark:text-zinc-500 font-semibold mt-0.5">Modifiable par le créateur de la communauté</p>
               </div>
             </div>
 
             {/* Name (lecture seule ici — modification via PATCH /api/tribes/:id par l'owner) */}
             <div className="flex flex-col gap-2">
-              <label className="text-[10px] font-black uppercase tracking-wider text-app-gray dark:text-zinc-500">Tribe Name</label>
+              <label className="text-[10px] font-black uppercase tracking-wider text-app-gray dark:text-zinc-500">Community Name</label>
               <input
                 type="text"
                 value={tribeName}

@@ -60,7 +60,7 @@ export function useCreateTribe() {
       const code = (err as { code?: string })?.code;
       const message =
         code === 'TRIBE_LIMIT_REACHED'
-          ? 'You reached the maximum of 5 tribes.'
+          ? 'You reached the maximum of 5 communities.'
           : 'Name or tag already taken — try another name.';
       useUIStore.setState({ tribeCreateError: message });
     } finally {

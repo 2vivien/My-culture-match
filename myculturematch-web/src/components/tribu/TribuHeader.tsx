@@ -54,7 +54,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
       <div className="mt-4 px-6 py-4 border border-app-border dark:border-zinc-800 shrink-0 bg-white dark:bg-zinc-900 rounded-[20px] shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-4 min-w-0">
-            <ProfileAvatar alt={`${displayName} Tribe Logo`} size="lg" glow="brand" shape="cloud" />
+            <ProfileAvatar alt={`${displayName} Community Logo`} size="lg" glow="brand" shape="cloud" />
           <div>
             <h2 className="text-xl sm:text-2xl font-black tracking-tight text-app-black dark:text-zinc-100 flex items-center gap-2">
               v/{displayName}

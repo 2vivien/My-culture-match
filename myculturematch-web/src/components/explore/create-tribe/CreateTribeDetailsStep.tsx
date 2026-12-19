@@ -51,7 +51,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
           </label>
           <input
             type="text"
-            placeholder="v/tribename"
+            placeholder="v/communityname"
             value={tribeName}
             maxLength={300}
             onChange={(e) => {
@@ -103,7 +103,7 @@ export const CreateTribeDetailsStep: React.FC<CreateTribeDetailsStepProps> = ({
               {uploadError && <span className="text-[10px] font-bold text-red-500">{uploadError}</span>}
               <div className="min-w-0">
                 <h4 className="font-extrabold text-sm text-app-black dark:text-zinc-100 truncate leading-tight">
-                  {tribeName ? `v/${tribeName}` : 'v/tribename'}
+                  {tribeName ? `v/${tribeName}` : 'v/communityname'}
                 </h4>
                 <p className="text-[10px] text-app-gray dark:text-zinc-400 font-bold uppercase tracking-wider mt-0.5">
                   1 member • 1 online

@@ -78,7 +78,7 @@ export const CulturalProfileColumn: React.FC<ProfileColumnProps> = ({ partner, o
         <div className="space-y-2.5 border-t border-app-border dark:border-zinc-800 pt-4">
           <h4 className="font-bold text-xs text-app-black dark:text-zinc-200 flex items-center gap-1.5 uppercase tracking-wider">
             <Star className="w-4 h-4 text-yellow-500" />
-            Common Tribes ({partner.tribes.length})
+            Common Communities ({partner.tribes.length})
           </h4>
           <div className="flex flex-wrap gap-1.5">
             {partner.tribes.map((tribe) => (
