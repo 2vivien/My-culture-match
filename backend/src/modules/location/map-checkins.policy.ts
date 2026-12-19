@@ -7,6 +7,7 @@ export interface CheckinRow {
   username: string;
   avatar: string | null;
   note: string | null;
+  noteExpiresAt?: Date | null;
   latitude: number;
   longitude: number;
   visibility: string;
@@ -56,7 +57,7 @@ export function toCheckinDto(row: CheckinRow, viewerId: string): CheckinDto {
     name: row.name,
     username: row.username,
     avatar: row.avatar,
-    note: row.note,
+    note: row.noteExpiresAt && new Date(row.noteExpiresAt).getTime() <= Date.now() ? null : row.note,
     latitude: row.latitude,
     longitude: row.longitude,
     expiresAt: row.expiresAt.toISOString(),

@@ -6,18 +6,19 @@ import { snapCheckinCoordinate, type CheckinPublishInput } from './map-checkins.
 import { toCheckinDto } from './map-checkins.policy';
 import { emitCheckinUpdate } from './map-checkins.realtime';
 
-const CHECKIN_TTL_MS = 24 * 60 * 60 * 1000;
+const DEFAULT_CHECKIN_DURATION_MINUTES = 1440;
+const NOTE_TTL_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Publication = remplacement complet (y compris du seul message) et renouvellement de 24 h.
+ * Publication = remplacement complet (y compris du seul message) et renouvellement de la durée choisie (défaut 24 h) ; la note expire après 24 h.
  * Une seule ligne par utilisateur : l'UPSERT sur la PK est atomique, pas de transaction nécessaire.
  */
 export async function publishCheckin(userId: string, input: CheckinPublishInput) {
   // Arrondi déterministe AVANT écriture : jamais de jitter à la lecture.
   const latitude = snapCheckinCoordinate(input.latitude);
   const longitude = snapCheckinCoordinate(input.longitude);
-  const expiresAt = new Date(Date.now() + CHECKIN_TTL_MS);
-  const set = { latitude, longitude, note: input.note ?? null, visibility: input.visibility, expiresAt, updatedAt: new Date() };
+  const expiresAt = new Date(Date.now() + (input.durationMinutes ?? DEFAULT_CHECKIN_DURATION_MINUTES) * 60000);
+  const set = { latitude, longitude, note: input.note ?? null, noteExpiresAt: input.note ? new Date(Date.now() + NOTE_TTL_MS) : null, visibility: input.visibility, expiresAt, updatedAt: new Date() };
   const [row] = await db.insert(mapCheckins).values({ userId, ...set })
     .onConflictDoUpdate({ target: mapCheckins.userId, set }).returning();
   if (!row) throw AppError.badRequest('La présence n’a pas pu être publiée', 'CHECKIN_CREATE_FAILED');

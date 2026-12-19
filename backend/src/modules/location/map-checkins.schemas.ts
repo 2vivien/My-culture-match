@@ -21,8 +21,9 @@ const queryCoord = (min: number, max: number) => z.preprocess(
 export const checkinPublishSchema = z.object({
   latitude,
   longitude,
-  note: z.string().trim().max(60).nullable().optional().transform((v) => (v ? v : null)),
+  note: z.string().trim().max(100).nullable().optional().transform((v) => (v ? v : null)),
   visibility: z.enum(checkinVisibility),
+  durationMinutes: z.number().int().min(15).max(10080).optional(),
 }).strict();
 
 export const checkinQuerySchema = z.object({

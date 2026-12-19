@@ -22,9 +22,9 @@ describe('checkinPublishSchema — validation stricte', () => {
     expect(checkinPublishSchema.safeParse({ ...valid, latitude: 0, longitude: 0 }).success).toBe(true);
   });
 
-  it('rejette une note de plus de 60 caractères et une visibilité inconnue', () => {
-    expect(checkinPublishSchema.safeParse({ ...valid, note: 'x'.repeat(60) }).success).toBe(true);
-    expect(checkinPublishSchema.safeParse({ ...valid, note: 'x'.repeat(61) }).success).toBe(false);
+  it('rejette une note de plus de 100 caractères et une visibilité inconnue', () => {
+    expect(checkinPublishSchema.safeParse({ ...valid, note: 'x'.repeat(100) }).success).toBe(true);
+    expect(checkinPublishSchema.safeParse({ ...valid, note: 'x'.repeat(101) }).success).toBe(false);
     expect(checkinPublishSchema.safeParse({ ...valid, visibility: 'everyone' }).success).toBe(false);
   });
 
