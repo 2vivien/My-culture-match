@@ -16,8 +16,10 @@ export type Goal = 'serious' | 'casual' | 'open';
 export type LoveGoal = 'serious' | 'progressive' | 'open' | 'intercultural';
 
 /**
- * Contexte culturel déclaré, interne au moteur uniquement : jamais dans le DTO,
- * les raisons ou le breakdown. Valeurs normalisées (égalité stricte) ou null.
+ * Contexte culturel déclaré, interne au moteur : base du score culturel.
+ * Seuls les points d'origine réellement partagés (égalité stricte des deux
+ * déclarations) sont affichés, via `sharedOrigin` du DTO ; les valeurs non
+ * partagées ne sortent jamais. Valeurs normalisées (égalité stricte) ou null.
  * `situationDetails` (données de tiers) n'est jamais projeté ici.
  */
 export interface LoveDeclaredContext {
@@ -96,6 +98,14 @@ export interface LoveBreakdown {
   interests: number;
 }
 
+/** Points d'origine partagés affichés dans le popup ; `city` = ville d'origine déclarée (colonne village). */
+export interface LoveSharedOrigin {
+  country?: string;
+  region?: string;
+  city?: string;
+  ethnicity?: string;
+}
+
 export interface LoveCandidateDto {
   id: string;
   name: string;
@@ -110,8 +120,8 @@ export interface LoveCandidateDto {
   sharedValues: string[];
   /** Langues réellement parlées par les deux personnes (intersection) ; absentes = aucune en commun connue. */
   sharedLanguages?: string[];
-  /** Pays d'origine commun, libellé déjà visible dans `country` ; absent si pays différents ou masqué. L'ethnie n'est jamais exposée. */
-  sharedOriginCountry?: string;
+  /** Origines réellement en commun (pays, région, ville, ethnie de la personne) ; chaque champ présent seulement si les deux déclarations sont égales. */
+  sharedOrigin?: LoveSharedOrigin;
   /** Affinité astrologique séparée (07) : présente seulement si les deux ont opt-in. */
   astro?: { score: number; label: string };
   /** Distance GPS arrondie en km ; présente seulement si les deux ont partagé leur position. */

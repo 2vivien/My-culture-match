@@ -77,11 +77,24 @@ describe('candidateDto', () => {
 
   it('pays d\'origine en commun seulement si pays égaux et libellé non masqué', () => {
     const candidate = toLoveFeatures({ ...row }, null);
-    expect(candidateDto(row, score, viewer, candidate).sharedOriginCountry).toBe('FR');
+    expect(candidateDto(row, score, viewer, candidate).sharedOrigin).toEqual({ country: 'FR' });
     const hiddenRow: LoveCandidateRow = { ...row, country: null, internalCountry: 'FR' };
-    expect(candidateDto(hiddenRow, score, viewer, toLoveFeatures(hiddenRow, null)).sharedOriginCountry).toBeUndefined();
+    expect(candidateDto(hiddenRow, score, viewer, toLoveFeatures(hiddenRow, null)).sharedOrigin).toBeUndefined();
     const viewerDe = toLoveFeatures({ id: 'v2', values: [], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'), latitude: null, longitude: null, locationSharingEnabled: false, gender: 'male', country: 'DE' }, null);
-    expect(candidateDto(row, score, viewerDe, candidate).sharedOriginCountry).toBeUndefined();
+    expect(candidateDto(row, score, viewerDe, candidate).sharedOrigin).toBeUndefined();
+  });
+
+  it('origine complète en commun : région, ville et ethnie égales, valeurs originales affichées', () => {
+    const viewerOrigin = toLoveFeatures({
+      id: 'v1', values: [], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'),
+      latitude: null, longitude: null, locationSharingEnabled: false, gender: 'male', country: 'FR',
+      ethnicity: 'wolof', region: 'thies', village: 'dakar',
+    }, null);
+    const candRow: LoveCandidateRow = { ...row, ethnicity: 'Wolof', region: 'Thiès', village: 'Dakar' };
+    const candidate = toLoveFeatures(candRow, null);
+    expect(candidateDto(candRow, score, viewerOrigin, candidate).sharedOrigin).toEqual({ country: 'FR', region: 'Thiès', city: 'Dakar', ethnicity: 'Wolof' });
+    const otherRow: LoveCandidateRow = { ...row, ethnicity: 'Bambara', region: 'Kayes', village: 'Bamako' };
+    expect(candidateDto(otherRow, score, viewerOrigin, toLoveFeatures(otherRow, null)).sharedOrigin).toEqual({ country: 'FR' });
   });
 
   it('aucun champ sensible dans le DTO sérialisé', () => {

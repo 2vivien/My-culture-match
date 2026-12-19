@@ -14,7 +14,7 @@ import { computeAge } from './love.rules';
 import { rerank, type Rankable } from './love.rerank';
 import { scorePair } from './love.reciprocity';
 import type { LoveCandidateRow } from './love.retrieval';
-import type { LoveCandidateDto, LoveFeatures, PairContext, PairScore } from './love.types';
+import type { LoveCandidateDto, LoveFeatures, LoveSharedOrigin, PairContext, PairScore } from './love.types';
 
 export interface LoveViewer { row: LoveCandidateRow; features: LoveFeatures; enabled: boolean }
 export interface RankedEntry { row: LoveCandidateRow; features: LoveFeatures; score: PairScore }
@@ -66,14 +66,22 @@ export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: Lo
   const distance = viewer.position && candidateFeatures?.position
     ? haversineKm(viewer.position.latitude, viewer.position.longitude, candidateFeatures.position.latitude, candidateFeatures.position.longitude)
     : null;
+  // Origines réellement en commun : égalité stricte des déclarations normalisées, affichage de la valeur originale du candidat.
+  const sameCtx = (a?: string | null, b?: string | null) => !!a && a === b;
+  const viewerCtx = viewer.declaredContext;
+  const candCtx = candidateFeatures?.declaredContext;
+  const origin: LoveSharedOrigin = {};
+  if (candidateFeatures?.country && viewer.country && candidateFeatures.country === viewer.country && row.country) origin.country = row.country;
+  if (sameCtx(candCtx?.region, viewerCtx?.region) && row.region?.trim()) origin.region = row.region.trim();
+  if (sameCtx(candCtx?.village, viewerCtx?.village) && row.village?.trim()) origin.city = row.village.trim();
+  if (sameCtx(candCtx?.ethnicity, viewerCtx?.ethnicity) && row.ethnicity?.trim()) origin.ethnicity = row.ethnicity.trim();
   return {
     id: row.id, name: row.name, username: row.username, avatar: row.avatar, bio: row.bio,
     location: row.location, country: row.country, gender: row.gender,
     age: computeAge(row.birthdate), matchScore: score.ui,
     sharedValues: candidateValues.filter((v) => viewer.values.includes(v)),
     sharedLanguages: (candidateFeatures?.languages ?? []).filter((l) => viewer.languages.some((v) => v.toLowerCase() === l.toLowerCase())),
-    // Pays d'origine en commun : seulement le libellé déjà visible (`row.country`), jamais si masqué.
-    ...(candidateFeatures?.country && viewer.country && candidateFeatures.country === viewer.country && row.country ? { sharedOriginCountry: row.country } : {}),
+    ...(Object.keys(origin).length ? { sharedOrigin: origin } : {}),
     ...(score.astro ? { astro: score.astro } : {}),
     ...(distance != null ? { distanceKm: Math.round(distance * 10) / 10 } : {}),
   };
