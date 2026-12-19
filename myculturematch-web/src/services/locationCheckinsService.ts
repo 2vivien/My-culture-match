@@ -3,7 +3,7 @@ import { api } from './api';
 /** Contrat #147 : audience d'un check-in, portée par le serveur et jamais devinée côté client. */
 export type CheckinVisibility = 'none' | 'close_friends' | 'mutual_friends';
 
-export const CHECKIN_NOTE_MAX = 60;
+export const CHECKIN_NOTE_MAX = 100;
 
 /** Libellés exacts de l'UI Maps : jamais « Tout le monde ». */
 export const CHECKIN_VISIBILITY_LABELS: Record<CheckinVisibility, string> = {
@@ -31,11 +31,13 @@ export interface CheckinPublishInput {
   longitude: number;
   note: string | null;
   visibility: CheckinVisibility;
+  /** Durée choisie de la position en minutes ; défaut serveur 1440 (24 h). La note expire toujours à 24 h. */
+  durationMinutes?: number;
 }
 
 /**
  * Check-ins volontaires : aucune écriture ici hormis la publication confirmée et le retrait explicite.
- * Le serveur arrondit les coordonnées et fixe l'expiration à 24 h.
+ * Le serveur arrondit les coordonnées, applique la durée choisie (défaut 24 h) et expire la note à 24 h.
  */
 export const locationCheckinsService = {
   async list(latitude: number, longitude: number, radiusKm = 25): Promise<LocationCheckin[]> {

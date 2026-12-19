@@ -2,10 +2,10 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{ChevronLeft,Navigation,Search,Settings,Trash2,X}from'lucide-react';
+import{ChevronLeft,Navigation,Search,Settings,StickyNote,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
-import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
+import{CHECKIN_NOTE_MAX,CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
 import{userService}from'@/src/services/userService';
 import{searchPlaces}from'@/src/lib/placeSearch';
 import type{MapPlace}from'@/src/types/place';
@@ -24,6 +24,7 @@ import{MapStateNotice}from'./MapStateNotice';
 import{PlaceReportButton}from'./PlaceReportButton';
 import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
 import{MyShareLinks}from'./MyShareLinks';
+import{MapCheckinNoteDialog}from'./MapCheckinNoteDialog';
 import{placeCategory}from'@/src/lib/placeCategories';
 import{checkinRemainingLabel,CHECKIN_GEO_MESSAGES,inspectGpsPosition,normalizeCheckinNote,validateCheckinDraft,type CheckinGeoProblem,type CheckinPoint}from'@/src/lib/checkinDraft';
 import{classifyGeoError,computeMapStatus}from'@/src/lib/mapState';
@@ -74,7 +75,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const bubbleAt=(c:LocationCheckin):BubbleState|null=>{const m=map.current;if(!m)return null;const p=m.project([c.longitude,c.latitude]);const w=el.current?.clientWidth??window.innerWidth;const x=Math.min(Math.max(p.x,168),Math.max(168,w-168));return{checkin:c,x,y:p.y,placement:p.y<200?'bottom':'top'}};
   const openBubble=(c:LocationCheckin)=>{cancelBubbleClose();const b=bubbleAt(c);if(b)setBubble(b)};
   useEffect(()=>()=>cancelBubbleClose(),[]);
-  const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
+  const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[draftDurationMinutes,setDraftDurationMinutes]=useState(1440),[noteOpen,setNoteOpen]=useState(false),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
   const{friendIds}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
@@ -126,12 +127,12 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   // Placement manuel : un tap sur la carte pose le point de l'aperçu, sans GPS.
   useEffect(()=>{const m=map.current;if(!m||!manualPick)return;const onClick=(e:maplibregl.MapMouseEvent)=>{setDraftPoint({lat:e.lngLat.lat,lon:e.lngLat.lng});setManualPick(false);setGeoProblem(null);setComposer('preview')};m.on('click',onClick);return()=>{m.off('click',onClick)}},[manualPick]);
   const searchPlace=async()=>{const term=query.trim();if(!term||searching)return;setSearching(true);try{const person=checkins.find(p=>`${p.name} ${p.username}`.toLowerCase().includes(term.toLowerCase()));if(person){setSelected(person);map.current?.easeTo({center:[person.longitude,person.latitude],zoom:13,duration:700});return;}const{results}=await api.get<{results:Array<{latitude:number;longitude:number}>}>(`/api/location/geocode?q=${encodeURIComponent(term)}`);const place=results[0];if(place)map.current?.easeTo({center:[place.longitude,place.latitude],zoom:12,duration:900})}catch{/* géocodage indisponible : la carte reste en l'état */}finally{setSearching(false)}};
-  const resetDraft=()=>{setDraftPoint(null);setDraftNote('');setDraftVisibility('none');setManualPick(false);setGeoProblem(null);setError('checkin',null)};
+  const resetDraft=()=>{setDraftPoint(null);setDraftNote('');setDraftDurationMinutes(1440);setNoteOpen(false);setDraftVisibility('none');setManualPick(false);setGeoProblem(null);setError('checkin',null)};
   const openComposer=()=>{editing.current=false;resetDraft();setComposer('intro')};
   const startGps=async()=>{setGeoProblem(null);if(typeof navigator==='undefined'||!navigator.geolocation){setPermission('unavailable');setGeoProblem('unsupported');return}try{const p=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:10000,maximumAge:0}));setPermission('granted');const problem=inspectGpsPosition(p);if(problem){setGeoProblem(problem);return}setDraftPoint({lat:p.coords.latitude,lon:p.coords.longitude});setComposer('preview')}catch(e){const problem=classifyGeoError(e);setPermission(problem==='denied'?'denied':'unavailable');setGeoProblem(problem)}};
   const startManual=()=>{setGeoProblem(null);setPermission('unknown');setDraftPoint(null);setManualPick(true);setComposer('preview')};
   const startEdit=(c:LocationCheckin)=>{editing.current=true;setDraftPoint({lat:c.latitude,lon:c.longitude});setDraftNote(c.note??'');setDraftVisibility(c.visibility??'none');setManualPick(false);setGeoProblem(null);setError('checkin',null);setComposer('preview')};
-  const publish=async()=>{const note=normalizeCheckinNote(draftNote);const problem=validateCheckinDraft({point:draftPoint,note,visibility:draftVisibility});if(problem){setError('checkin',problem);return}if(!draftPoint)return;await run('checkin',async()=>{const created=await locationCheckinsService.publish({latitude:draftPoint.lat,longitude:draftPoint.lon,note,visibility:draftVisibility});setMyCheckin(created);setCheckins((cur)=>[...cur.filter((x)=>x.userId!==created.userId),created]);setComposer(null);resetDraft();await refresh({lat:created.latitude,lon:created.longitude})},'La publication a échoué. Ton aperçu est conservé.')};
+  const publish=async()=>{const note=normalizeCheckinNote(draftNote);const problem=validateCheckinDraft({point:draftPoint,note,visibility:draftVisibility});if(problem){setError('checkin',problem);return}if(!draftPoint)return;await run('checkin',async()=>{const created=await locationCheckinsService.publish({latitude:draftPoint.lat,longitude:draftPoint.lon,note,visibility:draftVisibility,durationMinutes:draftDurationMinutes});setMyCheckin(created);setCheckins((cur)=>[...cur.filter((x)=>x.userId!==created.userId),created]);setComposer(null);resetDraft();await refresh({lat:created.latitude,lon:created.longitude})},'La publication a échoué. Ton aperçu est conservé.')};
   const removeMine=async(c:LocationCheckin)=>{await run('checkinRemove',async()=>{await locationCheckinsService.remove();setMyCheckin(null);setCheckins((cur)=>cur.filter((x)=>x.userId!==c.userId));setSheet(null);await refresh()},'Le retrait a échoué. Ta présence est encore affichée.')};
   const locateMe=async()=>{setLocating(true);try{const p=await locate();setGeoProblem(null);map.current?.easeTo({center:[p.coords.longitude,p.coords.latitude],zoom:13,duration:800})}catch(e){setGeoProblem(classifyGeoError(e))}finally{setLocating(false)}};
   const status=computeMapStatus({loading,failed,checkinCount:checkins.length});
@@ -208,7 +209,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     <AnimatePresence>{composer && <Dialog onClose={() => { setComposer(null); resetDraft(); }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[58] flex items-center justify-center bg-black/50 p-4" label="Partager ma position"><motion.div initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }} className="max-h-[85vh] w-full max-w-sm overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 pb-8 shadow-2xl dark:bg-zinc-950">
      <div className="flex items-start justify-between gap-2"><div><h2 className="text-base font-black">{composer==='intro'?'Partager ta présence':composer==='source'?'Choisir la source':'Aperçu de ta présence'}</h2><p className="mt-1 text-xs text-zinc-500">{composer==='intro'?'Étape 1 sur 3':composer==='source'?'Étape 2 sur 3':'Étape 3 sur 3'}</p></div><button onClick={() => { setComposer(null); resetDraft(); }} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button></div>
      {composer==='intro' && <>
-      <p className="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Tu choisis de partager ta présence. Ton point et ton mot seront visibles selon ton audience et disparaîtront après 24 heures. Rien n'est partagé tant que tu ne confirmes pas la publication.</p>
+      <p className="mt-4 text-sm leading-6 text-zinc-600 dark:text-zinc-300">Tu choisis de partager ta présence. Ton point reste visible pendant la durée que tu choisis, et ton mot pendant 24 heures. Rien n'est partagé tant que tu ne confirmes pas la publication.</p>
       <button type="button" onClick={() => setComposer('source')} className="mt-4 w-full rounded-2xl bg-zinc-950 py-3.5 text-sm font-black text-white dark:bg-white dark:text-black">Continuer</button>
      </>}
      {composer==='source' && <>
@@ -225,9 +226,19 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       {draftPoint && <p className="mt-3 text-xs text-zinc-500">Point fixé : {draftPoint.lat.toFixed(4)}, {draftPoint.lon.toFixed(4)} · aucun déplacement ultérieur.</p>}
       {draftPoint && <ShareLinkCreatePanel point={{lat:draftPoint.lat,lon:draftPoint.lon}} />}
       {geoProblem && <div role="alert" className="mt-3 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs dark:border-amber-900 dark:bg-amber-950/30"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b><p className="mt-1">{CHECKIN_GEO_MESSAGES[geoProblem].hint}</p><button type="button" onClick={() => void startGps()} className="mt-2 font-black underline">Réessayer</button></div>}
-      <label htmlFor="checkin-note" className="mt-4 block text-xs font-black">Ton mot (facultatif)</label>
-      <textarea id="checkin-note" maxLength={60} rows={2} value={draftNote} onChange={(e) => setDraftNote(e.target.value)} placeholder="Un mot pour ta présence…" className="mt-2 w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none dark:border-zinc-800 dark:bg-zinc-900" />
-      <div className="mt-1 flex justify-between text-[11px] text-zinc-400"><span>Visible selon l’audience choisie</span><span>{draftNote.length}/60</span></div>
+      <div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs font-black">Ton mot (facultatif)</span><button type="button" onClick={() => setNoteOpen(true)} aria-label="Modifier ma note" title="Ma note" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"><StickyNote className="h-4 w-4" /></button></div>
+      <button type="button" onClick={() => setNoteOpen(true)} className="mt-2 w-full rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-left text-sm dark:border-zinc-800 dark:bg-zinc-900">{draftNote.trim() ? draftNote : <span className="text-zinc-400">Un mot pour ta présence…</span>}</button>
+      <div className="mt-1 flex justify-between text-[11px] text-zinc-400"><span>Visible selon l’audience choisie · expire dans 24 h</span><span>{draftNote.length}/{CHECKIN_NOTE_MAX}</span></div>
+      <label htmlFor="checkin-duration" className="mt-4 block text-xs font-black">Durée de la position</label>
+      <select id="checkin-duration" value={draftDurationMinutes} onChange={(e) => setDraftDurationMinutes(Number(e.target.value))} className="mt-2 w-full rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none dark:border-zinc-800 dark:bg-zinc-900">
+        <option value={60}>1 heure</option>
+        <option value={180}>3 heures</option>
+        <option value={360}>6 heures</option>
+        <option value={720}>12 heures</option>
+        <option value={1440}>24 heures</option>
+        <option value={2880}>2 jours</option>
+        <option value={10080}>7 jours</option>
+      </select>
       <p className="mt-4 text-xs font-black">Audience</p>
       <div className="mt-2 space-y-2" role="radiogroup" aria-label="Audience du check-in">
        {(['none','close_friends','mutual_friends'] as const).map((v) => <button key={v} type="button" role="radio" aria-checked={draftVisibility===v} onClick={() => setDraftVisibility(v)} className={`w-full rounded-2xl border p-3 text-left ${draftVisibility===v?'border-zinc-950 bg-zinc-50 dark:border-white dark:bg-zinc-900':'border-zinc-200 dark:border-zinc-800'}`}><b className="text-sm">{CHECKIN_VISIBILITY_LABELS[v]}</b><p className="mt-0.5 text-xs text-zinc-500">{v==='none'?'Personne ne te voit, hors toi-même.':v==='close_friends'?'Seuls tes amis proches cochés.':'Tes amis mutuels uniquement.'}</p></button>)}
@@ -235,9 +246,10 @@ export const PeopleNearbyMapV2:React.FC=()=>{
       {draftVisibility==='close_friends' && <p className="mt-2 text-xs text-zinc-500">La liste des amis proches se choisit dans le panneau « Position & confidentialité ».</p>}
       <button type="button" disabled={busy.checkin||!draftPoint||Boolean(geoProblem)} onClick={() => void publish()} className="mt-4 w-full rounded-2xl bg-zinc-950 py-3.5 text-sm font-black text-white disabled:opacity-50 dark:bg-white dark:text-black">{busy.checkin?'Publication…':editing.current?'Modifier la présence':'Publier'}</button>
       {errors.checkin && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.checkin}</p>}
-      <p className="mt-2 text-[11px] text-zinc-400">Rien n’est envoyé tant que tu ne confirmes pas. Le point expire 24 h après publication.</p>
+      <p className="mt-2 text-[11px] text-zinc-400">Rien n’est envoyé tant que tu ne confirmes pas. Le point expire après la durée choisie, le mot après 24 h.</p>
      </>}
      </motion.div></Dialog>}</AnimatePresence>
+   <AnimatePresence>{noteOpen && <MapCheckinNoteDialog value={draftNote} onChange={setDraftNote} onClose={() => setNoteOpen(false)} />}</AnimatePresence>
 
    {hoverCapable&&bubble&&bubble.checkin.userId!==currentUser.id&&<MapPersonBubble checkin={bubble.checkin} isFriend={friendIds.has(bubble.checkin.userId)} x={bubble.x} y={bubble.y} placement={bubble.placement} onOpen={()=>{closeBubble();openProfile(bubble.checkin.userId)}} onClose={closeBubble} onEnter={cancelBubbleClose} onLeave={scheduleBubbleClose} />}
    </div>
