@@ -66,7 +66,7 @@ export interface MarkerCheckin {
   avatar: string | null;
   note: string | null;
   isSelf?: boolean;
-  /** Ami mutuel : anneau bleu plein, distinct de l'anneau dégradé des autres présences. */
+  /** Ami mutuel : anneau marron (sauf ami proche en émeraude). */
   isFriend?: boolean;
   isCloseFriendsOnly?: boolean;
   expiresAt?: string;
@@ -83,7 +83,7 @@ export function buildCheckinMarker(checkin: MarkerCheckin): HTMLElement {
   const word = note ? (note.length > 40 ? `${note.slice(0, 39)}…` : note) : checkin.name.split(' ')[0] || 'Présence';
   button.setAttribute('aria-label', `Présence de ${checkin.name}${checkin.isFriend && !checkin.isSelf ? ' (ami)' : ''}${checkin.isCloseFriendsOnly && !checkin.isSelf ? ' (ami proche)' : ''}${note ? ` : ${note}` : ''}`);
   button.className = 'relative h-12 w-12 shrink-0 rounded-full p-[2.5px] shadow-xl hover:brightness-95';
-  button.style.background = checkin.isSelf ? '#92400e' : checkin.isCloseFriendsOnly ? '#10b981' : checkin.isFriend ? '#0095F6' : STORY_RING;
+  button.style.background = checkin.isSelf ? '#0095F6' : checkin.isCloseFriendsOnly ? '#10b981' : '#92400e';
 
   const inner = document.createElement('span');
   inner.className = 'block h-full w-full rounded-full bg-white p-[2px] dark:bg-zinc-950';
