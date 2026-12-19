@@ -99,8 +99,6 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     return () => { cancelled = true; };
   }, [meId]);
 
-  const usesList = draftMode !== 'default';
-  const needsPeople = draftMode === 'selected' && chosen.size === 0;
   const dirty = useMemo(() => draftMode !== serverMode || !sameIds(chosen, serverIds), [draftMode, serverMode, chosen, serverIds]);
   const [closeEntries, setCloseEntries] = useState<CloseFriendEntry[]>([]);
   const [closeError, setCloseError] = useState('');
@@ -176,25 +174,10 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
       <h3 id="audience-title" className="text-sm font-black">Qui voit ma position ?</h3>
       <p className="text-xs text-zinc-500 mt-1">Choisis des personnes précises parmi celles que tu suis.</p>
 
-      <div className="mt-3 space-y-2" role="radiogroup" aria-label="Audience de partage de position">
-        {MODES.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            role="radio"
-            aria-checked={draftMode === m.value}
-            onClick={() => setDraftMode(m.value)}
-            className={`w-full p-3 rounded-2xl border text-left ${draftMode === m.value ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800'}`}
-          >
-            <b className="text-sm">{m.label}</b>
-            <p className="text-xs text-zinc-500 mt-0.5">{m.hint}</p>
-          </button>
-        ))}
-      </div>
 
       <div className="mt-3 space-y-2">
-        <button type="button" onClick={() => setPicker('selected')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Ces personnes seulement</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[0].hint}</p></button>
-        <button type="button" onClick={() => setPicker('except')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Tous mes amis sauf…</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[1].hint}</p></button>
+        <button type="button" onClick={() => { setDraftMode('selected'); setPicker('selected'); }} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Ces personnes seulement</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[0].hint}</p></button>
+        <button type="button" onClick={() => { setDraftMode('except'); setPicker('except'); }} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Tous mes amis sauf…</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[1].hint}</p></button>
         <button type="button" onClick={() => setPicker('proches')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis proches ({checkedCount})</b><p className="mt-0.5 text-xs text-zinc-500">Tes amis proches cochés.</p></button>
         <button type="button" onClick={() => setPicker('mutuels')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis mutuels ({closeEntries.length})</b><p className="mt-0.5 text-xs text-zinc-500">Coche ceux que tu veux mettre en amis proches.</p></button>
       </div>
