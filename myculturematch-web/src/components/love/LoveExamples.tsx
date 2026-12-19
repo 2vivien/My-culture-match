@@ -13,15 +13,15 @@ const assistantMessage: ChatMessage = {
   criteria: ['25 - 35 ans', 'Relation sérieuse', 'voyager'],
   proposal: { snapshotId: 'example' },
 };
-const sample = (id: string, name: string, age: number, score: number, about: string): LoveSearchResult => ({
-  id, name, age, gender: 'female', country: 'Sénégal', flag: 'SN', avatar: '', matchScore: score, online: false,
+const sample = (id: string, name: string, age: number, gender: LoveSearchResult['gender'], country: string, flag: string, score: number, about: string): LoveSearchResult => ({
+  id, name, age, gender, country, flag, avatar: '', matchScore: score, online: false,
   interest: '', about, rank: Number(id.slice(-1)), reasons: ['Valeurs proches', 'Langue commune'],
   breakdown: { values: 82, goals: 70, language: 100, culture: 74, interests: 68 },
 });
 const SAMPLE_TRIO: LoveSearchResult[] = [
-  sample('sample1', 'Awa', 28, 92, 'Profils d’exemple : tes vraies cartes auront la photo et la bio de la personne.'),
-  sample('sample2', 'Kwame', 31, 88, 'Glisse vers la droite pour aimer, vers la gauche pour passer.'),
-  sample('sample3', 'Mariam', 26, 85, 'Les boutons sous la carte font la même chose que le geste.'),
+  sample('sample1', 'Awa Diallo', 28, 'female', 'Sénégal', '🇸🇳', 92, 'Clique sur le bouton info pour voir pourquoi je propose cette personne.'),
+  sample('sample2', 'Kofi Mensah', 29, 'male', 'Ghana', '🇬🇭', 88, 'Les boutons à droite servent à passer ou à aimer la personne.'),
+  sample('sample3', 'Léa Martin', 25, 'female', 'France', '🇫🇷', 85, 'Tu peux en aimer une, deux ou trois.'),
 ];
 const noop = () => undefined;
 
@@ -39,7 +39,7 @@ export const LoveExamples: React.FC<LoveExamplesProps> = ({ busy, quotaExhausted
     <LoveMessageBubble message={assistantMessage} showProposal busy={busy} quotaExhausted={quotaExhausted} onRetry={noop} onRunSearch={() => onSendText(EXAMPLE_PROMPT)} />
     <div>
       <WeeklyTrioHeader />
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+      <div className="space-y-3">
         {SAMPLE_TRIO.map((match) => <MatchCard key={match.id} match={match} liked={false} onLike={noop} onPass={noop} onProfile={noop} />)}
       </div>
       <p className="mt-2 text-xs leading-5 text-app-gray">Profils d’exemple avec les vraies cartes : après ta recherche, ce sont tes vraies personnes qui apparaissent ici.</p>

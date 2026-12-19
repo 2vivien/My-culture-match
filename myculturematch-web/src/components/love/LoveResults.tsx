@@ -31,8 +31,8 @@ export const LoveResults: React.FC<LoveResultsProps> = ({ results, snapshotId, l
   return (
     <div className="pl-2 pt-1">
       {showTrio && <WeeklyTrioHeader />}
-      {showTrio && <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">{trio.map(renderCard)}</div>}
-      {rest.length > 0 && <div className={`grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4 ${showTrio ? 'mt-5' : ''}`}>{rest.map(renderCard)}</div>}
+      {showTrio && <div className="space-y-3">{trio.map(renderCard)}</div>}
+      {rest.length > 0 && <div className={`space-y-3 ${showTrio ? 'mt-3' : ''}`}>{rest.map(renderCard)}</div>}
       {showMore && (
         <button onClick={onMore} disabled={busy || quotaExhausted} className="mt-4 flex items-center gap-1.5 rounded-full border border-app-border px-3 py-2 text-xs font-semibold text-app-gray hover:text-app-text disabled:opacity-40">
           <RotateCcw className="h-3.5 w-3.5" />Autres profils
