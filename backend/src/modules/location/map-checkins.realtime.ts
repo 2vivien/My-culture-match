@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../../infrastructure/database';
 import { emitToUser } from '../../infrastructure/websocket';
-import { locationAudience } from './location.schema';
+import { closeFriends } from './location.schema';
 import { blockedBetween, mutualFollowIds } from './location.service';
 
 export const CHECKIN_EVENT = 'location:checkins:update';
@@ -23,7 +23,7 @@ export async function checkinRecipientIds(ownerId: string, visibility: string): 
   if (visibility === 'none') return [];
   const [friends, blocked] = await Promise.all([mutualFollowIds(ownerId), blockedBetween(ownerId)]);
   const rows = visibility === 'close_friends'
-    ? await db.select({ memberId: locationAudience.memberId }).from(locationAudience).where(eq(locationAudience.ownerId, ownerId))
+    ? await db.select({ memberId: closeFriends.memberId }).from(closeFriends).where(eq(closeFriends.ownerId, ownerId))
     : [];
   return filterCheckinRecipients(friends, blocked, new Set(rows.map((r) => r.memberId)), visibility);
 }

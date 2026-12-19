@@ -435,6 +435,13 @@
       "when": 1797100040000,
       "tag": "0061_checkin_note_expiry",
       "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797100050000,
+      "tag": "0062_close_friends",
+      "breakpoints": true
     }
   ]
 }

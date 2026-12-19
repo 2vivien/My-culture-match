@@ -42,6 +42,17 @@ export const locationAudience = pgTable(
   (t) => [primaryKey({ columns: [t.ownerId, t.memberId] }), index('location_audience_member_idx').on(t.memberId)],
 );
 
+/** Amis proches choisis unidirectionnellement (sous-ensemble des suivis mutuels) : seuls les membres voient une présence en visibilité close_friends. */
+export const closeFriends = pgTable(
+  'close_friends',
+  {
+    ownerId: text('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    memberId: text('member_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.ownerId, t.memberId] }), index('idx_close_friends_member').on(t.memberId)],
+);
+
 /** Notes éphémères (24h) affichées sur la carte, dans le style Instagram Map. */
 export const mapNotes = pgTable(
   'map_notes',

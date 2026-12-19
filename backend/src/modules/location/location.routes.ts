@@ -11,6 +11,7 @@ import { createMapNote, deleteMapNote, listMapNotes } from './map-notes.service'
 import { checkinPublishSchema, checkinQuerySchema } from './map-checkins.schemas';
 import { deleteMyCheckin, publishCheckin } from './map-checkins.service';
 import { getMyCheckin, listCheckins } from './map-checkins.list.service';
+import { addCloseFriend, listCloseFriends, removeCloseFriend } from './close-friends.service';
 import { rateLimitHit } from '../../shared/utils/rate-limit';
 import { AppError } from '../../shared/utils/AppError';
 import { locationVisibility, locationPrecision, audienceModes } from './location.schema';
@@ -145,6 +146,21 @@ locationRoutes.post('/location/checkins', zValidator('json', checkinPublishSchem
 locationRoutes.delete('/location/checkins/me', async (c) => {
   const { userId } = c.get('auth');
   return c.json(await deleteMyCheckin(userId));
+});
+
+locationRoutes.get('/location/close-friends', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await listCloseFriends(userId));
+});
+
+locationRoutes.put('/location/close-friends/:memberId', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await addCloseFriend(userId, c.req.param('memberId')));
+});
+
+locationRoutes.delete('/location/close-friends/:memberId', async (c) => {
+  const { userId } = c.get('auth');
+  return c.json(await removeCloseFriend(userId, c.req.param('memberId')));
 });
 
 locationRoutes.post('/location/heartbeat', zValidator('json', heartbeatSchema), async (c) => {

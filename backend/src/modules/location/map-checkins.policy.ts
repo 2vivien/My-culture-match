@@ -27,6 +27,7 @@ export interface CheckinDto {
   expiresAt: string;
   updatedAt: string;
   visibility: CheckinVisibility | null;
+  isCloseFriendsOnly: boolean;
 }
 
 export interface CheckinGates {
@@ -34,7 +35,7 @@ export interface CheckinGates {
   friendIds: Set<string>;
   /** Blocages dans les deux sens. */
   blockedIds: Set<string>;
-  /** Propriétaires dont la location_audience contient le viewer. */
+  /** Propriétaires dont la close_friends contient le viewer. */
   audienceOwnerIds: Set<string>;
 }
 
@@ -63,5 +64,6 @@ export function toCheckinDto(row: CheckinRow, viewerId: string): CheckinDto {
     expiresAt: row.expiresAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
     visibility: row.userId === viewerId ? (row.visibility as CheckinVisibility) : null,
+    isCloseFriendsOnly: row.visibility === 'close_friends',
   };
 }

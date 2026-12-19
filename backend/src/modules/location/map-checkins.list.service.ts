@@ -1,13 +1,13 @@
 import { and, desc, eq, gt, gte, inArray, lte } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { boundingBox, blockedBetween, mutualFollowIds } from './location.service';
-import { locationAudience, mapCheckins } from './location.schema';
+import { closeFriends, mapCheckins } from './location.schema';
 import type { CheckinQuery } from './map-checkins.schemas';
 import { checkinVisible, toCheckinDto, type CheckinRow } from './map-checkins.policy';
 
 const MAX_CHECKINS = 200;
 const fields = {
-  userId: mapCheckins.userId, note: mapCheckins.note, latitude: mapCheckins.latitude,
+  userId: mapCheckins.userId, note: mapCheckins.note, noteExpiresAt: mapCheckins.noteExpiresAt, latitude: mapCheckins.latitude,
   longitude: mapCheckins.longitude, visibility: mapCheckins.visibility,
   expiresAt: mapCheckins.expiresAt, updatedAt: mapCheckins.updatedAt,
   name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar,
@@ -30,9 +30,9 @@ export async function listCheckins(viewerId: string, query: CheckinQuery): Promi
   const [friendIds, blockedIds, listed]: [Set<string>, Set<string>, Array<{ ownerId: string }>] = others.length > 0 ? await Promise.all([
     mutualFollowIds(viewerId),
     blockedBetween(viewerId),
-    db.select({ ownerId: locationAudience.ownerId }).from(locationAudience).where(and(
-      eq(locationAudience.memberId, viewerId),
-      inArray(locationAudience.ownerId, [...new Set(others.map((r) => r.userId))]),
+    db.select({ ownerId: closeFriends.ownerId }).from(closeFriends).where(and(
+      eq(closeFriends.memberId, viewerId),
+      inArray(closeFriends.ownerId, [...new Set(others.map((r) => r.userId))]),
     )),
   ]) : [new Set<string>(), new Set<string>(), []];
   const gates = { friendIds, blockedIds, audienceOwnerIds: new Set(listed.map((r) => r.ownerId)) };
