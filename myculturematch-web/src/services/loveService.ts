@@ -30,13 +30,13 @@ export const LOVE_REQUEST_PREFIX = 'love:';
 type LoveRawResult = Partial<{
   id: string; name: string; age: number; gender: LoveMatch['gender']; country: string;
   avatar: string | null; matchScore: number; online: boolean; connected: boolean;
-  sharedValues: string[]; bio: string; languages: string[]; rank: number;
+  sharedValues: string[]; bio: string; languages: string[]; sharedLanguages: string[]; rank: number;
   reasons: string[]; breakdown: LoveSearchResult['breakdown']; distanceKm: number;
 }>;
 
 function mapResult(c: LoveRawResult): LoveSearchResult {
   const country = c.country ?? '';
-  return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 }, distanceKm: c.distanceKm ?? undefined };
+  return { id: c.id ?? '', name: c.name ?? 'Profil', age: c.age ?? 0, gender: c.gender ?? 'female', country, flag: resolveCountryFlag(country) ?? '🌍', avatar: c.avatar || fallbackAvatar(c.name ?? '') || '', matchScore: c.matchScore ?? 0, online: Boolean(c.online ?? c.connected), interest: (c.sharedValues ?? []).join(', '), about: c.bio ?? '', tribes: c.sharedValues ?? [], languages: c.languages ?? [], sharedLanguages: c.sharedLanguages ?? undefined, rank: c.rank ?? 0, reasons: c.reasons ?? [], breakdown: c.breakdown ?? { values: 0, goals: 0, language: 0, culture: 0, interests: 0 }, distanceKm: c.distanceKm ?? undefined };
 }
 
 /** Proposition enregistrée côté serveur (snapshot) ; seule une action explicite de l'utilisateur l'exécute (#345, #346). */

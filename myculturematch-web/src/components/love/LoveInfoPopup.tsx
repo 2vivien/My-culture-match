@@ -9,15 +9,14 @@ import type { LoveSearchResult } from '@/src/types/love';
 interface LoveInfoPopupProps { match: LoveSearchResult; onClose: () => void }
 
 const DIMENSIONS: { label: string; key: 'values' | 'goals' | 'language' | 'culture' | 'interests' }[] = [
-  { label: 'Valeurs', key: 'values' }, { label: 'Objectifs', key: 'goals' }, { label: 'Langue', key: 'language' },
-  { label: 'Culture', key: 'culture' }, { label: 'Intérêts', key: 'interests' },
+  { label: 'Valeurs', key: 'values' }, { label: 'Objectifs', key: 'goals' }, { label: 'Langue', key: 'language' }, { label: 'Culture', key: 'culture' }, { label: 'Intérêts', key: 'interests' },
 ];
 
-/** Popup « pourquoi cette personne » : titre clair, section déroulante des points
- * en commun avec toi (dont les langues), détail bref des dimensions. */
+/** Popup « pourquoi cette personne » : titre clair, vraies langues et vraies valeurs en commun (section déroulante), détail bref des dimensions. */
 export const LoveInfoPopup: React.FC<LoveInfoPopupProps> = ({ match, onClose }) => {
   const firstName = match.name?.split(' ')[0] ?? match.name;
-  const reasons = match.reasons ?? [];
+  const reasons = (match.reasons ?? []).filter((r) => !['Valeurs proches', 'Valeurs compatibles', 'Langue commune', 'Langues compatibles'].includes(r));
+  const commonLanguages = match.sharedLanguages && match.sharedLanguages.length > 0 ? match.sharedLanguages : match.languages ?? [];
   const [commonOpen, setCommonOpen] = useState(false);
   return createPortal(
     <Dialog onClose={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" label={`Pourquoi je te propose ${firstName}`}>
@@ -37,7 +36,8 @@ export const LoveInfoPopup: React.FC<LoveInfoPopupProps> = ({ match, onClose }) 
         </button>
         {commonOpen && (
           <ul className="mt-2 space-y-2">
-            {match.languages && match.languages.length > 0 && <li className="flex items-start gap-2 rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0095F6]" />Langues parlées : {match.languages.join(', ')}</li>}
+            {commonLanguages.length > 0 && <li className="flex items-start gap-2 rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0095F6]" />Langues en commun : {commonLanguages.join(', ')}</li>}
+            {match.tribes && match.tribes.length > 0 && <li className="flex items-start gap-2 rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0095F6]" />Valeurs en commun : {match.tribes.join(', ')}</li>}
             {reasons.map((reason) => <li key={reason} className="flex items-start gap-2 rounded-[8px] bg-zinc-100 px-3 py-2 text-sm text-zinc-900"><Check className="mt-0.5 h-4 w-4 shrink-0 text-[#0095F6]" />{reason}</li>)}
           </ul>
         )}
