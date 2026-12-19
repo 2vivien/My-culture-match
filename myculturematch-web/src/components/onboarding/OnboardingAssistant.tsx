@@ -4,7 +4,9 @@ import { useAgentConversation } from '@/src/hooks/useAgentConversation';
 import { agentService, type AgentProposal, type OnboardingTurnResponse } from '@/src/services/agentService';
 import { PROPOSAL_LABELS } from '@/src/lib/onboardingProposals';
 
-const WELCOME = 'Tu peux remplir ton profil en me parlant : d’où viens-tu, quelles langues parles-tu, que viens-tu chercher ici ? Je préremplis, tu vérifies, rien n’est enregistré sans toi.';
+// Une seule question à la fois : l'assistant pose l'origine d'abord
+// (même ordre que les questions backend), puis le reste tour par tour.
+const WELCOME = 'Tu peux remplir ton profil en me parlant. Je préremplis, tu vérifies, rien n’est enregistré sans toi. D’où viens-tu ?';
 
 const display = (value: unknown) => (Array.isArray(value) ? value.join(', ') : String(value));
 

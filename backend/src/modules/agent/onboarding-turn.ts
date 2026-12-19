@@ -47,8 +47,9 @@ async function runTurn(userId: string, input: AgentTurnInput): Promise<Onboardin
   const proposals = (await listPendingSignals(userId, 'onboarding'))
     .filter((s) => (ONBOARDING_FIELDS as readonly string[]).includes(s.feature)).map(toProposal);
   const known = new Set(proposals.map((p) => p.field));
-  // Ordre des questions : l'intention d'abord, le genre en dernier (jamais déduit).
-  const missing = (['intention', 'languages', 'rootsCountry', 'gender'] as const).filter((f) => !known.has(f));
+  // Une seule question à la fois, dans l'ordre lu par l'utilisateur :
+  // l'origine (déjà posée dans l'accueil), puis langues, intention, genre en dernier (jamais déduit).
+  const missing = (['rootsCountry', 'languages', 'intention', 'gender'] as const).filter((f) => !known.has(f));
   const reply = missing.length > 0 ? QUESTIONS[missing[0]!] : ONBOARDING_DONE_REPLY;
   await appendAgentMessage(userId, conversationId, { role: 'assistant', content: reply });
   return { conversationId, reply, proposals, missing };
