@@ -12,7 +12,7 @@ import { LoveInfoPopup } from './LoveInfoPopup';
 interface MatchCardProps { match: LoveSearchResult; snapshotId?: string; liked: boolean; onLike: () => void; onPass: () => void; onProfile: () => void }
 
 /** Carte horizontale sur le patron des demandes reçues : avatar cloud avec drapeau,
- * nom + âge, score d'affinité sur une ligne, info en popup, passer, aimer. */
+ * nom + âge, score d'affinité sur une ligne, info en popup, passer, demande de match. */
 export const MatchCard: React.FC<MatchCardProps> = ({ match, snapshotId, liked, onLike, onPass, onProfile: openProfile }) => {
   // #350-b : rendu au montage, vue à 50 % pendant 1 s, ouverture de fiche ; le rang est revérifié côté serveur.
   const impressionRef = useCardImpression<HTMLElement>(snapshotId, match.id, match.rank);
@@ -35,7 +35,7 @@ export const MatchCard: React.FC<MatchCardProps> = ({ match, snapshotId, liked, 
           <div className="flex shrink-0 items-center gap-2">
             <button type="button" onClick={() => setShowPopup(true)} aria-label={`Pourquoi je propose ${firstName}`} title="Pourquoi cette personne" className="flex h-9 w-9 items-center justify-center rounded-full bg-app-muted text-app-text hover:bg-app-border"><Info className="h-4 w-4" /></button>
             <button type="button" onClick={onPass} aria-label={`Passer ${firstName}`} title="Passer" className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-red-600 hover:bg-red-200"><X className="h-4 w-4" /></button>
-            <button type="button" onClick={onLike} disabled={liked} aria-pressed={liked} aria-label={liked ? `Requête envoyée à ${firstName}` : `Aimer ${firstName}`} title={liked ? 'Requête envoyée' : 'Aimer'} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#0077cc] disabled:opacity-50"><Check className="h-4 w-4" /></button>
+            <button type="button" onClick={onLike} disabled={liked} aria-pressed={liked} aria-label={liked ? `Demande de match envoyée à ${firstName}` : `Envoyer une demande de match à ${firstName}`} title={liked ? 'Demande de match envoyée' : 'Demande de match'} className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0095F6] text-white hover:bg-[#0077cc] disabled:opacity-50"><Check className="h-4 w-4" /></button>
           </div>
         </div>
       </motion.article>
