@@ -19,7 +19,7 @@ import {
 
 export function useOnboarding() {
   const { loginUser, email, setProfileDetails } = useAppStore();
-  const [initialDraft] = useState(loadOnboardingDraft);
+  const [initialDraft] = useState(() => loadOnboardingDraft(email));
   const [step, setStep] = useState(initialDraft?.step ?? 1);
   const [acceptedTerms, setAcceptedTerms] = useState(initialDraft?.acceptedTerms ?? false);
 
@@ -31,8 +31,8 @@ export function useOnboarding() {
   );
 
   useEffect(() => {
-    saveOnboardingDraft(step, acceptedTerms, formData);
-  }, [step, acceptedTerms, formData]);
+    saveOnboardingDraft(step, acceptedTerms, formData, email);
+  }, [step, acceptedTerms, formData, email]);
 
   useEffect(() => {
     if (formData.username && !formData.avatarSeed) {

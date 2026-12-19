@@ -3,6 +3,7 @@ import { setAuthToken, clearAuthToken } from './auth.token';
 import { userService } from './userService';
 import { useAppStore } from '@/src/stores/useAppStore';
 import { clearPersonalCaches } from '@/src/lib/session-cache';
+import { loadOnboardingDraft } from '@/src/lib/onboardingDraft';
 
 export interface AuthUser {
   id: string;
@@ -53,8 +54,12 @@ export const authService = {
         });
         store.setAuthenticated(true);
         // Le profil complet (username à jour, pays, tribus…) vient de /api/users/me.
-        // L'onboarding repart de la valeur serveur (profileCompleted) : jamais forcée
-        // à « terminé » — un membre au profil incomplet doit retrouver l'onboarding.
+        // L'onboarding ne s'affiche que pendant l'inscription (isNewUser à la
+        // création du compte) : il n'est jamais rouvert simplement parce qu'un
+        // profil est incomplet lors d'une reconnexion.
+        // Seule exception : un brouillon d'inscription commencé dans ce
+        // navigateur et pas terminé (profil incomplet + brouillon valide pour
+        // ce compte) permet de reprendre là où la personne s'était arrêtée.
         // La relecture est attendue par la chaîne : authChecked ne passe à true
         // qu'après, donc ni la garde ni le rendu ne tranchent avant la réponse.
         try {
@@ -70,9 +75,9 @@ export const authService = {
             // Ne jamais écraser le rôle de la session par une valeur absente.
             ...(me.role ? { role: me.role } : {}),
           });
-          // Absent (ancienne réponse) = on conserve l'ancien comportement ; seul un
-          // `false` explicite du serveur rouvre l'onboarding.
-          store.setOnboarded(me.profileCompleted !== false);
+          const hasOngoingRegistrationDraft =
+            me.profileCompleted === false && loadOnboardingDraft(session.user.email) !== null;
+          store.setOnboarded(!hasOngoingRegistrationDraft);
         } catch {
           store.setOnboarded(true);
         }

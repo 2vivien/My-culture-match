@@ -4,9 +4,14 @@ export const ONBOARDING_DRAFT_KEY = 'mcm-onboarding-draft:v1';
 export const ONBOARDING_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface OnboardingDraft {
+  email: string;
   step: number;
   acceptedTerms: boolean;
   formData: OnboardingData;
+}
+
+function normalizeEmail(value: unknown): string {
+  return typeof value === 'string' ? value.trim().toLowerCase() : '';
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -31,7 +36,7 @@ function clearDraftSilently(): void {
   }
 }
 
-export function loadOnboardingDraft(): OnboardingDraft | null {
+export function loadOnboardingDraft(expectedEmail?: string): OnboardingDraft | null {
   try {
     const raw = window.localStorage.getItem(ONBOARDING_DRAFT_KEY);
     if (!raw) return null;
@@ -47,12 +52,17 @@ export function loadOnboardingDraft(): OnboardingDraft | null {
       return null;
     }
 
+    const draftEmail = normalizeEmail(parsed.email);
+    const expected = normalizeEmail(expectedEmail);
+    if (draftEmail && expected && draftEmail !== expected) return null;
+
     const data = asRecord(parsed.formData) ?? {};
     const roots = asRecord(data.roots) ?? {};
     const occupation = asRecord(data.occupation) ?? {};
     const rawStep = typeof parsed.step === 'number' && Number.isFinite(parsed.step) ? Math.floor(parsed.step) : 1;
 
     return {
+      email: draftEmail,
       step: Math.min(6, Math.max(1, rawStep)),
       acceptedTerms: parsed.acceptedTerms === true,
       formData: {
@@ -89,11 +99,16 @@ export function loadOnboardingDraft(): OnboardingDraft | null {
   }
 }
 
-export function saveOnboardingDraft(step: number, acceptedTerms: boolean, formData: OnboardingData): void {
+export function saveOnboardingDraft(
+  step: number,
+  acceptedTerms: boolean,
+  formData: OnboardingData,
+  email?: string
+): void {
   try {
     window.localStorage.setItem(
       ONBOARDING_DRAFT_KEY,
-      JSON.stringify({ savedAt: Date.now(), step, acceptedTerms, formData })
+      JSON.stringify({ savedAt: Date.now(), email: normalizeEmail(email), step, acceptedTerms, formData })
     );
   } catch {
     // The onboarding remains usable when browser storage is unavailable.
