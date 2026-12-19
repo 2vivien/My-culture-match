@@ -4,7 +4,9 @@ import { api } from '@/src/services/api';
 import { apiErrorMessage } from '@/src/lib/apiErrors';
 import { followService } from '@/src/services/followService';
 import { useAppStore } from '@/src/stores/useAppStore';
-import { CloseFriendsList } from './CloseFriendsList';
+import { PeopleListPickerPopup } from './PeopleListPickerPopup';
+import { AnimatePresence } from 'framer-motion';
+import { locationCheckinsService, type CloseFriendEntry } from '@/src/services/locationCheckinsService';
 
 export type AudienceMode = 'default' | 'selected' | 'except';
 
@@ -100,6 +102,24 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   const usesList = draftMode !== 'default';
   const needsPeople = draftMode === 'selected' && chosen.size === 0;
   const dirty = useMemo(() => draftMode !== serverMode || !sameIds(chosen, serverIds), [draftMode, serverMode, chosen, serverIds]);
+  const [closeEntries, setCloseEntries] = useState<CloseFriendEntry[]>([]);
+  const [closeError, setCloseError] = useState('');
+  const [picker, setPicker] = useState<null | 'selected' | 'except' | 'proches' | 'mutuels'>(null);
+  useEffect(() => {
+    let alive = true;
+    locationCheckinsService.listCloseFriends().then(async (l) => {
+      if (!alive) return;
+      let all = l;
+      if (import.meta.env.DEV) { try { const { buildDevMockCheckins } = await import('./friends/devMockFriends'); const seen = new Set(all.map((e) => e.userId)); all = [...all, ...buildDevMockCheckins({ lat: 0, lon: 0 }).filter((m) => !seen.has(m.userId)).map((m) => ({ userId: m.userId, name: m.name, username: m.username, avatar: m.avatar, isCloseFriend: !!m.isCloseFriendsOnly }))]; } catch { /* mocks indisponibles */ } }
+      setCloseEntries(all);
+    }).catch(() => { if (alive) setCloseError('Impossible de charger la liste pour le moment.'); });
+    return () => { alive = false; };
+  }, []);
+  const flipClose = (userId: string, value: boolean) => setCloseEntries((prev) => prev.map((e) => (e.userId === userId ? { ...e, isCloseFriend: value } : e)));
+  const toggleClose = (entry: CloseFriendEntry) => {
+    const next = !entry.isCloseFriend; setCloseError(''); flipClose(entry.userId, next); if (entry.userId.startsWith('mock-')) return;
+    void (next ? locationCheckinsService.addCloseFriend(entry.userId) : locationCheckinsService.removeCloseFriend(entry.userId)).catch(() => { flipClose(entry.userId, entry.isCloseFriend); setCloseError('La modification n’a pas pu être enregistrée. Réessaie.'); });
+  };
 
   const toggle = (id: string) =>
     setChosen((prev) => {
@@ -140,43 +160,16 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     }
   };
 
-  const legacyList = (
-        <div className="mt-3">
-          {loading ? (
-            <div className="flex items-center gap-2 text-xs text-zinc-500"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</div>
-          ) : followed.length === 0 ? (
-            <p className="text-xs text-zinc-500">Tu ne suis encore personne à choisir.</p>
-          ) : (
-            <ul className="max-h-56 overflow-y-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 divide-y divide-zinc-100 dark:divide-zinc-900">
-              {followed.map((p) => {
-                const on = chosen.has(p.id);
-                return (
-                  <li key={p.id}>
-                    <button
-                      type="button"
-                      role="checkbox"
-                      aria-checked={on}
-                      onClick={() => toggle(p.id)}
-                      className="w-full flex items-center gap-3 px-3 py-2.5 text-left"
-                    >
-                      <span className="w-9 h-9 rounded-full overflow-hidden bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-[11px] font-black shrink-0">
-                        {p.avatar ? <img src={p.avatar} alt="" className="w-full h-full object-cover" /> : initials(p.name)}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-bold truncate">{p.name}</span>
-                        <span className="block text-xs text-zinc-500 truncate">@{p.username}</span>
-                      </span>
-                      <span className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${on ? 'bg-zinc-950 border-zinc-950 text-white dark:bg-white dark:border-white dark:text-black' : 'border-zinc-300 dark:border-zinc-700'}`}>
-                        {on && <Check className="w-3.5 h-3.5" />}
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </div>
-  );
+  const checkedCount = closeEntries.filter((e) => e.isCloseFriend).length;
+  const pickerRows = picker === 'selected' || picker === 'except'
+    ? followed.map((p) => ({ id: p.id, name: p.name, username: p.username, avatar: p.avatar, checked: chosen.has(p.id) }))
+    : (picker === 'proches' ? closeEntries.filter((e) => e.isCloseFriend) : closeEntries.filter((e) => !e.isCloseFriend)).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: e.isCloseFriend }));
+  const pickerMeta = picker === 'selected' ? { title: 'Ces personnes seulement', hint: MODES[0].hint } : picker === 'except' ? { title: 'Tous mes amis sauf…', hint: MODES[1].hint } : picker === 'proches' ? { title: 'Amis proches', hint: 'Tes amis proches cochés voient ta position quand tu publies en amis proches.' } : { title: 'Amis mutuels', hint: 'Amis mutuels : coche ceux que tu veux mettre en amis proches. Tu peux aussi décocher.' };
+  const togglePicker = (id: string) => {
+    if (picker === 'selected' || picker === 'except') { toggle(id); return; }
+    const entry = closeEntries.find((e) => e.userId === id);
+    if (entry) toggleClose(entry);
+  };
 
   return (
     <section className="mt-6" aria-labelledby="audience-title">
@@ -199,15 +192,13 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         ))}
       </div>
 
-      {usesList && (
-        <>
-          <p className="mt-3 text-xs font-black">Ces personnes seulement</p>
-          {legacyList}
-          <p className="mt-3 text-xs font-black">Tous mes amis sauf…</p>
-          {legacyList}
-        </>
-      )}
-      <CloseFriendsList />
+      <div className="mt-3 space-y-2">
+        <button type="button" onClick={() => setPicker('selected')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Ces personnes seulement</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[0].hint}</p></button>
+        <button type="button" onClick={() => setPicker('except')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Tous mes amis sauf…</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[1].hint}</p></button>
+        <button type="button" onClick={() => setPicker('proches')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis proches ({checkedCount})</b><p className="mt-0.5 text-xs text-zinc-500">Tes amis proches cochés.</p></button>
+        <button type="button" onClick={() => setPicker('mutuels')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis mutuels ({closeEntries.length})</b><p className="mt-0.5 text-xs text-zinc-500">Coche ceux que tu veux mettre en amis proches.</p></button>
+      </div>
+      <AnimatePresence>{picker && <PeopleListPickerPopup title={pickerMeta.title} hint={pickerMeta.hint} secret={picker === 'proches' || picker === 'mutuels'} rows={pickerRows} error={picker === 'proches' || picker === 'mutuels' ? closeError : undefined} onToggle={togglePicker} onClose={() => setPicker(null)} />}</AnimatePresence>
 
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
 
