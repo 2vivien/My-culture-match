@@ -110,6 +110,8 @@ export interface LoveCandidateDto {
   sharedValues: string[];
   /** Langues réellement parlées par les deux personnes (intersection) ; absentes = aucune en commun connue. */
   sharedLanguages?: string[];
+  /** Pays d'origine commun, libellé déjà visible dans `country` ; absent si pays différents ou masqué. L'ethnie n'est jamais exposée. */
+  sharedOriginCountry?: string;
   /** Affinité astrologique séparée (07) : présente seulement si les deux ont opt-in. */
   astro?: { score: number; label: string };
   /** Distance GPS arrondie en km ; présente seulement si les deux ont partagé leur position. */

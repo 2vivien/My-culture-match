@@ -75,6 +75,15 @@ describe('candidateDto', () => {
     expect(candidateDto(row, score, viewer).sharedLanguages).toEqual([]);
   });
 
+  it('pays d\'origine en commun seulement si pays égaux et libellé non masqué', () => {
+    const candidate = toLoveFeatures({ ...row }, null);
+    expect(candidateDto(row, score, viewer, candidate).sharedOriginCountry).toBe('FR');
+    const hiddenRow: LoveCandidateRow = { ...row, country: null, internalCountry: 'FR' };
+    expect(candidateDto(hiddenRow, score, viewer, toLoveFeatures(hiddenRow, null)).sharedOriginCountry).toBeUndefined();
+    const viewerDe = toLoveFeatures({ id: 'v2', values: [], languages: ['fr'], birthdate: new Date('1995-01-01T00:00:00Z'), latitude: null, longitude: null, locationSharingEnabled: false, gender: 'male', country: 'DE' }, null);
+    expect(candidateDto(row, score, viewerDe, candidate).sharedOriginCountry).toBeUndefined();
+  });
+
   it('aucun champ sensible dans le DTO sérialisé', () => {
     const json = JSON.stringify(candidateDto(row, score, viewer));
     for (const key of ['ethnicity', 'region', 'village', 'residenceCountry', 'situation', 'occupation', 'diaspora', 'preference']) {

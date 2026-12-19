@@ -72,6 +72,8 @@ export function candidateDto(row: LoveCandidateRow, score: PairScore, viewer: Lo
     age: computeAge(row.birthdate), matchScore: score.ui,
     sharedValues: candidateValues.filter((v) => viewer.values.includes(v)),
     sharedLanguages: (candidateFeatures?.languages ?? []).filter((l) => viewer.languages.some((v) => v.toLowerCase() === l.toLowerCase())),
+    // Pays d'origine en commun : seulement le libellé déjà visible (`row.country`), jamais si masqué.
+    ...(candidateFeatures?.country && viewer.country && candidateFeatures.country === viewer.country && row.country ? { sharedOriginCountry: row.country } : {}),
     ...(score.astro ? { astro: score.astro } : {}),
     ...(distance != null ? { distanceKm: Math.round(distance * 10) / 10 } : {}),
   };
