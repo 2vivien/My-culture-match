@@ -33,8 +33,10 @@ export async function searchLoveLegacyWithCriteria(
   const [me] = await db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1);
   if (!me) throw AppError.notFound('Utilisateur introuvable', 'USER_NOT_FOUND');
   assertAdult(me.birthdate);
-  const consent = await import('../../consent/consent.service').then((m) => m.getConsentSettings(userId));
-  if (!consent.loveEnabled) throw AppError.forbidden('Active Love dans tes préférences de consentement pour lancer une recherche', 'LOVE_DISABLED');
+  const { getConsentSettings, updateConsentSettings } = await import('../../consent/consent.service');
+  const consent = await getConsentSettings(userId);
+  // Lancer une recherche vaut participation : Love s'active tout seul, sans réglage à retrouver.
+  if (!consent.loveEnabled) await updateConsentSettings(userId, { loveEnabled: true });
   const quota = options.skipQuota ? await getLoveQuota('search', userId) : await consumeLoveQuota('search', userId);
   loveAiSearchesTotal.inc();
   const blocked = await blockedIds(userId);

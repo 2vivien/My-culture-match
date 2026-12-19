@@ -8,6 +8,7 @@ import { withSearchGoal, withSearchPreferences, withSearchRadius } from './love.
 import { mapKeywordsToLifestyle } from './love.keywords';
 import { loadPairContexts } from './love.interactions';
 import { consumeLoveQuota, getLoveQuota } from './love.quota.service';
+import { updateConsentSettings } from '../consent/consent.service';
 import { candidateDto, loadViewer, rankPool } from './love.ranking';
 import { retrieveLovePool } from './love.retrieval';
 import type { LoveSearchResult } from './love.types';
@@ -40,7 +41,8 @@ export async function searchLoveV2WithCriteria(
     throw AppError.badRequest('Friendship n’est pas un objectif Love : utilise les suggestions Follow', 'LOVE_GOAL_UNSUPPORTED');
   }
   const viewer = await loadViewer(userId);
-  if (!viewer.enabled) throw AppError.forbidden('Active Love dans tes préférences de consentement pour lancer une recherche', 'LOVE_DISABLED');
+  // Lancer une recherche vaut participation : Love s'active tout seul (majeurs vérifiés côté consentement), sans réglage à retrouver.
+  if (!viewer.enabled) await updateConsentSettings(userId, { loveEnabled: true });
   const quota = options.skipQuota ? await getLoveQuota('search', userId) : await consumeLoveQuota('search', userId);
   loveAiSearchesTotal.inc();
   const effectiveViewer = withSearchPreferences(
