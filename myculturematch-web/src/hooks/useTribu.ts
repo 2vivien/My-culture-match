@@ -165,7 +165,7 @@ export function useTribu() {
 
   const membershipMutation = useMutation({
     mutationFn: async (kind: JoinAction['kind']) => {
-      if (!tribeId) throw new Error('Aucune tribu sélectionnée');
+      if (!tribeId) throw new Error('Aucune communauté sélectionnée');
       if (kind === 'join' || kind === 'request') return { kind, join: await tribuService.join(tribeId) };
       if (kind === 'leave') await tribuService.leave(tribeId);
       if (kind === 'cancel-request') await tribuService.cancelJoinRequest(tribeId);
@@ -173,7 +173,7 @@ export function useTribu() {
     },
     onSuccess: async (result) => {
       if (result.join) setFeedback({ type: 'success', text: joinResultMessage(result.join) });
-      else if (result.kind === 'leave') setFeedback({ type: 'success', text: 'Vous avez quitté la tribu.' });
+      else if (result.kind === 'leave') setFeedback({ type: 'success', text: 'Vous avez quitté la communauté.' });
       else if (result.kind === 'cancel-request') setFeedback({ type: 'success', text: 'Demande annulée.' });
       if (tribeId) await invalidateMembership(queryClient, tribeId);
     },

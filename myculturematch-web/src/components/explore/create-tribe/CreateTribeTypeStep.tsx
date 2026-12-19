@@ -14,7 +14,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
 }) => {
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-col gap-3" role="radiogroup" aria-label="Visibilité de la tribu">
+      <div className="flex flex-col gap-3" role="radiogroup" aria-label="Visibilité de la communauté">
         {/* Public Option */}
         <div
           role="radio"
@@ -39,7 +39,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
             <div>
               <span className="font-extrabold text-xs text-app-black dark:text-white block">Publique</span>
               <span className="text-[10px] text-app-gray dark:text-zinc-400 font-medium block mt-0.5">
-                Tout le monde peut voir, publier et commenter, et rejoindre librement la tribu
+                Tout le monde peut voir, publier et commenter, et rejoindre librement la communauté
               </span>
             </div>
           </div>
@@ -89,7 +89,7 @@ export const CreateTribeTypeStep: React.FC<CreateTribeTypeStepProps> = ({
       </div>
 
       <p className="text-[9px] text-app-gray dark:text-zinc-500 leading-normal font-semibold">
-        By continuing, you agree to our <span className="text-zinc-900 dark:text-zinc-100 underline cursor-pointer">Tribu Code of Conduct</span> and acknowledge that you understand the <span className="text-zinc-900 dark:text-zinc-100 underline cursor-pointer">My Culture Match Rules</span>.
+        By continuing, you agree to our <span className="text-zinc-900 dark:text-zinc-100 underline cursor-pointer">Communauté Code of Conduct</span> and acknowledge that you understand the <span className="text-zinc-900 dark:text-zinc-100 underline cursor-pointer">My Culture Match Rules</span>.
       </p>
     </div>
   );

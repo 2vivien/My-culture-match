@@ -110,7 +110,7 @@ export const CreateTribeFooter: React.FC<CreateTribeFooterProps> = ({
                 : "bg-zinc-100 dark:bg-zinc-900 text-app-gray/50 dark:text-zinc-700 cursor-not-allowed border border-app-border/40 dark:border-zinc-800"
             )}
           >
-            {submitting ? 'Creating…' : 'Create Tribu'}
+            {submitting ? 'Creating…' : 'Create Communauté'}
           </button>
         )}
 

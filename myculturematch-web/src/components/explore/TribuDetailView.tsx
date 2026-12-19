@@ -174,7 +174,7 @@ export const TribuDetailView: React.FC = () => {
               <div className="bg-white dark:bg-zinc-900/60 border border-dashed border-app-border dark:border-zinc-700 rounded-[20px] p-8 text-center text-xs font-semibold text-app-gray dark:text-zinc-400">
                 {flairFilter
                   ? 'Aucune publication avec ce flair.'
-                  : 'Aucune publication pour l’instant dans cette tribu.'}
+                  : 'Aucune publication pour l’instant dans cette communauté.'}
               </div>
             )}
 

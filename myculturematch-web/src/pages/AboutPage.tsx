@@ -349,7 +349,7 @@ export const AboutPage = () => {
                 {[
                   {
                     title: 'Retrouvez vos traditions en un clic.',
-                    desc: 'Vos publications et vos tribus restent accessibles partout.',
+                    desc: 'Vos publications et vos communautés restent accessibles partout.',
                     link: 'En savoir plus sur votre compte',
                   },
                   {
@@ -480,7 +480,7 @@ export const AboutPage = () => {
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-8">
             {[
               { title: 'MyCultureMatch', links: ['Home', 'Explorer', 'Communauté'] },
-              { title: 'Découvrir', links: ['Traditions', 'Tribus', 'Cartes'] },
+              { title: 'Découvrir', links: ['Traditions', 'Communautés', 'Cartes'] },
               { title: 'Rencontrer', links: ['Amour', 'Amis', 'Chat'] },
               { title: 'Entreprise', links: ['À propos', 'Nouveautés', 'Presse'] },
               { title: 'Assistance', links: ['Aide', 'Confidentialité', 'Conditions'] },

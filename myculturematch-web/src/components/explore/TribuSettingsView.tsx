@@ -48,7 +48,7 @@ export const TribuSettingsView: React.FC = () => {
     mutationFn: (visibility: TribeVisibility) => tribuService.setVisibility(selectedTribeId as string, visibility),
     onSuccess: async (_r, visibility) => {
       setErrorMsg(null);
-      setSuccessMsg(visibility === 'private' ? 'La tribu est maintenant privée.' : 'La tribu est maintenant publique.');
+      setSuccessMsg(visibility === 'private' ? 'La communauté est maintenant privée.' : 'La communauté est maintenant publique.');
       setTimeout(() => setSuccessMsg(null), 3000);
       for (const queryKey of [['tribu-info', selectedTribeId], ['tribu-posts', selectedTribeId], ['tribu-join-requests', selectedTribeId], ['explore'], ['my-tribes']]) {
         await queryClient.invalidateQueries({ queryKey });
@@ -60,7 +60,7 @@ export const TribuSettingsView: React.FC = () => {
     },
   });
 
-  const tribeName = tribeInfo?.name ? `v/${tribeInfo.name}` : 'Tribu';
+  const tribeName = tribeInfo?.name ? `v/${tribeInfo.name}` : 'Communauté';
 
   // Modals
   const [memberToMute, setMemberToMute] = useState<Member | null>(null);
@@ -126,7 +126,7 @@ export const TribuSettingsView: React.FC = () => {
 
       {!selectedTribeId && (
         <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/50 rounded-2xl p-4 text-amber-700 dark:text-amber-400 text-xs font-bold">
-          Sélectionnez d'abord une tribu depuis l'onglet Tribu.
+          Sélectionnez d'abord une communauté depuis l'onglet Communauté.
         </div>
       )}
 
@@ -161,7 +161,7 @@ export const TribuSettingsView: React.FC = () => {
               </div>
               <div>
                 <h4 className="font-bold text-sm text-app-black dark:text-white">Tribe Emblem</h4>
-                <p className="text-[10px] text-app-gray dark:text-zinc-500 font-semibold mt-0.5">Modifiable par le créateur de la tribu</p>
+                <p className="text-[10px] text-app-gray dark:text-zinc-500 font-semibold mt-0.5">Modifiable par le créateur de la communauté</p>
               </div>
             </div>
 
@@ -190,7 +190,7 @@ export const TribuSettingsView: React.FC = () => {
               <h3 className="font-extrabold text-sm text-app-black dark:text-white uppercase tracking-wider border-b border-app-border dark:border-zinc-800 pb-2">
                 Visibilité
               </h3>
-              <div role="radiogroup" aria-label="Visibilité de la tribu" className="flex flex-col gap-2.5">
+              <div role="radiogroup" aria-label="Visibilité de la communauté" className="flex flex-col gap-2.5">
                 {(['public', 'private'] as const).map((v) => {
                   const current = tribeInfo.visibility ?? 'public';
                   const selected = current === v;
@@ -213,7 +213,7 @@ export const TribuSettingsView: React.FC = () => {
                       </span>
                       <span className="text-[10px] text-app-gray dark:text-zinc-400 font-medium block mt-0.5">
                         {v === 'public'
-                          ? 'Tout le monde peut voir le contenu et rejoindre la tribu.'
+                          ? 'Tout le monde peut voir le contenu et rejoindre la communauté.'
                           : 'Le contenu est réservé aux membres ; les adhésions passent par une demande approuvée par un modérateur.'}
                       </span>
                     </button>
@@ -222,7 +222,7 @@ export const TribuSettingsView: React.FC = () => {
               </div>
               {!isOwner(tribeInfo.role) && (
                 <p className="text-[10px] text-app-gray dark:text-zinc-500 font-semibold">
-                  Seul l’administrateur de la tribu peut modifier sa visibilité.
+                  Seul l’administrateur de la communauté peut modifier sa visibilité.
                 </p>
               )}
             </div>
@@ -295,7 +295,7 @@ export const TribuSettingsView: React.FC = () => {
 
             {filteredMembers.length === 0 && (
               <p className="text-center text-[10px] text-app-gray dark:text-zinc-500 py-6 font-semibold">
-                {selectedTribeId ? 'No staff found' : 'Aucune tribu sélectionnée'}
+                {selectedTribeId ? 'No staff found' : 'Aucune communauté sélectionnée'}
               </p>
             )}
           </div>

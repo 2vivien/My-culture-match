@@ -24,7 +24,7 @@ export const TribuPrivateNotice: React.FC<TribuPrivateNoticeProps> = ({
     </div>
     <h3 className="font-black text-sm text-app-black dark:text-zinc-100">{TRIBE_PRIVATE_NOTICE}</h3>
     <p className="text-xs text-app-gray dark:text-zinc-400 max-w-sm leading-relaxed">
-      Les publications de cette tribu ne sont visibles que par ses membres. Un modérateur examinera votre demande.
+      Les publications de cette communauté ne sont visibles que par ses membres. Un modérateur examinera votre demande.
     </p>
     {joinAction && joinAction.kind !== 'owner' && joinAction.kind !== 'leave' && (
       <button

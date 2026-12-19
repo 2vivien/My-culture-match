@@ -85,7 +85,7 @@ const DeleteAccountDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => 
         {step === 'warning' ? (
           <div className="mt-4 space-y-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
             <p><b className="text-zinc-950 dark:text-white">Cette action est définitive.</b> Ton profil, tes posts, commentaires, messages, stories et fichiers seront supprimés et ne pourront pas être récupérés.</p>
-            <p>Si tu as créé une tribu, sa propriété passe à son plus ancien modérateur ; sans successeur, ses posts privés sont supprimés.</p>
+            <p>Si tu as créé une communauté, sa propriété passe à son plus ancien modérateur ; sans successeur, ses posts privés sont supprimés.</p>
             <p>Pense à <b>télécharger tes données</b> avant de continuer.</p>
             <p>Pour confirmer qu’il s’agit bien de toi, nous allons envoyer un code à l’adresse email du compte.</p>
             <button type="button" onClick={() => void sendCode()} disabled={busy} className="w-full mt-2 py-3 rounded-2xl bg-zinc-950 text-white dark:bg-white dark:text-black text-sm font-black disabled:opacity-40">

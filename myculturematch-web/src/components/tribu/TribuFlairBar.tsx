@@ -101,7 +101,7 @@ export const TribuFlairBar: React.FC<TribuFlairBarProps> = ({
       {canManage && managing && (
         <div className="border-t border-app-border/60 dark:border-zinc-800 pt-3 flex flex-col gap-3">
           {flairs.length > 0 && (
-            <ul className="flex flex-col gap-1.5" aria-label="Flairs de la tribu">
+            <ul className="flex flex-col gap-1.5" aria-label="Flairs de la communauté">
               {flairs.map((f) => (
                 <li key={f.id} className="flex items-center justify-between gap-2">
                   <FlairBadge name={f.name} color={f.color} />

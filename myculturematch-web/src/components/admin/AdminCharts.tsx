@@ -151,7 +151,7 @@ export const AdminCharts: React.FC = () => {
               <Tooltip content={<CustomTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <Bar dataKey="utilisateurs" fill="#6366f1" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="tribus" fill="#10b981" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="tribus" name="Communautés" fill="#10b981" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>

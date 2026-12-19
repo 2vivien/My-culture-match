@@ -32,7 +32,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
 }) => {
   const isPrivate = tribeInfo?.visibility === 'private';
   const isMember = Boolean(tribeInfo?.joined);
-  const displayName = tribeInfo?.name ?? 'Tribu';
+  const displayName = tribeInfo?.name ?? 'Communauté';
   const memberCount = tribeInfo?.membersCount ?? 0;
   const [reportOpen, setReportOpen] = useState(false);
   const { setSelectedTribeId, isAuthenticated } = useAppStore();
@@ -61,7 +61,7 @@ export const TribuHeader: React.FC<TribuHeaderProps> = ({
               {isPrivate ? (
                 <span
                   className="inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-app-gray dark:text-zinc-300"
-                  title="Tribu privée"
+                  title="Communauté privée"
                 >
                   <Lock className="w-3 h-3" aria-hidden="true" />
                   Privée

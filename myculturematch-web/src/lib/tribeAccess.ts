@@ -35,12 +35,12 @@ export function getJoinAction(state: MembershipState): JoinAction {
       return {
         kind: 'owner',
         label: 'Administrateur',
-        hint: 'Vous êtes l’administrateur de cette tribu : vous ne pouvez pas la quitter',
+        hint: 'Vous êtes l’administrateur de cette communauté : vous ne pouvez pas la quitter',
         tone: 'secondary',
         disabled: true,
       };
     }
-    return { kind: 'leave', label: 'Quitter', hint: 'Quitter la tribu', tone: 'secondary', disabled: false };
+    return { kind: 'leave', label: 'Quitter', hint: 'Quitter la communauté', tone: 'secondary', disabled: false };
   }
   if (state.visibility === 'private') {
     if (state.requestPending) {
@@ -60,14 +60,14 @@ export function getJoinAction(state: MembershipState): JoinAction {
       disabled: false,
     };
   }
-  return { kind: 'join', label: 'Rejoindre', hint: 'Rejoindre la tribu', tone: 'primary', disabled: false };
+  return { kind: 'join', label: 'Rejoindre', hint: 'Rejoindre la communauté', tone: 'primary', disabled: false };
 }
 
 /** Message de confirmation après une action d'adhésion (réponse de POST /join). */
 export function joinResultMessage(result: { joined: boolean; requested?: boolean }): string {
-  if (result.joined) return 'Vous avez rejoint la tribu.';
+  if (result.joined) return 'Vous avez rejoint la communauté.';
   if (result.requested) return 'Demande envoyée : un modérateur doit l’approuver.';
-  return 'Vous êtes déjà membre de cette tribu.';
+  return 'Vous êtes déjà membre de cette communauté.';
 }
 
 /** Libellé d'accès affiché dans la carte « À propos ». */
@@ -89,7 +89,7 @@ export function isTribePrivateError(err: unknown): boolean {
   return (err as { code?: unknown }).code === 'TRIBE_PRIVATE';
 }
 
-export const TRIBE_PRIVATE_NOTICE = 'Tribu privée : demande à rejoindre pour voir le contenu';
+export const TRIBE_PRIVATE_NOTICE = 'Communauté privée : demande à rejoindre pour voir le contenu';
 
 // ── Flairs ───────────────────────────────────────────────────
 
