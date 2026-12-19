@@ -9,11 +9,7 @@ interface MapWelcomeDialogProps { avatars: { name: string; avatar: string | null
 /** Écrans d'explication affichés à la première visite sur la carte (inspiré des écrans Instagram). */
 export const MapWelcomeDialog: React.FC<MapWelcomeDialogProps> = ({ avatars, onClose }) => {
   const [step, setStep] = useState(1);
-  const bullets = step === 1 ? [
-    { icon: MapPin, text: "Tu ne partages pas ta position tant que tu ne l'actives pas." },
-    { icon: Users, text: 'Retrouve tes amis et vois ce qui se passe près de chez toi.' },
-    { icon: Clock, text: 'Les personnes qui te suivent peuvent voir ton contenu aux endroits où tu le publies.' },
-  ] : [
+  const bullets = [
     { icon: Users, text: 'Retrouve tes amis et vois ce qui se passe autour de toi.' },
     { icon: MapPin, text: 'Partage avec les personnes en qui tu as confiance. Celles avec qui tu partages peuvent voir ta position sur la carte, le fil et les discussions.' },
     { icon: Clock, text: 'Choisis quand tu partages. Tu peux changer tes réglages à tout moment.' },
@@ -25,15 +21,21 @@ export const MapWelcomeDialog: React.FC<MapWelcomeDialogProps> = ({ avatars, onC
           <div>{avatars.length > 0 && <div className="mb-4 flex -space-x-2">{avatars.map((a) => <span key={a.name} className="rounded-full ring-2 ring-emerald-400 ring-offset-2 dark:ring-offset-zinc-950"><MapAvatar name={a.name} avatar={a.avatar} /></span>)}</div>}</div>
           <button type="button" onClick={onClose} aria-label="Fermer" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><X className="h-4 w-4" /></button>
         </div>
-        <h2 className="text-xl font-black text-zinc-950 dark:text-white">{step === 1 ? 'Voici la carte' : 'Vois ce que font les gens autour de toi'}</h2>
-        <ul className="mt-5 space-y-4">
-          {bullets.map(({ icon: Icon, text }) => (
-            <li key={text} className="flex items-start gap-3">
-              <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><Icon className="h-4 w-4" /></span>
-              <p className="text-sm leading-6 text-zinc-700 dark:text-zinc-200">{text}</p>
-            </li>
-          ))}
-        </ul>
+        {step === 1 ? (
+          <h2 className="mt-1 text-center text-3xl font-black text-zinc-950 dark:text-white">Bienvenue sur la carte</h2>
+        ) : (
+          <>
+            <h2 className="text-xl font-black text-zinc-950 dark:text-white">Vois ce que font les gens autour de toi</h2>
+            <ul className="mt-5 space-y-4">
+              {bullets.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-start gap-3">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200"><Icon className="h-4 w-4" /></span>
+                  <p className="text-sm leading-6 text-zinc-700 dark:text-zinc-200">{text}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
         <button type="button" onClick={() => (step === 1 ? setStep(2) : onClose())} className="mt-6 w-full rounded-2xl bg-zinc-950 py-3 text-sm font-black text-white dark:bg-white dark:text-black">{step === 1 ? 'Découvrir la carte' : 'Suivant'}</button>
       </motion.div>
     </Dialog>
