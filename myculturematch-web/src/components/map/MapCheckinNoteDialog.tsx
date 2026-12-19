@@ -17,7 +17,7 @@ export const MapCheckinNoteDialog: React.FC<MapCheckinNoteDialogProps> = ({ valu
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-base font-black">Ma note</h3>
-          <p className="mt-1 text-xs text-zinc-500">Ta note dure 24 heures, même si ta position dure plus longtemps.</p>
+          <p className="mt-1 text-xs text-zinc-500">Ta note dure 24 heures.</p>
         </div>
         <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button>
       </div>

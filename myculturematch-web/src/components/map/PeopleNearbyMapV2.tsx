@@ -79,6 +79,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   useEffect(()=>()=>cancelBubbleClose(),[]);
   const[composer,setComposer]=useState<ComposerStep|null>(null),[draftPoint,setDraftPoint]=useState<CheckinPoint|null>(null),[draftNote,setDraftNote]=useState(''),[noteOpen,setNoteOpen]=useState(false),[draftVisibility,setDraftVisibility]=useState<CheckinVisibility>('none'),[manualPick,setManualPick]=useState(false),[permission,setPermission]=useState<PermissionState>('unknown'),[geoProblem,setGeoProblem]=useState<CheckinGeoProblem|null>(null);
   const editing=useRef(false);
+  const noteTopbarRef=useRef<LocationCheckin|null>(null);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
   const{friendIds}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
   const markerCheckins=checkins;
@@ -137,6 +138,8 @@ useEffect(()=>{if(currentUser.id&&!localStorage.getItem(`mcm-map-welcome:${curre
   const startGps=async()=>{setGeoProblem(null);if(typeof navigator==='undefined'||!navigator.geolocation){setPermission('unavailable');setGeoProblem('unsupported');return}try{const p=await new Promise<GeolocationPosition>((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:10000,maximumAge:0}));setPermission('granted');const problem=inspectGpsPosition(p);if(problem){setGeoProblem(problem);return}setDraftPoint({lat:p.coords.latitude,lon:p.coords.longitude});setComposer('preview')}catch(e){const problem=classifyGeoError(e);setPermission(problem==='denied'?'denied':'unavailable');setGeoProblem(problem)}};
   const startManual=()=>{setGeoProblem(null);setPermission('unknown');setDraftPoint(null);setManualPick(true);setComposer('preview')};
   const startEdit=(c:LocationCheckin)=>{editing.current=true;setDraftPoint({lat:c.latitude,lon:c.longitude});setDraftNote(c.note??'');setDraftVisibility(c.visibility??'none');setManualPick(false);setGeoProblem(null);setError('checkin',null);setComposer('preview')};
+  const openNoteEditor=()=>{if(!myCheckin){openComposer();return}editing.current=true;setDraftPoint({lat:myCheckin.latitude,lon:myCheckin.longitude});setDraftNote(myCheckin.note??'');setDraftVisibility(myCheckin.visibility??'mutual_friends');setManualPick(false);setGeoProblem(null);setError('checkin',null);noteTopbarRef.current=myCheckin;setNoteOpen(true)};
+  const handleNoteClose=()=>{setNoteOpen(false);const src=noteTopbarRef.current;noteTopbarRef.current=null;if(!src)return;const n=normalizeCheckinNote(draftNote);if(n===(src.note??null))return;void locationCheckinsService.publish({latitude:src.latitude,longitude:src.longitude,note:n,visibility:src.visibility??'mutual_friends'}).then((created)=>{setMyCheckin(created);void refresh({lat:created.latitude,lon:created.longitude})}).catch((e)=>setError('checkin',apiErrorMessage(e,'La note n’a pas pu être enregistrée.')))};
   const publish=async()=>{const note=normalizeCheckinNote(draftNote);const problem=validateCheckinDraft({point:draftPoint,note,visibility:draftVisibility});if(problem){setError('checkin',problem);return}if(!draftPoint)return;await run('checkin',async()=>{const created=await locationCheckinsService.publish({latitude:draftPoint.lat,longitude:draftPoint.lon,note,visibility:draftVisibility});setMyCheckin(created);setCheckins((cur)=>[...cur.filter((x)=>x.userId!==created.userId),created]);setComposer(null);resetDraft();await refresh({lat:created.latitude,lon:created.longitude})},'La publication a échoué. Ton aperçu est conservé.')};
   const removeMine=async(c:LocationCheckin)=>{await run('checkinRemove',async()=>{await locationCheckinsService.remove();setMyCheckin(null);setCheckins((cur)=>cur.filter((x)=>x.userId!==c.userId));setSheet(null);await refresh()},'Le retrait a échoué. Ta présence est encore affichée.')};
   const locateMe=async()=>{setLocating(true);try{const p=await locate();setGeoProblem(null);map.current?.easeTo({center:[p.coords.longitude,p.coords.latitude],zoom:13,duration:800})}catch(e){setGeoProblem(classifyGeoError(e))}finally{setLocating(false)}};
@@ -152,6 +155,7 @@ useEffect(()=>{if(currentUser.id&&!localStorage.getItem(`mcm-map-welcome:${curre
      <div className="pointer-events-auto flex gap-2">
       <TopIconButton label="Rechercher" onClick={() => { const next = !showSearch; setShowSearch(next); if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
       <button type="button" onClick={() => setOpen(true)} aria-label="Statut de partage" title="Statut de partage" className="flex items-center gap-1.5 rounded-full border border-zinc-200 bg-white/95 px-3 py-2 text-[11px] font-bold shadow-lg dark:border-zinc-800 dark:bg-zinc-950/95">{myCheckin && myCheckin.visibility && myCheckin.visibility !== 'none' ? <><span className="h-2 w-2 rounded-full bg-blue-600" />{CHECKIN_VISIBILITY_LABELS[myCheckin.visibility]}</> : <><span className="h-2 w-2 rounded-full bg-red-500" />Partage coupé</>}</button>
+      <TopIconButton label="Ma note" onClick={openNoteEditor}><StickyNote className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Confidentialité de la présence" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
      </div>
     </div>
@@ -245,7 +249,7 @@ useEffect(()=>{if(currentUser.id&&!localStorage.getItem(`mcm-map-welcome:${curre
       <p className="mt-2 text-[11px] text-zinc-400">Rien n’est envoyé tant que tu ne confirmes pas. Le point et le mot expirent après 24 h.</p>
      </>}
      </motion.div></Dialog>}</AnimatePresence>
-   <AnimatePresence>{noteOpen && <MapCheckinNoteDialog value={draftNote} onChange={setDraftNote} onClose={() => setNoteOpen(false)} />}</AnimatePresence>
+   <AnimatePresence>{noteOpen && <MapCheckinNoteDialog value={draftNote} onChange={setDraftNote} onClose={handleNoteClose} />}</AnimatePresence>
    <AnimatePresence>{showWelcome && <MapWelcomeDialog avatars={otherCheckins.slice(0,3).map(c=>({name:c.name,avatar:c.avatar}))} onClose={()=>{try{localStorage.setItem(`mcm-map-welcome:${currentUser.id}`,'1')}catch{/* stockage indisponible */}setShowWelcome(false)}} />}</AnimatePresence>
 
    {hoverCapable&&bubble&&bubble.checkin.userId!==currentUser.id&&<MapPersonBubble checkin={bubble.checkin} isFriend={friendIds.has(bubble.checkin.userId)} x={bubble.x} y={bubble.y} placement={bubble.placement} onOpen={()=>{closeBubble();openProfile(bubble.checkin.userId)}} onClose={closeBubble} onEnter={cancelBubbleClose} onLeave={scheduleBubbleClose} />}
