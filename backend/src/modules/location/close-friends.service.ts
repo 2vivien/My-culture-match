@@ -12,15 +12,17 @@ export interface CloseFriendEntry {
   isCloseFriend: boolean;
 }
 
-/** Amis mutuels (hors bloqués et soi-même), cochés d'abord ; la liste elle-même n'est jamais exposée aux autres. */
+/** Personnes de MyCultureMatch (amis mutuels et personnes suivies, hors bloqués et soi-même), cochés d’abord ; la liste elle-même n’est jamais exposée aux autres. */
 export async function listCloseFriends(ownerId: string): Promise<CloseFriendEntry[]> {
-  const [mutualIds, blockedIds] = await Promise.all([mutualFollowIds(ownerId), blockedBetween(ownerId)]);
-  const ids = [...mutualIds].filter((id) => id !== ownerId && !blockedIds.has(id));
-  if (ids.length === 0) return [];
-  const [rows, mine] = await Promise.all([
-    db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar }).from(schema.users).where(inArray(schema.users.id, ids)),
+  const [mutualIds, blockedIds, followingRows, mine] = await Promise.all([
+    mutualFollowIds(ownerId),
+    blockedBetween(ownerId),
+    db.select({ id: schema.follows.followingId }).from(schema.follows).where(and(eq(schema.follows.followerId, ownerId), eq(schema.follows.status, 'ACCEPTED'))),
     db.select({ memberId: closeFriends.memberId }).from(closeFriends).where(eq(closeFriends.ownerId, ownerId)),
   ]);
+  const ids = [...new Set([...mutualIds, ...followingRows.map((r) => r.id), ...mine.map((r) => r.memberId)])].filter((id) => id !== ownerId && !blockedIds.has(id));
+  if (ids.length === 0) return [];
+  const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar }).from(schema.users).where(inArray(schema.users.id, ids));
   const mineSet = new Set(mine.map((r) => r.memberId));
   return rows
     .map((r) => ({ userId: r.id, name: r.name, username: r.username, avatar: r.avatar, isCloseFriend: mineSet.has(r.id) }))
@@ -29,8 +31,8 @@ export async function listCloseFriends(ownerId: string): Promise<CloseFriendEntr
 
 export async function addCloseFriend(ownerId: string, memberId: string) {
   if (memberId === ownerId) throw AppError.badRequest('Tu ne peux pas t’ajouter toi-même', 'CLOSE_FRIEND_SELF');
-  const [mutualIds, blockedIds] = await Promise.all([mutualFollowIds(ownerId), blockedBetween(ownerId)]);
-  if (!mutualIds.has(memberId) || blockedIds.has(memberId)) throw AppError.notFound('Ami mutuel introuvable', 'CLOSE_FRIEND_NOT_MUTUAL');
+  const [blockedIds, [member]] = await Promise.all([blockedBetween(ownerId), db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, memberId)).limit(1)]);
+  if (!member || blockedIds.has(memberId)) throw AppError.notFound('Personne introuvable', 'CLOSE_FRIEND_NOT_FOUND');
   await db.insert(closeFriends).values({ ownerId, memberId }).onConflictDoNothing();
   return { memberId, isCloseFriend: true };
 }
