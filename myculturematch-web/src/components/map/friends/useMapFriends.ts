@@ -3,7 +3,6 @@ import { useQueries, useQueryClient } from '@tanstack/react-query';
 import { followKeys } from '@/src/hooks/useFollows';
 import { followService, type FollowStateBatchItem } from '@/src/services/followService';
 
-export type MapPresenceFilterMode = 'all' | 'friends';
 
 /** Taille des lots de statuts follow (borne serveur : 50 ids par requête). */
 const FOLLOW_STATE_BATCH_SIZE = 50;

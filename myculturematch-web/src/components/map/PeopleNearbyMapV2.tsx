@@ -19,10 +19,7 @@ import{LocationAudienceSection,type AudienceMode}from'./LocationAudienceSection'
 import{MapAvatar}from'./friends/MapAvatar';
 import{MapPersonBubble}from'./friends/MapPersonBubble';
 import{MapPersonCard}from'./friends/MapPersonCard';
-import{MapPersonRow}from'./friends/MapPersonRow';
-import{MapPresenceAvatarStack}from'./friends/MapPresenceAvatarStack';
-import{MapPresenceFilter}from'./friends/MapPresenceFilter';
-import{useMapFriends,type MapPresenceFilterMode}from'./friends/useMapFriends';
+import{useMapFriends}from'./friends/useMapFriends';
 import{MapStateNotice}from'./MapStateNotice';
 import{PlaceReportButton}from'./PlaceReportButton';
 import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
@@ -65,7 +62,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false),[showSearch,setShowSearch]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
-  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),placesGuard=useRef(createLatestGuard()).current,[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all');
+  const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),placesGuard=useRef(createLatestGuard()).current;
   const[bubble,setBubble]=useState<BubbleState|null>(null);
   const bubbleRef=useRef<BubbleState|null>(null);bubbleRef.current=bubble;
   const bubbleTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -81,9 +78,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const editing=useRef(false);
   const setActiveTab=useUIStore(st=>st.setActiveTab),setSelectedProfileUserId=useAppStore(st=>st.setSelectedProfileUserId),currentUser=useAppStore(st=>st.currentUser);
   const{friendIds}=useMapFriends(checkins.map(c=>c.userId),currentUser.id);
-  const friendCheckinsCount=checkins.filter(c=>friendIds.has(c.userId)).length;
-  const visibleCheckins=presenceFilter==='friends'?checkins.filter(c=>friendIds.has(c.userId)):checkins;
-  const markerCheckins=presenceFilter==='friends'?checkins.filter(c=>c.userId===currentUser.id||friendIds.has(c.userId)):checkins;
+  const markerCheckins=checkins;
   const openProfile=(id:string)=>{setSelectedProfileUserId(id);setActiveTab('Profil');setSelected(null)};
   // Le centre de la zone est celui de la carte explorée, jamais la position personnelle ni la résidence IP.
   const refresh=async(center?:CheckinPoint)=>{setLoading(true);try{const c=center??map.current?.getCenter()??readMapViewport()??DEFAULT_MAP_VIEWPORT;const point=center??{lat:c.lat,lon:('lon' in c ? c.lon : c.lng)};const[list,mine,st,sc]=await Promise.all([locationCheckinsService.list(point.lat,point.lon).catch(()=>null),locationCheckinsService.me().catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+coarsePositionQuery({latitude:point.lat,longitude:point.lon})).catch(()=>({stories:[] as StoryMarker[]})),api.get<{settings:Settings}>('/api/location/settings').catch(()=>({settings:null}))]);setFailed(list===null);const rows=list??[];let merged=mine&&!rows.some(x=>x.userId===mine.userId)?[mine,...rows]:rows;if(import.meta.env.DEV){const{buildDevMockCheckins}=await import('./friends/devMockFriends');const seen=new Set(merged.map(x=>x.userId));merged=[...merged,...buildDevMockCheckins(point).filter(m=>!seen.has(m.userId))];}setMyCheckin(mine);setCheckins(merged);setStories(st.stories??[]);setSettings(sc.settings)}finally{setLoading(false)}};
@@ -159,33 +154,6 @@ export const PeopleNearbyMapV2:React.FC=()=>{
     {geoProblem && !composer && <div role="alert" className="absolute inset-x-4 top-[80px] z-30 mx-auto max-w-lg rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-100"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b> · {CHECKIN_GEO_MESSAGES[geoProblem].hint}<button type="button" onClick={() => setGeoProblem(null)} className="ml-2 underline">Fermer</button></div>}
     {status === 'error' && <MapStateNotice onRetry={retry} />}
     {loading && <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center"><div className="rounded-full bg-white px-5 py-3 text-xs font-black shadow-xl dark:bg-zinc-950">Recherche des présences partagées…</div></div>}
-
-    {!sheetOpen && !loading && (presenceFilter==='friends' ? friendCheckinsCount : visibleCheckins.length) > 0 && <MapPresenceAvatarStack checkins={visibleCheckins} onOpen={() => setSheetOpen(true)} />}
-
-    {/* Feuille inférieure façon Instagram */}
-    {sheetOpen && <div onClick={() => setSheetOpen(false)} className="absolute inset-0 z-30 flex items-center justify-center bg-black/50 p-4">
-     <div onClick={(e) => e.stopPropagation()} className="pointer-events-auto max-h-[85vh] w-full max-w-3xl overflow-y-auto hide-scrollbar rounded-[16px] bg-white p-5 shadow-2xl dark:bg-zinc-950">
-      <div className="mb-3 flex items-center justify-end">
-       <button type="button" onClick={() => setSheetOpen(false)} aria-label="Masquer la liste" className="grid h-7 w-7 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300"><X className="h-4 w-4" /></button>
-      </div>
-
-      <MapPresenceFilter value={presenceFilter} onChange={setPresenceFilter} allCount={checkins.length} friendsCount={friendCheckinsCount} />
-
-      <div className="mt-3 flex items-center justify-end">
-       <button type="button" onClick={() => setOpen(true)} className="text-xs font-bold text-zinc-500 hover:text-app-black dark:hover:text-white cursor-pointer">Position & confidentialité</button>
-      </div>
-
-      <div className="hide-scrollbar mt-1 max-h-36 overflow-y-auto">
-       {visibleCheckins.map((c) => (
-        <MapPersonRow key={`${c.userId}:${c.updatedAt}`} checkin={c} isSelf={c.userId===currentUser.id} isFriend={friendIds.has(c.userId)} onSelect={setSelected} />
-       ))}
-      </div>
-
-      <button type="button" onClick={() => myCheckin?setSelected(myCheckin):openComposer()} className="mt-2 w-full rounded-2xl bg-zinc-200/80 px-5 py-3.5 text-sm font-black text-zinc-900 transition-colors hover:bg-zinc-300 dark:bg-zinc-800 dark:text-white dark:hover:bg-zinc-700">
-       {myCheckin?'Voir ma présence':'Partager ma position'}
-      </button>
-     </div>
-    </div>}
 
     <AnimatePresence>{viewing && <Dialog onClose={closeSheet} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 z-[70] flex items-center justify-center bg-black/80 p-4" label={`Story de ${viewing.name}`}><div className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-zinc-950 text-white shadow-2xl"><button onClick={() => setViewing(null)} aria-label="Fermer la story" className="absolute right-3 top-3 z-10 grid h-9 w-9 place-items-center rounded-full bg-black/50"><X className="h-4 w-4" /></button>{viewing.type === 'video' ? <video src={viewing.img} controls autoPlay={autoplayVideos} playsInline className="max-h-[70vh] w-full bg-black object-contain" /> : <img src={viewing.img} alt={viewing.caption ?? `Story de ${viewing.name}`} className="max-h-[70vh] w-full bg-black object-contain" />}<div className="p-4"><div className="font-black">{viewing.name}</div>{viewing.placeLabel && <div className="mt-0.5 text-xs text-white/60">{viewing.placeLabel} · zone approximative</div>}{viewing.caption && <p className="mt-2 text-sm text-white/85">{viewing.caption}</p>}</div></div></Dialog>}</AnimatePresence>
 
