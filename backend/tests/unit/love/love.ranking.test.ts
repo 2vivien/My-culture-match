@@ -69,6 +69,12 @@ describe('candidateDto', () => {
     expect(candidateDto(row, score, viewer).distanceKm).toBeUndefined();
   });
 
+  it('langues en commun : intersection réelle des deux listes', () => {
+    const candidate = toLoveFeatures({ ...row, languages: ['fr', 'wo'] }, null);
+    expect(candidateDto(row, score, viewer, candidate).sharedLanguages).toEqual(['fr']);
+    expect(candidateDto(row, score, viewer).sharedLanguages).toEqual([]);
+  });
+
   it('aucun champ sensible dans le DTO sérialisé', () => {
     const json = JSON.stringify(candidateDto(row, score, viewer));
     for (const key of ['ethnicity', 'region', 'village', 'residenceCountry', 'situation', 'occupation', 'diaspora', 'preference']) {

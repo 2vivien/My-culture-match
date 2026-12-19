@@ -108,6 +108,8 @@ export interface LoveCandidateDto {
   age: number | null;
   matchScore: number;
   sharedValues: string[];
+  /** Langues réellement parlées par les deux personnes (intersection) ; absentes = aucune en commun connue. */
+  sharedLanguages?: string[];
   /** Affinité astrologique séparée (07) : présente seulement si les deux ont opt-in. */
   astro?: { score: number; label: string };
   /** Distance GPS arrondie en km ; présente seulement si les deux ont partagé leur position. */
