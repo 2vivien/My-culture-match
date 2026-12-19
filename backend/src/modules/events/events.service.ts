@@ -45,9 +45,9 @@ export interface EventDto {
 const REFUSAL_MESSAGES: Record<CreateEventRefusal | ScheduleRefusal, string> = {
   PUBLIC_REQUIRES_PUBLISHED_PLACE: 'Un événement public doit avoir lieu dans un lieu culturel publié',
   LOCATION_REQUIRED: 'Choisis un lieu ou un point pour cet événement',
-  TRIBE_REQUIRED: 'Un événement de tribu nécessite une tribu',
-  TRIBE_MODERATOR_REQUIRED: 'Seul un modérateur de la tribu peut y créer un événement',
-  TRIBE_ONLY_WITH_TRIBE_VISIBILITY: 'Une tribu n’est possible que pour la visibilité « tribu »',
+  TRIBE_REQUIRED: 'Un événement de communauté nécessite une communauté',
+  TRIBE_MODERATOR_REQUIRED: 'Seul un modérateur de la communauté peut y créer un événement',
+  TRIBE_ONLY_WITH_TRIBE_VISIBILITY: 'Une communauté n’est possible que pour la visibilité « communauté »',
   START_IN_PAST: 'Le début de l’événement est déjà passé',
   END_BEFORE_START: 'La fin doit être après le début',
   TOO_LONG: `Un événement dure ${EVENT_LIMITS.maxDurationHours / 24} jours au maximum`,

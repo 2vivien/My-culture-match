@@ -14,7 +14,7 @@ communityFeedbackRoutes.post('/explore/tribes/:tribeId/feedback', zValidator('js
   const { userId } = c.get('auth'); const { tribeId } = c.req.param();
   const rl = await rateLimitHit(`community:feedback:${userId}`, 60, 3600);
   if (!rl.allowed) throw AppError.tooMany('Trop de retours communauté', 'COMMUNITY_FEEDBACK_RATE_LIMITED');
-  if (!await tribeExists(tribeId)) throw AppError.notFound('Tribu introuvable', 'TRIBE_NOT_FOUND');
+  if (!await tribeExists(tribeId)) throw AppError.notFound('Communauté introuvable', 'TRIBE_NOT_FOUND');
   await saveFeedback(userId, tribeId, c.req.valid('json').kind);
   return c.json({ ok: true }, 200);
 });

@@ -52,7 +52,7 @@ async function isMember(tribeId: string, userId: string): Promise<{ role: string
 
 async function findTribe(tribeId: string): Promise<TribeRow> {
   const [tribe] = await db.select().from(schema.tribes).where(eq(schema.tribes.id, tribeId)).limit(1);
-  if (!tribe) throw AppError.notFound('Tribu introuvable', 'TRIBE_NOT_FOUND');
+  if (!tribe) throw AppError.notFound('Communauté introuvable', 'TRIBE_NOT_FOUND');
   return tribe;
 }
 
@@ -132,7 +132,7 @@ async function ensureUniqueIdentity(name: string, tag: string, excludeId?: strin
     )
     .limit(1);
   if (!row) return;
-  if (row.name === name) throw AppError.conflict('Ce nom de tribu est déjà pris', 'TRIBE_NAME_TAKEN', { field: 'name' });
+  if (row.name === name) throw AppError.conflict('Ce nom de communauté est déjà pris', 'TRIBE_NAME_TAKEN', { field: 'name' });
   if (row.tag === tag) throw AppError.conflict('Ce tag est déjà pris', 'TRIBE_TAG_TAKEN', { field: 'tag' });
 }
 
@@ -145,7 +145,7 @@ export async function createTribe(userId: string, input: CreateTribeInput): Prom
     .from(schema.tribes)
     .where(eq(schema.tribes.createdById, userId));
   if ((created[0]?.count ?? 0) >= MAX_TRIBES_PER_USER) {
-    throw AppError.badRequest(`Maximum ${MAX_TRIBES_PER_USER} tribus créées par utilisateur`, 'TRIBE_LIMIT_REACHED');
+    throw AppError.badRequest(`Maximum ${MAX_TRIBES_PER_USER} communautés créées par utilisateur`, 'TRIBE_LIMIT_REACHED');
   }
 
   // Toutes les écritures SQL dans une transaction : jamais de communauté à moitié créée.
@@ -164,7 +164,7 @@ export async function createTribe(userId: string, input: CreateTribeInput): Prom
         memberCount: 1,
       })
       .returning();
-    if (!created) throw AppError.badRequest('Échec de création de la tribu', 'TRIBE_CREATE_FAILED');
+    if (!created) throw AppError.badRequest('Échec de création de la communauté', 'TRIBE_CREATE_FAILED');
 
     await tx.insert(schema.tribeMembers).values({ tribeId: created.id, userId, role: 'owner' });
     if (input.rules) {
@@ -259,7 +259,7 @@ export async function getTribeDetail(tribeId: string, viewerId: string | null): 
 /** PATCH /api/tribes/:id — admin uniquement. */
 export async function patchTribe(tribeId: string, userId: string, patch: PatchTribeInput): Promise<TribeDetail> {
   const membership = await isMember(tribeId, userId);
-  if (membership?.role !== 'owner') throw AppError.forbidden('Seul l’administrateur peut modifier la tribu', 'TRIBE_ADMIN_REQUIRED');
+  if (membership?.role !== 'owner') throw AppError.forbidden('Seul l’administrateur peut modifier la communauté', 'TRIBE_ADMIN_REQUIRED');
 
   if (patch.name) {
     const tribe = await findTribe(tribeId);
@@ -287,7 +287,7 @@ export async function patchTribe(tribeId: string, userId: string, patch: PatchTr
 export async function deleteTribe(tribeId: string, userId: string): Promise<void> {
   const tribe = await findTribe(tribeId);
   if (tribe.createdById !== userId) {
-    throw AppError.forbidden('Seul le créateur peut supprimer la tribu', 'TRIBE_DELETE_FORBIDDEN');
+    throw AppError.forbidden('Seul le créateur peut supprimer la communauté', 'TRIBE_DELETE_FORBIDDEN');
   }
   // La clé étrangère remet tribe_id à NULL : sans précaution, les posts d'une tribu privée deviendraient publics.
   // Marqués supprimés (statut ET deletedAt, que l'Explorer et d'autres lectures filtrent) dans la MÊME transaction que
@@ -361,7 +361,7 @@ export async function leaveTribe(tribeId: string, userId: string): Promise<{ lef
   const existing = await isMember(tribeId, userId);
   if (!existing) return { left: false };
   if (existing.role === 'owner') {
-    throw AppError.badRequest('L’administrateur ne peut pas quitter sa propre tribu', 'TRIBE_OWNER_CANNOT_LEAVE');
+    throw AppError.badRequest('L’administrateur ne peut pas quitter sa propre communauté', 'TRIBE_OWNER_CANNOT_LEAVE');
   }
   await db.delete(schema.tribeMembers).where(and(eq(schema.tribeMembers.tribeId, tribeId), eq(schema.tribeMembers.userId, userId)));
   await redis.srem(tribeMembersKey(tribeId), userId);
@@ -477,7 +477,7 @@ export async function pinTribePost(tribeId: string, postId: string, userId: stri
   if (!hasModRole(membership?.role)) throw AppError.forbidden('Seul un modérateur peut épingler', 'TRIBE_MODERATOR_REQUIRED');
 
   const [post] = await db.select().from(schema.posts).where(and(eq(schema.posts.id, postId), eq(schema.posts.tribeId, tribeId))).limit(1);
-  if (!post) throw AppError.notFound('Post introuvable dans cette tribu', 'POST_NOT_FOUND');
+  if (!post) throw AppError.notFound('Post introuvable dans cette communauté', 'POST_NOT_FOUND');
   if (pinned && post.type !== 'announcement') {
     throw AppError.badRequest('Seules les annonces peuvent être épinglées', 'PIN_ANNOUNCEMENT_ONLY');
   }
@@ -494,7 +494,7 @@ export async function promoteModerator(tribeId: string, ownerId: string, targetU
   await requireOwner(tribeId, ownerId);
 
   const membership = await isMember(tribeId, targetUserId);
-  if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la tribu', 'NOT_A_MEMBER');
+  if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la communauté', 'NOT_A_MEMBER');
   if (membership.role?.startsWith('owner')) throw AppError.badRequest('L’owner est déjà administrateur', 'OWNER_NOT_PROMOTABLE');
 
   await db
@@ -511,7 +511,7 @@ export async function demoteModerator(tribeId: string, ownerId: string, targetUs
   await requireOwner(tribeId, ownerId);
 
   const membership = await isMember(tribeId, targetUserId);
-  if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la tribu', 'NOT_A_MEMBER');
+  if (!membership) throw AppError.badRequest('Cet utilisateur n’est pas membre de la communauté', 'NOT_A_MEMBER');
   if (!membership.role?.startsWith('moderator')) throw AppError.badRequest('Cet utilisateur n’est pas modérateur', 'NOT_A_MODERATOR');
 
   await db
@@ -525,7 +525,7 @@ export async function demoteModerator(tribeId: string, ownerId: string, targetUs
 
 async function requireOwner(tribeId: string, userId: string): Promise<void> {
   const membership = await isMember(tribeId, userId);
-  if (membership?.role !== 'owner') throw AppError.forbidden('Seul l’administrateur de la tribu peut effectuer cette action', 'TRIBE_OWNER_REQUIRED');
+  if (membership?.role !== 'owner') throw AppError.forbidden('Seul l’administrateur de la communauté peut effectuer cette action', 'TRIBE_OWNER_REQUIRED');
 }
 
 // ── Règles ──────────────────────────────────────────────────
@@ -597,7 +597,7 @@ export async function deleteTribeRule(tribeId: string, userId: string, ruleId: s
 export async function reportTribe(tribeId: string, reporterId: string, reason: string): Promise<{ reported: boolean }> {
   const tribe = await findTribe(tribeId);
   if (tribe.createdById === reporterId) {
-    throw AppError.badRequest('Impossible de signaler sa propre tribu', 'SELF_REPORT_FORBIDDEN');
+    throw AppError.badRequest('Impossible de signaler sa propre communauté', 'SELF_REPORT_FORBIDDEN');
   }
 
   await createReport(reporterId, 'tribe', tribeId, reason);
@@ -612,7 +612,7 @@ export async function reportTribePost(tribeId: string, postId: string, reporterI
     .from(schema.posts)
     .where(and(eq(schema.posts.id, postId), eq(schema.posts.tribeId, tribeId)))
     .limit(1);
-  if (!post) throw AppError.notFound('Post introuvable dans cette tribu', 'POST_NOT_FOUND');
+  if (!post) throw AppError.notFound('Post introuvable dans cette communauté', 'POST_NOT_FOUND');
   if (post.authorId === reporterId) {
     throw AppError.badRequest('Impossible de signaler son propre post', 'SELF_REPORT_FORBIDDEN');
   }
@@ -784,7 +784,7 @@ async function assertCanReadTribe(tribeId: string, viewerId: string): Promise<vo
   const tribe = await findTribe(tribeId);
   const membership = await isMember(tribeId, viewerId);
   if (!canReadTribeContent(tribe.visibility, Boolean(membership))) {
-    throw AppError.forbidden('Cette tribu est privée : demandez à la rejoindre', 'TRIBE_PRIVATE');
+    throw AppError.forbidden('Cette communauté est privée : demandez à la rejoindre', 'TRIBE_PRIVATE');
   }
 }
 
@@ -805,7 +805,7 @@ export async function listFlairs(tribeId: string, viewerId: string): Promise<{ f
 export async function createFlair(tribeId: string, userId: string, input: { name: string; color: string }): Promise<{ id: string; name: string; color: string }> {
   await requireModerator(tribeId, userId);
   const [count] = await db.select({ n: sql<number>`count(*)::int` }).from(schema.tribeFlairs).where(eq(schema.tribeFlairs.tribeId, tribeId));
-  if ((count?.n ?? 0) >= MAX_FLAIRS_PER_TRIBE) throw AppError.badRequest(`Maximum ${MAX_FLAIRS_PER_TRIBE} flairs par tribu`, 'FLAIR_LIMIT_REACHED');
+  if ((count?.n ?? 0) >= MAX_FLAIRS_PER_TRIBE) throw AppError.badRequest(`Maximum ${MAX_FLAIRS_PER_TRIBE} flairs par communauté`, 'FLAIR_LIMIT_REACHED');
   const [dup] = await db.select({ id: schema.tribeFlairs.id }).from(schema.tribeFlairs)
     .where(and(eq(schema.tribeFlairs.tribeId, tribeId), sql`lower(${schema.tribeFlairs.name}) = lower(${input.name})`)).limit(1);
   if (dup) throw AppError.conflict('Ce flair existe déjà', 'FLAIR_NAME_TAKEN');
@@ -830,17 +830,17 @@ export async function deleteFlair(tribeId: string, userId: string, flairId: stri
 /** PUT /api/tribes/:id/posts/:postId/flair — l'auteur du post ou un modérateur ; flairId null le retire. */
 export async function setPostFlair(tribeId: string, postId: string, userId: string, flairId: string | null): Promise<{ flairId: string | null }> {
   const membership = await isMember(tribeId, userId);
-  if (!membership) throw AppError.forbidden('Réservé aux membres de la tribu', 'TRIBE_MEMBERSHIP_REQUIRED');
+  if (!membership) throw AppError.forbidden('Réservé aux membres de la communauté', 'TRIBE_MEMBERSHIP_REQUIRED');
   const [post] = await db.select({ authorId: schema.posts.authorId, status: schema.posts.status }).from(schema.posts)
     .where(and(eq(schema.posts.id, postId), eq(schema.posts.tribeId, tribeId))).limit(1);
-  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable dans cette tribu', 'POST_NOT_FOUND');
+  if (!post || post.status === 'deleted') throw AppError.notFound('Post introuvable dans cette communauté', 'POST_NOT_FOUND');
   if (post.authorId !== userId && !hasModRole(membership.role)) {
     throw AppError.forbidden('Seul l’auteur ou un modérateur peut changer le flair', 'FLAIR_FORBIDDEN');
   }
   if (flairId) {
     const [flair] = await db.select({ id: schema.tribeFlairs.id }).from(schema.tribeFlairs)
       .where(and(eq(schema.tribeFlairs.id, flairId), eq(schema.tribeFlairs.tribeId, tribeId))).limit(1);
-    if (!flair) throw AppError.badRequest('Flair inconnu pour cette tribu', 'FLAIR_NOT_FOUND');
+    if (!flair) throw AppError.badRequest('Flair inconnu pour cette communauté', 'FLAIR_NOT_FOUND');
   }
   await db.update(schema.posts).set({ flairId, updatedAt: new Date() }).where(eq(schema.posts.id, postId));
   await redis.del(`post:${postId}`);

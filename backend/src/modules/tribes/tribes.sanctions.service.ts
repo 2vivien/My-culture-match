@@ -23,14 +23,14 @@ export async function getActiveSanction(tribeId: string, userId: string): Promis
 export async function assertCanWriteInTribe(tribeId: string, userId: string): Promise<void> {
   const sanction = await getActiveSanction(tribeId, userId);
   if (sanction && blocksWriting(sanction.kind)) {
-    throw AppError.forbidden(sanction.kind === 'ban' ? 'Vous êtes banni de cette tribu' : 'Vous êtes réduit au silence dans cette tribu', 'TRIBE_SANCTIONED');
+    throw AppError.forbidden(sanction.kind === 'ban' ? 'Vous êtes banni de cette communauté' : 'Vous êtes réduit au silence dans cette communauté', 'TRIBE_SANCTIONED');
   }
 }
 
 /** Refuse l'adhésion si l'utilisateur est banni. */
 export async function assertCanJoinTribe(tribeId: string, userId: string): Promise<void> {
   const sanction = await getActiveSanction(tribeId, userId);
-  if (sanction && blocksMembership(sanction.kind)) throw AppError.forbidden('Vous êtes banni de cette tribu', 'TRIBE_BANNED');
+  if (sanction && blocksMembership(sanction.kind)) throw AppError.forbidden('Vous êtes banni de cette communauté', 'TRIBE_BANNED');
 }
 
 /**
@@ -49,7 +49,7 @@ async function assertMayTouchExisting(tribeId: string, actorRole: TribeRole | nu
 export interface SanctionInput { userId: string; kind: SanctionKind; reason?: string; days?: number }
 
 function requireModerator(role: TribeRole | null): void {
-  if (role !== 'owner' && role !== 'moderator') throw AppError.forbidden('Réservé aux modérateurs de la tribu', 'TRIBE_MODERATOR_REQUIRED');
+  if (role !== 'owner' && role !== 'moderator') throw AppError.forbidden('Réservé aux modérateurs de la communauté', 'TRIBE_MODERATOR_REQUIRED');
 }
 
 /** POST /api/tribes/:id/sanctions — modérateur+ (owner pour sanctionner un modérateur). */

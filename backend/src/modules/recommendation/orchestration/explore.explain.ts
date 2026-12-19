@@ -6,7 +6,7 @@ export function explainTribe(c: RankCandidate): string {
   const p = c.components; const q = c.quality; const ctx = c.ctx;
   if (p.friend >= 0.3) return 'Des personnes que tu suis appartiennent à cette communauté';
   if (p.language >= 0.6 && q.languesActives.some((l) => c.viewer.languages.includes(l.code) && l.n >= 2)) return 'Plusieurs membres parlent ta langue';
-  if (p.interest >= 0.6 && c.viewer.joinedTopics.length > 0) return 'Tu suis déjà des tribus sur ce thème';
+  if (p.interest >= 0.6 && c.viewer.joinedTopics.length > 0) return 'Tu suis déjà des communautés sur ce thème';
   if (p.culture >= 6 / 11 && c.viewer.country && c.tribe.cultures.includes(c.viewer.country)) return 'Une langue ou une origine que tu partages';
   if (p.activity >= 0.6 && q.postsPerActive >= 3 && ctx.daysSinceLastPost <= 7) return 'Communauté active en ce moment';
   if (p.distance >= 0.6 && ctx.eventsTotal > 0) return 'Un événement à venir dans ton pays';

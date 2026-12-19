@@ -107,7 +107,7 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
     if (original.tribeId) {
       const [originTribe] = await db.select({ visibility: schema.tribes.visibility }).from(schema.tribes).where(eq(schema.tribes.id, original.tribeId)).limit(1);
       if (originTribe?.visibility === 'private') {
-        throw AppError.forbidden('Un post d’une tribu privée ne peut pas être reposté', 'PRIVATE_REPOST_FORBIDDEN');
+        throw AppError.forbidden('Un post d’une communauté privée ne peut pas être reposté', 'PRIVATE_REPOST_FORBIDDEN');
       }
     }
     if (original.authorId === userId) {
@@ -121,13 +121,13 @@ export async function createPost(userId: string, input: CreatePostInput): Promis
       .from(schema.tribeMembers)
       .where(and(eq(schema.tribeMembers.tribeId, input.tribeId), eq(schema.tribeMembers.userId, userId)))
       .limit(1);
-    if (!member[0]) throw AppError.forbidden('Vous devez être membre de cette tribu pour y poster', 'TRIBE_MEMBERSHIP_REQUIRED');
+    if (!member[0]) throw AppError.forbidden('Vous devez être membre de cette communauté pour y poster', 'TRIBE_MEMBERSHIP_REQUIRED');
     await assertCanWriteInTribe(input.tribeId, userId);
   }
   if (input.flairId) {
-    if (!input.tribeId) throw AppError.badRequest('Un flair nécessite une tribu', 'FLAIR_REQUIRES_TRIBE');
+    if (!input.tribeId) throw AppError.badRequest('Un flair nécessite une communauté', 'FLAIR_REQUIRES_TRIBE');
     const [flair] = await db.select({ id: schema.tribeFlairs.id }).from(schema.tribeFlairs).where(and(eq(schema.tribeFlairs.id, input.flairId), eq(schema.tribeFlairs.tribeId, input.tribeId))).limit(1);
-    if (!flair) throw AppError.badRequest('Flair inconnu pour cette tribu', 'FLAIR_NOT_FOUND');
+    if (!flair) throw AppError.badRequest('Flair inconnu pour cette communauté', 'FLAIR_NOT_FOUND');
   }
 
   const moderation = moderatePost(input.title ?? '', input.body);
