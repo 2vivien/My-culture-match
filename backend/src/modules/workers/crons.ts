@@ -208,7 +208,10 @@ export function startCronWorkers(): void {
       { connection: { url: env.REDIS_URL }, concurrency: 1 },
     );
     worker.on('failed', (job, err) => {
-      logger.error({ jobId: job?.id, err: { message: err.message } }, `cron ${scheduler.name} échoué`);
+      // AggregateError (ex. échec de connexion DB) a un message vide : ses
+      // sous-erreurs portent le vrai motif, on les journalise.
+      const detail = err instanceof AggregateError ? err.errors.map((e) => (e instanceof Error ? e.message : String(e))).join(' | ') : '';
+      logger.error({ jobId: job?.id, err: { name: err.name, message: detail || err.message } }, `cron ${scheduler.name} échoué`);
     });
     workers.push(worker);
     void scheduler.queue.add('cron', {}, { repeat: { pattern: scheduler.cron }, jobId: `cron-${scheduler.name}` });
