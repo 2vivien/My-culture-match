@@ -52,7 +52,6 @@ export const useLoveChat = () => {
   const busy = loading || conv.sending;
   const [typing, setTyping] = useState(false);
   const [justStarted, setJustStarted] = useState(false);
-  const [criteriaChips, setCriteriaChips] = useState<string[]>([]);
   const [liked, setLiked] = useState<Record<string, boolean>>({});
   const [passed, setPassed] = useState<Record<string, boolean>>({});
   const endRef = useRef<HTMLDivElement>(null);
@@ -70,7 +69,6 @@ export const useLoveChat = () => {
     if (!out) return;
     if (out.ok) {
       const data = out.result;
-      setCriteriaChips(data.criteria ? chipLabels(data.criteria) : []);
       setQuota((q) => (data.remainingSearches < 0 ? { ...q, remaining: -1, unlimited: true } : { ...q, used: q.limit - data.remainingSearches, remaining: data.remainingSearches }));
     } else if (!('resynced' in out)) {
       // Échec : aucune ancienne carte ne reste affichée comme si elle répondait à cette demande.
@@ -152,7 +150,7 @@ export const useLoveChat = () => {
       appendMessage(content);
     }
   };
-  const resetView = () => { setResults([]); setCriteriaChips([]); setPassed({}); setLiked({}); };
+  const resetView = () => { setResults([]); setPassed({}); setLiked({}); };
   const newChat = () => { conv.startNew(); resetView(); setQuery(''); setDictation(null); setTyping(false); setJustStarted(true); };
   /** Rouvre une conversation : les messages sont relus côté serveur (texte uniquement). */
   const selectConversation = async (id: string) => {
@@ -179,7 +177,7 @@ export const useLoveChat = () => {
   return {
     messages, appendMessage, conversations: conv.conversations, activeId: conv.activeId,
     hasOlder: conv.hasOlder, loadingOlder: conv.loadingOlder, loadOlder: conv.loadOlder,
-    query, handleQueryChange, dictation, voice, quota, busy, typing, justStarted, criteriaChips, liked, passed, showMore: visibleResults.length > 0,
+    query, handleQueryChange, dictation, voice, quota, busy, typing, justStarted, liked, passed, showMore: visibleResults.length > 0,
     endRef, send, retrySend, runSearch, like, pass, openChatWith, newChat, selectConversation,
     removeConversation, lastResultsId, lastProposalId,
   };
