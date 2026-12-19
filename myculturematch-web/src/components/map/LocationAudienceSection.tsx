@@ -90,8 +90,10 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         api.get<unknown>('/api/location/audience'),
       ]);
       if (cancelled) return;
-      if (fr.status === 'fulfilled') setFollowed(fr.value.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })));
-      else if (mode !== 'selected') setError(apiErrorMessage(fr.reason, 'Impossible de charger les personnes suivies.'));
+      const followedList = fr.status === 'fulfilled' ? fr.value.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })) : [];
+      if (fr.status === 'rejected' && mode !== 'selected') setError(apiErrorMessage(fr.reason, 'Impossible de charger les personnes suivies.'));
+      if (import.meta.env.DEV) { try { const { buildDevMockCheckins } = await import('./friends/devMockFriends'); const seen = new Set(followedList.map((u) => u.id)); followedList.push(...buildDevMockCheckins({ lat: 0, lon: 0 }).filter((m) => !seen.has(m.userId)).map((m) => ({ id: m.userId, name: m.name, username: m.username, avatar: m.avatar }))); } catch { /* mocks indisponibles */ } }
+      setFollowed(followedList);
       if (ar.status === 'fulfilled') applyState(parseState(ar.value, mode));
       else if (mode !== 'selected') setError(apiErrorMessage(ar.reason, 'Impossible de charger les réglages de confidentialité.'));
       setLoading(false);
@@ -105,12 +107,13 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   const [picker, setPicker] = useState<null | 'selected' | 'except' | 'proches' | 'mutuels'>(null);
   useEffect(() => {
     let alive = true;
-    locationCheckinsService.listCloseFriends().then(async (l) => {
+    (async () => {
+      let all: CloseFriendEntry[] = [];
+      try { all = await locationCheckinsService.listCloseFriends(); } catch { if (alive) setCloseError('Impossible de charger la liste pour le moment.'); }
       if (!alive) return;
-      let all = l;
       if (import.meta.env.DEV) { try { const { buildDevMockCheckins } = await import('./friends/devMockFriends'); const seen = new Set(all.map((e) => e.userId)); all = [...all, ...buildDevMockCheckins({ lat: 0, lon: 0 }).filter((m) => !seen.has(m.userId)).map((m) => ({ userId: m.userId, name: m.name, username: m.username, avatar: m.avatar, isCloseFriend: !!m.isCloseFriendsOnly }))]; } catch { /* mocks indisponibles */ } }
       setCloseEntries(all);
-    }).catch(() => { if (alive) setCloseError('Impossible de charger la liste pour le moment.'); });
+    })();
     return () => { alive = false; };
   }, []);
   const flipClose = (userId: string, value: boolean) => setCloseEntries((prev) => prev.map((e) => (e.userId === userId ? { ...e, isCloseFriend: value } : e)));
@@ -143,7 +146,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     setSaving(true);
     setError(null);
     try {
-      const response: unknown = await api.put('/api/location/audience', { mode: draftMode, userIds: [...chosen] });
+      const response: unknown = await api.put('/api/location/audience', { mode: draftMode, userIds: [...chosen].filter((id) => !id.startsWith('mock-')) });
       if (response && typeof response === 'object' && ('settings' in response || 'audience' in response)) {
         applyState(parseState(response, draftMode));
       } else {
