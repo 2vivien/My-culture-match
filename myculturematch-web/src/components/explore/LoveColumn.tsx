@@ -98,7 +98,7 @@ export const LoveColumn: React.FC = () => {
                     </div>
                   )}
                 </div>
-                {!inOnboarding && <LoveComposer query={chat.query} dictation={chat.dictation} voice={chat.voice} busy={chat.busy} quotaExhausted={quotaExhausted} onQueryChange={chat.handleQueryChange} onSend={() => { void chat.send(); }} onSendText={(text) => { void chat.send(text); }} />}
+                {!inOnboarding && <LoveComposer query={chat.query} dictation={chat.dictation} voice={chat.voice} busy={chat.busy} quotaExhausted={quotaExhausted} onQueryChange={chat.handleQueryChange} onSend={() => { void chat.send(); }} />}
               </div>
               {historyOpen && <LoveHistoryRail conversations={chat.conversations} onClose={() => setHistoryOpen(false)} onNew={chat.newChat} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
             </section>
