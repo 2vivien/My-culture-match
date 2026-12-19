@@ -150,7 +150,7 @@ locationRoutes.delete('/location/checkins/me', async (c) => {
 
 locationRoutes.get('/location/close-friends', async (c) => {
   const { userId } = c.get('auth');
-  return c.json(await listCloseFriends(userId));
+  return c.json(await listCloseFriends(userId, c.req.query('q')));
 });
 
 locationRoutes.put('/location/close-friends/:memberId', async (c) => {

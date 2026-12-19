@@ -1,4 +1,4 @@
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray, or, sql } from 'drizzle-orm';
 import { db, schema } from '../../infrastructure/database';
 import { AppError } from '../../shared/utils/AppError';
 import { closeFriends } from './location.schema';
@@ -13,7 +13,25 @@ export interface CloseFriendEntry {
 }
 
 /** Personnes de MyCultureMatch (amis mutuels et personnes suivies, hors bloqués et soi-même), cochés d’abord ; la liste elle-même n’est jamais exposée aux autres. */
-export async function listCloseFriends(ownerId: string): Promise<CloseFriendEntry[]> {
+export async function listCloseFriends(ownerId: string, query?: string): Promise<CloseFriendEntry[]> {
+  const q = query?.trim();
+  if (q) {
+    const [blockedIds, mine] = await Promise.all([
+      blockedBetween(ownerId),
+      db.select({ memberId: closeFriends.memberId }).from(closeFriends).where(eq(closeFriends.ownerId, ownerId)),
+    ]);
+    const pattern = `%${q.toLowerCase()}%`;
+    const blockedList = [...blockedIds];
+    const rows = await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username, avatar: schema.users.avatar }).from(schema.users).where(and(
+      or(sql`lower(${schema.users.name}) like ${pattern}`, sql`lower(${schema.users.username}) like ${pattern}`),
+      ne(schema.users.id, ownerId),
+      ...(blockedList.length > 0 ? [notInArray(schema.users.id, blockedList)] : []),
+    )).limit(30);
+    const mineSet = new Set(mine.map((r) => r.memberId));
+    return rows
+      .map((r) => ({ userId: r.id, name: r.name, username: r.username, avatar: r.avatar, isCloseFriend: mineSet.has(r.id) }))
+      .sort((a, b) => Number(b.isCloseFriend) - Number(a.isCloseFriend) || a.name.localeCompare(b.name));
+  }
   const [mutualIds, blockedIds, followingRows, mine] = await Promise.all([
     mutualFollowIds(ownerId),
     blockedBetween(ownerId),
