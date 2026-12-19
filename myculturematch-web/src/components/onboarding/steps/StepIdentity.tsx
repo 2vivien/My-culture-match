@@ -38,7 +38,7 @@ export const StepIdentity: React.FC<StepIdentityProps> = ({
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Ex: Emma Martin, Awa Diallo, Kwame Mensah..."
+            placeholder="Nom Prénom"
             className="w-full p-4 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-primary dark:focus:border-primary rounded-2xl outline-none text-zinc-900 dark:text-white text-base transition-colors"
             required
           />
