@@ -14,8 +14,10 @@ import { computeAge, maskForViewer } from './love.rules';
 import { isBlockedBetween, pairLock, swipe, swipedKey } from './love.swipe';
 import { recordProductEvent } from '../analytics/product-events.service';
 import { toLoveFeatures } from './love.features';
+import { haversineKm } from './love.math';
 import { loadViewer, sharedOriginOf } from './love.ranking';
-import type { LoveSharedOrigin } from './love.types';
+import { scorePair } from './love.reciprocity';
+import type { LoveBreakdown, LoveSharedOrigin } from './love.types';
 
 export interface LoveRequestDto {
   userId: string; name: string; username: string; avatar: string | null; avatarSeed: string | null;
@@ -23,6 +25,8 @@ export interface LoveRequestDto {
   age: number | null; matchScore: number; receivedAt: string; sentAt?: string;
   /** Points réellement en commun avec la personne connectée (pour le popup info). */
   sharedValues: string[]; sharedLanguages: string[]; sharedOrigin?: LoveSharedOrigin;
+  /** Distance GPS en km si les deux positions sont partagées ; pourcentages des 5 dimensions du moteur. */
+  distanceKm?: number; breakdown?: LoveBreakdown;
 }
 
 export async function getIncomingLoveRequests(userId: string): Promise<{ requests: LoveRequestDto[] }> {
@@ -59,7 +63,8 @@ export async function getIncomingLoveRequests(userId: string): Promise<{ request
     if (!u || (computeAge(u.birthdate) ?? 0) < 18) return [];
     const raw = rawById.get(r.fromId)!;
     const cand = toLoveFeatures(raw, null);
-    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString(), sharedValues: cand.values.filter((v) => viewer.features.values.includes(v)), sharedLanguages: cand.languages.filter((l) => viewer.features.languages.some((v) => v.toLowerCase() === l.toLowerCase())), sharedOrigin: sharedOriginOf(viewer.features, cand, { ...raw, country: u.country, region: u.region }) }];
+    const dist = viewer.features.position && cand.position ? haversineKm(viewer.features.position.latitude, viewer.features.position.longitude, cand.position.latitude, cand.position.longitude) : null;
+    return [{ userId: u.id, name: u.name, username: u.username, avatar: u.avatar, avatarSeed: u.avatarSeed, glow: u.glow, bio: u.bio, country: u.country, location: u.location, age: computeAge(u.birthdate), matchScore: r.matchScore, receivedAt: r.createdAt.toISOString(), sharedValues: cand.values.filter((v) => viewer.features.values.includes(v)), sharedLanguages: cand.languages.filter((l) => viewer.features.languages.some((v) => v.toLowerCase() === l.toLowerCase())), sharedOrigin: sharedOriginOf(viewer.features, cand, { ...raw, country: u.country, region: u.region }), ...(dist != null ? { distanceKm: Math.round(dist * 10) / 10 } : {}), breakdown: scorePair(viewer.features, cand).breakdown }];
   }).sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
   return { requests };
 }
