@@ -31,6 +31,11 @@ export default defineConfig(() => {
           target: 'http://localhost:3000',
           changeOrigin: true,
         },
+        // Documentation publique Docusaurus (docs-public/, baseUrl /docs/, dev sur 3100).
+        '/docs': {
+          target: 'http://localhost:3100',
+          changeOrigin: true,
+        },
       },
     },
   };
