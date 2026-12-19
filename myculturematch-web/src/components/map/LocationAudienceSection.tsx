@@ -163,9 +163,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
 
   const checkedCount = closeEntries.filter((e) => e.isCloseFriend).length;
   const pickerRows = picker === 'selected' || picker === 'except'
-    ? followed.map((p) => ({ id: p.id, name: p.name, username: p.username, avatar: p.avatar, checked: chosen.has(p.id) }))
+    ? [...followed.map((p) => ({ id: p.id, name: p.name, username: p.username, avatar: p.avatar, checked: chosen.has(p.id) })), ...closeEntries.filter((e) => !followed.some((p) => p.id === e.userId)).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: chosen.has(e.userId) }))]
     : (picker === 'proches' ? closeEntries.filter((e) => e.isCloseFriend) : closeEntries.filter((e) => !e.isCloseFriend)).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: e.isCloseFriend }));
-  const pickerMeta = picker === 'selected' ? { title: 'Ces personnes seulement', hint: MODES[0].hint } : picker === 'except' ? { title: 'Tous mes amis sauf…', hint: MODES[1].hint } : picker === 'proches' ? { title: 'Amis proches', hint: 'Tes amis proches cochés voient ta position quand tu publies en amis proches.' } : { title: 'Personnes de MyCultureMatch', hint: 'Personnes de MyCultureMatch : coche ceux que tu veux mettre en amis proches. Ça peut être des personnes que tu suis ou même tout le monde. Tu peux aussi décocher.' };
+  const pickerMeta = picker === 'selected' ? { title: 'Ces personnes seulement', hint: MODES[0].hint } : picker === 'except' ? { title: 'Tous mes amis sauf…', hint: MODES[1].hint } : picker === 'proches' ? { title: 'Amis proches', hint: 'Tes amis proches cochés voient ta position quand tu publies en amis proches.' } : { title: 'Amis mutuels', hint: 'Amis mutuels : coche ceux que tu veux mettre en amis proches. Ça peut être des personnes que tu suis ou même tout le monde. Tu peux aussi décocher.' };
   const togglePicker = (id: string) => {
     if (picker === 'selected' || picker === 'except') { toggle(id); return; }
     const entry = closeEntries.find((e) => e.userId === id);
@@ -182,9 +182,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         <button type="button" onClick={() => { setDraftMode('selected'); setPicker('selected'); }} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Ces personnes seulement</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[0].hint}</p></button>
         <button type="button" onClick={() => { setDraftMode('except'); setPicker('except'); }} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Tous mes amis sauf…</b><p className="mt-0.5 text-xs text-zinc-500">{MODES[1].hint}</p></button>
         <button type="button" onClick={() => setPicker('proches')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis proches ({checkedCount})</b><p className="mt-0.5 text-xs text-zinc-500">Tes amis proches cochés.</p></button>
-        <button type="button" onClick={() => setPicker('mutuels')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Personnes de MyCultureMatch ({closeEntries.length})</b><p className="mt-0.5 text-xs text-zinc-500">Ça peut être des personnes que tu suis, ou même tout le monde.</p></button>
+        <button type="button" onClick={() => setPicker('mutuels')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis mutuels ({closeEntries.length})</b><p className="mt-0.5 text-xs text-zinc-500">Ça peut être des personnes que tu suis, ou même tout le monde.</p></button>
       </div>
-      <AnimatePresence>{picker && <PeopleListPickerPopup title={pickerMeta.title} hint={pickerMeta.hint} secret={picker === 'proches' || picker === 'mutuels'} rows={pickerRows} error={picker === 'proches' || picker === 'mutuels' ? closeError : undefined} onToggle={togglePicker} onClose={() => setPicker(null)} />}</AnimatePresence>
+      <AnimatePresence>{picker && <PeopleListPickerPopup title={pickerMeta.title} hint={pickerMeta.hint} secret={picker === 'proches' || picker === 'mutuels'} rows={pickerRows} loading={loading} error={picker === 'proches' || picker === 'mutuels' ? closeError : undefined} onToggle={togglePicker} onClose={() => setPicker(null)} />}</AnimatePresence>
 
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
 
