@@ -46,7 +46,25 @@ export const Header = () => {
         <Menu className="w-5 h-5" />
       </button>
 
-      <SearchBar />
+      {/* Visiteur : la documentation est accolée à la barre de recherche, libellé complet. */}
+      <div className="relative hidden md:flex flex-1 items-center justify-center gap-3 min-w-0">
+        <div className="relative w-full max-w-xl">
+          <SearchBar />
+        </div>
+        {!isAuthenticated && (
+          <a
+            href={DOCS_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Documentation"
+            aria-label="Documentation"
+            className="h-10 flex items-center gap-2 px-3 lg:px-4 rounded-md bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100 font-bold text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
+          >
+            <BookOpen className="w-5 h-5" />
+            <span>Documentation</span>
+          </a>
+        )}
+      </div>
 
       <div className="flex items-center gap-1 sm:gap-2 md:gap-3 relative shrink-0">
         {/* Recherche mobile */}
@@ -85,29 +103,17 @@ export const Header = () => {
           </>
         )}
 
-        {/* Visiteur : Documentation (nouvel onglet), About gris doux, puis Connexion sans icône. */}
+        {/* Visiteur : About avec menu à droite, puis Connexion sans icône. */}
         {!isAuthenticated && (
           <>
-            <a
-              href={DOCS_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              title="Documentation"
-              aria-label="Documentation"
-              className="h-10 flex items-center gap-2 px-3 sm:px-4 rounded-md bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100 font-bold text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
-            >
-              <BookOpen className="w-5 h-5" />
-              <span className="hidden sm:inline">Documentation</span>
-            </a>
-
             <button
               type="button"
               onClick={() => setActiveTab('About')}
               title="About"
               className="h-10 flex items-center gap-2 px-3 sm:px-4 rounded-md bg-zinc-100 dark:bg-zinc-800 text-app-black dark:text-zinc-100 font-bold text-sm hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer shrink-0"
             >
-              <Menu className="w-5 h-5" />
               <span>About</span>
+              <Menu className="w-5 h-5" />
             </button>
 
             <button
