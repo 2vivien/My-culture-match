@@ -4,7 +4,7 @@ import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
 import{ChevronLeft,Navigation,Search,Settings,StickyNote,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
-import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
+import{connectCheckinsRealtime,startLocationHeartbeat}from'@/src/services/locationRealtime';
 import{CHECKIN_NOTE_MAX,CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
 import{userService}from'@/src/services/userService';
 import{searchPlaces}from'@/src/lib/placeSearch';
@@ -93,6 +93,7 @@ useEffect(()=>{if(currentUser.id&&!localStorage.getItem(`mcm-map-welcome:${curre
   const refreshRef=useRef(refresh);refreshRef.current=refresh;
   // Relecture sur changement de check-ins : aucun heartbeat, aucune écriture GPS déclenchée ici.
   useEffect(()=>connectCheckinsRealtime(()=>{void refreshRef.current()}),[]);
+useEffect(()=>{if(!myCheckin||myCheckin.visibility==='none')return;return startLocationHeartbeat(()=>{void refresh()})},[myCheckin?.userId,myCheckin?.visibility]);
   useEffect(()=>{if(!el.current)return;const v=readMapViewport();const m=new maplibregl.Map({container:el.current,style:getMapStyle(),center:v?[v.lng,v.lat]:[DEFAULT_MAP_VIEWPORT.lng,DEFAULT_MAP_VIEWPORT.lat],zoom:v?v.zoom:DEFAULT_MAP_VIEWPORT.zoom,attributionControl:false,cooperativeGestures:false});m.addControl(new maplibregl.NavigationControl({showCompass:false}),'bottom-right');m.addControl(new maplibregl.AttributionControl({compact:true}),'bottom-left');map.current=m;return()=>m.remove()},[]);
   // Persistance du centre d'exploration uniquement : aucun write de position ni de check-in sur moveend.
   useEffect(()=>{const m=map.current;if(!m)return;let timer:ReturnType<typeof setTimeout>|undefined;const persist=()=>{clearTimeout(timer);timer=setTimeout(()=>{const c=m.getCenter();saveMapViewport({lng:c.lng,lat:c.lat,zoom:m.getZoom()})},400)};m.on('moveend',persist);return()=>{clearTimeout(timer);m.off('moveend',persist)}},[]);
