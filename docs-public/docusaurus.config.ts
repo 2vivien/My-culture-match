@@ -4,7 +4,7 @@ import type * as Preset from '@docusaurus/preset-classic';
 
 const config: Config = {
   title: 'My Culture Match',
-  tagline: 'Documentation publique - réseau social interculturel',
+  tagline: 'Le guide du visiteur - cultures, traditions et rencontres',
   favicon: 'img/favicon.svg',
   url: 'https://example.org',
   baseUrl: '/docs/',
@@ -23,7 +23,6 @@ const config: Config = {
         docs: {
           sidebarPath: './sidebars.ts',
           routeBasePath: '/',
-          editUrl: 'https://github.com/',
           showLastUpdateAuthor: false,
           showLastUpdateTime: false,
         },
@@ -42,48 +41,58 @@ const config: Config = {
       title: 'My Culture Match',
       logo: {alt: 'Logo My Culture Match', src: 'img/logo.svg'},
       items: [
-        {to: '/intro', position: 'left', label: 'Documentation'},
-        {to: '/demarrage/quickstart', position: 'left', label: 'Démarrage rapide'},
-        {to: '/api/rest', position: 'left', label: 'API'},
+        {to: '/bienvenue', position: 'left', label: 'Guide'},
+        {to: '/decouvrir/comment-ca-marche', position: 'left', label: 'Découvrir'},
+        {to: '/compte/creer-compte', position: 'left', label: 'Mon compte'},
+        {to: '/aide/faq', position: 'left', label: 'Aide'},
+        {to: '/algorithmes/presentation', position: 'left', label: 'Nos algorithmes'},
+        {to: '/ressources/apropos', position: 'left', label: 'Ressources'},
         {to: '/blog', position: 'left', label: 'Nouveautés'},
         {type: 'localeDropdown', position: 'right'},
-        {
-          href: 'https://github.com/',
-          label: 'GitHub',
-          position: 'right',
-          'aria-label': 'Dépôt GitHub',
-        },
       ],
     },
     footer: {
       style: 'dark',
       links: [
         {
-          title: 'Documentation',
+          title: 'À propos',
           items: [
-            {label: 'Introduction', to: '/intro'},
-            {label: 'Démarrage rapide', to: '/demarrage/quickstart'},
-            {label: 'API REST', to: '/api/rest'},
-          ],
-        },
-        {
-          title: 'Produit',
-          items: [
-            {label: 'Fonctionnalités', to: '/produit/vue-ensemble'},
-            {label: 'Love', to: '/produit/love'},
-            {label: 'Messagerie', to: '/produit/messagerie'},
+            {label: 'À propos de My Culture Match', to: '/ressources/apropos'},
+            {label: 'Presse', to: '/ressources/presse'},
+            {label: 'Carrières', to: '/ressources/carrieres'},
+            {label: 'Blog et nouveautés', to: '/blog'},
           ],
         },
         {
           title: 'Ressources',
           items: [
-            {label: 'Nouveautés', to: '/blog'},
-            {label: 'Dépannage', to: '/depannage/troubleshooting'},
-            {label: 'FAQ', to: '/depannage/faq'},
+            {label: 'Publicité', to: '/ressources/publicite'},
+            {label: 'Plateforme développeurs', to: '/ressources/plateforme-developpeurs'},
+            {label: 'MyCultureMatch Pro (BETA)', to: '/ressources/pro-beta'},
+            {label: 'Le meilleur de MyCultureMatch', to: '/ressources/best-of-myculturematch'},
+            {label: 'Le meilleur de la culture', to: '/ressources/best-of-culture'},
+          ],
+        },
+        {
+          title: 'Légal et confiance',
+          items: [
+            {label: 'Les règles de MyCultureMatch', to: '/ressources/regles'},
+            {label: 'Politique de confidentialité', to: '/ressources/politique-confidentialite'},
+            {label: 'Sécurité', to: '/securite'},
+            {label: 'Confidentialité et consentement', to: '/securite/confidentialite'},
+          ],
+        },
+        {
+          title: 'Aide',
+          items: [
+            {label: 'Questions fréquentes', to: '/aide/faq'},
+            {label: 'Aide et support', to: '/aide'},
+            {label: 'Nos algorithmes', to: '/algorithmes/presentation'},
+            {label: 'Comment ça marche', to: '/decouvrir/comment-ca-marche'},
           ],
         },
       ],
-      copyright: `My Culture Match - documentation publique. Construit avec Docusaurus.`,
+      copyright: `My Culture Match - le guide du visiteur. Fait avec soin pour découvrir les cultures.`,
     },
     prism: {
       theme: prismThemes.github,
@@ -98,7 +107,7 @@ const config: Config = {
     announcementBar: {
       id: 'support_us',
       content:
-        'Documentation publique My Culture Match - version actuelle du dépôt. Voir <a target="_blank" rel="noopener noreferrer" href="/docs/demarrage/quickstart">le démarrage rapide</a>.',
+        'Bienvenue dans le guide My Culture Match : <a target="_blank" rel="noopener noreferrer" href="/docs/decouvrir/comment-ca-marche">comment ça marche</a> ?',
       backgroundColor: '#eef7ee',
       textColor: '#14532d',
       isCloseable: true,

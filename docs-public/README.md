@@ -1,35 +1,19 @@
-# Documentation publique My Culture Match
+# Guide visiteur My Culture Match (site public)
 
-Site Docusaurus 3 - source dans ce dossier `docs-public/`, autonome par rapport au backend et au web (aucune modification de `backend/` ni de `myculturematch-web/` requise).
+Ce dossier contient le **guide destiné aux visiteurs et utilisateurs** de My Culture Match (le site servi sous `/docs/`), rédigé en langage simple : bienvenue, tribus, fil, Love, messagerie, sécurité, aide, **Nos algorithmes** (classement du fil, recommandations, rencontres, recherche, proximité, notifications, modération) et **Ressources** (à propos, publicité, plateforme développeurs, Pro BETA, blog, carrières, presse, Best of, règles, confidentialité). Aucune documentation développeur n'est publiée ici (pas d'architecture interne, pas de variables d'environnement, pas de commandes terminal) ; les pages Ressources disent franchement ce qui n'existe pas encore à ce jour (publicité, offre Pro payante, espace développeurs public, offres d'emploi).
 
-## Configuration d'accès
+## Accès
 
-- `baseUrl: '/docs/'` dans `docusaurus.config.ts` : en production, le site buildé est servi sous `/docs/` du même domaine que l'app web. Le bouton « Documentation » du header web utilise `VITE_DOCS_URL` (défaut `/docs/`).
-- Script dev : `docusaurus start --port 3100 --no-open` (port 3100 pour éviter 3000 backend et 5173 web). URL dev : http://localhost:3100/docs/
-- Les pages de doc vivent à la racine du site (`routeBasePath: '/'`), donc par exemple `/docs/intro` et `/docs/api/rest` en production, `http://localhost:3100/docs/intro` en dev.
+- Production : servi sous `/docs/` du même domaine que l'app web (`baseUrl: '/docs/'` dans `docusaurus.config.ts`). Le bouton « Documentation » du header web pointe dessus via `VITE_DOCS_URL` (défaut `/docs/`).
+- Développement : `http://localhost:3100/docs/` (port 3100, script `docusaurus start --port 3100 --no-open`).
 
-## Lancer en local
-
-Le serveur de développement du web (`npm run dev` a la racine, ou `npm run dev` dans `myculturematch-web/`) sert directement le build statique sous `http://localhost:5173/docs/` : aucun second serveur n'est necessaire. Si `build/` est absent, un script `predev` le genere automatiquement. Apres modification des sources de documentation, regenere avec :
-
-```bash
-npm run build --prefix docs-public
-```
-
-Le serveur autonome Docusaurus reste disponible pour travailler sur le site lui-meme :
+## Builder et servir
 
 ```bash
 cd docs-public
-npm run start
+npm install
+npm run build      # genere le dossier build/ (statique)
+npm run start      # apercu dev sur http://localhost:3100/docs/
 ```
 
-Ouvre alors http://localhost:3100/docs/ dans le navigateur.
-
-## Build de production
-
-```bash
-npm run build
-npm run serve
-```
-
-Le build genere le dossier `build/` (statique), à servir sous `/docs/` derriere le domaine de l'app web.
+Le dossier `build/` est ensuite servi sous `/docs/` derriere le domaine de l'application web.

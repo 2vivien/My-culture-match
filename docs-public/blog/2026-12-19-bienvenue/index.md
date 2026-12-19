@@ -1,23 +1,30 @@
 ---
 slug: bienvenue
-title: Bienvenue dans la documentation publique
+title: Bienvenue dans le guide My Culture Match
 authors: [mcm]
-tags: [documentation]
-description: Ouverture du site de documentation publique My Culture Match.
+tags: [guide]
+description: Le nouveau guide visiteur de My Culture Match est en ligne.
 ---
 
-# Bienvenue dans la documentation publique
+# Bienvenue dans le guide My Culture Match
 
-Le site de documentation publique de My Culture Match est maintenant disponible sous `/docs/` en production, et sur `http://localhost:3100/docs/` en développement.
+Bonne nouvelle : le guide officiel de My Culture Match est maintenant disponible, juste à côté de l'application, sous `/docs/`.
+
+## À quoi sert ce guide ?
+
+Il explique, en langage simple, tout ce que vous pouvez faire sur My Culture Match :
+
+- créer votre compte et compléter votre profil,
+- lire le fil, publier et réagir,
+- rejoindre ou créer une tribu,
+- découvrir des personnes avec Love,
+- échanger des messages, y compris des messages à découvrir plus tard,
+- régler votre confidentialité et rester en sécurité.
 
 <!-- truncate -->
 
-## Au programme
+## Pour commencer
 
-- Démarrage rapide et installation complète (backend Hono + web Vite/React, Docker Compose).
-- Architecture détaillée : modules backend, routage web History API, temps réel socket.io, feed et culture-engine.
-- Référence produit : profils, feed, tribus, follows, Love, messagerie temps réel et messages temporels, recherche, lieux et événements, modération et consentement.
-- API REST `/api`, authentification OTP/OAuth, format d'erreur standard.
-- Configuration par variables d'environnement, workers BullMQ et migrations Drizzle (avec l'avertissement sur les snapshots partiels).
+Ouvrez la page « Bienvenue », puis suivez l'ordre proposé : comment ça marche, créer un compte, découvrir le fil. Chaque geste est décrit pas à pas, avec des exemples concrets.
 
-Tout le contenu est vérifié sur le code réel du dépôt : routes montées dans `app.ts`, workers démarrés dans `index.ts`, variables validées dans `env.ts`.
+Bonne découverte, et bienvenue dans la communauté !

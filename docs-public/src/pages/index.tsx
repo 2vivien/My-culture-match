@@ -10,71 +10,48 @@ function HomepageHeader() {
     <header className={clsx('hero hero--primary')}>
       <div className="container">
         <h1 className="hero__title">{siteConfig.title}</h1>
-        <p className="hero__subtitle">Réseau social interculturel - documentation publique complète et vérifiée sur le code réel.</p>
+        <p className="hero__subtitle">Bienvenue sur My Culture Match : les cultures, les traditions et les rencontres, expliqués simplement.</p>
         <div>
-          <Link className="button button--secondary button--lg" to="/intro">Lire la documentation</Link>
+          <Link className="button button--secondary button--lg" to="/decouvrir/comment-ca-marche">Comment ça marche ?</Link>
           {'  '}
-          <Link className="button button--outline button--secondary button--lg" to="/demarrage/quickstart">Démarrage rapide</Link>
+          <Link className="button button--outline button--secondary button--lg" to="/compte/creer-compte">Créer mon compte</Link>
         </div>
       </div>
     </header>
   );
 }
 
+const cards: {title: string; text: string; link: string; cta: string}[] = [
+  {title: 'Découvrir le fil', text: 'Lisez, aimez, commentez et partagez les publications des personnes que vous suivez et de vos tribus.', link: '/decouvrir/fil-et-publications', cta: 'Voir le fil'},
+  {title: 'Rejoindre une tribu', text: 'Une tribu rassemble les personnes autour d\'une culture ou d\'une tradition commune. Trouvez la vôtre, ou créez-la.', link: '/decouvrir/tribus', cta: 'Découvrir les tribus'},
+  {title: 'Créer un compte', text: 'Inscrivez-vous avec votre e-mail, Google ou Apple, puis complétez votre profil en quelques minutes.', link: '/compte/creer-compte', cta: 'Pas à pas'},
+  {title: 'Love, les rencontres', text: 'Décrivez votre recherche, recevez des suggestions et répondez aux demandes, à votre rythme.', link: '/echanger/love', cta: 'Comprendre Love'},
+  {title: 'Messagerie', text: 'Échangez des messages, réagissez, et préparez même un message à découvrir plus tard.', link: '/echanger/messagerie', cta: 'Voir la messagerie'},
+  {title: 'Sécurité et vie privée', text: 'Signalez, bloquez, masquez, et réglez qui peut vous contacter et vous découvrir.', link: '/securite', cta: 'Me protéger'},
+  {title: 'Nos algorithmes, en clair', text: 'Comment le fil est classé, d\'où viennent les suggestions, et comment Love propose des rencontres : tout est expliqué simplement.', link: '/algorithmes/presentation', cta: 'Comprendre nos choix'},
+  {title: 'Ressources', text: 'À propos, publicité, Pro en version bêta, presse, carrières, règles et confidentialité : le projet en toute transparence.', link: '/ressources/apropos', cta: 'Explorer les ressources'},
+];
+
 export default function Home(): ReactNode {
   const {siteConfig} = useDocusaurusContext();
   return (
-    <Layout title={`${siteConfig.title} - Documentation`} description="Documentation publique de My Culture Match : démarrage, architecture, produit, API, configuration, données, déploiement.">
+    <Layout title={`${siteConfig.title} - Guide du visiteur`} description="Guide visiteur de My Culture Match : bienvenue, tribus, fil, Love, messagerie, sécurité et aide, en langage simple.">
       <HomepageHeader />
       <main className="container margin-vert--lg">
         <div className="row">
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>Démarrage</h3>
-              <p>Prérequis, installation du backend et du web, Docker Compose, vérification locale en moins de dix minutes.</p>
-              <Link to="/demarrage/quickstart">Ouvrir le guide</Link>
-            </div></div>
-          </div>
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>Architecture</h3>
-              <p>Hono, Drizzle/PostgreSQL, Redis/BullMQ, Meilisearch, MinIO, socket.io, React 19/Vite/Tailwind 4.</p>
-              <Link to="/architecture/vue-ensemble">Voir architecture</Link>
-            </div></div>
-          </div>
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>API et intégration</h3>
-              <p>REST /api, format d'erreur, authentification OTP/OAuth, WebSocket temps réel et pagination curseur.</p>
-              <Link to="/api/rest">Référence API</Link>
-            </div></div>
-          </div>
+          {cards.map((c) => (
+            <div className="col col--4" key={c.title}>
+              <div className="card margin-bottom--md"><div className="card__body">
+                <h3>{c.title}</h3>
+                <p>{c.text}</p>
+                <Link to={c.link}>{c.cta}</Link>
+              </div></div>
+            </div>
+          ))}
         </div>
-        <div className="row">
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>Produit</h3>
-              <p>Feed, tribus, follows, Love, messagerie temps réel, recherche, lieux, événements, mémoire relationnelle.</p>
-              <Link to="/produit/vue-ensemble">Explorer le produit</Link>
-            </div></div>
-          </div>
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>Configuration et données</h3>
-              <p>Variables d environnement validées par Zod, workers BullMQ, migrations Drizzle et stockage MinIO.</p>
-              <Link to="/configuration/environnement-backend">Variables d environnement</Link>
-            </div></div>
-          </div>
-          <div className="col col--4">
-            <div className="card margin-bottom--md"><div className="card__body">
-              <h3>Déploiement et aide</h3>
-              <p>CI GitHub Actions, build GHCR, observabilité Prometheus/Sentry, dépannage et FAQ.</p>
-              <Link to="/deploiement/ci-cd">CI/CD</Link>
-            </div></div>
-          </div>
+        <div className="alert alert--success margin-top--md" role="note">
+          <strong>Bienvenue !</strong> Ce guide vous accompagne pas à pas, sans technique : commencez par <Link to="/decouvrir/comment-ca-marche">comment ça marche</Link>, puis laissez-vous guider. En production, ce guide est servi sous <code>/docs/</code> du site My Culture Match ; en développement, il est disponible sur <code>http://localhost:3100/docs/</code>.
         </div>
-        <p className="text--center">Version documentée : dépôt courant (backend Hono + web Vite/React). Dernière vérification : routes, env et workers lus dans le code source.</p>
-        <div className="alert alert--success margin-top--md" role="note"><strong>URL publique :</strong> en production, ce site est servi sous <code>/docs/</code> du même domaine que l'application web. En développement, le site de documentation écoute sur <code>http://localhost:3100/docs/</code> (port 3100).</div>
       </main>
     </Layout>
   );
