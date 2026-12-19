@@ -55,8 +55,8 @@ export const LoveColumn: React.FC = () => {
   const inOnboarding = profileDone === false || editingProfile;
 
   return (
-    <main className="mx-auto flex w-full max-w-6xl flex-1 gap-0 overflow-hidden px-4 pb-8 pt-4 lg:px-6">
-      <div className="flex min-w-0 flex-1 flex-col">
+    <main className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 gap-0 overflow-hidden px-4 pb-8 pt-4 lg:px-6">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="mb-4 flex items-center border-b border-zinc-200 dark:border-zinc-800">
           <button type="button" onClick={() => setLoveView('chat')} className={`px-4 py-3 text-sm font-black transition-colors cursor-pointer ${loveView === 'chat' ? 'text-app-black dark:text-white' : 'text-zinc-400'}`}>Love</button>
           <span className="h-5 w-px bg-zinc-300 dark:bg-zinc-700" aria-hidden="true" />
@@ -68,7 +68,7 @@ export const LoveColumn: React.FC = () => {
         {loveView === 'requests' ? (
           <LoveRequestsPage embedded />
         ) : (
-          <div className="flex min-w-0 flex-1 flex-col">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <section className="flex min-h-0 flex-1 overflow-hidden rounded-none border border-app-border bg-app-card shadow-sm">
               <div className="flex min-w-0 flex-1 flex-col">
                 <header className="shrink-0 border-b border-app-border px-5 py-4 sm:px-7">
