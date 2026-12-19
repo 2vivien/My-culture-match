@@ -102,7 +102,7 @@ export const LoveColumn: React.FC = () => {
                 </div>
                 {!inOnboarding && <LoveComposer query={chat.query} dictation={chat.dictation} voice={chat.voice} busy={chat.busy} quotaExhausted={quotaExhausted} onQueryChange={chat.handleQueryChange} onSend={() => { void chat.send(); }} />}
               </div>
-              {historyOpen && <LoveHistoryRail conversations={chat.conversations} onClose={() => setHistoryOpen(false)} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
+              {historyOpen && <LoveHistoryRail conversations={chat.conversations} activeId={chat.activeId} onClose={() => setHistoryOpen(false)} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
             </section>
             {activeMatches.length > 0 && <section className="mt-6"><div className="mb-3"><p className="text-xs font-bold uppercase tracking-wider text-[#e77259]">Tes connexions</p><h2 className="mt-1 text-xl font-semibold text-app-text">Matchs Love actifs</h2></div><LoveActiveMatches matches={activeMatches} setSelectedMatch={() => undefined} onOpenChat={(match) => { void chat.openChatWith(match.id, true); }} /></section>}
             {Object.keys(chat.liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ta demande de match a été envoyée. Si l’autre personne répond oui aussi, c’est un match et elle apparaîtra dans tes matchs actifs.</p>}
