@@ -84,19 +84,16 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      try {
-        const [f, a] = await Promise.all([
-          followService.getFollowing(meId),
-          api.get<unknown>('/api/location/audience'),
-        ]);
-        if (cancelled) return;
-        setFollowed(f.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })));
-        applyState(parseState(a, mode));
-      } catch (e) {
-        if (!cancelled) setError(apiErrorMessage(e, 'Impossible de charger les personnes suivies.'));
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+      const [fr, ar] = await Promise.allSettled([
+        followService.getFollowing(meId),
+        api.get<unknown>('/api/location/audience'),
+      ]);
+      if (cancelled) return;
+      if (fr.status === 'fulfilled') setFollowed(fr.value.items.map((u) => ({ id: u.id, name: u.name, username: u.username, avatar: u.avatar })));
+      else if (mode !== 'selected') setError(apiErrorMessage(fr.reason, 'Impossible de charger les personnes suivies.'));
+      if (ar.status === 'fulfilled') applyState(parseState(ar.value, mode));
+      else if (mode !== 'selected') setError(apiErrorMessage(ar.reason, 'Impossible de charger les réglages de confidentialité.'));
+      setLoading(false);
     })();
     return () => { cancelled = true; };
   }, [meId]);
