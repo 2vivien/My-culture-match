@@ -53,6 +53,7 @@ export const authService = {
           role: session.user.role,
         });
         store.setAuthenticated(true);
+        store.setEmail(session.user.email);
         // Le profil complet (username à jour, pays, tribus…) vient de /api/users/me.
         // L'onboarding ne s'affiche que pendant l'inscription (isNewUser à la
         // création du compte) : il n'est jamais rouvert simplement parce qu'un
