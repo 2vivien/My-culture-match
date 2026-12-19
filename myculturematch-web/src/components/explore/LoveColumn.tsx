@@ -103,7 +103,7 @@ export const LoveColumn: React.FC = () => {
               {historyOpen && <LoveHistoryRail conversations={chat.conversations} onClose={() => setHistoryOpen(false)} onNew={chat.newChat} onSelect={(id) => { void chat.selectConversation(id); }} onRemove={(id) => { void chat.removeConversation(id); }} />}
             </section>
             {activeMatches.length > 0 && <section className="mt-6"><div className="mb-3"><p className="text-xs font-bold uppercase tracking-wider text-[#e77259]">Tes connexions</p><h2 className="mt-1 text-xl font-semibold text-app-text">Matchs Love actifs</h2></div><LoveActiveMatches matches={activeMatches} setSelectedMatch={() => undefined} onOpenChat={(match) => { void chat.openChatWith(match.id, true); }} /></section>}
-            {Object.keys(chat.liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ton intérêt a été envoyé. S’il est réciproque, votre connexion Love apparaîtra dans tes matchs actifs.</p>}
+            {Object.keys(chat.liked).length > 0 && <p className="mt-4 text-center text-xs text-app-gray">Ta demande de match a été envoyée. Si l’autre personne répond oui aussi, c’est un match et elle apparaîtra dans tes matchs actifs.</p>}
           </div>
         )}
       </div>
