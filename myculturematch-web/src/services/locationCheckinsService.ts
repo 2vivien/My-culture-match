@@ -64,8 +64,8 @@ export const locationCheckinsService = {
     return Boolean(deleted);
   },
 
-  async listCloseFriends(): Promise<CloseFriendEntry[]> {
-    return api.get<CloseFriendEntry[]>('/api/location/close-friends');
+  async listCloseFriends(q?: string): Promise<CloseFriendEntry[]> {
+    return api.get<CloseFriendEntry[]>(`/api/location/close-friends${q ? `?q=${encodeURIComponent(q)}` : ''}`);
   },
 
   async addCloseFriend(memberId: string): Promise<{ memberId: string; isCloseFriend: boolean }> {

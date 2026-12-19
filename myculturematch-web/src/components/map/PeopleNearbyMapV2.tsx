@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{ChevronLeft,Navigation,Search,Settings,StickyNote,Trash2,X}from'lucide-react';
+import{ChevronLeft,Navigation,Search,Settings,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime,startLocationHeartbeat}from'@/src/services/locationRealtime';
 import{BrandMarkIcon}from'@/src/components/ui/BrandMarkIcon';
@@ -223,8 +223,8 @@ useEffect(()=>{if(!ownCheckin||ownCheckin.visibility==='none')return;return star
       {geoProblem && <p role="alert" className="mt-3 text-center text-xs font-bold text-amber-600">Localisation impossible. Autorise-la dans ton navigateur pour continuer.</p>}
      </>}
      {composer==='preview' && <>
-      <div className="mt-4 flex items-center justify-between gap-2"><span className="text-xs font-black">Ton mot</span><button type="button" onClick={() => setNoteOpen(true)} aria-label="Modifier ma note" title="Ma note" className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-900"><StickyNote className="h-4 w-4" /></button></div>
-      <button type="button" onClick={() => setNoteOpen(true)} className="mt-2 w-full rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-left text-sm dark:border-zinc-800 dark:bg-zinc-900">{draftNote.trim() ? draftNote : <span className="text-zinc-400">Un mot pour ta présence…</span>}</button>
+      <span className="mt-4 block text-xs font-black">Ton mot</span>
+      <textarea value={draftNote} onChange={(e) => setDraftNote(e.target.value.slice(0, CHECKIN_NOTE_MAX))} maxLength={CHECKIN_NOTE_MAX} placeholder="Un mot pour ta présence…" aria-label="Ton mot" rows={2} className="mt-2 w-full rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none dark:border-zinc-800 dark:bg-zinc-900" />
             <button type="button" disabled={busy.checkin||!draftPoint||Boolean(geoProblem)||!normalizeCheckinNote(draftNote)} onClick={() => void publish()} className="mt-4 w-full rounded-2xl bg-zinc-950 py-3.5 text-sm font-black text-white disabled:opacity-50 dark:bg-white dark:text-black">{busy.checkin?'Publication…':editing.current?'Modifier la présence':'Publier'}</button>
       {errors.checkin && <p role="alert" className="mt-2 text-xs font-bold text-red-600">{errors.checkin}</p>}
      </>}

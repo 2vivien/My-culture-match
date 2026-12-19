@@ -105,6 +105,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   const [closeEntries, setCloseEntries] = useState<CloseFriendEntry[]>([]);
   const [closeError, setCloseError] = useState('');
   const [picker, setPicker] = useState<null | 'selected' | 'except' | 'proches' | 'mutuels'>(null);
+  const [searchQuery, setSearchQuery] = useState(''); const [searchEntries, setSearchEntries] = useState<CloseFriendEntry[] | null>(null);
   useEffect(() => {
     let alive = true;
     (async () => {
@@ -117,8 +118,9 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     return () => { alive = false; };
   }, []);
   const flipClose = (userId: string, value: boolean) => setCloseEntries((prev) => prev.map((e) => (e.userId === userId ? { ...e, isCloseFriend: value } : e)));
+  const flipSearch = (userId: string, value: boolean) => setSearchEntries((prev) => (prev ? prev.map((e) => (e.userId === userId ? { ...e, isCloseFriend: value } : e)) : prev));
   const toggleClose = (entry: CloseFriendEntry) => {
-    const next = !entry.isCloseFriend; setCloseError(''); flipClose(entry.userId, next); if (entry.userId.startsWith('mock-')) return;
+    const next = !entry.isCloseFriend; setCloseError(''); flipClose(entry.userId, next); flipSearch(entry.userId, next); if (entry.userId.startsWith('mock-')) return;
     void (next ? locationCheckinsService.addCloseFriend(entry.userId) : locationCheckinsService.removeCloseFriend(entry.userId)).catch(() => { flipClose(entry.userId, entry.isCloseFriend); setCloseError('La modification n’a pas pu être enregistrée. Réessaie.'); });
   };
 
@@ -161,14 +163,24 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     }
   };
 
+  useEffect(() => {
+    if (picker !== 'mutuels') { setSearchEntries(null); return; }
+    const q = searchQuery.trim();
+    if (!q) { setSearchEntries(null); return; }
+    let alive = true;
+    const t = setTimeout(async () => {
+      try { const r = await locationCheckinsService.listCloseFriends(q); if (alive) setSearchEntries(r); } catch { if (alive) setSearchEntries([]); }
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [searchQuery, picker]);
   const checkedCount = closeEntries.filter((e) => e.isCloseFriend).length;
   const pickerRows = picker === 'selected' || picker === 'except'
     ? [...followed.map((p) => ({ id: p.id, name: p.name, username: p.username, avatar: p.avatar, checked: chosen.has(p.id) })), ...closeEntries.filter((e) => !followed.some((p) => p.id === e.userId)).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: chosen.has(e.userId) }))]
-    : (picker === 'proches' ? closeEntries.filter((e) => e.isCloseFriend) : closeEntries.filter((e) => !e.isCloseFriend)).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: e.isCloseFriend }));
+    : (picker === 'proches' ? closeEntries.filter((e) => e.isCloseFriend) : (searchQuery.trim() && searchEntries !== null ? searchEntries : closeEntries.filter((e) => !e.isCloseFriend))).map((e) => ({ id: e.userId, name: e.name, username: e.username, avatar: e.avatar, checked: e.isCloseFriend }));
   const pickerMeta = picker === 'selected' ? { title: 'Personnes de MyCultureMatch', hint: 'Noms d\'amis, followers, following : coche ceux que tu veux.' } : picker === 'except' ? { title: 'Tous mes amis sauf…', hint: MODES[1].hint } : picker === 'proches' ? { title: 'Amis proches', hint: 'Tes amis proches cochés voient ta position quand tu publies en amis proches.' } : { title: 'Amis mutuels', hint: 'Amis mutuels : coche ceux que tu veux mettre en amis proches. Ça peut être des personnes que tu suis ou même tout le monde. Tu peux aussi décocher.' };
   const togglePicker = (id: string) => {
     if (picker === 'selected' || picker === 'except') { toggle(id); return; }
-    const entry = closeEntries.find((e) => e.userId === id);
+    const entry = (closeEntries.find((e) => e.userId === id) ?? searchEntries?.find((e) => e.userId === id));
     if (entry) toggleClose(entry);
   };
 
@@ -184,7 +196,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
         <button type="button" onClick={() => setPicker('proches')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis proches ({checkedCount})</b><p className="mt-0.5 text-xs text-zinc-500">Tes amis proches cochés.</p></button>
         <button type="button" onClick={() => setPicker('mutuels')} className="w-full rounded-2xl border border-zinc-200 dark:border-zinc-800 p-3 text-left"><b className="text-sm">Amis mutuels ({closeEntries.length})</b><p className="mt-0.5 text-xs text-zinc-500">Ça peut être des personnes que tu suis, ou même tout le monde.</p></button>
       </div>
-      <AnimatePresence>{picker && <PeopleListPickerPopup title={pickerMeta.title} hint={pickerMeta.hint} secret={picker === 'proches' || picker === 'mutuels'} rows={pickerRows} loading={loading} error={picker === 'proches' || picker === 'mutuels' ? closeError : undefined} onToggle={togglePicker} onClose={() => setPicker(null)} />}</AnimatePresence>
+      <AnimatePresence>{picker && <PeopleListPickerPopup title={pickerMeta.title} hint={pickerMeta.hint} secret={picker === 'proches' || picker === 'mutuels'} rows={pickerRows} loading={loading} query={searchQuery} onQueryChange={setSearchQuery} error={picker === 'proches' || picker === 'mutuels' ? closeError : undefined} onToggle={togglePicker} onClose={() => { setPicker(null); setSearchQuery(''); setSearchEntries(null); }} />}</AnimatePresence>
 
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
 

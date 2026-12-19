@@ -21,7 +21,7 @@ export const MapCheckinNoteDialog: React.FC<MapCheckinNoteDialogProps> = ({ valu
         </div>
         <button type="button" onClick={onClose} aria-label="Fermer" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-zinc-100 dark:bg-zinc-900"><X className="h-4 w-4" /></button>
       </div>
-      <label htmlFor="checkin-note-dialog" className="mt-4 block text-xs font-black">Ton mot (facultatif)</label>
+      <label htmlFor="checkin-note-dialog" className="mt-4 block text-xs font-black">Ton mot</label>
       <textarea id="checkin-note-dialog" maxLength={CHECKIN_NOTE_MAX} rows={3} value={value} onChange={(e) => onChange(e.target.value)} placeholder="Un mot pour ta présence…" className="mt-2 w-full resize-none rounded-2xl border border-zinc-200 bg-zinc-50 p-3 text-sm outline-none dark:border-zinc-800 dark:bg-zinc-900" />
       <div className="mt-1 text-right text-[11px] text-zinc-400">{value.length}/{CHECKIN_NOTE_MAX}</div>
       <button type="button" onClick={onClose} className="mt-3 w-full rounded-2xl bg-zinc-950 py-3 text-sm font-black text-white dark:bg-white dark:text-black">Terminé</button>
