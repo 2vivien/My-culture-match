@@ -140,32 +140,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     }
   };
 
-  return (
-    <section className="mt-6" aria-labelledby="audience-title">
-      <h3 id="audience-title" className="text-sm font-black">Qui voit ma position ?</h3>
-      <p className="text-xs text-zinc-500 mt-1">Choisis des personnes précises parmi celles que tu suis.</p>
-
-      <div className="mt-3 space-y-2" role="radiogroup" aria-label="Audience de partage de position">
-        {MODES.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            role="radio"
-            aria-checked={draftMode === m.value}
-            onClick={() => setDraftMode(m.value)}
-            className={`w-full p-3 rounded-2xl border text-left ${draftMode === m.value ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800'}`}
-          >
-            <b className="text-sm">{m.label}</b>
-            <p className="text-xs text-zinc-500 mt-0.5">{m.hint}</p>
-          </button>
-        ))}
-      </div>
-
-      {draftMode === 'selected' ? (
-        <CloseFriendsList />
-      ) : (
-        <>
-          {usesList && (
+  const legacyList = (
         <div className="mt-3">
           {loading ? (
             <div className="flex items-center gap-2 text-xs text-zinc-500"><Loader2 className="w-4 h-4 animate-spin" /> Chargement…</div>
@@ -200,14 +175,39 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
               })}
             </ul>
           )}
-          {needsPeople && !loading && followed.length > 0 && (
-            <p className="mt-2 text-xs text-amber-600" role="status">Aucune personne cochée : personne ne verra ta position.</p>
-          )}
         </div>
-          )}
-          <CloseFriendsList />
+  );
+
+  return (
+    <section className="mt-6" aria-labelledby="audience-title">
+      <h3 id="audience-title" className="text-sm font-black">Qui voit ma position ?</h3>
+      <p className="text-xs text-zinc-500 mt-1">Choisis des personnes précises parmi celles que tu suis.</p>
+
+      <div className="mt-3 space-y-2" role="radiogroup" aria-label="Audience de partage de position">
+        {MODES.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={draftMode === m.value}
+            onClick={() => setDraftMode(m.value)}
+            className={`w-full p-3 rounded-2xl border text-left ${draftMode === m.value ? 'border-zinc-950 dark:border-white bg-zinc-50 dark:bg-zinc-900' : 'border-zinc-200 dark:border-zinc-800'}`}
+          >
+            <b className="text-sm">{m.label}</b>
+            <p className="text-xs text-zinc-500 mt-0.5">{m.hint}</p>
+          </button>
+        ))}
+      </div>
+
+      {usesList && (
+        <>
+          <p className="mt-3 text-xs font-black">Ces personnes seulement</p>
+          {legacyList}
+          <p className="mt-3 text-xs font-black">Tous mes amis sauf…</p>
+          {legacyList}
         </>
       )}
+      <CloseFriendsList />
 
       {error && <p className="mt-2 text-xs text-red-600" role="alert">{error}</p>}
 
