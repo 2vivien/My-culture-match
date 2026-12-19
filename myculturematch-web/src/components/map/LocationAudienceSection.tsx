@@ -22,7 +22,6 @@ interface Props {
 }
 
 const MODES: Array<{ value: AudienceMode; label: string; hint: string }> = [
-  { value: 'default', label: 'Selon la visibilité choisie', hint: 'Aucune liste : la règle ci-dessus s’applique à tous.' },
   { value: 'selected', label: 'Ces personnes seulement', hint: 'Seules les personnes cochées voient ta position.' },
   { value: 'except', label: 'Tous mes amis sauf…', hint: 'Les amis autorisés voient ta présence, sauf les personnes cochées.' },
 ];
@@ -53,7 +52,7 @@ function parseState(payload: unknown, fallbackMode: AudienceMode): AudienceState
   const ids = Array.isArray(members)
     ? members.map((m) => (m as { id?: unknown }).id).filter((id): id is string => typeof id === 'string')
     : [];
-  return { mode: isAudienceMode(mode) ? mode : fallbackMode, ids };
+  return { mode: isAudienceMode(mode) && mode !== 'default' ? mode : fallbackMode === 'default' ? 'selected' : fallbackMode, ids };
 }
 
 /**
@@ -62,8 +61,8 @@ function parseState(payload: unknown, fallbackMode: AudienceMode): AudienceState
  */
 export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
   const meId = useAppStore((s) => s.currentUser.id);
-  const [draftMode, setDraftMode] = useState<AudienceMode>(mode);
-  const [serverMode, setServerMode] = useState<AudienceMode>(mode);
+  const [draftMode, setDraftMode] = useState<AudienceMode>(mode === 'default' ? 'selected' : mode);
+  const [serverMode, setServerMode] = useState<AudienceMode>(mode === 'default' ? 'selected' : mode);
   const [followed, setFollowed] = useState<FollowedUser[]>([]);
   const [chosen, setChosen] = useState<Set<string>>(new Set());
   const [serverIds, setServerIds] = useState<Set<string>>(new Set());
@@ -79,7 +78,7 @@ export const LocationAudienceSection: React.FC<Props> = ({ mode, onSaved }) => {
     setServerIds(next);
   };
 
-  useEffect(() => { setDraftMode(mode); setServerMode(mode); }, [mode]);
+  useEffect(() => { const m = mode === 'default' ? 'selected' : mode; setDraftMode(m); setServerMode(m); }, [mode]);
 
   useEffect(() => {
     let cancelled = false;
