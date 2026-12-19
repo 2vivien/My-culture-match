@@ -37,6 +37,8 @@ export interface LoveMatch {
   languages?: string[];
   /** Langues réellement en commun avec la personne connectée (intersection viewer/candidat). */
   sharedLanguages?: string[];
+  /** Pays d'origine commun si les deux pays correspondent et ne sont pas masqués. */
+  sharedOriginCountry?: string;
   /** Distance GPS en km si les deux positions sont partagées ; sinon absente (repli pays). */
   distanceKm?: number;
 }
