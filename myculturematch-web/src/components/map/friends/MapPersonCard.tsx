@@ -28,7 +28,7 @@ export const MapPersonCard: FC<Props> = ({ checkin, isFriend, onOpen, onClose })
       </div>
     </div>
     <button type="button" onClick={onOpen} aria-label={`Ouvrir le profil de ${checkin.name}`} className="mt-4 flex w-full items-center gap-4 text-left cursor-pointer">
-      <ProfileAvatar size="lg" shape="cloud" glow="none" src={checkin.avatar ?? undefined} alt={checkin.name} />
+      <span className={checkin.isCloseFriendsOnly ? 'shrink-0 rounded-full ring-2 ring-emerald-400 ring-offset-2' : 'shrink-0'}><ProfileAvatar size="lg" shape="cloud" glow="none" src={checkin.avatar ?? undefined} alt={checkin.name} /></span>
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
           <span className="min-w-0 truncate text-sm font-bold text-app-black dark:text-zinc-100">{checkin.name}</span>

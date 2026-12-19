@@ -24,6 +24,7 @@ export interface LocationCheckin {
   visibility: CheckinVisibility | null;
   expiresAt: string;
   updatedAt: string;
+  isCloseFriendsOnly?: boolean;
 }
 
 export interface CheckinPublishInput {
