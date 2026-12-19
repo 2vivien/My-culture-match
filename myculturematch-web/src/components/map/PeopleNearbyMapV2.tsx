@@ -2,7 +2,7 @@ import React,{useEffect,useMemo,useRef,useState}from'react';
 import * as maplibregl from'maplibre-gl';
 import type{Map as MapLibreMap,Marker}from'maplibre-gl';
 import{AnimatePresence,motion}from'framer-motion';
-import{ChevronLeft,LocateFixed,Navigation,Search,Settings,Trash2,X}from'lucide-react';
+import{ChevronLeft,Navigation,Search,Settings,Trash2,X}from'lucide-react';
 import{api}from'@/src/services/api';
 import{connectCheckinsRealtime}from'@/src/services/locationRealtime';
 import{CHECKIN_VISIBILITY_LABELS,locationCheckinsService,type CheckinVisibility,type LocationCheckin}from'@/src/services/locationCheckinsService';
@@ -62,7 +62,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const{busy,errors,run,setError}=useActionState();
   const{autoplayVideos}=useSettings();
   const el=useRef<HTMLDivElement>(null),checkinMarkers=useRef(new Map<string,Marker>()),previewMarkers=useRef(new Map<string,Marker>()),searchInputRef=useRef<HTMLInputElement>(null),map=useRef<MapLibreMap|null>(null),storyMarkers=useRef(new Map<string,Marker>()),placeMarkers=useRef(new Map<string,Marker>()),initialCentered=useRef(false);
-  const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false);
+  const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false),[showSearch,setShowSearch]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
   const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),placesGuard=useRef(createLatestGuard()).current,[sheetOpen,setSheetOpen]=useState(false),[presenceFilter,setPresenceFilter]=useState<MapPresenceFilterMode>('all');
@@ -144,17 +144,16 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   return (
    <div className="relative h-[calc(100dvh-7.5rem)] min-h-[680px] w-full overflow-hidden rounded-[30px] bg-zinc-100 dark:bg-zinc-950 shadow-2xl">
     <div className="absolute inset-0"><div ref={el} className="h-full w-full" /></div>
-    <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/10" />
-
     {/* Barre supérieure façon Instagram */}
     <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 p-4">
      <TopIconButton label="Retour" onClick={() => setActiveTab('Home')}><ChevronLeft className="h-6 w-6" /></TopIconButton>
-     <form onSubmit={(e) => { e.preventDefault(); void searchPlace(); }} className="pointer-events-auto mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-white/95 px-4 py-2.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950/95"><Search className="h-4 w-4 shrink-0 text-zinc-500" /><input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher une personne ou un lieu..." aria-label="Rechercher une personne ou un lieu" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />{searching && <span className="shrink-0 text-[11px] font-bold text-zinc-400">...</span>}</form>
+     {showSearch && <form onSubmit={(e) => { e.preventDefault(); void searchPlace(); }} className="pointer-events-auto mx-2 flex min-w-0 flex-1 items-center gap-2 rounded-full border border-zinc-200 bg-white/95 px-4 py-2.5 shadow-lg dark:border-zinc-800 dark:bg-zinc-950/95"><Search className="h-4 w-4 shrink-0 text-zinc-500" /><input ref={searchInputRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Rechercher une personne ou un lieu..." aria-label="Rechercher une personne ou un lieu" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" />{searching && <span className="shrink-0 text-[11px] font-bold text-zinc-400">...</span>}</form>}
      <div className="pointer-events-auto flex gap-2">
+      <TopIconButton label="Rechercher" onClick={() => { const next = !showSearch; setShowSearch(next); if (next) window.setTimeout(() => searchInputRef.current?.focus(), 60); }}><Search className="h-5 w-5" /></TopIconButton>
       <TopIconButton label="Confidentialité de la présence" onClick={() => setOpen(true)}><Settings className="h-5 w-5" /></TopIconButton>
-      <TopIconButton label="Me localiser" onClick={locateMe} disabled={locating}><LocateFixed className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} /></TopIconButton>
      </div>
     </div>
+    <button type="button" onClick={() => void locateMe()} disabled={locating} aria-label="Me localiser" title="Me localiser" className="absolute bottom-[88px] right-[10px] z-20 grid h-11 w-11 place-items-center rounded-lg border border-zinc-200 bg-white text-zinc-800 shadow-[0_4px_0_rgba(0,0,0,0.15),0_10px_20px_rgba(0,0,0,0.18)] transition-transform active:translate-y-0.5 disabled:opacity-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={locating ? 'h-5 w-5 animate-pulse' : 'h-5 w-5'} aria-hidden="true"><path stroke="none" d="M0 0h24v24H0z" fill="none" /><path d="M21 3l-6.5 18a.55 .55 0 0 1 -1 0l-3.5 -7l-7 -3.5a.55 .55 0 0 1 0 -1l18 -6.5" /></svg></button>
 
     {(errors.places) && <div role="alert" className="absolute inset-x-4 top-[80px] z-20 mx-auto max-w-lg rounded-2xl bg-red-50 px-4 py-2 text-xs font-bold text-red-700 shadow dark:bg-red-950/70 dark:text-red-200">{[errors.places].filter(Boolean).join(' ')}</div>}
     {geoProblem && !composer && <div role="alert" className="absolute inset-x-4 top-[80px] z-30 mx-auto max-w-lg rounded-2xl bg-amber-50 p-3 text-xs font-bold text-amber-900 dark:bg-amber-950/80 dark:text-amber-100"><b>{CHECKIN_GEO_MESSAGES[geoProblem].title}</b> · {CHECKIN_GEO_MESSAGES[geoProblem].hint}<button type="button" onClick={() => setGeoProblem(null)} className="ml-2 underline">Fermer</button></div>}
