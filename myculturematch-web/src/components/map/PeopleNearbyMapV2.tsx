@@ -28,6 +28,7 @@ import{PlaceReportButton}from'./PlaceReportButton';
 import{ShareLinkCreatePanel}from'./ShareLinkCreatePanel';
 import{MyShareLinks}from'./MyShareLinks';
 import{MapCheckinNoteDialog}from'./MapCheckinNoteDialog';
+import{MapWelcomeDialog}from'./MapWelcomeDialog';
 import{placeCategory}from'@/src/lib/placeCategories';
 import{checkinRemainingLabel,CHECKIN_GEO_MESSAGES,inspectGpsPosition,normalizeCheckinNote,validateCheckinDraft,type CheckinGeoProblem,type CheckinPoint}from'@/src/lib/checkinDraft';
 import{classifyGeoError,computeMapStatus}from'@/src/lib/mapState';
@@ -63,7 +64,7 @@ export const PeopleNearbyMapV2:React.FC=()=>{
   const{busy,errors,run,setError}=useActionState();
   const{autoplayVideos}=useSettings();
   const el=useRef<HTMLDivElement>(null),checkinMarkers=useRef(new Map<string,Marker>()),previewMarkers=useRef(new Map<string,Marker>()),searchInputRef=useRef<HTMLInputElement>(null),map=useRef<MapLibreMap|null>(null),storyMarkers=useRef(new Map<string,Marker>()),placeMarkers=useRef(new Map<string,Marker>()),initialCentered=useRef(false);
-  const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false),[showSearch,setShowSearch]=useState(false),[showFriends,setShowFriends]=useState(false);
+  const[checkins,setCheckins]=useState<LocationCheckin[]>([]),[myCheckin,setMyCheckin]=useState<LocationCheckin|null>(null),[settings,setSettings]=useState<Settings|null>(null),[sheet,setSheet]=useState<Sheet>(null),[loading,setLoading]=useState(true),[locating,setLocating]=useState(false),[query,setQuery]=useState(''),[searching,setSearching]=useState(false),[showSearch,setShowSearch]=useState(false),[showFriends,setShowFriends]=useState(false),[showWelcome,setShowWelcome]=useState(false);
   const selected=sheet?.kind==='checkin'?sheet.checkin:null,placeSel=sheet?.kind==='place'?sheet.place:null,viewing=sheet?.kind==='story'?sheet.story:null,open=sheet?.kind==='settings';
   const closeSheet=()=>setSheet(null),setSelected=(c:LocationCheckin|null)=>setSheet(c?{kind:'checkin',checkin:c}:null),setPlaceSel=(pl:MapPlace|null)=>setSheet(pl?{kind:'place',place:pl}:null),setViewing=(st:StoryMarker|null)=>setSheet(st?{kind:'story',story:st}:null),setOpen=(o:boolean)=>setSheet(o?{kind:'settings'}:null);
   const[failed,setFailed]=useState(false),[stories,setStories]=useState<StoryMarker[]>([]),[places,setPlaces]=useState<MapPlace[]>([]),[showPlaces,setShowPlaces]=useState(true),placesGuard=useRef(createLatestGuard()).current;
@@ -88,6 +89,7 @@ const otherCheckins=checkins.filter(c=>c.userId!==currentUser.id);
   // Le centre de la zone est celui de la carte explorée, jamais la position personnelle ni la résidence IP.
   const refresh=async(center?:CheckinPoint)=>{setLoading(true);try{const c=center??map.current?.getCenter()??readMapViewport()??DEFAULT_MAP_VIEWPORT;const point=center??{lat:c.lat,lon:('lon' in c ? c.lon : c.lng)};const[list,mine,st,sc]=await Promise.all([locationCheckinsService.list(point.lat,point.lon).catch(()=>null),locationCheckinsService.me().catch(()=>null),api.get<{stories:StoryMarker[]}>('/api/location/stories'+coarsePositionQuery({latitude:point.lat,longitude:point.lon})).catch(()=>({stories:[] as StoryMarker[]})),api.get<{settings:Settings}>('/api/location/settings').catch(()=>({settings:null}))]);setFailed(list===null);const rows=list??[];let merged=mine&&!rows.some(x=>x.userId===mine.userId)?[mine,...rows]:rows;if(import.meta.env.DEV){const{buildDevMockCheckins}=await import('./friends/devMockFriends');const seen=new Set(merged.map(x=>x.userId));merged=[...merged,...buildDevMockCheckins(point).filter(m=>!seen.has(m.userId))];}setMyCheckin(mine);setCheckins(merged);setStories(st.stories??[]);setSettings(sc.settings)}finally{setLoading(false)}};
   useEffect(()=>{void refresh()},[]);
+useEffect(()=>{if(currentUser.id&&!localStorage.getItem(`mcm-map-welcome:${currentUser.id}`))setShowWelcome(true)},[currentUser.id]);
   const refreshRef=useRef(refresh);refreshRef.current=refresh;
   // Relecture sur changement de check-ins : aucun heartbeat, aucune écriture GPS déclenchée ici.
   useEffect(()=>connectCheckinsRealtime(()=>{void refreshRef.current()}),[]);
@@ -247,6 +249,7 @@ const otherCheckins=checkins.filter(c=>c.userId!==currentUser.id);
      </motion.div></Dialog>}</AnimatePresence>
    <AnimatePresence>{noteOpen && <MapCheckinNoteDialog value={draftNote} onChange={setDraftNote} onClose={() => setNoteOpen(false)} />}</AnimatePresence>
    <AnimatePresence>{showFriends && <FriendsDrawer checkins={otherCheckins} onSelect={(c) => { setShowFriends(false); setSelected(c); }} onClose={() => setShowFriends(false)} />}</AnimatePresence>
+<AnimatePresence>{showWelcome && <MapWelcomeDialog avatars={otherCheckins.slice(0,3).map(c=>({name:c.name,avatar:c.avatar}))} onClose={()=>{try{localStorage.setItem(`mcm-map-welcome:${currentUser.id}`,'1')}catch{/* stockage indisponible */}setShowWelcome(false)}} />}</AnimatePresence>
 
    {hoverCapable&&bubble&&bubble.checkin.userId!==currentUser.id&&<MapPersonBubble checkin={bubble.checkin} isFriend={friendIds.has(bubble.checkin.userId)} x={bubble.x} y={bubble.y} placement={bubble.placement} onOpen={()=>{closeBubble();openProfile(bubble.checkin.userId)}} onClose={closeBubble} onEnter={cancelBubbleClose} onLeave={scheduleBubbleClose} />}
    </div>
