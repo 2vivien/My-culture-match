@@ -1,6 +1,9 @@
 import { defaultOnboardingData, type OnboardingData } from './onboarding.schemas';
 
-export const ONBOARDING_DRAFT_KEY = 'mcm-onboarding-draft:v1';
+// v2 : les brouillons v1 (créés quand l'onboarding s'imposait aux comptes
+// existants) sont ignorés - seul un brouillon commencé pendant l'inscription
+// dans ce navigateur peut rouvrir l'onboarding.
+export const ONBOARDING_DRAFT_KEY = 'mcm-onboarding-draft:v2';
 export const ONBOARDING_DRAFT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface OnboardingDraft {
