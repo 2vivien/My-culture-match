@@ -7,24 +7,32 @@ import {
 } from '@/src/services/onboarding.service';
 import {
   validateStep,
+  defaultOnboardingData,
   type OnboardingData,
   type UpdateField,
 } from '@/src/lib/onboarding.schemas';
+import {
+  clearOnboardingDraft,
+  loadOnboardingDraft,
+  saveOnboardingDraft,
+} from '@/src/lib/onboardingDraft';
 
 export function useOnboarding() {
   const { loginUser, email, setProfileDetails } = useAppStore();
-  const [step, setStep] = useState(1);
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [initialDraft] = useState(loadOnboardingDraft);
+  const [step, setStep] = useState(initialDraft?.step ?? 1);
+  const [acceptedTerms, setAcceptedTerms] = useState(initialDraft?.acceptedTerms ?? false);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [usernameSuggestions, setUsernameSuggestions] = useState<string[]>([]);
-  const [formData, setFormData] = useState<OnboardingData>({
-    intention: '', gender: '', seeking: '', name: '', username: '', birthdate: '', age: 0, avatarSeed: '',
-    roots: { country: '', region: '', ethnicity: '', village: '' },
-    occupation: { domain: '', title: '' },
-    values: [], languages: [], preference: '', diaspora: '', familyQuiz: '', situation: '', criteria: [], bio: ''
-  });
+  const [formData, setFormData] = useState<OnboardingData>(
+    initialDraft?.formData ?? defaultOnboardingData
+  );
+
+  useEffect(() => {
+    saveOnboardingDraft(step, acceptedTerms, formData);
+  }, [step, acceptedTerms, formData]);
 
   useEffect(() => {
     if (formData.username && !formData.avatarSeed) {
@@ -125,6 +133,7 @@ export function useOnboarding() {
         criteria: onboarded?.criteria ?? [],
         bio: onboarded?.bio ?? '',
       });
+      clearOnboardingDraft();
       useAppStore.getState().setOnboarded(true);
     } catch (err) {
       setSubmitError(

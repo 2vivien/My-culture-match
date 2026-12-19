@@ -33,6 +33,27 @@ export interface OnboardingData {
   bio: string;
 }
 
+export const defaultOnboardingData: OnboardingData = {
+  intention: '',
+  gender: '',
+  seeking: '',
+  name: '',
+  username: '',
+  birthdate: '',
+  age: 0,
+  avatarSeed: '',
+  roots: { country: '', region: '', ethnicity: '', village: '' },
+  occupation: { domain: '', title: '' },
+  values: [],
+  languages: [],
+  preference: '',
+  diaspora: '',
+  familyQuiz: '',
+  situation: '',
+  criteria: [],
+  bio: '',
+};
+
 export type ProfileDetails = Pick<
   OnboardingData,
   | 'occupation'
